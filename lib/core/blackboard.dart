@@ -24,7 +24,9 @@ class Blackboard extends ChangeNotifier {
 
   void _record(AppEvent e) {
     _latest[e.runtimeType] = e;
-    final q = _history.putIfAbsent(e.runtimeType, ListQueue.new)..addFirst(e);
+    final q = _history.putIfAbsent(e.runtimeType, ListQueue.new);
+    if (!e.keepHistory) q.clear();
+    q.addFirst(e);
     while (q.length > historyPerType) {
       q.removeLast();
     }

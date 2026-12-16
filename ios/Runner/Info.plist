@@ -2,12 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Centinela usa el GPS (sin internet) para mostrar dónde estás y guardar el camino de vuelta.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Centinela sigue guardando el camino de vuelta con el móvil bloqueado.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Centinela usa Bluetooth para detectar dispositivos cercanos y si se acercan.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>bluetooth-central</string>
 		<string>bluetooth-peripheral</string>
+		<string>location</string>
 	</array>
 	<key>NSMotionUsageDescription</key>
 	<string>Centinela usa el barómetro para anticipar tormentas.</string>

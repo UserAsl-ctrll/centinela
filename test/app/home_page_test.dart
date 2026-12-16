@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:centinela/app/home_page.dart';
+import 'package:centinela/app/map/map_view.dart';
+import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
@@ -6,6 +10,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
+
   testWidgets('las cuatro pantallas pintan datos reales del bus', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
@@ -48,6 +54,37 @@ void main() {
     await tester.tap(find.text('Ahorro'));
     await tester.pump();
     expect(host.energyMode.value, EnergyMode.saver);
+
+    // Mapa: sin GPS no deja marcar; con posición y campamento, guía la vuelta.
+    final marks = <MarkWaypoint>[];
+    host.bus.on<MarkWaypoint>().listen(marks.add);
+    await tester.tap(find.byTooltip('Mapa'));
+    await tester.pump();
+    expect(find.text('Buscando GPS…'), findsOneWidget);
+    host.bus.publish(LocationFix(source: 't', at: now, point: const GeoPoint(40.80, -4.00), accuracyM: 6));
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Tu posición'), findsOneWidget);
+    await tester.tap(find.byTooltip('Marcar punto'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Agua'));
+    await tester.pump();
+    await tester.tap(find.text('Marcar aquí'));
+    await tester.pumpAndSettle();
+    expect(marks.single.kind, WaypointKind.water);
+    host.bus.publish(
+      WaypointsChanged(
+        source: 't',
+        at: now,
+        waypoints: [
+          Waypoint(id: 'c', kind: WaypointKind.camp, name: 'Campamento', point: const GeoPoint(40.78, -4.00), at: now),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.text('Vuelta a Campamento'), findsOneWidget);
+    expect(find.textContaining('2,2 km · S'), findsOneWidget);
 
     // Radar.
     await tester.tap(find.byTooltip('Radar'));

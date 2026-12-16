@@ -2,8 +2,11 @@
 // No forma parte de la batería normal de tests. Para regenerarlas:
 //   flutter test tool/screenshots --update-goldens
 import 'dart:io';
+import 'dart:math';
 
 import 'package:centinela/app/home_page.dart';
+import 'package:centinela/app/map/map_view.dart';
+import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module.dart';
@@ -52,6 +55,7 @@ ModuleHost _host() => ModuleHost(
     _Demo('environment', 'Entorno', 'Barómetro: detecta caídas de presión antes de una tormenta.'),
     _Demo('radar_ble', 'Radar Bluetooth', 'Detecta dispositivos cercanos y si se acercan.'),
     _Demo('mesh', 'Grupo (malla)', 'Mensajes entre móviles sin cobertura, por Bluetooth y LoRa.'),
+    _Demo('navigation', 'Navegación', 'GPS sin cobertura: puntos marcados y camino de vuelta.'),
     _Demo('background', 'Segundo plano', 'Mantiene la vigilancia con la pantalla apagada.', 'Solo en Android'),
   ],
 );
@@ -110,6 +114,32 @@ void _feed(ModuleHost host, {bool messages = true}) {
         confidence: 0.8,
       ),
     );
+  // Excursión de ejemplo en Cabo de Gata (Almería): ~4 km tierra adentro.
+  const camp = GeoPoint(36.7705, -2.1045);
+  final track = [
+    for (var i = 0; i <= 60; i++)
+      GeoPoint(camp.lat + i * 0.00052 + 0.0009 * sin(i / 6), camp.lon + i * 0.00026 + 0.0012 * sin(i / 9) * cos(i / 4)),
+  ];
+  bus
+    ..publish(TrackChanged(source: 'navigation', at: now, points: track, lengthM: 4230))
+    ..publish(LocationFix(source: 'navigation', at: now, point: track.last, accuracyM: 7))
+    ..publish(
+      WaypointsChanged(
+        source: 'navigation',
+        at: now,
+        waypoints: [
+          Waypoint(id: 'c', kind: WaypointKind.camp, name: 'Campamento', point: camp, at: now),
+          Waypoint(
+            id: 'v',
+            kind: WaypointKind.vehicle,
+            name: 'Coche',
+            point: const GeoPoint(36.7672, -2.1110),
+            at: now,
+          ),
+          Waypoint(id: 'w', kind: WaypointKind.water, name: 'Fuente', point: track[34], at: now),
+        ],
+      ),
+    );
   if (!messages) return;
   var i = 0;
   for (final (from, text, out, hops) in [
@@ -136,7 +166,10 @@ void _feed(ModuleHost host, {bool messages = true}) {
 final _frame = GlobalKey();
 
 void main() {
-  setUpAll(_loadFonts);
+  setUpAll(() async {
+    await _loadFonts();
+    WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync()));
+  });
 
   Future<void> shot(
     WidgetTester tester,
@@ -172,15 +205,25 @@ void main() {
 
   testWidgets('panel', (t) => shot(t, '1_panel', 0));
   testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 0, height: 1320));
-  testWidgets('radar', (t) => shot(t, '2_radar', 1));
-  testWidgets('grupo vacío', (t) => shot(t, '3_grupo', 2, messages: false));
-  testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', 2));
+  Future<void> zoomOut(WidgetTester t, int times) async {
+    for (var i = 0; i < times; i++) {
+      await t.tap(find.byTooltip('Alejar'));
+      await t.pump();
+    }
+  }
+
+  testWidgets('mapa: camino de vuelta', (t) => shot(t, '5_mapa_ruta', 1, before: (t) => zoomOut(t, 1)));
+  testWidgets('mapa: región', (t) => shot(t, '5b_mapa_region', 1, before: (t) => zoomOut(t, 8)));
+  testWidgets('mapa: mundo', (t) => shot(t, '5c_mapa_mundo', 1, before: (t) => zoomOut(t, 12)));
+  testWidgets('radar', (t) => shot(t, '2_radar', 2));
+  testWidgets('grupo vacío', (t) => shot(t, '3_grupo', 3, messages: false));
+  testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', 3));
   testWidgets(
     'ajustes del grupo',
     (t) => shot(
       t,
       '3c_grupo_clave',
-      2,
+      3,
       before: (t) async {
         await t.tap(find.byTooltip('Ajustes del grupo'));
         await t.pumpAndSettle();
@@ -188,5 +231,5 @@ void main() {
       },
     ),
   );
-  testWidgets('módulos', (t) => shot(t, '4_modulos', 3, height: 1000));
+  testWidgets('módulos', (t) => shot(t, '4_modulos', 4, height: 1000));
 }

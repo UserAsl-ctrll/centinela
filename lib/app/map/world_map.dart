@@ -1,0 +1,184 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+/// Tipos de capa del mapa base (mismos códigos que tool/worldmap).
+abstract final class MapKind {
+  static const land = 1;
+  static const lake = 2;
+  static const border = 4;
+  static const river = 5;
+  static const place = 6;
+  static const polygons = {land, lake};
+}
+
+class MapPlace {
+  const MapPlace(this.x, this.y, this.minZoom, this.name);
+
+  /// Coordenadas dentro de la tesela (0..extent).
+  final int x;
+  final int y;
+  final double minZoom;
+  final String name;
+}
+
+/// Una tesela ya decodificada: por tipo, lista de partes (anillos o líneas)
+/// como pares x,y consecutivos en coordenadas de tesela.
+class MapTile {
+  MapTile(this.x, this.y);
+  final int x;
+  final int y;
+  final parts = <int, List<Int32List>>{};
+  final places = <MapPlace>[];
+}
+
+/// Un nivel de detalle: teselas a un zoom fijo, válidas desde [minZoom].
+class MapTileset {
+  MapTileset(this.tileZ, this.minZoom, this.extent, this.kinds, this._raw);
+  final int tileZ;
+  final int minZoom;
+  final int extent;
+  final Set<int> kinds;
+  final Map<int, Uint8List> _raw; // clave x << 16 | y
+  final _decoded = <int, MapTile>{};
+
+  int get tilesPerSide => 1 << tileZ;
+  int get tileCount => _raw.length;
+
+  /// Decodifica bajo demanda y guarda: solo se paga lo que se mira.
+  MapTile? tile(int x, int y) {
+    final key = x << 16 | y;
+    final cached = _decoded[key];
+    if (cached != null) return cached;
+    final raw = _raw[key];
+    if (raw == null) return null;
+    return _decoded[key] = _decodeTile(x, y, raw);
+  }
+
+  static MapTile _decodeTile(int x, int y, Uint8List raw) {
+    final r = _Reader(raw);
+    final t = MapTile(x, y);
+    final layers = r.u8();
+    for (var l = 0; l < layers; l++) {
+      final kind = r.u8();
+      final features = r.varint();
+      var cx = 0, cy = 0;
+      if (kind == MapKind.place) {
+        for (var f = 0; f < features; f++) {
+          cx += r.zigzag();
+          cy += r.zigzag();
+          final mz = r.u8() / 10;
+          final name = utf8.decode(r.bytes(r.varint()));
+          t.places.add(MapPlace(cx, cy, mz, name));
+        }
+        continue;
+      }
+      final list = t.parts.putIfAbsent(kind, () => []);
+      for (var f = 0; f < features; f++) {
+        final nParts = r.varint();
+        for (var p = 0; p < nParts; p++) {
+          final n = r.varint();
+          final pts = Int32List(n * 2);
+          for (var i = 0; i < n; i++) {
+            cx += r.zigzag();
+            cy += r.zigzag();
+            pts[i * 2] = cx;
+            pts[i * 2 + 1] = cy;
+          }
+          list.add(pts);
+        }
+      }
+    }
+    return t;
+  }
+}
+
+/// Mapa del mundo cuantizado (formato CWM1, ver tool/worldmap/build_world_map.py).
+class WorldMap {
+  WorldMap(this.tilesets);
+  final List<MapTileset> tilesets;
+
+  static WorldMap parse(Uint8List data) {
+    final r = _Reader(data);
+    if (utf8.decode(r.bytes(4)) != 'CWM1') throw const FormatException('No es un mapa CWM1');
+    final sets = <MapTileset>[];
+    final n = r.u8();
+    for (var s = 0; s < n; s++) {
+      final tileZ = r.u8();
+      final minZoom = r.u8();
+      final extent = r.u16le();
+      final kinds = {for (var k = r.u8(); k > 0; k--) r.u8()};
+      final raw = <int, Uint8List>{};
+      for (var t = r.varint(); t > 0; t--) {
+        final x = r.varint();
+        final y = r.varint();
+        raw[x << 16 | y] = r.bytes(r.varint());
+      }
+      sets.add(MapTileset(tileZ, minZoom, extent, kinds, raw));
+    }
+    return WorldMap(sets);
+  }
+
+  /// El nivel más detallado que tiene [kind] y vale para [zoom].
+  MapTileset? tilesetFor(int kind, double zoom) {
+    MapTileset? best;
+    for (final s in tilesets) {
+      if (!s.kinds.contains(kind) || s.minZoom > zoom) continue;
+      if (best == null || s.minZoom > best.minZoom) best = s;
+    }
+    return best;
+  }
+
+  /// ¿Hay tierra en este punto (Mercator 0..1)? Útil para tests y para avisos.
+  bool isLand(double mx, double my, {double zoom = 20}) {
+    bool inside(int kind) {
+      final set = tilesetFor(kind, zoom);
+      if (set == null) return false;
+      final n = set.tilesPerSide;
+      final tx = (mx * n).floor().clamp(0, n - 1);
+      final ty = (my * n).floor().clamp(0, n - 1);
+      final tile = set.tile(tx, ty);
+      if (tile == null) return false;
+      final px = (mx * n - tx) * set.extent;
+      final py = (my * n - ty) * set.extent;
+      var odd = false;
+      for (final ring in tile.parts[kind] ?? const <Int32List>[]) {
+        for (var i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) {
+          final xi = ring[i], yi = ring[i + 1], xj = ring[j], yj = ring[j + 1];
+          if ((yi > py) != (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) odd = !odd;
+        }
+      }
+      return odd;
+    }
+
+    return inside(MapKind.land) && !inside(MapKind.lake);
+  }
+}
+
+class _Reader {
+  _Reader(this.data);
+  final Uint8List data;
+  int pos = 0;
+
+  int u8() => data[pos++];
+  int u16le() => data[pos++] | data[pos++] << 8;
+  Uint8List bytes(int n) {
+    final out = Uint8List.sublistView(data, pos, pos + n);
+    pos += n;
+    return out;
+  }
+
+  int varint() {
+    var result = 0, shift = 0;
+    while (true) {
+      final b = data[pos++];
+      result |= (b & 0x7F) << shift;
+      if (b < 0x80) return result;
+      shift += 7;
+    }
+  }
+
+  int zigzag() {
+    final v = varint();
+    return (v >> 1) ^ -(v & 1);
+  }
+}

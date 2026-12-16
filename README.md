@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.5)
+## Módulos incluidos (v0.6)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -13,6 +13,7 @@ las cruza para generar alertas.
 | `environment` | Tendencia de presión a 3 h → aviso de tormenta (≥3 hPa/3 h) | Barómetro (si lo hay) |
 | `radar_ble` | Dispositivos Bluetooth cercanos, distancia aproximada y si se acercan | Bluetooth LE |
 | `mesh` | Chat y alertas entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos). Puente LoRa opcional | Bluetooth LE (+ nodo Meshtastic opcional) |
+| `navigation` | GPS sin cobertura: posición, puntos marcados (campamento, agua, coche…) y camino recorrido. Avisa si la batería no alcanza para volver | GPS |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
 
 Límites reales: el radar mide **distancia aproximada (±50 %), no dirección**, y
@@ -76,6 +77,55 @@ Puesta en marcha:
 defecto de Meshtastic, cualquier nodo puede recibirlos. Con la clave de grupo de
 Centinela, solo ven contenido cifrado. Además, un canal de Meshtastic con clave propia
 evita que nodos ajenos reenvíen o cuenten vuestros paquetes.
+
+## Mapa sin conexión y camino de vuelta
+
+**Mapa del mundo cuantizado:** `assets/map/world.cwm`, de **1,3 MB** (1,0 MB comprimido
+en el APK). Lo genera `tool/worldmap/build_world_map.py` a partir de Natural Earth v5.1.2,
+de dominio público.
+
+| Nivel | Se usa desde el zoom | Contenido | Tamaño |
+|---|---|---|---|
+| 1:110M, 1 tesela | 0 | tierra, lagos, ríos, fronteras | 18 KB |
+| 1:50M, 64 teselas | 3 | ídem, con más detalle | 239 KB |
+| 1:10M, 4096 teselas | 6 | tierra con costa de detalle (~150 m) | 954 KB |
+| Ciudades, 64 teselas | 0 | 7.342 lugares con nombre, por importancia | 99 KB |
+
+**Cómo se reduce el tamaño:**
+- Proyección Web Mercator y recorte en teselas.
+- Coordenadas cuantizadas a 4096 por tesela y simplificadas a esa resolución.
+- Deltas en varint zigzag, como en las teselas vectoriales MVT.
+- No se guarda la costa como línea aparte: la dibuja el contraste entre tierra y mar.
+  Eso ahorra un 40 %.
+
+**Cómo se mantiene fluido:**
+- Solo se decodifican las teselas que se miran.
+- Cada tesela se convierte en un `Path` una sola vez, guardado en una caché LRU.
+- Cada tipo de capa elige el nivel de detalle más fino válido para el zoom.
+
+**Límite honesto:** a escala de calle el mapa base no tiene senderos ni caminos.
+OpenStreetMap del mundo entero ocupa unos 100 GB. Para ese detalle haría falta un
+paquete regional descargable, que es un paso pendiente. El GPS, los puntos y el
+camino sí tienen precisión de metros.
+
+**Navegación (módulo `navigation`, sin internet):**
+- **Camino recorrido:**
+  - Se graba un punto cada 10 m o más; se ignoran las lecturas con error mayor de 30 m.
+  - Tope de 5000 puntos: al llegar, se quita uno de cada dos y se conserva la distancia andada.
+  - Se guarda en el móvil cada 30 s.
+- **Puntos marcados:** campamento (uno solo, el punto de vuelta), agua, vehículo,
+  refugio, peligro y otros. Cada uno muestra distancia, rumbo y tiempo a pie
+  (4 km/h, con el camino real un 30 % más largo que la línea recta).
+- **Regla de vuelta en `intel`:** cruza GPS, campamento y batería. Avisa si volver
+  andando costaría más del 50 % de lo que dura la batería, y es crítica a partir del 80 %.
+- **Con la pantalla apagada:**
+  - **Android:** el servicio en primer plano añade el tipo `location` si hay permiso,
+    y el camino sigue grabándose.
+  - **iOS:** usa el modo de fondo `location` y muestra el indicador azul del sistema.
+
+Para regenerar el mapa: `pip install shapely` y luego
+`python3 tool/worldmap/build_world_map.py`. Con `--no-10m` sale un mapa de 360 KB sin
+el nivel de detalle.
 
 ## Segundo plano
 
@@ -153,11 +203,14 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   exige licencia de pago para uso comercial.
 - `sensors_plus`, `battery_plus`, `shared_preferences`, `crypto` (BSD-3).
 - `cryptography` (Apache-2.0) para el cifrado del grupo.
+- `geolocator` (MIT) para el GPS.
+- Mapa: Natural Earth (dominio público). Generador con `shapely` (BSD-3), que solo se usa al construir.
 - Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
 
 ## Siguientes módulos previstos
 
 - `sonar`: detección de movimiento a 1–5 m por ultrasonidos (código nativo).
 - `audio_watch`: clasificación de sonidos en el dispositivo (motores, pasos, perros).
-- `navigation`: mapas offline y camino de vuelta.
+- Brújula (magnetómetro) para orientar la flecha de vuelta sin moverse.
+- Paquetes regionales de senderos (OpenStreetMap) descargables.
 - Notificaciones locales en iOS.

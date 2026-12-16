@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/module_host.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/group_screen.dart';
+import 'screens/map_screen.dart';
 import 'screens/modules_screen.dart';
 import 'screens/radar_screen.dart';
 import 'ui/components.dart';
@@ -15,6 +16,7 @@ class HomePage extends StatefulWidget {
 
   static const tabs = [
     (icon: Icons.space_dashboard_outlined, label: 'Panel'),
+    (icon: Icons.map_outlined, label: 'Mapa'),
     (icon: Icons.radar_rounded, label: 'Radar'),
     (icon: Icons.forum_outlined, label: 'Grupo'),
     (icon: Icons.account_tree_outlined, label: 'Módulos'),
@@ -54,8 +56,9 @@ class _HomePageState extends State<HomePage> {
                 listenable: host.blackboard,
                 builder: (context, _) => switch (_tab) {
                   0 => DashboardScreen(host: host),
-                  1 => RadarScreen(board: host.blackboard),
-                  2 => GroupScreen(board: host.blackboard, bus: host.bus),
+                  1 => MapScreen(board: host.blackboard, bus: host.bus),
+                  2 => RadarScreen(board: host.blackboard),
+                  3 => GroupScreen(board: host.blackboard, bus: host.bus),
                   _ => ModulesScreen(host: host),
                 },
               ),

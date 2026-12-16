@@ -1,0 +1,593 @@
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/blackboard.dart';
+import '../../core/event_bus.dart';
+import '../../core/events.dart';
+import '../../core/geo.dart';
+import '../map/map_view.dart';
+import '../map/world_map.dart';
+import '../ui/components.dart';
+import '../ui/tokens.dart';
+
+/// Aspecto de cada tipo de punto marcado.
+abstract final class WaypointLook {
+  static const _looks = {
+    WaypointKind.camp: (Icons.home_rounded, Ui.ink, Colors.white, 'Campamento'),
+    WaypointKind.water: (Icons.water_drop_rounded, Ui.cobalt, Colors.white, 'Agua'),
+    WaypointKind.vehicle: (Icons.directions_car_rounded, Ui.lime, Ui.ink, 'Vehículo'),
+    WaypointKind.shelter: (Icons.night_shelter_rounded, Color(0xFF22A851), Colors.white, 'Refugio'),
+    WaypointKind.danger: (Icons.warning_rounded, Color(0xFFE5484D), Colors.white, 'Peligro'),
+    WaypointKind.other: (Icons.place_rounded, Ui.magenta, Colors.white, 'Punto'),
+  };
+  static (IconData, Color, Color, String) of(WaypointKind k) => _looks[k]!;
+}
+
+/// Distancia legible: "350 m", "2,4 km".
+String fmtDistance(double m) => m < 1000
+    ? '${m.round()} m'
+    : m < 10000
+    ? '${fmt1(m / 1000)} km'
+    : '${(m / 1000).round()} km';
+
+/// Mapa sin conexión: mundo cuantizado + GPS + puntos + camino de vuelta.
+class MapScreen extends StatefulWidget {
+  const MapScreen({super.key, required this.board, required this.bus});
+  final Blackboard board;
+  final EventBus bus;
+
+  @override
+  State<MapScreen> createState() => _MapScreenState();
+}
+
+class _MapScreenState extends State<MapScreen> {
+  final _cam = MapController();
+  final _map = WorldMapAsset.load();
+  GeoPoint? _lastCentered;
+  bool _centeredOnce = false;
+
+  @override
+  void dispose() {
+    _cam.dispose();
+    super.dispose();
+  }
+
+  void _followFix(LocationFix? fix) {
+    if (fix == null || fix.point == _lastCentered) return;
+    if (!_centeredOnce || _cam.following) {
+      _lastCentered = fix.point;
+      final first = !_centeredOnce;
+      _centeredOnce = true;
+      _cam.following = true;
+      // Fuera del frame de construcción: mover la cámara repinta el mapa.
+      WidgetsBinding.instance.addPostFrameCallback((_) => _cam.moveTo(fix.point, zoom: first ? 14 : null));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final b = widget.board;
+    final fix = b.latest<LocationFix>();
+    final track = b.latest<TrackChanged>();
+    final waypoints = b.latest<WaypointsChanged>()?.waypoints ?? const <Waypoint>[];
+    _followFix(fix);
+
+    return FutureBuilder<WorldMap>(
+      future: _map,
+      builder: (context, snap) {
+        final map = snap.data;
+        if (map == null) {
+          return Center(
+            child: snap.hasError
+                ? Text('No se pudo abrir el mapa: ${snap.error}', style: Txt.bodySoft)
+                : const CircularProgressIndicator(color: Ui.ink),
+          );
+        }
+        return Stack(
+          children: [
+            Positioned.fill(
+              child: WorldMapView(map: map, controller: _cam, track: track?.points ?? const []),
+            ),
+            Positioned.fill(
+              child: LayoutBuilder(
+                builder: (context, box) => ListenableBuilder(
+                  listenable: _cam,
+                  builder: (context, _) => Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      if (fix != null) _MeMarker(fix: fix, cam: _cam, size: box.biggest),
+                      for (final w in waypoints)
+                        _WaypointMarker(
+                          w: w,
+                          at: _cam.geoToScreen(w.point, box.biggest),
+                          onTap: () => _waypointSheet(w, fix),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: _InfoCard(fix: fix, waypoints: waypoints),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 16,
+              bottom: Ui.navClearance + 4,
+              child: Column(
+                children: [
+                  _MapButton(
+                    icon: Icons.add_rounded,
+                    tooltip: 'Acercar',
+                    onTap: () => _cam.zoomAround(_center(context), _size(context), _cam.zoom + 1),
+                  ),
+                  const SizedBox(height: 8),
+                  _MapButton(
+                    icon: Icons.remove_rounded,
+                    tooltip: 'Alejar',
+                    onTap: () => _cam.zoomAround(_center(context), _size(context), _cam.zoom - 1),
+                  ),
+                  const SizedBox(height: 16),
+                  _MapButton(
+                    icon: Icons.my_location_rounded,
+                    tooltip: 'Centrar en mí',
+                    onTap: fix == null
+                        ? null
+                        : () {
+                            _cam.following = true;
+                            _cam.moveTo(fix.point, zoom: _cam.zoom < 12 ? 15 : null);
+                          },
+                  ),
+                  const SizedBox(height: 8),
+                  _MapButton(
+                    icon: Icons.add_location_alt_rounded,
+                    tooltip: 'Marcar punto',
+                    dark: true,
+                    onTap: fix == null ? null : _markSheet,
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 16,
+              bottom: Ui.navClearance + 4,
+              child: ListenableBuilder(
+                listenable: _cam,
+                builder: (context, _) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (track != null && track.points.length > 1)
+                      SoftChip(
+                        icon: Icons.route_rounded,
+                        iconColor: MapColors.track,
+                        label: 'Camino ${fmtDistance(track.lengthM)}',
+                        onTap: _trackSheet,
+                      ),
+                    const SizedBox(height: 8),
+                    _ScaleBar(cam: _cam),
+                    const SizedBox(height: 2),
+                    Text('Mapa: Natural Earth', style: Txt.caption.copyWith(fontSize: 9, letterSpacing: 0)),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  Size _size(BuildContext context) => (context.findRenderObject() as RenderBox?)?.size ?? MediaQuery.sizeOf(context);
+  Offset _center(BuildContext context) => _size(context).center(Offset.zero);
+
+  void _markSheet() {
+    final name = TextEditingController();
+    var kind = WaypointKind.camp;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.viewInsetsOf(ctx).bottom),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Marcar este punto', style: Txt.title),
+              const SizedBox(height: 4),
+              Text('Se guarda en el móvil. Funciona sin cobertura.', style: Txt.bodySoft),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final k in WaypointKind.values)
+                    _KindChip(kind: k, selected: k == kind, onTap: () => setSheet(() => kind = k)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                decoration: BoxDecoration(color: Ui.bg, borderRadius: BorderRadius.circular(Ui.rInner)),
+                child: TextField(
+                  controller: name,
+                  maxLength: 32,
+                  style: Txt.body,
+                  decoration: InputDecoration(
+                    counterText: '',
+                    hintText: 'Nombre (opcional)',
+                    hintStyle: Txt.body.copyWith(color: Ui.inkFaint),
+                  ),
+                ),
+              ),
+              if (kind == WaypointKind.camp) ...[
+                const SizedBox(height: 8),
+                Text(
+                  'Solo hay un campamento: es tu punto de vuelta. Centinela te avisa si la batería no alcanza para volver.',
+                  style: Txt.bodySoft.copyWith(fontSize: 12),
+                ),
+              ],
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () {
+                    widget.bus.publish(MarkWaypoint(source: 'ui', at: DateTime.now(), kind: kind, name: name.text));
+                    Navigator.pop(ctx);
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: Ui.ink,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                  ),
+                  child: const Text('Marcar aquí'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _waypointSheet(Waypoint w, LocationFix? fix) {
+    final (icon, bg, fg, label) = WaypointLook.of(w.kind);
+    final d = fix == null ? null : Geo.distanceM(fix.point, w.point);
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                IconSquare(icon: icon, color: bg, iconColor: fg, size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(w.name, style: Txt.title),
+                      Text('$label · marcado a las ${fmtClock(w.at)}', style: Txt.bodySoft),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              d == null
+                  ? 'Sin posición GPS todavía.'
+                  : '${fmtDistance(d)} en línea recta, rumbo ${Geo.compass(Geo.bearingDeg(fix!.point, w.point))} '
+                        '(${Geo.bearingDeg(fix.point, w.point).round()}°). ≈ ${fmtDuration(Geo.walkMinutes(d))} andando.',
+              style: Txt.body.copyWith(fontSize: 15),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              children: [
+                TextButton(
+                  onPressed: () {
+                    widget.bus.publish(RemoveWaypoint(source: 'ui', at: DateTime.now(), id: w.id));
+                    Navigator.pop(ctx);
+                  },
+                  style: TextButton.styleFrom(foregroundColor: Tone.red.fg),
+                  child: const Text('Borrar'),
+                ),
+                const Spacer(),
+                FilledButton(
+                  onPressed: () {
+                    _cam.following = false;
+                    _cam.moveTo(w.point);
+                    Navigator.pop(ctx);
+                  },
+                  style: FilledButton.styleFrom(backgroundColor: Ui.ink),
+                  child: const Text('Ver en el mapa'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _trackSheet() {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Camino recorrido', style: Txt.title),
+            const SizedBox(height: 8),
+            Text(
+              'La línea roja es por donde has pasado: síguela para volver. '
+              'Se graba también con la pantalla apagada (Android, con el servicio activo).',
+              style: Txt.bodySoft.copyWith(fontSize: 14),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: () {
+                  widget.bus.publish(ClearTrack(source: 'ui', at: DateTime.now()));
+                  Navigator.pop(ctx);
+                },
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Tone.red.fg,
+                  side: BorderSide(color: Tone.red.bg, width: 2),
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+                child: const Text('Empezar un camino nuevo'),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoCard extends StatelessWidget {
+  const _InfoCard({required this.fix, required this.waypoints});
+  final LocationFix? fix;
+  final List<Waypoint> waypoints;
+
+  @override
+  Widget build(BuildContext context) {
+    final camp = waypoints.where((w) => w.kind == WaypointKind.camp).firstOrNull;
+    final f = fix;
+    final Widget body;
+    if (f == null) {
+      body = _row(
+        const IconSquare(icon: Icons.satellite_alt_rounded, color: Ui.track, iconColor: Ui.inkSoft, size: 40),
+        'Buscando GPS…',
+        'Al aire libre tarda menos de un minuto. No necesita cobertura.',
+      );
+    } else if (camp != null) {
+      final d = Geo.distanceM(f.point, camp.point);
+      final brg = Geo.bearingDeg(f.point, camp.point);
+      body = _row(
+        Container(
+          width: 40,
+          height: 40,
+          decoration: BoxDecoration(color: Ui.ink, borderRadius: BorderRadius.circular(12)),
+          // La flecha apunta al campamento con el norte arriba (como el mapa).
+          child: Transform.rotate(
+            angle: brg * pi / 180,
+            child: const Icon(Icons.navigation_rounded, size: 22, color: Colors.white),
+          ),
+        ),
+        'Vuelta a ${camp.name}',
+        '${fmtDistance(d)} · ${Geo.compass(brg)} · ≈ ${fmtDuration(Geo.walkMinutes(d))} andando',
+      );
+    } else {
+      body = _row(
+        IconSquare(icon: Icons.gps_fixed_rounded, color: Tone.blue.bg, iconColor: Tone.blue.fg, size: 40),
+        'Tu posición',
+        '${f.point.lat.toStringAsFixed(5)}, ${f.point.lon.toStringAsFixed(5)} · ±${f.accuracyM.round()} m',
+      );
+    }
+    return SurfaceCard(padding: const EdgeInsets.all(12), child: body);
+  }
+
+  Widget _row(Widget lead, String title, String sub) => Row(
+    children: [
+      lead,
+      const SizedBox(width: 12),
+      Expanded(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(title, style: Txt.label.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
+            const SizedBox(height: 2),
+            Text(sub, style: Txt.bodySoft, maxLines: 2, overflow: TextOverflow.ellipsis),
+          ],
+        ),
+      ),
+    ],
+  );
+}
+
+class _MeMarker extends StatelessWidget {
+  const _MeMarker({required this.fix, required this.cam, required this.size});
+  final LocationFix fix;
+  final MapController cam;
+  final Size size;
+
+  @override
+  Widget build(BuildContext context) {
+    final at = cam.geoToScreen(fix.point, size);
+    final halo = (fix.accuracyM / cam.metersFor(1)).clamp(10.0, 400.0);
+    return Positioned(
+      left: at.dx - halo,
+      top: at.dy - halo,
+      child: IgnorePointer(
+        child: Container(
+          width: halo * 2,
+          height: halo * 2,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: MapColors.me.withValues(alpha: 0.14),
+            border: Border.all(color: MapColors.me.withValues(alpha: 0.3)),
+          ),
+          child: Container(
+            width: 18,
+            height: 18,
+            decoration: BoxDecoration(
+              color: MapColors.me,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 3),
+              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6)],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _WaypointMarker extends StatelessWidget {
+  const _WaypointMarker({required this.w, required this.at, required this.onTap});
+  final Waypoint w;
+  final Offset at;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, bg, fg, _) = WaypointLook.of(w.kind);
+    return Positioned(
+      left: at.dx - 18,
+      top: at.dy - 40,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Tooltip(
+          message: w.name,
+          child: Column(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: bg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: Colors.white, width: 2.5),
+                  boxShadow: Ui.shadow,
+                ),
+                child: Icon(icon, size: 19, color: fg),
+              ),
+              Container(width: 2.5, height: 6, color: Colors.white),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _KindChip extends StatelessWidget {
+  const _KindChip({required this.kind, required this.selected, required this.onTap});
+  final WaypointKind kind;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, bg, fg, label) = WaypointLook.of(kind);
+    return Material(
+      color: selected ? Ui.ink : Ui.bg,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(6, 6, 14, 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconSquare(icon: icon, color: bg, iconColor: fg, size: 26),
+              const SizedBox(width: 8),
+              Text(label, style: Txt.label.copyWith(color: selected ? Colors.white : Ui.ink)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _MapButton extends StatelessWidget {
+  const _MapButton({required this.icon, required this.tooltip, required this.onTap, this.dark = false});
+  final IconData icon;
+  final String tooltip;
+  final VoidCallback? onTap;
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    return IconButton(
+      tooltip: tooltip,
+      onPressed: onTap,
+      style: IconButton.styleFrom(
+        backgroundColor: dark ? Ui.ink : Ui.card,
+        foregroundColor: dark ? Colors.white : Ui.ink,
+        disabledBackgroundColor: Ui.card.withValues(alpha: 0.7),
+        fixedSize: const Size.square(48),
+        elevation: 3,
+        shadowColor: const Color(0x33000000),
+      ),
+      icon: Icon(icon, size: 22),
+    );
+  }
+}
+
+/// Barra de escala con una longitud redonda (1, 2 o 5 × 10ⁿ).
+class _ScaleBar extends StatelessWidget {
+  const _ScaleBar({required this.cam});
+  final MapController cam;
+
+  @override
+  Widget build(BuildContext context) {
+    final maxM = cam.metersFor(90);
+    final pow10 = [for (var p = 1.0; p < 1e8; p *= 10) p];
+    var meters = 1.0;
+    for (final p in pow10) {
+      for (final m in [1, 2, 5]) {
+        if (p * m <= maxM) meters = p * m;
+      }
+    }
+    final px = meters / cam.metersFor(1);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(fmtDistance(meters), style: Txt.caption.copyWith(color: Ui.inkSoft, letterSpacing: 0)),
+        const SizedBox(height: 2),
+        Container(
+          width: px,
+          height: 6,
+          decoration: const BoxDecoration(
+            border: Border(
+              left: BorderSide(color: Ui.inkSoft, width: 1.5),
+              right: BorderSide(color: Ui.inkSoft, width: 1.5),
+              bottom: BorderSide(color: Ui.inkSoft, width: 1.5),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

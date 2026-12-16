@@ -5,6 +5,10 @@
 /// Un evento nuevo que vaya a consumir otro módulo se añade aquí.
 library;
 
+import 'geo.dart';
+
+export 'geo.dart' show GeoPoint;
+
 /// Base de todo evento. Inmutable, con origen y marca de tiempo.
 abstract class AppEvent {
   const AppEvent({required this.source, required this.at});
@@ -12,6 +16,10 @@ abstract class AppEvent {
   /// Id del módulo que lo publicó.
   final String source;
   final DateTime at;
+
+  /// false = estado grande que sustituye al anterior (p. ej. el camino
+  /// completo): la pizarra guarda solo el último, no un historial.
+  bool get keepHistory => true;
 }
 
 // ---------------------------------------------------------------- entorno --
@@ -210,6 +218,75 @@ class MeshLink extends AppEvent {
   final String transport;
   final bool connected;
   final String detail;
+}
+
+// ------------------------------------------------------------- navegación --
+
+/// Posición GPS (funciona sin cobertura ni datos).
+class LocationFix extends AppEvent {
+  const LocationFix({
+    required super.source,
+    required super.at,
+    required this.point,
+    required this.accuracyM,
+    this.altitudeM,
+    this.speedMps,
+  });
+  final GeoPoint point;
+
+  /// Radio de error estimado (m).
+  final double accuracyM;
+  final double? altitudeM;
+  final double? speedMps;
+}
+
+enum WaypointKind { camp, water, vehicle, shelter, danger, other }
+
+class Waypoint {
+  const Waypoint({required this.id, required this.kind, required this.name, required this.point, required this.at});
+  final String id;
+  final WaypointKind kind;
+  final String name;
+  final GeoPoint point;
+  final DateTime at;
+}
+
+/// Lista completa de puntos marcados (sustituye a la anterior).
+class WaypointsChanged extends AppEvent {
+  const WaypointsChanged({required super.source, required super.at, required this.waypoints});
+  final List<Waypoint> waypoints;
+
+  @override
+  bool get keepHistory => false;
+}
+
+/// Camino recorrido completo (sustituye al anterior), del más viejo al actual.
+class TrackChanged extends AppEvent {
+  const TrackChanged({required super.source, required super.at, required this.points, required this.lengthM});
+  final List<GeoPoint> points;
+  final double lengthM;
+
+  @override
+  bool get keepHistory => false;
+}
+
+/// Orden: marcar un punto. Sin [point], en la posición actual.
+class MarkWaypoint extends AppEvent {
+  const MarkWaypoint({required super.source, required super.at, required this.kind, this.name, this.point});
+  final WaypointKind kind;
+  final String? name;
+  final GeoPoint? point;
+}
+
+/// Orden: borrar un punto marcado.
+class RemoveWaypoint extends AppEvent {
+  const RemoveWaypoint({required super.source, required super.at, required this.id});
+  final String id;
+}
+
+/// Orden: empezar un camino nuevo (borra el grabado).
+class ClearTrack extends AppEvent {
+  const ClearTrack({required super.source, required super.at});
 }
 
 // ------------------------------------------------------------------ núcleo --

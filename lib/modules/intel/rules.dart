@@ -1,5 +1,6 @@
 import '../../core/blackboard.dart';
 import '../../core/events.dart';
+import '../../core/geo.dart';
 
 /// Una regla convierte un evento (más el contexto de la pizarra) en alerta.
 /// Añadir inteligencia = añadir una regla a [defaultRules]. Son funciones
@@ -131,4 +132,43 @@ class PeerAlertRule implements Rule {
   }
 }
 
-List<Rule> defaultRules() => [StormRule(), BatteryRule(), ApproachRule(), PeerAlertRule()];
+/// Cruza GPS + campamento + batería: avisa si volver andando costaría más
+/// de lo que dura la batería. Ejemplo de cooperación: ningún módulo solo lo sabe.
+class ReturnRule implements Rule {
+  @override
+  Duration get cooldown => const Duration(minutes: 20);
+
+  /// Por debajo de esto no hay "vuelta" que planificar.
+  static const minDistanceM = 300.0;
+
+  @override
+  Alert? evaluate(AppEvent e, Blackboard board, DateTime now) {
+    if (e is! LocationFix && e is! BatteryForecast) return null;
+    final fix = board.latest<LocationFix>();
+    final battery = board.latest<BatteryForecast>()?.minutesToEmpty;
+    final camp = board.latest<WaypointsChanged>()?.waypoints.where((w) => w.kind == WaypointKind.camp).firstOrNull;
+    if (fix == null || battery == null || camp == null) return null;
+    if (now.difference(fix.at) > const Duration(minutes: 10)) return null;
+    final dist = Geo.distanceM(fix.point, camp.point);
+    if (dist < minDistanceM) return null;
+    final walk = Geo.walkMinutes(dist);
+    final ratio = walk / battery;
+    if (ratio < 0.5) return null;
+    final critical = ratio >= 0.8;
+    final km = (dist / 1000).toStringAsFixed(1).replaceAll('.', ',');
+    String hm(int m) => m >= 60 ? '${m ~/ 60} h ${m % 60} min' : '$m min';
+    return Alert(
+      source: _src,
+      at: now,
+      ruleId: critical ? 'return_critical' : 'return_warning',
+      level: critical ? AlertLevel.critical : AlertLevel.warning,
+      title: critical ? 'Vuelve ya a ${camp.name}' : 'Piensa en volver a ${camp.name}',
+      body:
+          'Estás a $km km (≈ ${hm(walk)} andando, rumbo ${Geo.compass(Geo.bearingDeg(fix.point, camp.point))}). '
+          'La batería dura ≈ ${hm(battery)}.',
+      confidence: fix.accuracyM <= 30 ? 0.8 : 0.5,
+    );
+  }
+}
+
+List<Rule> defaultRules() => [StormRule(), BatteryRule(), ApproachRule(), PeerAlertRule(), ReturnRule()];
