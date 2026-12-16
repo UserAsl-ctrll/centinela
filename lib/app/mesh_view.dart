@@ -51,6 +51,7 @@ class _MeshViewState extends State<MeshView> {
     final b = widget.board;
     final me = b.latest<MeshIdentity>();
     final peers = b.latest<MeshPeers>()?.count ?? 0;
+    final lora = b.latest<MeshLink>();
     final messages = b.recent<MeshMessage>(); // del más nuevo al más viejo
     final scheme = Theme.of(context).colorScheme;
 
@@ -73,6 +74,18 @@ class _MeshViewState extends State<MeshView> {
             icon: const Icon(Icons.edit),
             tooltip: 'Cambiar nombre',
             onPressed: () => _rename(me.name),
+          ),
+        ),
+        ListTile(
+          dense: true,
+          leading: Icon(Icons.cell_tower, color: lora?.connected == true ? scheme.primary : null),
+          title: Text(lora?.connected == true ? 'Puente LoRa activo' : 'Puente LoRa (opcional)'),
+          subtitle: Text(
+            lora == null
+                ? 'Empareja un nodo Meshtastic para llegar a varios km.'
+                : lora.connected
+                ? '${lora.detail}. Los mensajes viajan también por radio (km).'
+                : lora.detail,
           ),
         ),
         const Divider(height: 1),

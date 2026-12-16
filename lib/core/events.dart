@@ -181,6 +181,21 @@ class MeshPeers extends AppEvent {
   final int count;
 }
 
+/// Estado de un enlace de la malla distinto del Bluetooth directo
+/// (p. ej. el puente LoRa a través de un nodo Meshtastic).
+class MeshLink extends AppEvent {
+  const MeshLink({
+    required super.source,
+    required super.at,
+    required this.transport,
+    required this.connected,
+    required this.detail,
+  });
+  final String transport;
+  final bool connected;
+  final String detail;
+}
+
 // ------------------------------------------------------------------ núcleo --
 
 enum EnergyMode {

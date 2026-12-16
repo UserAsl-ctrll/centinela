@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.2)
+## Módulos incluidos (v0.3)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -12,7 +12,7 @@ las cruza para generar alertas.
 | `energy` | Previsión de batería; el núcleo pasa a modo ahorro con < 20 % | Batería |
 | `environment` | Tendencia de presión a 3 h → aviso de tormenta (≥3 hPa/3 h) | Barómetro (si lo hay) |
 | `radar_ble` | Dispositivos Bluetooth cercanos, distancia aproximada y si se acercan | Bluetooth LE |
-| `mesh` | Chat y alertas entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos) | Bluetooth LE (central + periférico) |
+| `mesh` | Chat y alertas entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos). Puente LoRa opcional | Bluetooth LE (+ nodo Meshtastic opcional) |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
 
 Límites reales: el radar mide **distancia aproximada (±50 %), no dirección**, y
@@ -30,6 +30,36 @@ posible: Android e iOS no dan acceso a esos datos de radio.
 - **Cooperación:** las alertas warning/critical de un móvil llegan al resto como
   "Nombre: alerta (vía grupo, N saltos)".
 - **Alcance realista:** ~10–100 m por salto según obstáculos. 7 saltos ≈ 0,1–0,7 km.
+
+## Puente LoRa (Meshtastic)
+
+Un móvil con un nodo Meshtastic emparejado (Heltec V3, T-Beam, RAK, ThinkNode…;
+~20–75 €, 868 MHz en Europa) une islas de la malla Bluetooth separadas por kilómetros:
+
+```
+[A] --BLE-- [B + nodo] ~~~~ LoRa, km ~~~~ [nodo + C] --BLE-- [D]
+```
+
+- **Cómo:** la app habla con el nodo por Bluetooth (API oficial de Meshtastic:
+  ToRadio/FromRadio/FromNum) y envía las tramas de la malla como paquetes
+  `PRIVATE_APP` (puerto 256) en difusión, troceadas a 233 bytes.
+- **Sin ecos:** lo que llega por LoRa se reenvía por Bluetooth, nunca otra vez por LoRa
+  (Meshtastic ya hace su propia malla por radio).
+- **Opcional:** sin nodo, la malla funciona igual por Bluetooth; la app reintenta
+  encontrar uno cada ~40 s y recuerda el último usado.
+- **Codificación:** protobuf mínimo escrito a mano (sin protoc), verificado byte a byte
+  contra la librería oficial con vectores de `meshtastic/protobufs`.
+
+Puesta en marcha:
+1. Configura el nodo con la app oficial de Meshtastic (región **EU_868**) y ciérrala:
+   el nodo solo admite un cliente Bluetooth a la vez.
+2. Abre Centinela con el nodo encendido cerca. Acepta el emparejamiento (PIN en la
+   pantalla del nodo, o `123456` si no tiene pantalla).
+3. En la pestaña Grupo verás "Puente LoRa activo".
+
+**Privacidad:** los paquetes van por el canal principal del nodo. Con el canal por
+defecto de Meshtastic, cualquier nodo puede recibirlos. Para un grupo privado, crea en
+la app de Meshtastic un canal con clave propia y compártelo solo con tu grupo.
 
 ## Segundo plano
 
@@ -88,7 +118,7 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 
 ## Siguientes módulos previstos
 
-- Puente LoRa/Meshtastic para la malla (kilómetros por salto).
+- Cifrado extremo a extremo de los mensajes de la malla.
 - `sonar`: detección de movimiento a 1–5 m por ultrasonidos (código nativo).
 - `audio_watch`: clasificación de sonidos en el dispositivo (motores, pasos, perros).
 - `navigation`: mapas offline y camino de vuelta.

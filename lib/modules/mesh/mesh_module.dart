@@ -6,6 +6,9 @@ import '../../core/ble_scan_hub.dart';
 import '../../core/events.dart';
 import '../../core/module.dart';
 import 'ble_transport.dart';
+import 'composite_transport.dart';
+import 'lora/ble_radio_connector.dart';
+import 'lora/lora_transport.dart';
 import 'packet.dart';
 import 'router.dart';
 
@@ -34,12 +37,14 @@ class _PrefsIdentity implements IdentityStore {
 /// Red entre móviles sin internet: mensajes de texto y alertas compartidas,
 /// reenviados de móvil en móvil (hasta 7 saltos).
 class MeshModule implements SurvivalModule {
-  MeshModule({BleScanHub? hub, MeshTransport? transport, IdentityStore? identity})
+  MeshModule({BleScanHub? hub, MeshTransport? transport, IdentityStore? identity, LoraTransport? lora})
     : _transportOverride = transport,
+      _loraOverride = lora,
       _hub = hub ?? UniversalBleScanHub(),
       _identity = identity ?? _PrefsIdentity();
 
   final MeshTransport? _transportOverride;
+  final LoraTransport? _loraOverride;
   final BleScanHub _hub;
   final IdentityStore _identity;
   MeshRouter? _router;
@@ -72,7 +77,32 @@ class MeshModule implements SurvivalModule {
   Future<void> start(ModuleContext ctx) async {
     final me = await _identity.load();
     _name = me.name;
-    final router = MeshRouter(_transportOverride ?? BleMeshTransport(_hub), nodeId: me.nodeId);
+    // Bluetooth directo + puente LoRa opcional (nodo Meshtastic emparejado).
+    final lora = _loraOverride ?? (_transportOverride == null ? LoraTransport(BleRadioConnector(_hub)) : null);
+    final direct = _transportOverride ?? BleMeshTransport(_hub);
+    final router = MeshRouter(
+      lora == null ? direct : CompositeTransport({'ble': direct, 'lora': lora}),
+      nodeId: me.nodeId,
+    );
+    if (lora != null) {
+      _subs.add(
+        lora.status.listen(
+          (s) => ctx.bus.publish(
+            MeshLink(
+              source: id,
+              at: ctx.now(),
+              transport: 'lora',
+              connected: s.state == LinkState.connected,
+              detail: switch (s.state) {
+                LinkState.connected => 'Conectado a ${s.detail}',
+                LinkState.connecting => 'Conectando con ${s.detail}…',
+                _ => s.detail,
+              },
+            ),
+          ),
+        ),
+      );
+    }
     _router = router;
     ctx.bus.publish(MeshIdentity(source: id, at: ctx.now(), nodeId: me.nodeId, name: _name));
 
