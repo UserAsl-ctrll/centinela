@@ -6,6 +6,7 @@ import '../../core/events.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'group_settings_sheet.dart';
+import 'people_sheet.dart';
 
 /// Chat del grupo por la malla (Bluetooth y, si hay nodo, LoRa).
 class GroupScreen extends StatefulWidget {
@@ -29,11 +30,72 @@ class _GroupScreenState extends State<GroupScreen> {
   final _text = TextEditingController();
   final _focus = FocusNode();
 
+  /// Destinatario de un mensaje privado; null = al grupo.
+  MeshContact? _to;
+
   void _send() {
     final t = _text.text.trim();
     if (t.isEmpty) return;
-    widget.bus.publish(MeshSendText(source: 'ui', at: widget.now(), text: t));
+    final to = _to;
+    widget.bus.publish(
+      to == null
+          ? MeshSendText(source: 'ui', at: widget.now(), text: t)
+          : MeshSendDirect(source: 'ui', at: widget.now(), toNode: to.nodeId, text: t),
+    );
     _text.clear();
+  }
+
+  void _openPeople(MeshIdentity me) => PeopleSheet.show(
+    context,
+    me: me,
+    contacts: widget.board.latest<MeshContacts>()?.contacts ?? const [],
+    bus: widget.bus,
+    onPrivate: (c) {
+      setState(() => _to = c);
+      _focus.requestFocus();
+    },
+  );
+
+  Future<void> _askSos() async {
+    final note = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('¿Enviar SOS al grupo?'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Llegará como alerta crítica a todos los móviles del grupo y se repetirá cada 2 minutos '
+              'hasta que lo canceles.',
+              style: Txt.bodySoft,
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: note,
+              maxLength: 120,
+              style: Txt.body,
+              decoration: InputDecoration(
+                hintText: 'Qué pasa y dónde (opcional)',
+                hintStyle: Txt.body.copyWith(color: Ui.inkFaint),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('No')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: FilledButton.styleFrom(backgroundColor: Tone.red.fg),
+            child: const Text('Enviar SOS'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) {
+      widget.bus.publish(MeshSos(source: 'ui', at: widget.now(), active: true, note: note.text));
+    }
   }
 
   void _fill(String text) {
@@ -83,6 +145,16 @@ class _GroupScreenState extends State<GroupScreen> {
     final peers = b.latest<MeshPeers>()?.count ?? 0;
     final lora = b.latest<MeshLink>();
     final messages = b.recent<MeshMessage>(); // del más nuevo al más viejo
+    final sosState = b.latest<MeshSosState>();
+    final mySos = sosState?.active == true;
+    final sosSent = sosState?.sentCount ?? 0;
+    final activeSos = _activeSos(b.recent<PeerAlert>(since: const Duration(minutes: 15)));
+
+    // Quién ha confirmado cada mensaje mío (✓✓).
+    final receivedBy = <String, Set<String>>{};
+    for (final d in b.recent<MeshDelivered>()) {
+      receivedBy.putIfAbsent(d.messageId, () => {}).add(d.byName);
+    }
 
     final header = Padding(
       padding: const EdgeInsets.fromLTRB(20, 8, 16, 0),
@@ -99,6 +171,19 @@ class _GroupScreenState extends State<GroupScreen> {
               ],
             ),
           ),
+          IconButton(
+            tooltip: 'SOS',
+            onPressed: mySos ? null : _askSos,
+            style: IconButton.styleFrom(backgroundColor: Tone.red.fg, foregroundColor: Colors.white),
+            icon: const Icon(Icons.sos_rounded, size: 20),
+          ),
+          const SizedBox(width: 4),
+          RoundOutlineButton(
+            icon: Icons.people_alt_outlined,
+            tooltip: 'Personas del grupo',
+            onPressed: () => _openPeople(me),
+          ),
+          const SizedBox(width: 4),
           RoundOutlineButton(
             icon: Icons.settings_outlined,
             tooltip: 'Ajustes del grupo',
@@ -107,6 +192,26 @@ class _GroupScreenState extends State<GroupScreen> {
         ],
       ),
     );
+
+    // SOS propio activo, o de alguien del grupo en los últimos 15 minutos.
+    final banners = <Widget>[
+      if (mySos)
+        _Banner(
+          tone: Tone.red,
+          icon: Icons.sos_rounded,
+          text: 'SOS activo · enviado $sosSent ${sosSent == 1 ? 'vez' : 'veces'}. '
+              'Se repite cada 2 min.',
+          action: 'Cancelar',
+          onAction: () => widget.bus.publish(MeshSos(source: 'ui', at: widget.now(), active: false)),
+        ),
+      for (final s in activeSos)
+        _Banner(
+          tone: Tone.red,
+          icon: Icons.warning_amber_rounded,
+          text: '${s.fromName} pide ayuda: ${s.body} (${PeopleSheet.ago(s.at, widget.now())}, '
+              '${s.hops} ${s.hops == 1 ? 'salto' : 'saltos'})',
+        ),
+    ];
 
     final status = Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
@@ -135,12 +240,32 @@ class _GroupScreenState extends State<GroupScreen> {
       ),
     );
 
-    final prompt = PromptBar(
-      controller: _text,
-      focusNode: _focus,
-      hint: 'Escribe al grupo…',
-      maxLength: 280,
-      onSend: _send,
+    final to = _to;
+    final prompt = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (to != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: InputChip(
+                avatar: const Icon(Icons.lock_outline_rounded, size: 16),
+                label: Text('Privado para ${to.name}'),
+                onDeleted: () => setState(() => _to = null),
+                deleteButtonTooltipMessage: 'Volver al grupo',
+              ),
+            ),
+          ),
+        PromptBar(
+          controller: _text,
+          focusNode: _focus,
+          hint: to == null ? 'Escribe al grupo…' : 'Escribe a ${to.name} en privado…',
+          leading: to == null ? Icons.chat_bubble_outline : Icons.lock_outline_rounded,
+          maxLength: 280,
+          onSend: _send,
+        ),
+      ],
     );
 
     final suggestions = SingleChildScrollView(
@@ -162,6 +287,7 @@ class _GroupScreenState extends State<GroupScreen> {
         children: [
           header,
           status,
+          for (final w in banners) Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 0), child: w),
           Expanded(
             child: messages.isEmpty
                 ? Center(
@@ -180,7 +306,8 @@ class _GroupScreenState extends State<GroupScreen> {
                                 ),
                                 const SizedBox(height: 10),
                                 Text(
-                                  'Llega a los móviles a tu alcance y salta hasta 7 veces, sin cobertura.',
+                                  'Llega a los móviles a tu alcance y salta hasta 7 veces, sin cobertura. '
+                                  'Si alguien no está cerca, le llegará cuando se cruce con el grupo.',
                                   style: Txt.bodySoft,
                                   textAlign: TextAlign.center,
                                 ),
@@ -202,7 +329,7 @@ class _GroupScreenState extends State<GroupScreen> {
                           reverse: true,
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
                           itemCount: messages.length,
-                          itemBuilder: (_, i) => _Bubble(messages[i]),
+                          itemBuilder: (_, i) => _Bubble(messages[i], receivedBy[messages[i].id]),
                         ),
                       ),
                       suggestions,
@@ -213,6 +340,15 @@ class _GroupScreenState extends State<GroupScreen> {
         ],
       ),
     );
+  }
+
+  /// SOS de otros aún activos: el último de cada persona, si no lo canceló.
+  static List<PeerAlert> _activeSos(List<PeerAlert> recent) {
+    final last = <String, PeerAlert>{};
+    for (final a in recent.where((a) => a.sos)) {
+      last.putIfAbsent(a.fromNode ?? a.fromName, () => a); // vienen del más nuevo al más viejo
+    }
+    return [for (final a in last.values) if (a.level == AlertLevel.critical) a];
   }
 
   void _showLoraInfo(MeshLink? lora) {
@@ -242,12 +378,24 @@ class _GroupScreenState extends State<GroupScreen> {
 }
 
 class _Bubble extends StatelessWidget {
-  const _Bubble(this.m);
+  const _Bubble(this.m, this.receivedBy);
   final MeshMessage m;
+
+  /// Quién ha confirmado este mensaje (solo los míos).
+  final Set<String>? receivedBy;
+
+  String get _status {
+    final n = receivedBy?.length ?? 0;
+    if (m.isPrivate) return n > 0 ? '✓✓ entregado' : '✓ enviado';
+    if (n == 0) return '✓ enviado';
+    if (n == 1) return '✓✓ lo ha recibido ${receivedBy!.first}';
+    return '✓✓ lo han recibido $n';
+  }
 
   @override
   Widget build(BuildContext context) {
     final mine = m.outgoing;
+    final soft = mine ? Ui.onInk.withValues(alpha: 0.55) : Ui.inkFaint;
     return Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -255,7 +403,7 @@ class _Bubble extends StatelessWidget {
         margin: const EdgeInsets.symmetric(vertical: 4),
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
         decoration: BoxDecoration(
-          color: mine ? Ui.ink : Ui.card,
+          color: mine ? Ui.ink : (m.verified ? Ui.card : Tone.red.bg),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(20),
             topRight: const Radius.circular(20),
@@ -267,25 +415,68 @@ class _Bubble extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!mine)
+            if (m.isPrivate)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.lock_outline_rounded, size: 12, color: mine ? soft : Tone.violet.fg),
+                  const SizedBox(width: 4),
+                  Text(
+                    mine ? 'Privado para ${m.toName ?? 'contacto'}' : 'Privado de ${m.fromName}',
+                    style: Txt.caption.copyWith(letterSpacing: 0, color: mine ? soft : Tone.violet.fg),
+                  ),
+                ],
+              )
+            else if (!mine)
               Text(
                 m.fromName,
                 style: Txt.label.copyWith(fontSize: 12, color: Tone.violet.fg, fontWeight: FontWeight.w600),
+              ),
+            if (!m.verified)
+              Text(
+                '⚠ Identidad distinta a la conocida: puede ser un impostor.',
+                style: Txt.caption.copyWith(letterSpacing: 0, color: Tone.red.fg),
               ),
             Text(m.text, style: Txt.body.copyWith(color: mine ? Ui.onInk : Ui.ink)),
             const SizedBox(height: 3),
             Text(
               mine
-                  ? 'enviado · ${fmtClock(m.at)}'
+                  ? '$_status · ${fmtClock(m.at)}'
                   : '${m.hops} ${m.hops == 1 ? 'salto' : 'saltos'} · ${fmtClock(m.at)}',
-              style: Txt.caption.copyWith(
-                letterSpacing: 0,
-                fontWeight: FontWeight.w500,
-                color: mine ? Ui.onInk.withValues(alpha: 0.55) : Ui.inkFaint,
-              ),
+              style: Txt.caption.copyWith(letterSpacing: 0, fontWeight: FontWeight.w500, color: soft),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _Banner extends StatelessWidget {
+  const _Banner({required this.tone, required this.icon, required this.text, this.action, this.onAction});
+  final Tone tone;
+  final IconData icon;
+  final String text;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      decoration: BoxDecoration(color: tone.bg, borderRadius: BorderRadius.circular(Ui.rInner)),
+      child: Row(
+        children: [
+          Icon(icon, size: 20, color: tone.fg),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: Txt.body.copyWith(color: tone.fg, fontSize: 13))),
+          if (action != null)
+            TextButton(
+              onPressed: onAction,
+              style: TextButton.styleFrom(foregroundColor: tone.fg),
+              child: Text(action!),
+            ),
+        ],
       ),
     );
   }

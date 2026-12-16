@@ -11,10 +11,10 @@ import 'router.dart';
 ///
 /// - Cada móvil anuncia [serviceUuid] y expone un servidor GATT con una
 ///   característica de escritura ([rxUuid]): así recibe.
-/// - Para enviar, se conecta a cada vecino visto hace poco, escribe la trama
-///   troceada y se desconecta (conexión bajo demanda: evita el límite de
-///   ~7 conexiones simultáneas de Android y ahorra batería).
-class BleMeshTransport implements MeshTransport {
+/// - Para enviar, se conecta al vecino, escribe TODO lo que tenga pendiente
+///   para él (troceado al MTU) y se desconecta. Agrupar por vecino ahorra
+///   conexiones, que son lo lento y lo que gasta batería.
+class BleMeshTransport implements PeerAwareTransport {
   BleMeshTransport(this._hub);
 
   static const serviceUuid = '6e9c0001-5f3a-4d2b-9c41-ce7a1a5e0b01';
@@ -24,20 +24,31 @@ class BleMeshTransport implements MeshTransport {
   static const peerTtl = Duration(seconds: 45);
   static const _defaultMaxWrite = 20; // MTU mínimo (23) − 3
 
+  /// Tramas pendientes por vecino como máximo (las más viejas se descartan).
+  static const maxQueuedPerPeer = 120;
+
   final BleScanHub _hub;
   final _incoming = StreamController<({String peer, Uint8List frame})>.broadcast();
   final _peerCount = StreamController<int>.broadcast();
+  final _joined = StreamController<String>.broadcast();
   final _reassembler = Reassembler();
   final _peers = <String, DateTime>{};
+  final _queue = <String, List<Uint8List>>{};
+  bool _flushing = false;
   StreamSubscription<BleScanResult>? _scanSub;
   Timer? _prune;
-  Future<void> _sendQueue = Future.value();
 
   @override
   Stream<({String peer, Uint8List frame})> get incoming => _incoming.stream;
 
   @override
   Stream<int> get peerCount => _peerCount.stream;
+
+  @override
+  Stream<String> get peerJoined => _joined.stream;
+
+  @override
+  Iterable<String> get peers => _peers.keys.toList();
 
   /// Comprueba que el móvil puede anunciarse (no todos pueden).
   static Future<bool> canAdvertise() async {
@@ -81,28 +92,66 @@ class BleMeshTransport implements MeshTransport {
     _scanSub = _hub.results.where((r) => r.services.contains(serviceUuid)).listen((r) {
       final isNew = !_peers.containsKey(r.id);
       _peers[r.id] = DateTime.now();
-      if (isNew) _peerCount.add(_peers.length);
+      if (isNew) {
+        _peerCount.add(_peers.length);
+        _joined.add(r.id); // encuentro: momento de sincronizar
+      }
     });
     await _hub.demand('mesh', services: [serviceUuid]);
     _prune = Timer.periodic(const Duration(seconds: 10), (_) {
       final before = _peers.length;
       _peers.removeWhere((_, seen) => DateTime.now().difference(seen) > peerTtl);
+      _queue.removeWhere((p, _) => !_peers.containsKey(p));
       if (_peers.length != before) _peerCount.add(_peers.length);
     });
   }
 
   @override
-  Future<void> broadcast(Uint8List frame, {String? exceptPeer}) {
-    // En cola: el Bluetooth no admite varias conexiones salientes a la vez de forma fiable.
-    final targets = _peers.keys.where((p) => p != exceptPeer).toList();
-    return _sendQueue = _sendQueue.then((_) async {
-      for (final peer in targets) {
-        await _sendTo(peer, frame);
-      }
-    });
+  Future<void> broadcast(Uint8List frame, {String? exceptPeer}) async {
+    for (final p in _peers.keys) {
+      if (p != exceptPeer) _enqueue(p, frame);
+    }
+    _flush();
   }
 
-  Future<void> _sendTo(String peer, Uint8List frame) async {
+  /// El id de quien nos escribe (cliente GATT) puede no coincidir con el que
+  /// anuncia (direcciones privadas de Bluetooth). Si no lo conocemos como
+  /// vecino, se envía a todos los vecinos: el duplicado se descarta solo.
+  @override
+  Future<void> sendTo(String peer, Uint8List frame) async {
+    if (_peers.containsKey(peer)) {
+      _enqueue(peer, frame);
+      _flush();
+    } else {
+      await broadcast(frame);
+    }
+  }
+
+  void _enqueue(String peer, Uint8List frame) {
+    final q = _queue.putIfAbsent(peer, () => []);
+    q.add(frame);
+    if (q.length > maxQueuedPerPeer) q.removeAt(0);
+  }
+
+  /// Una conexión por vecino para todo lo pendiente.
+  /// El Bluetooth no admite varias conexiones salientes a la vez de forma fiable.
+  void _flush() {
+    if (_flushing) return;
+    _flushing = true;
+    unawaited(() async {
+      try {
+        while (_queue.isNotEmpty) {
+          final peer = _queue.keys.first;
+          final frames = _queue.remove(peer)!;
+          await _sendTo(peer, frames);
+        }
+      } finally {
+        _flushing = false;
+      }
+    }());
+  }
+
+  Future<void> _sendTo(String peer, List<Uint8List> frames) async {
     try {
       await UniversalBle.connect(peer, timeout: const Duration(seconds: 8));
       var maxWrite = _defaultMaxWrite;
@@ -112,11 +161,14 @@ class BleMeshTransport implements MeshTransport {
         /* iOS negocia el MTU solo; seguimos con el mínimo */
       }
       await UniversalBle.discoverServices(peer);
-      for (final chunk in Fragments.split(frame, maxWrite.clamp(_defaultMaxWrite, 244))) {
-        await UniversalBle.write(peer, serviceUuid, rxUuid, chunk);
+      for (final frame in frames) {
+        for (final chunk in Fragments.split(frame, maxWrite.clamp(_defaultMaxWrite, 244))) {
+          await UniversalBle.write(peer, serviceUuid, rxUuid, chunk);
+        }
       }
     } catch (_) {
-      // Vecino fuera de alcance o ocupado: la inundación lo intentará por otra ruta.
+      // Vecino fuera de alcance u ocupado: la inundación o la próxima
+      // sincronización lo harán llegar por otra ruta.
     } finally {
       try {
         await UniversalBle.disconnect(peer);
@@ -127,6 +179,7 @@ class BleMeshTransport implements MeshTransport {
   @override
   Future<void> stop() async {
     _prune?.cancel();
+    _queue.clear();
     await _scanSub?.cancel();
     await _hub.release('mesh');
     try {

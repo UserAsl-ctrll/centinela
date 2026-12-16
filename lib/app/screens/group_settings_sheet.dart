@@ -90,6 +90,21 @@ class _GroupSettingsSheetState extends State<GroupSettingsSheet> {
                 decoration: const InputDecoration(counterText: ''),
               ),
             ),
+            if (widget.me.personalCode != null) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  const Expanded(child: Caption('Tu código de identidad')),
+                  TagPill(icon: Icons.verified_user_outlined, label: widget.me.personalCode!, tone: Tone.violet),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Text(
+                'Tus mensajes van firmados. Quien compruebe este código contigo en persona sabrá que nadie '
+                'se hace pasar por ti.',
+                style: Txt.bodySoft,
+              ),
+            ],
             const SizedBox(height: 20),
             Row(
               children: [
