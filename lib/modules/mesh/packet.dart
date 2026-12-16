@@ -6,7 +6,10 @@ import 'dart:typed_data';
 /// hacia delante) pero no se entregan.
 enum PacketType {
   text(1),
-  alert(2);
+  alert(2),
+
+  /// Cifrado con la clave del grupo; dentro va un `text` o un `alert`.
+  sealed(3);
 
   const PacketType(this.code);
   final int code;
@@ -30,8 +33,9 @@ class MeshPacket {
   static const version = 1;
   static const headerSize = 20;
 
-  /// Tope para no saturar una malla Bluetooth lenta.
-  static const maxBodyBytes = 480;
+  /// Tope para no saturar una malla lenta: cabe un texto de 280 caracteres
+  /// cifrado (≈ 4 paquetes LoRa).
+  static const maxBodyBytes = 800;
   static const defaultTtl = 7;
 
   final int typeCode;
@@ -47,6 +51,16 @@ class MeshPacket {
   final Map<String, dynamic> body;
 
   PacketType? get type => PacketType.fromCode(typeCode);
+
+  /// Campos que no cambian al reenviar (versión, id, origen, hora): lo que el
+  /// cifrado autentica para que nadie los altere ni reutilice el contenido.
+  Uint8List immutableHeader() =>
+      (BytesBuilder()
+            ..addByte(version)
+            ..add(_hexToBytes(id, 8))
+            ..add(_hexToBytes(origin, 4))
+            ..add((ByteData(4)..setUint32(0, sentAt.millisecondsSinceEpoch ~/ 1000)).buffer.asUint8List()))
+          .toBytes();
 
   factory MeshPacket.create(PacketType type, String origin, Map<String, dynamic> body, {DateTime? now}) => MeshPacket(
     typeCode: type.code,

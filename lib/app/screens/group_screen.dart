@@ -5,6 +5,7 @@ import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'group_settings_sheet.dart';
 
 /// Chat del grupo por la malla (Bluetooth y, si hay nodo, LoRa).
 class GroupScreen extends StatefulWidget {
@@ -40,27 +41,6 @@ class _GroupScreenState extends State<GroupScreen> {
       ..text = text
       ..selection = TextSelection.collapsed(offset: text.length);
     _focus.requestFocus();
-  }
-
-  Future<void> _rename(String current) async {
-    final c = TextEditingController(text: current);
-    final name = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Tu nombre en el grupo', style: Txt.title),
-        content: TextField(
-          controller: c,
-          maxLength: 24,
-          autofocus: true,
-          decoration: const InputDecoration(border: UnderlineInputBorder()),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancelar')),
-          FilledButton(onPressed: () => Navigator.pop(ctx, c.text), child: const Text('Guardar')),
-        ],
-      ),
-    );
-    if (name != null) widget.bus.publish(MeshSetName(source: 'ui', at: widget.now(), name: name));
   }
 
   @override
@@ -121,8 +101,8 @@ class _GroupScreenState extends State<GroupScreen> {
           ),
           RoundOutlineButton(
             icon: Icons.settings_outlined,
-            tooltip: 'Cambiar nombre',
-            onPressed: () => _rename(me.name),
+            tooltip: 'Ajustes del grupo',
+            onPressed: () => GroupSettingsSheet.show(context, me, widget.bus),
           ),
         ],
       ),
@@ -134,6 +114,12 @@ class _GroupScreenState extends State<GroupScreen> {
         spacing: 8,
         runSpacing: 8,
         children: [
+          SoftChip(
+            icon: me.keyFingerprint == null ? Icons.lock_open_rounded : Icons.lock_rounded,
+            iconColor: me.keyFingerprint == null ? Tone.amber.fg : Tone.green.fg,
+            label: me.keyFingerprint == null ? 'Sin cifrar' : 'Cifrado · ${me.keyFingerprint}',
+            onTap: () => GroupSettingsSheet.show(context, me, widget.bus),
+          ),
           SoftChip(
             icon: Icons.groups_rounded,
             iconColor: peers > 0 ? Tone.green.fg : null,

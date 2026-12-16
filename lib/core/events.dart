@@ -130,9 +130,25 @@ class MeshSetName extends AppEvent {
 
 /// Identidad de este móvil en la malla.
 class MeshIdentity extends AppEvent {
-  const MeshIdentity({required super.source, required super.at, required this.nodeId, required this.name});
+  const MeshIdentity({
+    required super.source,
+    required super.at,
+    required this.nodeId,
+    required this.name,
+    this.keyFingerprint,
+  });
   final String nodeId;
   final String name;
+
+  /// Código corto de la clave del grupo ("A1B2-C3D4") para comprobarla en voz
+  /// alta. Null = los mensajes van sin cifrar.
+  final String? keyFingerprint;
+}
+
+/// Orden: poner (o quitar, con null) la clave del grupo.
+class MeshSetKey extends AppEvent {
+  const MeshSetKey({required super.source, required super.at, required this.passphrase});
+  final String? passphrase;
 }
 
 /// Mensaje de texto enviado o recibido por la malla.

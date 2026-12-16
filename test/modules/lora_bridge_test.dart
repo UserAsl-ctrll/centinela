@@ -11,6 +11,7 @@ import 'package:centinela/modules/mesh/mesh_module.dart';
 import 'package:centinela/modules/mesh/packet.dart';
 import 'package:centinela/modules/mesh/router.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Red LoRa simulada: todo lo que un nodo Meshtastic emite lo reciben los
 /// demás nodos (como hace el firmware con su propia malla por radio).
@@ -161,6 +162,7 @@ Future<void> _settle() async {
 }
 
 void main() {
+  SharedPreferences.setMockInitialValues({}); // la clave del grupo se guarda ahí
   test('conecta al nodo, pide la configuración y emite el estado', () async {
     final node = _FakeNode(_LoraAir(), 0x1a2b);
     final t = _lora(_Connector([node]));

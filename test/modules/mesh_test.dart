@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:centinela/core/ble_scan_hub.dart';
@@ -9,7 +10,9 @@ import 'package:centinela/modules/mesh/fragments.dart';
 import 'package:centinela/modules/mesh/mesh_module.dart';
 import 'package:centinela/modules/mesh/packet.dart';
 import 'package:centinela/modules/mesh/router.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// "Aire" simulado: cada nodo solo oye a los vecinos que le enlazamos.
 class _Air {
@@ -61,7 +64,19 @@ class _MemIdentity implements IdentityStore {
   Future<void> saveName(String n) async => name = n;
 }
 
+class _MemKeys implements KeyStore {
+  List<int>? key;
+  @override
+  Future<List<int>?> load() async => key;
+  @override
+  Future<void> save(List<int>? k) async => key = k;
+}
+
+/// Derivación rápida para tests (la real son 100 000 rondas de PBKDF2).
+Future<List<int>> _fastDerive(String p) async => sha256.convert(utf8.encode(p.trim().toLowerCase())).bytes;
+
 void main() {
+  SharedPreferences.setMockInitialValues({}); // la clave del grupo se guarda ahí
   group('MeshPacket', () {
     test('ida y vuelta conserva todo', () {
       final p = MeshPacket.create(PacketType.text, 'a1b2c3d4', {'n': 'Ana', 't': 'Hola ñandú 🌲'});
@@ -80,7 +95,7 @@ void main() {
     });
 
     test('rechaza mensajes demasiado largos', () {
-      final p = MeshPacket.create(PacketType.text, 'a1b2c3d4', {'t': 'x' * 600});
+      final p = MeshPacket.create(PacketType.text, 'a1b2c3d4', {'t': 'x' * 900});
       expect(p.encode, throwsArgumentError);
     });
   });
@@ -230,6 +245,84 @@ void main() {
       phoneA.bus.publish(MeshSendText(source: 'ui', at: DateTime.now(), text: 'hola'));
       await pumpEventQueue();
       expect(phoneB.blackboard.latest<MeshMessage>()!.fromName, 'Ana G.');
+    });
+  });
+
+  group('Cifrado del grupo', () {
+    // A ─ C ─ B, y D colgando de C. A y B comparten clave; C no tiene; D tiene otra.
+    late _Air air;
+    late Map<String, ModuleHost> phones;
+    late Map<String, MeshModule> mesh;
+
+    setUp(() async {
+      air = _Air();
+      phones = {};
+      mesh = {};
+      for (final (id, name) in [('A', 'Ana'), ('B', 'Beto'), ('C', 'Ciro'), ('D', 'Dani')]) {
+        final m = MeshModule(
+          transport: air.node(id),
+          identity: _MemIdentity(id.toLowerCase() * 8, name),
+          keys: _MemKeys(),
+          deriveKey: _fastDerive,
+        );
+        mesh[id] = m;
+        phones[id] = ModuleHost(modules: [m]);
+      }
+      air
+        ..link('A', 'C')
+        ..link('C', 'B')
+        ..link('C', 'D');
+      for (final p in phones.values) {
+        await p.startAll();
+      }
+      void key(String id, String phrase) =>
+          phones[id]!.bus.publish(MeshSetKey(source: 'ui', at: DateTime.now(), passphrase: phrase));
+      key('A', 'lobo río 7');
+      key('B', '  Lobo  Río 7 ');
+      key('D', 'otra clave');
+      await pumpEventQueue();
+    });
+
+    tearDown(() async {
+      for (final p in phones.values) {
+        await p.dispose();
+      }
+    });
+
+    test('mismo código de clave en A y B; sin clave en C', () {
+      final fp = phones['A']!.blackboard.latest<MeshIdentity>()!.keyFingerprint;
+      expect(fp, isNotNull);
+      expect(phones['B']!.blackboard.latest<MeshIdentity>()!.keyFingerprint, fp);
+      expect(phones['D']!.blackboard.latest<MeshIdentity>()!.keyFingerprint, isNot(fp));
+      expect(phones['C']!.blackboard.latest<MeshIdentity>()!.keyFingerprint, isNull);
+    });
+
+    test('B lo lee aunque pase por C, que no tiene la clave ni lo puede leer', () async {
+      phones['A']!.bus.publish(MeshSendText(source: 'ui', at: DateTime.now(), text: 'Bajad por la pista'));
+      await pumpEventQueue();
+      expect(phones['B']!.blackboard.latest<MeshMessage>()!.text, 'Bajad por la pista');
+      expect(phones['B']!.blackboard.latest<MeshMessage>()!.hops, 2);
+      expect(phones['C']!.blackboard.latest<MeshMessage>(), isNull);
+      expect(phones['D']!.blackboard.latest<MeshMessage>(), isNull);
+      expect(mesh['C']!.rejectedCount, 1);
+      expect(mesh['D']!.rejectedCount, 1);
+    });
+
+    test('con clave, un mensaje o alerta sin cifrar (posible falso) se ignora', () async {
+      phones['C']!.bus.publish(MeshSendText(source: 'ui', at: DateTime.now(), text: 'Venid al río'));
+      await pumpEventQueue();
+      expect(phones['B']!.blackboard.latest<MeshMessage>(), isNull);
+      expect(phones['A']!.blackboard.latest<MeshMessage>(), isNull);
+      expect(mesh['B']!.rejectedCount, 1);
+    });
+
+    test('quitar la clave vuelve a los mensajes sin cifrar', () async {
+      phones['A']!.bus.publish(MeshSetKey(source: 'ui', at: DateTime.now(), passphrase: null));
+      await pumpEventQueue();
+      expect(phones['A']!.blackboard.latest<MeshIdentity>()!.keyFingerprint, isNull);
+      phones['A']!.bus.publish(MeshSendText(source: 'ui', at: DateTime.now(), text: 'hola'));
+      await pumpEventQueue();
+      expect(phones['C']!.blackboard.latest<MeshMessage>()!.text, 'hola');
     });
   });
 

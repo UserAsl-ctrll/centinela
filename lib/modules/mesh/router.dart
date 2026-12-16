@@ -52,8 +52,11 @@ class MeshRouter {
     await transport.stop();
   }
 
-  Future<MeshPacket> send(PacketType type, Map<String, dynamic> body) async {
-    final p = MeshPacket.create(type, nodeId, body);
+  Future<MeshPacket> send(PacketType type, Map<String, dynamic> body) =>
+      sendPacket(MeshPacket.create(type, nodeId, body));
+
+  /// Envía un paquete ya construido (p. ej. cifrado por el módulo).
+  Future<MeshPacket> sendPacket(MeshPacket p) async {
     _markSeen(p.id);
     await transport.broadcast(p.encode());
     return p;

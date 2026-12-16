@@ -94,7 +94,9 @@ void _feed(ModuleHost host, {bool messages = true}) {
     );
   }
   bus
-    ..publish(MeshIdentity(source: 'mesh', at: now, nodeId: 'a1b2c3d4', name: 'Marta Ruiz'))
+    ..publish(
+      MeshIdentity(source: 'mesh', at: now, nodeId: 'a1b2c3d4', name: 'Marta Ruiz', keyFingerprint: '7F3A-C21E'),
+    )
     ..publish(MeshPeers(source: 'mesh', at: now, count: 3))
     ..publish(MeshLink(source: 'mesh', at: now, transport: 'lora', connected: true, detail: 'Nodo Meshtastic 3f2a'))
     ..publish(
@@ -131,26 +133,40 @@ void _feed(ModuleHost host, {bool messages = true}) {
   }
 }
 
+final _frame = GlobalKey();
+
 void main() {
   setUpAll(_loadFonts);
 
-  Future<void> shot(WidgetTester tester, String name, int tab, {double height = 844, bool messages = true}) async {
+  Future<void> shot(
+    WidgetTester tester,
+    String name,
+    int tab, {
+    double height = 844,
+    bool messages = true,
+    Future<void> Function(WidgetTester)? before,
+  }) async {
     tester.view.physicalSize = Size(390 * 2, height * 2);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     final host = _host();
     await tester.pumpWidget(
-      MaterialApp(
-        debugShowCheckedModeBanner: false,
-        theme: buildTheme(),
-        home: HomePage(host: host, initialTab: tab),
+      RepaintBoundary(
+        key: _frame, // incluye hojas y diálogos, que van encima de la página
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          home: HomePage(host: host, initialTab: tab),
+        ),
       ),
     );
     await tester.pump(); // arranque de módulos
     _feed(host, messages: messages);
+    await tester.pumpAndSettle();
+    if (before != null) await before(tester);
     debugDisableShadows = false; // sombras reales en las capturas
     await tester.pumpAndSettle();
-    await expectLater(find.byType(HomePage), matchesGoldenFile('goldens/$name.png'));
+    await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/$name.png'));
     debugDisableShadows = true; // flutter_test exige dejarlo como estaba
   }
 
@@ -159,5 +175,18 @@ void main() {
   testWidgets('radar', (t) => shot(t, '2_radar', 1));
   testWidgets('grupo vacío', (t) => shot(t, '3_grupo', 2, messages: false));
   testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', 2));
+  testWidgets(
+    'ajustes del grupo',
+    (t) => shot(
+      t,
+      '3c_grupo_clave',
+      2,
+      before: (t) async {
+        await t.tap(find.byTooltip('Ajustes del grupo'));
+        await t.pumpAndSettle();
+        await t.enterText(find.byType(TextField).at(2), 'K7QF-2MXA-9TRD');
+      },
+    ),
+  );
   testWidgets('módulos', (t) => shot(t, '4_modulos', 3, height: 1000));
 }

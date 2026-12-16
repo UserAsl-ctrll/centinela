@@ -67,6 +67,30 @@ void main() {
     await tester.pump();
     expect(sent.single.text, 'Estoy bien');
 
+    // Ajustes del grupo: generar clave y guardarla publica la orden.
+    expect(find.text('Sin cifrar'), findsOneWidget);
+    final keys = <MeshSetKey>[];
+    host.bus.on<MeshSetKey>().listen(keys.add);
+    await tester.tap(find.byTooltip('Ajustes del grupo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(keys, isEmpty); // sin clave escrita no se toca nada
+    await tester.tap(find.byTooltip('Ajustes del grupo'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Escribe o genera una clave'), 'corta');
+    await tester.tap(find.text('Guardar'));
+    await tester.pump();
+    expect(find.textContaining('Mínimo 8'), findsOneWidget);
+    await tester.tap(find.text('Generar'));
+    await tester.tap(find.text('Guardar'));
+    await tester.pumpAndSettle();
+    expect(keys.single.passphrase, matches(RegExp(r'^[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}-[A-HJ-NP-Z2-9]{4}$')));
+    host.bus.publish(MeshIdentity(source: 't', at: now, nodeId: 'aa', name: 'Nodo Lobo', keyFingerprint: 'A1B2-C3D4'));
+    await tester.pump(); // entrega el evento
+    await tester.pump(); // repinta
+    expect(find.text('Cifrado · A1B2-C3D4'), findsOneWidget);
+
     // Módulos.
     await tester.tap(find.byTooltip('Módulos'));
     await tester.pump();

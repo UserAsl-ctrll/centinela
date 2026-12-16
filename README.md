@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.4)
+## Módulos incluidos (v0.5)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -30,6 +30,21 @@ posible: Android e iOS no dan acceso a esos datos de radio.
 - **Cooperación:** las alertas warning/critical de un móvil llegan al resto como
   "Nombre: alerta (vía grupo, N saltos)".
 - **Alcance realista:** ~10–100 m por salto según obstáculos. 7 saltos ≈ 0,1–0,7 km.
+- **Cifrado del grupo** (opcional, recomendado). Se activa en Grupo → ⚙ con una clave
+  compartida, y «Generar» propone una de 12 caracteres.
+  - **Primitivas:** PBKDF2-HMAC-SHA256 con 100 000 rondas y ChaCha20-Poly1305, de la
+    librería `cryptography`. No hay criptografía propia.
+  - **Qué protege:** nadie sin la clave puede leer los mensajes. Tampoco puede inyectar
+    mensajes o alertas falsas, ni alterar el autor o la hora. Se descartan los paquetes
+    de hace más de 24 h.
+  - **Con la clave puesta**, se ignora todo lo que llegue sin cifrar o con otra clave.
+    Los móviles sin clave siguen reenviando los paquetes cifrados, pero no los leen.
+  - **Comprobación:** todos deben ver el mismo código (p. ej. `7F3A-C21E`). Dictad la
+    clave en persona, nunca por la malla.
+  - **Límites:** la clave es del grupo, no de cada persona. Quien la tenga puede leer
+    y escribir como cualquier otro miembro. Si alguien sale del grupo, cambiad la clave.
+    Se guarda la clave derivada (no la frase) en el almacenamiento de la app; quien
+    acceda al móvil desbloqueado puede usarla.
 
 ## Puente LoRa (Meshtastic)
 
@@ -58,8 +73,9 @@ Puesta en marcha:
 3. En la pestaña Grupo verás "Puente LoRa activo".
 
 **Privacidad:** los paquetes van por el canal principal del nodo. Con el canal por
-defecto de Meshtastic, cualquier nodo puede recibirlos. Para un grupo privado, crea en
-la app de Meshtastic un canal con clave propia y compártelo solo con tu grupo.
+defecto de Meshtastic, cualquier nodo puede recibirlos. Con la clave de grupo de
+Centinela, solo ven contenido cifrado. Además, un canal de Meshtastic con clave propia
+evita que nodos ajenos reenvíen o cuenten vuestros paquetes.
 
 ## Segundo plano
 
@@ -136,11 +152,11 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - `universal_ble` (BSD-3) para Bluetooth, en modo central y periférico. Se evita `flutter_blue_plus` porque
   exige licencia de pago para uso comercial.
 - `sensors_plus`, `battery_plus`, `shared_preferences`, `crypto` (BSD-3).
+- `cryptography` (Apache-2.0) para el cifrado del grupo.
 - Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
 
 ## Siguientes módulos previstos
 
-- Cifrado extremo a extremo de los mensajes de la malla.
 - `sonar`: detección de movimiento a 1–5 m por ultrasonidos (código nativo).
 - `audio_watch`: clasificación de sonidos en el dispositivo (motores, pasos, perros).
 - `navigation`: mapas offline y camino de vuelta.
