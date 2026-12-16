@@ -1,0 +1,87 @@
+import 'package:centinela/core/events.dart';
+import 'package:centinela/core/module.dart';
+import 'package:centinela/core/module_host.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+class _FakeModule implements SurvivalModule {
+  _FakeModule(this.id, {this.available = true, this.throwOnStart = false});
+  @override
+  final String id;
+  final bool available;
+  final bool throwOnStart;
+  bool started = false;
+
+  @override
+  String get name => id;
+  @override
+  String get description => '';
+  @override
+  EnergyCost get energyCost => EnergyCost.low;
+  @override
+  Future<Availability> checkAvailability() async =>
+      available ? const Availability.ok() : const Availability.unavailable('sin hardware');
+  @override
+  Future<void> start(ModuleContext ctx) async {
+    if (throwOnStart) throw StateError('boom');
+    started = true;
+  }
+
+  @override
+  Future<void> stop() async => started = false;
+}
+
+void main() {
+  test('un módulo sin hardware o que falla no impide arrancar al resto', () async {
+    final ok = _FakeModule('ok');
+    final host = ModuleHost(
+      modules: [_FakeModule('nohw', available: false), _FakeModule('broken', throwOnStart: true), ok],
+    );
+    await host.startAll();
+
+    expect(ok.started, isTrue);
+    expect(host.status.value['ok']!.state, ModuleState.running);
+    expect(host.status.value['nohw']!.state, ModuleState.unavailable);
+    expect(host.status.value['nohw']!.message, 'sin hardware');
+    expect(host.status.value['broken']!.state, ModuleState.error);
+    await host.dispose();
+  });
+
+  test('pasa a ahorro con batería baja y vuelve a patrulla al cargar', () async {
+    final host = ModuleHost(modules: []);
+    final at = DateTime(2026);
+    host.bus.publish(BatteryStatus(source: 't', at: at, level: 15, charging: false));
+    await pumpEventQueue();
+    expect(host.energyMode.value, EnergyMode.saver);
+
+    host.bus.publish(BatteryStatus(source: 't', at: at, level: 15, charging: true));
+    await pumpEventQueue();
+    expect(host.energyMode.value, EnergyMode.patrol);
+    await host.dispose();
+  });
+
+  test('si el usuario elige el modo, la política automática no lo pisa', () async {
+    final host = ModuleHost(modules: []);
+    host.setEnergyMode(EnergyMode.patrol);
+    host.bus.publish(BatteryStatus(source: 't', at: DateTime(2026), level: 5, charging: false));
+    await pumpEventQueue();
+    expect(host.energyMode.value, EnergyMode.patrol);
+    await host.dispose();
+  });
+
+  test('la pizarra guarda el último evento por tipo y el historial', () async {
+    final host = ModuleHost(modules: []);
+    final t = DateTime(2026);
+    host.bus.publish(PressureSample(source: 't', at: t, hPa: 1000));
+    host.bus.publish(PressureSample(source: 't', at: t.add(const Duration(minutes: 1)), hPa: 1001));
+    await pumpEventQueue();
+    expect(host.blackboard.latest<PressureSample>()!.hPa, 1001);
+    expect(host.blackboard.recent<PressureSample>().length, 2);
+    expect(
+      host.blackboard
+          .recent<PressureSample>(since: const Duration(seconds: 30), now: t.add(const Duration(minutes: 1)))
+          .length,
+      1,
+    );
+    await host.dispose();
+  });
+}

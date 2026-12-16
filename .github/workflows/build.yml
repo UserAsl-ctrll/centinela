@@ -1,0 +1,32 @@
+# Compila y prueba en cada push. El job de iOS compila sin firmar en macOS:
+# sirve para verificar que compila sin tener un Mac. Para instalar en un
+# iPhone real hace falta firmar con una cuenta de Apple Developer.
+name: build
+on: [push, pull_request, workflow_dispatch]
+
+jobs:
+  test-and-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build apk --release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: centinela-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter build ios --release --no-codesign
