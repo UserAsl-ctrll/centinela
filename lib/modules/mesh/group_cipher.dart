@@ -11,7 +11,9 @@ import 'packet.dart';
 ///
 /// - Clave: PBKDF2-HMAC-SHA256 (100 000 rondas) sobre la frase del grupo.
 /// - Cifrado: ChaCha20-Poly1305 (AEAD) con nonce aleatorio de 12 bytes.
-/// - Se autentican también id, origen y hora del paquete: nadie puede
+/// - Dentro va el paquete completo y firmado: quien no tiene la clave no ve
+///   ni el tipo, ni el autor, ni el destinatario.
+/// - Se autentican también id, origen y hora del paquete exterior: nadie puede
 ///   cambiarlos ni reutilizar un contenido cifrado en otro paquete.
 /// - Se rechazan paquetes de hace más de 24 h (reenvíos de capturas viejas).
 ///
@@ -27,6 +29,7 @@ class GroupCipher {
 
   static const iterations = 100000;
   static const _salt = 'centinela/mesh/v1';
+  static const keyIdLength = 4;
   static const nonceLength = 12;
   static const macLength = 16;
   static const maxAge = Duration(hours: 24);
@@ -54,48 +57,67 @@ class GroupCipher {
 
   factory GroupCipher.fromKey(List<int> key) {
     if (key.length != 32) throw ArgumentError('La clave debe tener 32 bytes.');
-    final id = hashing.sha256.convert([...utf8.encode('centinela/keyid'), ...key]).bytes.sublist(0, 4);
-    return GroupCipher._(SecretKey(List.of(key)), id.map((b) => b.toRadixString(16).padLeft(2, '0')).join());
+    final id = hashing.sha256.convert([...utf8.encode('centinela/keyid'), ...key]).bytes.sublist(0, keyIdLength);
+    return GroupCipher._(SecretKey(List.of(key)), PacketWire.hex(id));
   }
 
-  /// Devuelve el paquete con el mismo id, origen y hora, pero de tipo [PacketType.sealed].
-  Future<MeshPacket> seal(MeshPacket plain) async {
-    final clear = utf8.encode(jsonEncode({'y': plain.typeCode, 'b': plain.body}));
-    final box = await _aead.encrypt(clear, secretKey: _key, nonce: _aead.newNonce(), aad: plain.immutableHeader());
-    return MeshPacket(
+  /// Envuelve el paquete completo (firmado) en uno de tipo [PacketType.sealed]
+  /// con el mismo id, origen y hora.
+  /// Carga: | 4 id de clave | 12 nonce | cifrado | 16 MAC |
+  Future<MeshPacket> seal(MeshPacket inner) async {
+    final outer = MeshPacket(
       typeCode: PacketType.sealed.code,
-      ttl: plain.ttl,
-      hops: plain.hops,
-      id: plain.id,
-      origin: plain.origin,
-      sentAt: plain.sentAt,
-      body: {'k': keyId, 'c': base64.encode(box.concatenation())},
+      ttl: inner.ttl,
+      hops: inner.hops,
+      id: inner.id,
+      origin: inner.origin,
+      sentAt: inner.sentAt,
+      payload: Uint8List(0),
+      ephemeral: inner.ephemeral,
     );
+    final box = await _aead.encrypt(
+      inner.copyWith(ttl: 0, hops: 0).encode(),
+      secretKey: _key,
+      nonce: _aead.newNonce(),
+      aad: outer.immutableHeader(),
+    );
+    final payload = (BytesBuilder()
+          ..add(MeshPacket.hexToBytes(keyId, keyIdLength))
+          ..add(box.concatenation()))
+        .toBytes();
+    return outer.withPayload(payload);
   }
 
   /// Descifra. Null si no es de este grupo, está manipulado o es demasiado viejo.
+  /// El paquete devuelto conserva el ttl, los saltos y `replayed` del exterior.
   Future<MeshPacket?> open(MeshPacket p, DateTime now) async {
-    if (p.type != PacketType.sealed || p.body['k'] != keyId) return null;
+    if (p.type != PacketType.sealed) return null;
+    final raw = p.payload;
+    if (raw.length < keyIdLength + nonceLength + macLength + MeshPacket.headerSize) return null;
+    if (PacketWire.hex(raw.sublist(0, keyIdLength)) != keyId) return null;
     final age = now.difference(p.sentAt);
     if (age > maxAge || age < -maxClockSkew) return null;
     try {
-      final raw = base64.decode(p.body['c'] as String);
-      if (raw.length < nonceLength + macLength) return null;
-      final box = SecretBox.fromConcatenation(raw, nonceLength: nonceLength, macLength: macLength);
-      final clear = await _aead.decrypt(box, secretKey: _key, aad: p.immutableHeader());
-      final inner = jsonDecode(utf8.decode(clear));
-      if (inner is! Map<String, dynamic> || inner['y'] is! int || inner['b'] is! Map<String, dynamic>) return null;
-      return MeshPacket(
-        typeCode: inner['y'] as int,
-        ttl: p.ttl,
-        hops: p.hops,
-        id: p.id,
-        origin: p.origin,
-        sentAt: p.sentAt,
-        body: inner['b'] as Map<String, dynamic>,
+      final box = SecretBox.fromConcatenation(
+        raw.sublist(keyIdLength),
+        nonceLength: nonceLength,
+        macLength: macLength,
       );
+      final clear = await _aead.decrypt(box, secretKey: _key, aad: p.immutableHeader());
+      final inner = MeshPacket.decode(Uint8List.fromList(clear));
+      if (inner == null || inner.type == PacketType.sealed) return null;
+      // Lo de dentro debe ser el mismo paquete que lo de fuera.
+      if (inner.id != p.id || inner.origin != p.origin || _secs(inner.sentAt) != _secs(p.sentAt)) return null;
+      return inner.copyWith(ttl: p.ttl, hops: p.hops, replayed: p.replayed);
     } catch (_) {
-      return null; // MAC incorrecto, base64 o JSON inválidos
+      return null; // MAC incorrecto o contenido inválido
     }
   }
+
+  static int _secs(DateTime t) => t.millisecondsSinceEpoch ~/ 1000;
+}
+
+/// Utilidades pequeñas compartidas por los cifrados.
+class PacketWire {
+  static String hex(List<int> b) => MeshPacket.bytesToHex(b);
 }

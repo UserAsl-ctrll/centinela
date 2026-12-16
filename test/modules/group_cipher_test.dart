@@ -1,8 +1,10 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:centinela/modules/mesh/group_cipher.dart';
 import 'package:centinela/modules/mesh/mesh_module.dart';
 import 'package:centinela/modules/mesh/packet.dart';
+import 'package:centinela/modules/mesh/personal_keys.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -12,12 +14,13 @@ void main() {
   MeshPacket plain([String text = 'Nos vemos en el collado']) =>
       MeshPacket.create(PacketType.text, 'a1b2c3d4', {'n': 'Ana', 't': text}, now: now);
 
-  test('sellar y abrir devuelve el mismo paquete', () async {
+  test('sellar y abrir devuelve el mismo paquete, firma incluida', () async {
     final c = GroupCipher.fromKey(keyA);
-    final p = plain();
+    final me = await PersonalKeys.fromSeed(List.generate(64, (i) => i));
+    final p = await me.sign(plain());
     final sealed = await c.seal(p);
     expect(sealed.type, PacketType.sealed);
-    expect(jsonEncode(sealed.body), isNot(contains('collado')));
+    expect(utf8.decode(sealed.encode(), allowMalformed: true), isNot(contains('collado')));
     // Por el aire: se codifica, se reenvía (un salto) y se decodifica.
     final arrived = MeshPacket.decode(sealed.encode())!.relayed();
     final opened = (await c.open(arrived, now))!;
@@ -25,6 +28,7 @@ void main() {
     expect(opened.body, p.body);
     expect(opened.id, p.id);
     expect(opened.hops, 1);
+    expect(await PersonalKeys.verify(opened), isTrue);
   });
 
   test('otra clave no puede leerlo', () async {
@@ -34,21 +38,13 @@ void main() {
 
   test('cambiar origen u hora, o un solo bit del contenido, lo invalida', () async {
     final c = GroupCipher.fromKey(keyA);
-    final s = await c.seal(plain());
-    MeshPacket with_({String? origin, DateTime? at, String? c64}) => MeshPacket(
-      typeCode: s.typeCode,
-      ttl: s.ttl,
-      hops: s.hops,
-      id: s.id,
-      origin: origin ?? s.origin,
-      sentAt: at ?? s.sentAt,
-      body: {'k': s.body['k'], 'c': c64 ?? s.body['c']},
-    );
-    final raw = base64.decode(s.body['c'] as String)..[20] ^= 1;
-    expect(await c.open(with_(origin: 'ffffffff'), now), isNull);
-    expect(await c.open(with_(at: now.subtract(const Duration(minutes: 1))), now), isNull);
-    expect(await c.open(with_(c64: base64.encode(raw)), now), isNull);
-    expect(await c.open(with_(c64: 'no es base64'), now), isNull);
+    final wire = (await c.seal(plain())).encode();
+    MeshPacket flip(int index) => MeshPacket.decode(Uint8List.fromList(wire)..[index] ^= 1)!;
+    expect(await c.open(flip(13), now), isNull); // origen
+    expect(await c.open(flip(20), now), isNull); // hora
+    expect(await c.open(flip(wire.length - 20), now), isNull); // contenido
+    expect(await c.open(flip(wire.length - 1), now), isNull); // MAC
+    expect(await c.open(MeshPacket.decode(wire)!, now), isNotNull); // el original sí
   });
 
   test('rechaza capturas de hace más de 24 h', () async {
@@ -58,11 +54,20 @@ void main() {
     expect(await c.open(s, now.add(const Duration(hours: 25))), isNull);
   });
 
-  test('el texto más largo permitido, cifrado, cabe en un paquete', () async {
+  test('el texto más largo permitido, firmado, privado y cifrado, cabe en un paquete', () async {
     final longest = MeshModule.clip('😀' * 400); // 300 bytes
-    final p = MeshPacket.create(PacketType.text, 'a1b2c3d4', {'n': 'ñ' * 24, 't': longest}, now: now);
-    final s = await GroupCipher.fromKey(keyA).seal(p);
-    expect(s.encode().length, lessThanOrEqualTo(MeshPacket.headerSize + MeshPacket.maxBodyBytes));
+    final me = await PersonalKeys.fromSeed(List.generate(64, (i) => i));
+    final other = await PersonalKeys.fromSeed(List.generate(64, (i) => 99 - i));
+    var p = MeshPacket.create(
+      PacketType.direct,
+      'a1b2c3d4',
+      {'n': 'ñ' * 24, 't': longest},
+      now: now,
+      recipient: 'b0b0b0b0',
+    );
+    p = p.withPayload(await PersonalKeys.sealFor(other.agreementKey, p.payload, p.addressedHeader()));
+    final s = await GroupCipher.fromKey(keyA).seal(await me.sign(p));
+    expect(s.encode().length, lessThanOrEqualTo(MeshPacket.headerSize + MeshPacket.maxPayloadBytes));
   });
 
   test('la clave depende solo de la frase normalizada', () async {

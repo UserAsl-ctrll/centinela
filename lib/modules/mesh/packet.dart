@@ -8,17 +8,36 @@ enum PacketType {
   text(1),
   alert(2),
 
-  /// Cifrado con la clave del grupo; dentro va un `text` o un `alert`.
-  sealed(3);
+  /// Cifrado con la clave del grupo; dentro va otro paquete completo y firmado.
+  sealed(3),
+
+  /// Mensaje privado: solo lo puede leer el destinatario (X25519 + ChaCha20).
+  direct(4),
+
+  /// Confirmación de recepción de uno o varios mensajes.
+  ack(5),
+
+  /// Presencia: nombre y clave para recibir mensajes privados.
+  announce(6),
+
+  /// Petición de auxilio (o su cancelación).
+  sos(7),
+
+  /// Sincronización con un vecino (filtro Bloom de lo que ya tengo). Nunca se reenvía.
+  sync(9);
 
   const PacketType(this.code);
   final int code;
   static PacketType? fromCode(int c) => PacketType.values.where((t) => t.code == c).firstOrNull;
 }
 
-/// Paquete de la malla. Formato binario versionado (20 bytes de cabecera):
+/// Paquete de la malla. Formato binario versionado (v2):
 ///
-/// | 0 versión | 1 tipo | 2 ttl | 3 saltos | 4–11 id | 12–15 nodo origen | 16–19 hora (s) | 20… JSON |
+/// | 0 versión | 1 tipo | 2 ttl | 3 saltos | 4 flags | 5–12 id | 13–16 origen | 17–20 hora (s) |
+/// | [destinatario 4 B si flags&2] | [clave pública 32 B + firma 64 B si flags&1] | carga… |
+///
+/// La firma (Ed25519) cubre todo salvo `ttl` y `saltos`, que cambian al
+/// reenviar: así un nodo intermedio no puede alterar nada más.
 class MeshPacket {
   MeshPacket({
     required this.typeCode,
@@ -27,15 +46,26 @@ class MeshPacket {
     required this.id,
     required this.origin,
     required this.sentAt,
-    required this.body,
-  });
+    Uint8List? payload,
+    Map<String, dynamic>? body,
+    this.recipient,
+    this.signerKey,
+    this.signature,
+    this.replayed = false,
+    this.ephemeral = false,
+  }) : payload = payload ?? Uint8List.fromList(utf8.encode(jsonEncode(body ?? const <String, dynamic>{})));
 
-  static const version = 1;
-  static const headerSize = 20;
+  static const version = 2;
+  static const headerSize = 21;
+  static const flagSigned = 1;
+  static const flagAddressed = 2;
+  static const flagEphemeral = 4;
+  static const signerKeyLength = 32;
+  static const signatureLength = 64;
 
-  /// Tope para no saturar una malla lenta: cabe un texto de 280 caracteres
-  /// cifrado (≈ 4 paquetes LoRa).
-  static const maxBodyBytes = 800;
+  /// Tope de carga para no saturar una malla lenta (≈ 6 paquetes LoRa).
+  /// Cabe un mensaje privado de 300 bytes firmado y cifrado dos veces.
+  static const maxPayloadBytes = 1200;
   static const defaultTtl = 7;
 
   final int typeCode;
@@ -48,45 +78,176 @@ class MeshPacket {
   /// 4 bytes en hexadecimal (8 caracteres).
   final String origin;
   final DateTime sentAt;
-  final Map<String, dynamic> body;
+
+  /// JSON (texto, alerta…) o binario (cifrados, sincronización).
+  final Uint8List payload;
+
+  /// Nodo destinatario (4 bytes hex) de un mensaje privado; null = todos.
+  final String? recipient;
+
+  /// Clave pública Ed25519 del autor y su firma.
+  final Uint8List? signerKey;
+  final Uint8List? signature;
+
+  /// Recuperado del almacén local al arrancar (historial), no recién llegado.
+  /// No viaja por el aire.
+  final bool replayed;
+
+  /// Caduca enseguida (presencia): no se guarda ni se lleva a otros grupos.
+  /// No va firmado: cambiarlo solo hace que un paquete no se guarde.
+  final bool ephemeral;
 
   PacketType? get type => PacketType.fromCode(typeCode);
+  bool get isSigned => signerKey != null && signature != null;
 
-  /// Campos que no cambian al reenviar (versión, id, origen, hora): lo que el
-  /// cifrado autentica para que nadie los altere ni reutilice el contenido.
-  Uint8List immutableHeader() =>
-      (BytesBuilder()
-            ..addByte(version)
-            ..add(_hexToBytes(id, 8))
-            ..add(_hexToBytes(origin, 4))
-            ..add((ByteData(4)..setUint32(0, sentAt.millisecondsSinceEpoch ~/ 1000)).buffer.asUint8List()))
-          .toBytes();
+  Map<String, dynamic>? _body;
 
-  factory MeshPacket.create(PacketType type, String origin, Map<String, dynamic> body, {DateTime? now}) => MeshPacket(
+  /// La carga como JSON. Vacío si no es JSON.
+  Map<String, dynamic> get body => _body ??= _parseJson(payload);
+
+  static Map<String, dynamic> _parseJson(Uint8List b) {
+    try {
+      final v = jsonDecode(utf8.decode(b));
+      return v is Map<String, dynamic> ? v : const <String, dynamic>{};
+    } catch (_) {
+      return const <String, dynamic>{};
+    }
+  }
+
+  int get _flags =>
+      (isSigned ? flagSigned : 0) | (recipient != null ? flagAddressed : 0) | (ephemeral ? flagEphemeral : 0);
+
+  /// Campos que no cambian al reenviar (versión, id, origen, hora). Lo que el
+  /// cifrado del grupo autentica para que nadie los altere ni reutilice.
+  Uint8List immutableHeader() => (BytesBuilder()
+        ..addByte(version)
+        ..add(_hexToBytes(id, 8))
+        ..add(_hexToBytes(origin, 4))
+        ..add(_u32(sentAt)))
+      .toBytes();
+
+  /// Cabecera inmutable + destinatario: lo que autentica el cifrado privado.
+  Uint8List addressedHeader() => (BytesBuilder()
+        ..add(immutableHeader())
+        ..add(_hexToBytes(recipient ?? '', 4)))
+      .toBytes();
+
+  /// Bytes que firma el autor: todo salvo ttl y saltos (y la propia firma).
+  Uint8List signedPortion(List<int> signerKey) {
+    final b = BytesBuilder()
+      ..add([version, typeCode, flagSigned | (recipient != null ? flagAddressed : 0)])
+      ..add(_hexToBytes(id, 8))
+      ..add(_hexToBytes(origin, 4))
+      ..add(_u32(sentAt));
+    if (recipient != null) b.add(_hexToBytes(recipient!, 4));
+    b
+      ..add(signerKey)
+      ..add(payload);
+    return b.toBytes();
+  }
+
+  factory MeshPacket.create(
+    PacketType type,
+    String origin,
+    Map<String, dynamic> body, {
+    DateTime? now,
+    String? recipient,
+    int ttl = defaultTtl,
+    bool ephemeral = false,
+  }) => MeshPacket(
     typeCode: type.code,
-    ttl: defaultTtl,
+    ttl: ttl,
     hops: 0,
     id: randomHex(8),
     origin: origin,
     sentAt: now ?? DateTime.now(),
     body: body,
+    recipient: recipient,
+    ephemeral: ephemeral,
   );
 
-  /// Copia para reenviar: un salto más, un ttl menos.
-  MeshPacket relayed() =>
-      MeshPacket(typeCode: typeCode, ttl: ttl - 1, hops: hops + 1, id: id, origin: origin, sentAt: sentAt, body: body);
+  factory MeshPacket.raw(
+    PacketType type,
+    String origin,
+    Uint8List payload, {
+    DateTime? now,
+    String? recipient,
+    int ttl = defaultTtl,
+  }) => MeshPacket(
+    typeCode: type.code,
+    ttl: ttl,
+    hops: 0,
+    id: randomHex(8),
+    origin: origin,
+    sentAt: now ?? DateTime.now(),
+    payload: payload,
+    recipient: recipient,
+  );
+
+  MeshPacket copyWith({int? ttl, int? hops, bool? replayed}) => MeshPacket(
+    typeCode: typeCode,
+    ttl: ttl ?? this.ttl,
+    hops: hops ?? this.hops,
+    id: id,
+    origin: origin,
+    sentAt: sentAt,
+    payload: payload,
+    recipient: recipient,
+    signerKey: signerKey,
+    signature: signature,
+    replayed: replayed ?? this.replayed,
+    ephemeral: ephemeral,
+  );
+
+  /// Misma cabecera con otra carga (p. ej. ya cifrada). Quita la firma.
+  MeshPacket withPayload(Uint8List newPayload) => MeshPacket(
+    typeCode: typeCode,
+    ttl: ttl,
+    hops: hops,
+    id: id,
+    origin: origin,
+    sentAt: sentAt,
+    payload: newPayload,
+    recipient: recipient,
+    replayed: replayed,
+    ephemeral: ephemeral,
+  );
+
+  MeshPacket withSignature(Uint8List key, Uint8List sig) => MeshPacket(
+    typeCode: typeCode,
+    ttl: ttl,
+    hops: hops,
+    id: id,
+    origin: origin,
+    sentAt: sentAt,
+    payload: payload,
+    recipient: recipient,
+    signerKey: key,
+    signature: sig,
+    replayed: replayed,
+    ephemeral: ephemeral,
+  );
+
+  /// Copia para reenviar: un salto más, un ttl menos. El TTL nunca supera
+  /// [defaultTtl], aunque alguien lo envíe más alto para inundar la malla.
+  MeshPacket relayed() => copyWith(ttl: min(ttl, defaultTtl) - 1, hops: min(hops + 1, 255));
 
   Uint8List encode() {
-    final json = utf8.encode(jsonEncode(body));
-    if (json.length > maxBodyBytes) {
-      throw ArgumentError('Mensaje demasiado largo (${json.length} bytes, máximo $maxBodyBytes).');
+    if (payload.length > maxPayloadBytes) {
+      throw ArgumentError('Mensaje demasiado largo (${payload.length} bytes, máximo $maxPayloadBytes).');
     }
     final b = BytesBuilder()
-      ..add([version, typeCode, ttl, hops])
+      ..add([version, typeCode, ttl.clamp(0, 255), hops.clamp(0, 255), _flags])
       ..add(_hexToBytes(id, 8))
       ..add(_hexToBytes(origin, 4))
-      ..add((ByteData(4)..setUint32(0, sentAt.millisecondsSinceEpoch ~/ 1000)).buffer.asUint8List())
-      ..add(json);
+      ..add(_u32(sentAt));
+    if (recipient != null) b.add(_hexToBytes(recipient!, 4));
+    if (isSigned) {
+      b
+        ..add(signerKey!)
+        ..add(signature!);
+    }
+    b.add(payload);
     return b.toBytes();
   }
 
@@ -94,17 +255,37 @@ class MeshPacket {
   static MeshPacket? decode(Uint8List data) {
     try {
       if (data.length < headerSize || data[0] != version) return null;
-      final secs = ByteData.sublistView(data, 16, 20).getUint32(0);
-      final body = jsonDecode(utf8.decode(data.sublist(headerSize)));
-      if (body is! Map<String, dynamic>) return null;
+      final flags = data[4];
+      var o = headerSize;
+      String? to;
+      if (flags & flagAddressed != 0) {
+        if (data.length < o + 4) return null;
+        to = _bytesToHex(data.sublist(o, o + 4));
+        o += 4;
+      }
+      Uint8List? key, sig;
+      if (flags & flagSigned != 0) {
+        if (data.length < o + signerKeyLength + signatureLength) return null;
+        key = Uint8List.fromList(data.sublist(o, o + signerKeyLength));
+        o += signerKeyLength;
+        sig = Uint8List.fromList(data.sublist(o, o + signatureLength));
+        o += signatureLength;
+      }
+      final payload = Uint8List.fromList(data.sublist(o));
+      if (payload.length > maxPayloadBytes) return null;
+      final secs = ByteData.sublistView(data, 17, 21).getUint32(0);
       return MeshPacket(
         typeCode: data[1],
         ttl: data[2],
         hops: data[3],
-        id: _bytesToHex(data.sublist(4, 12)),
-        origin: _bytesToHex(data.sublist(12, 16)),
+        id: _bytesToHex(data.sublist(5, 13)),
+        origin: _bytesToHex(data.sublist(13, 17)),
         sentAt: DateTime.fromMillisecondsSinceEpoch(secs * 1000),
-        body: body,
+        payload: payload,
+        recipient: to,
+        signerKey: key,
+        signature: sig,
+        ephemeral: flags & flagEphemeral != 0,
       );
     } catch (_) {
       return null;
@@ -115,6 +296,13 @@ class MeshPacket {
   static String randomHex(int bytes) =>
       List.generate(bytes, (_) => _rng.nextInt(256).toRadixString(16).padLeft(2, '0')).join();
 
+  static Uint8List randomBytes(int n) => Uint8List.fromList(List.generate(n, (_) => _rng.nextInt(256)));
+
+  static Uint8List _u32(DateTime t) =>
+      (ByteData(4)..setUint32(0, (t.millisecondsSinceEpoch ~/ 1000).clamp(0, 0xFFFFFFFF))).buffer.asUint8List();
+
+  static List<int> hexToBytes(String hex, int len) => _hexToBytes(hex, len);
+
   static List<int> _hexToBytes(String hex, int len) {
     final out = List<int>.filled(len, 0);
     for (var i = 0; i < len && i * 2 + 1 < hex.length; i++) {
@@ -123,5 +311,6 @@ class MeshPacket {
     return out;
   }
 
+  static String bytesToHex(List<int> b) => _bytesToHex(b);
   static String _bytesToHex(List<int> b) => b.map((x) => x.toRadixString(16).padLeft(2, '0')).join();
 }

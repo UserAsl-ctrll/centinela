@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
+import 'dart:typed_data';
 
 import 'package:characters/characters.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,11 +11,15 @@ import '../../core/events.dart';
 import '../../core/module.dart';
 import 'ble_transport.dart';
 import 'composite_transport.dart';
+import 'contacts.dart';
 import 'group_cipher.dart';
 import 'lora/ble_radio_connector.dart';
 import 'lora/lora_transport.dart';
 import 'packet.dart';
+import 'packet_store.dart';
+import 'personal_keys.dart';
 import 'router.dart';
+import 'storage.dart';
 
 /// Identidad persistente (id de nodo + nombre visible).
 abstract class IdentityStore {
@@ -59,8 +65,16 @@ class _PrefsKeyStore implements KeyStore {
   }
 }
 
-/// Red entre móviles sin internet: mensajes de texto y alertas compartidas,
-/// reenviados de móvil en móvil (hasta 7 saltos).
+/// Red entre móviles sin internet. Reúne lo mejor de bitchat, Knit,
+/// Meshtastic, Briar y Reticulum:
+///
+/// - Mensajes al grupo y **privados** (solo los lee el destinatario).
+/// - **Identidad firmada** por persona: nadie puede hacerse pasar por otro.
+/// - **Confirmaciones** de recepción (✓✓).
+/// - **Guardar y llevar**: los mensajes viajan con quien se mueve de un grupo
+///   a otro y llegan aunque no haya una cadena de móviles en medio.
+/// - **SOS** repetido hasta cancelarlo.
+/// - **Presencia**: quién está, hace cuánto y a cuántos saltos.
 class MeshModule implements SurvivalModule {
   MeshModule({
     BleScanHub? hub,
@@ -68,20 +82,42 @@ class MeshModule implements SurvivalModule {
     IdentityStore? identity,
     KeyStore? keys,
     LoraTransport? lora,
+    KeyValueStore? storage,
     this.deriveKey = GroupCipher.deriveKey,
+    this.announceEvery = const Duration(minutes: 3),
+    this.syncEvery = const Duration(minutes: 2),
+    this.retryEvery = const Duration(seconds: 30),
+    this.sosEvery = const Duration(minutes: 2),
+    this.saveEvery = const Duration(seconds: 30),
+    Duration? relayJitter,
   }) : _transportOverride = transport,
        _loraOverride = lora,
        _hub = hub ?? UniversalBleScanHub(),
        _identity = identity ?? _PrefsIdentity(),
-       _keys = keys ?? _PrefsKeyStore();
+       _keys = keys ?? _PrefsKeyStore(),
+       _storage = storage ?? PrefsStore(),
+       // En la radio real se espera un poco antes de reenviar (y a veces no
+       // hace falta); en los tests, al instante.
+       _relayJitter = relayJitter ?? (transport == null ? const Duration(milliseconds: 600) : Duration.zero);
 
   /// Inyectable para que los tests no esperen 100 000 rondas.
   final Future<List<int>> Function(String passphrase) deriveKey;
-  final KeyStore _keys;
-  GroupCipher? _cipher;
+  final Duration announceEvery;
+  final Duration syncEvery;
+  final Duration retryEvery;
+  final Duration sosEvery;
+  final Duration saveEvery;
 
-  /// Paquetes ignorados: cifrados con otra clave, manipulados o sin cifrar
-  /// cuando el grupo tiene clave.
+  final KeyStore _keys;
+  final KeyValueStore _storage;
+  final Duration _relayJitter;
+  GroupCipher? _cipher;
+  PersonalKeys? _me;
+  ContactBook _book = ContactBook();
+  PacketStore _store = PacketStore();
+
+  /// Paquetes ignorados: cifrados con otra clave, manipulados, sin firma
+  /// válida o sin cifrar cuando el grupo tiene clave.
   int rejectedCount = 0;
 
   final MeshTransport? _transportOverride;
@@ -89,13 +125,36 @@ class MeshModule implements SurvivalModule {
   final BleScanHub _hub;
   final IdentityStore _identity;
   MeshRouter? _router;
+  ModuleContext? _ctx;
   final _subs = <StreamSubscription<dynamic>>[];
+  final _timers = <Timer>[];
+  Timer? _sosTimer;
+  Timer? _announceSoon;
+  DateTime? _lastAnnounce;
   String _name = '';
+  String _nodeId = '';
+  final _rng = Random();
+
+  /// Ids de mis mensajes (para reconocer sus confirmaciones).
+  final _mine = <String>{};
+
+  /// Mensajes privados sin confirmar: se reintentan.
+  final _outbox = <String, _Pending>{};
+  int _sosSent = 0;
+  bool _sosActive = false;
+  String? _sosNote;
 
   static const maxTextLength = 280;
 
   /// Tope en bytes (UTF-8): 280 emojis ocuparían 1120 bytes y no cabrían.
   static const maxTextBytes = 300;
+
+  /// Reintentos de un mensaje privado sin confirmar (como bitchat).
+  static const maxAttempts = 8;
+
+  static const _seedKey = 'mesh.identitySeed';
+  static const _contactsKey = 'mesh.contacts';
+  static const _packetsKey = 'mesh.packets';
 
   /// Recorta a [maxTextLength] caracteres y [maxTextBytes] bytes sin partir
   /// ningún carácter (emojis incluidos).
@@ -118,9 +177,13 @@ class MeshModule implements SurvivalModule {
   @override
   String get name => 'Grupo (malla)';
   @override
-  String get description => 'Mensajes y alertas entre móviles sin cobertura, saltando de móvil en móvil.';
+  String get description => 'Mensajes, privados y SOS entre móviles sin cobertura, saltando de móvil en móvil.';
   @override
   EnergyCost get energyCost => EnergyCost.medium;
+
+  /// Mi identidad personal (null antes de arrancar).
+  PersonalKeys? get personalKeys => _me;
+  MeshRouter? get router => _router;
 
   @override
   Future<Availability> checkAvailability() async {
@@ -135,19 +198,26 @@ class MeshModule implements SurvivalModule {
 
   @override
   Future<void> start(ModuleContext ctx) async {
+    _ctx = ctx;
     final me = await _identity.load();
+    _nodeId = me.nodeId;
     _name = me.name;
+    _me = await _loadPersonalKeys();
+    _book = ContactBook.fromJson(await _storage.read(_contactsKey));
+    _store = PacketStore.fromJson(await _storage.read(_packetsKey), ctx.now());
     final stored = await _keys.load();
     _cipher = stored == null ? null : GroupCipher.fromKey(stored);
-    void publishIdentity() => ctx.bus.publish(
-      MeshIdentity(source: id, at: ctx.now(), nodeId: me.nodeId, name: _name, keyFingerprint: _cipher?.fingerprint),
-    );
+
     // Bluetooth directo + puente LoRa opcional (nodo Meshtastic emparejado).
     final lora = _loraOverride ?? (_transportOverride == null ? LoraTransport(BleRadioConnector(_hub)) : null);
     final direct = _transportOverride ?? BleMeshTransport(_hub);
+    final transport = lora == null ? direct : CompositeTransport({'ble': direct, 'lora': lora});
     final router = MeshRouter(
-      lora == null ? direct : CompositeTransport({'ble': direct, 'lora': lora}),
-      nodeId: me.nodeId,
+      transport,
+      nodeId: _nodeId,
+      store: _store,
+      relayJitter: _relayJitter,
+      clock: ctx.now,
     );
     if (lora != null) {
       _subs.add(
@@ -169,19 +239,22 @@ class MeshModule implements SurvivalModule {
       );
     }
     _router = router;
-    publishIdentity();
+    _publishIdentity();
+    _publishContacts();
 
     _subs
-      ..add(router.delivered.listen((p) => _deliver(ctx, p)))
+      ..add(router.delivered.listen((p) => unawaited(_deliver(p))))
       ..add(router.transport.peerCount.listen((n) => ctx.bus.publish(MeshPeers(source: id, at: ctx.now(), count: n))))
-      ..add(ctx.bus.on<MeshSendText>().listen((c) => _sendText(ctx, router, me.nodeId, c.text)))
+      ..add(ctx.bus.on<MeshSendText>().listen((c) => unawaited(_sendText(c.text))))
+      ..add(ctx.bus.on<MeshSendDirect>().listen((c) => unawaited(_sendDirect(c.toNode, c.text))))
       ..add(
         ctx.bus.on<MeshSetName>().listen((c) async {
           final n = c.name.trim();
           if (n.isEmpty) return;
           _name = n.length > 24 ? n.substring(0, 24) : n;
           await _identity.saveName(_name);
-          publishIdentity();
+          _publishIdentity();
+          await announce();
         }),
       )
       ..add(
@@ -195,7 +268,15 @@ class MeshModule implements SurvivalModule {
             _cipher = GroupCipher.fromKey(key);
             await _keys.save(key);
           }
-          publishIdentity();
+          _publishIdentity();
+          await announce(); // que el grupo me reconozca con la clave nueva
+        }),
+      )
+      ..add(ctx.bus.on<MeshSos>().listen((c) => unawaited(_setSos(c.active, c.note))))
+      ..add(
+        ctx.bus.on<MeshTrustContact>().listen((c) {
+          _book.acceptNewKey(c.nodeId);
+          _publishContacts();
         }),
       )
       // Comparte con el grupo las alertas importantes de ESTE móvil.
@@ -204,28 +285,123 @@ class MeshModule implements SurvivalModule {
             .on<Alert>()
             .where((a) => a.level != AlertLevel.info && !a.ruleId.startsWith('peer'))
             .listen(
-              (a) => _send(ctx, router, me.nodeId, PacketType.alert, {
-                'n': _name,
-                'l': a.level.name,
-                'ti': a.title,
-                'b': a.body,
-              }).ignore(),
+              (a) => unawaited(_send(PacketType.alert, {'n': _name, 'l': a.level.name, 'ti': a.title, 'b': a.body})),
             ),
       );
+    final pa = transport is PeerAwareTransport ? transport : null;
+    if (pa != null) _subs.add(pa.peerJoined.listen((_) => _scheduleAnnounce()));
+
     await router.start();
+    await announce();
+    _timers
+      ..add(Timer.periodic(announceEvery, (_) => unawaited(announce())))
+      ..add(Timer.periodic(syncEvery, (_) => unawaited(router.requestSync())))
+      ..add(Timer.periodic(retryEvery, (_) => _retryOutbox()))
+      ..add(Timer.periodic(saveEvery, (_) => unawaited(_persist())));
   }
 
-  Future<void> _sendText(ModuleContext ctx, MeshRouter router, String nodeId, String raw) async {
+  Future<PersonalKeys> _loadPersonalKeys() async {
+    final saved = await _storage.read(_seedKey);
+    List<int>? seed;
+    if (saved != null) {
+      try {
+        seed = base64.decode(saved);
+      } catch (_) {}
+    }
+    if (seed == null || seed.length != PersonalKeys.seedLength) {
+      seed = PersonalKeys.newSeed();
+      await _storage.write(_seedKey, base64.encode(seed));
+    }
+    return PersonalKeys.fromSeed(seed);
+  }
+
+  void _publishIdentity() {
+    final ctx = _ctx;
+    if (ctx == null) return;
+    ctx.bus.publish(
+      MeshIdentity(
+        source: id,
+        at: ctx.now(),
+        nodeId: _nodeId,
+        name: _name,
+        keyFingerprint: _cipher?.fingerprint,
+        personalCode: _me?.code,
+      ),
+    );
+  }
+
+  void _publishContacts() {
+    final ctx = _ctx;
+    if (ctx == null) return;
+    ctx.bus.publish(
+      MeshContacts(
+        source: id,
+        at: ctx.now(),
+        contacts: [
+          for (final c in _book.all)
+            MeshContact(
+              nodeId: c.nodeId,
+              name: c.displayName,
+              code: c.code,
+              lastSeen: c.lastSeen,
+              hops: c.hops,
+              canMessage: c.agreementKey != null,
+              keyChanged: c.keyChanged,
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ------------------------------------------------------------------ enviar --
+
+  /// Firma, cifra para el destinatario si es privado, sella con la clave del
+  /// grupo si la hay y lo envía. Devuelve el paquete interior (en claro).
+  Future<MeshPacket?> _send(
+    PacketType type,
+    Map<String, dynamic> body, {
+    String? to,
+    Uint8List? toKey,
+    int ttl = MeshPacket.defaultTtl,
+  }) async {
+    final ctx = _ctx, router = _router, me = _me;
+    if (ctx == null || router == null || me == null) return null;
+    var p = MeshPacket.create(
+      type,
+      _nodeId,
+      body,
+      now: ctx.now(),
+      recipient: to,
+      ttl: ttl,
+      ephemeral: type == PacketType.announce,
+    );
+    if (toKey != null) {
+      p = p.withPayload(await PersonalKeys.sealFor(toKey, p.payload, p.addressedHeader()));
+    }
+    p = await me.sign(p);
+    final cipher = _cipher;
+    final wire = cipher == null ? p : await cipher.seal(p);
+    await router.sendPacket(wire);
+    if (type == PacketType.direct) {
+      _outbox[p.id] = _Pending(wire, ctx.now());
+    }
+    return p;
+  }
+
+  Future<void> _sendText(String raw) async {
+    final ctx = _ctx;
     final text = raw.trim();
-    if (text.isEmpty) return;
+    if (ctx == null || text.isEmpty) return;
     final clipped = clip(text);
-    final p = await _send(ctx, router, nodeId, PacketType.text, {'n': _name, 't': clipped});
+    final p = await _send(PacketType.text, {'n': _name, 't': clipped});
+    if (p == null) return;
+    _mine.add(p.id);
     ctx.bus.publish(
       MeshMessage(
         source: id,
         at: ctx.now(),
         id: p.id,
-        fromNode: nodeId,
+        fromNode: _nodeId,
         fromName: _name,
         text: clipped,
         hops: 0,
@@ -234,76 +410,335 @@ class MeshModule implements SurvivalModule {
     );
   }
 
-  /// Con clave, todo sale cifrado; el paquete devuelto es el original en claro.
-  Future<MeshPacket> _send(
-    ModuleContext ctx,
-    MeshRouter router,
-    String nodeId,
-    PacketType type,
-    Map<String, dynamic> body,
-  ) async {
-    final plain = MeshPacket.create(type, nodeId, body, now: ctx.now());
-    final cipher = _cipher;
-    await router.sendPacket(cipher == null ? plain : await cipher.seal(plain));
-    return plain;
+  Future<void> _sendDirect(String toNode, String raw) async {
+    final ctx = _ctx;
+    final text = raw.trim();
+    final contact = _book[toNode];
+    final key = contact?.agreementKey;
+    if (ctx == null || text.isEmpty || contact == null || key == null) return;
+    final clipped = clip(text);
+    final p = await _send(PacketType.direct, {'n': _name, 't': clipped}, to: toNode, toKey: key);
+    if (p == null) return;
+    _mine.add(p.id);
+    ctx.bus.publish(
+      MeshMessage(
+        source: id,
+        at: ctx.now(),
+        id: p.id,
+        fromNode: _nodeId,
+        fromName: _name,
+        text: clipped,
+        hops: 0,
+        outgoing: true,
+        toNode: toNode,
+        toName: contact.displayName,
+      ),
+    );
   }
 
-  Future<void> _deliver(ModuleContext ctx, MeshPacket wire) async {
+  /// Anuncia nombre y clave para mensajes privados. Alcance corto (3 saltos):
+  /// la presencia lejana llega con los propios mensajes.
+  Future<void> announce() async {
+    final me = _me;
+    if (me == null) return;
+    _lastAnnounce = _ctx?.now();
+    await _send(PacketType.announce, {'n': _name, 'x': base64.encode(me.agreementKey)}, ttl: 3);
+  }
+
+  /// Al aparecer un vecino, anunciarse (como mucho una vez cada 20 s).
+  void _scheduleAnnounce() {
+    final last = _lastAnnounce;
+    final now = _ctx?.now();
+    if (now == null || _announceSoon?.isActive == true) return;
+    if (last != null && now.difference(last) < const Duration(seconds: 20)) return;
+    _announceSoon = Timer(Duration(milliseconds: 500 + _rng.nextInt(2500)), () => unawaited(announce()));
+  }
+
+  Future<void> _setSos(bool active, String? note) async {
+    final ctx = _ctx;
+    if (ctx == null) return;
+    _sosTimer?.cancel();
+    _sosTimer = null;
+    if (!active && !_sosActive) return;
+    _sosActive = active;
+    _sosNote = note?.trim().isEmpty == true ? null : note?.trim();
+    if (active) {
+      _sosSent = 0;
+      await _emitSos();
+      _sosTimer = Timer.periodic(sosEvery, (_) => unawaited(_emitSos()));
+    } else {
+      await _send(PacketType.sos, {'n': _name, 'on': false});
+      ctx.bus.publish(MeshSosState(source: id, at: ctx.now(), active: false, sentCount: _sosSent));
+    }
+  }
+
+  Future<void> _emitSos() async {
+    final ctx = _ctx;
+    if (ctx == null || !_sosActive) return;
+    await _send(PacketType.sos, {'n': _name, 'on': true, if (_sosNote != null) 'm': _sosNote});
+    _sosSent++;
+    ctx.bus.publish(MeshSosState(source: id, at: ctx.now(), active: true, sentCount: _sosSent));
+  }
+
+  void _retryOutbox() {
+    final ctx = _ctx, router = _router;
+    if (ctx == null || router == null) return;
+    final now = ctx.now();
+    _outbox.removeWhere((_, p) => p.attempts >= maxAttempts || now.difference(p.firstSent) > GroupCipher.maxAge);
+    for (final p in _outbox.values) {
+      p.attempts++;
+      unawaited(router.resend(p.wire));
+    }
+  }
+
+  Future<void> _ack(MeshPacket p) async {
+    // Vuelve por donde vino: basta con los saltos recorridos y uno de margen.
+    final ttl = min(MeshPacket.defaultTtl, max(1, p.hops + 1));
+    await _send(PacketType.ack, {
+      'n': _name,
+      'a': [p.id],
+    }, ttl: ttl);
+  }
+
+  // ----------------------------------------------------------------- recibir --
+
+  /// Abre el sobre del grupo (si lo hay) y comprueba la firma y la edad.
+  Future<MeshPacket?> _unwrap(MeshPacket wire, DateTime now) async {
     final cipher = _cipher;
-    final MeshPacket? opened;
+    final MeshPacket? p;
     if (wire.type == PacketType.sealed) {
-      opened = cipher == null ? null : await cipher.open(wire, ctx.now());
+      p = cipher == null ? null : await cipher.open(wire, now);
     } else {
       // Con clave puesta, lo que llega sin cifrar puede ser falso: se ignora.
-      opened = cipher == null ? wire : null;
+      p = cipher == null ? wire : null;
     }
-    if (opened == null) {
-      rejectedCount++;
-      return;
+    if (p == null || p.type == PacketType.sealed) return null;
+    final age = now.difference(p.sentAt);
+    if (age > GroupCipher.maxAge || age < -GroupCipher.maxClockSkew) return null;
+    if (!await PersonalKeys.verify(p)) return null; // sin firma o firma falsa
+    return p;
+  }
+
+  Future<void> _deliver(MeshPacket wire) async {
+    final ctx = _ctx;
+    if (ctx == null) return;
+    try {
+      final p = await _unwrap(wire, ctx.now());
+      if (p == null) {
+        if (!wire.replayed) rejectedCount++;
+        return;
+      }
+      if (p.origin == _nodeId) {
+        if (p.replayed) _replayOwn(p);
+        return;
+      }
+      await _deliverOther(ctx, p);
+    } catch (_) {
+      rejectedCount++; // nada de lo que llegue por el aire debe tumbar el módulo
     }
-    final p = opened;
-    final from = (p.body['n'] as String?) ?? 'Nodo-${p.origin.substring(0, 4).toUpperCase()}';
+  }
+
+  /// Historial: lo que yo envié antes de cerrar la app.
+  void _replayOwn(MeshPacket p) {
+    final ctx = _ctx;
+    if (ctx == null) return;
+    _mine.add(p.id);
+    if (p.type != PacketType.text) return; // los privados van cifrados para el otro
+    final text = p.body['t'];
+    if (text is! String) return;
+    ctx.bus.publish(
+      MeshMessage(
+        source: id,
+        at: p.sentAt,
+        id: p.id,
+        fromNode: _nodeId,
+        fromName: (p.body['n'] as String?) ?? _name,
+        text: text,
+        hops: 0,
+        outgoing: true,
+        historic: true,
+      ),
+    );
+  }
+
+  Future<void> _deliverOther(ModuleContext ctx, MeshPacket p) async {
+    Uint8List? agreement;
+    if (p.type == PacketType.announce) {
+      final x = p.body['x'];
+      if (x is String) {
+        try {
+          final k = base64.decode(x);
+          if (k.length == 32) agreement = Uint8List.fromList(k);
+        } catch (_) {}
+      }
+    }
+    // En los privados el nombre va cifrado; se usa el de la libreta.
+    final n = p.type == PacketType.direct ? null : p.body['n'];
+    final trust = _book.observe(
+      p.origin,
+      p.signerKey!,
+      at: p.sentAt,
+      hops: p.hops,
+      name: n is String ? n : null,
+      agreementKey: agreement,
+    );
+    _publishContacts();
+    final from = _book[p.origin]!.displayName;
+    final verified = trust != Trust.changed;
+    final at = p.replayed ? p.sentAt : ctx.now();
+
     switch (p.type) {
       case PacketType.text:
-        final text = p.body['t'];
-        if (text is! String) return;
-        ctx.bus.publish(
-          MeshMessage(
-            source: id,
-            at: ctx.now(),
-            id: p.id,
-            fromNode: p.origin,
-            fromName: from,
-            text: text,
-            hops: p.hops,
-            outgoing: false,
-          ),
-        );
+        await _onText(ctx, p, from, verified, at);
+      case PacketType.direct:
+        await _onDirect(ctx, p, from, verified, at);
       case PacketType.alert:
-        final level = AlertLevel.values.where((l) => l.name == p.body['l']).firstOrNull ?? AlertLevel.warning;
-        ctx.bus.publish(
-          PeerAlert(
-            source: id,
-            at: ctx.now(),
-            fromName: from,
-            level: level,
-            title: '${p.body['ti'] ?? 'Alerta'}',
-            body: '${p.body['b'] ?? ''}',
-            hops: p.hops,
-          ),
-        );
-      case PacketType.sealed || null:
-        return; // un sobre dentro de otro no es válido
+        _onAlert(ctx, p, from, at);
+      case PacketType.sos:
+        _onSos(ctx, p, from, at);
+      case PacketType.ack:
+        _onAck(ctx, p, from, at);
+      case PacketType.announce || PacketType.sealed || PacketType.sync || null:
+        return; // la presencia ya está en la libreta de contactos
+    }
+  }
+
+  Future<void> _onText(ModuleContext ctx, MeshPacket p, String from, bool verified, DateTime at) async {
+    final text = p.body['t'];
+    if (text is! String) return;
+    ctx.bus.publish(
+      MeshMessage(
+        source: id,
+        at: at,
+        id: p.id,
+        fromNode: p.origin,
+        fromName: from,
+        text: text,
+        hops: p.hops,
+        outgoing: false,
+        verified: verified,
+        historic: p.replayed,
+      ),
+    );
+    if (!p.replayed) await _ack(p);
+  }
+
+  Future<void> _onDirect(ModuleContext ctx, MeshPacket p, String from, bool verified, DateTime at) async {
+    if (p.recipient != _nodeId) return; // va para otro: solo se reenvía
+    final clear = await _me!.openForMe(p.payload, p.addressedHeader());
+    if (clear == null) {
+      if (!p.replayed) rejectedCount++;
+      return;
+    }
+    final body = MeshPacket(
+      typeCode: p.typeCode,
+      ttl: 0,
+      hops: 0,
+      id: p.id,
+      origin: p.origin,
+      sentAt: p.sentAt,
+      payload: clear,
+    ).body;
+    final text = body['t'];
+    if (text is! String) return;
+    ctx.bus.publish(
+      MeshMessage(
+        source: id,
+        at: at,
+        id: p.id,
+        fromNode: p.origin,
+        fromName: from,
+        text: text,
+        hops: p.hops,
+        outgoing: false,
+        toNode: _nodeId,
+        toName: _name,
+        verified: verified,
+        historic: p.replayed,
+      ),
+    );
+    if (!p.replayed) await _ack(p);
+  }
+
+  void _onAlert(ModuleContext ctx, MeshPacket p, String from, DateTime at) {
+    if (p.replayed) return; // una alerta vieja no se vuelve a avisar
+    final level = AlertLevel.values.where((l) => l.name == p.body['l']).firstOrNull ?? AlertLevel.warning;
+    ctx.bus.publish(
+      PeerAlert(
+        source: id,
+        at: at,
+        fromName: from,
+        fromNode: p.origin,
+        level: level,
+        title: '${p.body['ti'] ?? 'Alerta'}',
+        body: '${p.body['b'] ?? ''}',
+        hops: p.hops,
+      ),
+    );
+  }
+
+  void _onSos(ModuleContext ctx, MeshPacket p, String from, DateTime at) {
+    if (p.replayed) return;
+    final on = p.body['on'] != false;
+    final note = p.body['m'];
+    ctx.bus.publish(
+      PeerAlert(
+        source: id,
+        at: at,
+        fromName: from,
+        fromNode: p.origin,
+        level: on ? AlertLevel.critical : AlertLevel.info,
+        title: on ? 'SOS' : 'SOS cancelado',
+        body: on ? (note is String && note.isNotEmpty ? note : 'Necesita ayuda urgente.') : 'Ya no necesita ayuda.',
+        hops: p.hops,
+        sos: true,
+      ),
+    );
+  }
+
+  void _onAck(ModuleContext ctx, MeshPacket p, String from, DateTime at) {
+    final ids = p.body['a'];
+    if (ids is! List) return;
+    for (final messageId in ids.whereType<String>()) {
+      if (!_mine.contains(messageId)) continue;
+      _outbox.remove(messageId);
+      ctx.bus.publish(MeshDelivered(source: id, at: at, messageId: messageId, byNode: p.origin, byName: from));
+    }
+  }
+
+  Future<void> _persist() async {
+    if (_store.dirty) {
+      _store.dirty = false;
+      await _storage.write(_packetsKey, _store.toJson());
+    }
+    if (_book.dirty) {
+      _book.dirty = false;
+      await _storage.write(_contactsKey, _book.toJson());
     }
   }
 
   @override
   Future<void> stop() async {
+    for (final t in _timers) {
+      t.cancel();
+    }
+    _timers.clear();
+    _sosTimer?.cancel();
+    _announceSoon?.cancel();
     for (final s in _subs) {
       await s.cancel();
     }
     _subs.clear();
     await _router?.stop();
     _router = null;
+    await _persist();
+    _ctx = null;
   }
+}
+
+class _Pending {
+  _Pending(this.wire, this.firstSent);
+  final MeshPacket wire;
+  final DateTime firstSent;
+  int attempts = 1;
 }

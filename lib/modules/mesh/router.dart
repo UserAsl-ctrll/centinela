@@ -1,10 +1,12 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'packet.dart';
+import 'packet_store.dart';
 
-/// Medio físico de la malla (Bluetooth hoy, LoRa mañana). Entrega y envía
-/// tramas completas; el troceado es asunto de cada transporte.
+/// Medio físico de la malla (Bluetooth, LoRa…). Entrega y envía tramas
+/// completas; el troceado es asunto de cada transporte.
 abstract class MeshTransport {
   /// Tramas recibidas y el id del vecino que las envió.
   Stream<({String peer, Uint8List frame})> get incoming;
@@ -19,62 +21,211 @@ abstract class MeshTransport {
   Future<void> broadcast(Uint8List frame, {String? exceptPeer});
 }
 
-/// Inundación controlada: cada nodo entrega y reenvía cada paquete una sola
-/// vez, hasta agotar su TTL. Sin tablas de rutas: robusto con nodos que se
-/// mueven, que es lo normal en una malla de móviles.
+/// Transporte que distingue vecinos concretos (Bluetooth sí; LoRa no). Hace
+/// falta para sincronizar con quien acaba de aparecer.
+abstract class PeerAwareTransport implements MeshTransport {
+  /// Un vecino aparece (o vuelve tras perderse).
+  Stream<String> get peerJoined;
+
+  /// Vecinos al alcance ahora mismo.
+  Iterable<String> get peers;
+
+  /// Envía solo a [peer].
+  Future<void> sendTo(String peer, Uint8List frame);
+}
+
+/// Inundación gestionada (como Meshtastic y Knit) + guardar y llevar (como
+/// bitchat y Briar).
+///
+/// - Cada nodo entrega y reenvía cada paquete una sola vez, hasta agotar su
+///   TTL (máximo 7). Sin tablas de rutas: robusto con nodos que se mueven.
+/// - Con [relayJitter], antes de reenviar espera un tiempo aleatorio; si
+///   mientras tanto oye a [suppressAfter] vecinos más reenviarlo, se calla:
+///   en zonas con mucha gente se ahorra batería y aire.
+/// - Con [store], guarda lo reciente y, al encontrarse con un vecino, le pasa
+///   lo que le falta (filtro Bloom). Al arrancar, lo guardado se vuelve a
+///   entregar marcado como `replayed` (historial).
 class MeshRouter {
-  MeshRouter(this.transport, {required this.nodeId, this.seenCapacity = 2048});
+  MeshRouter(
+    this.transport, {
+    required this.nodeId,
+    this.seenCapacity = 2048,
+    this.store,
+    this.relayJitter = Duration.zero,
+    this.suppressAfter = 2,
+    this.syncBatch = 40,
+    Random? random,
+    DateTime Function()? clock,
+  }) : _rng = random ?? Random(),
+       _now = clock ?? DateTime.now;
 
   final MeshTransport transport;
 
   /// 4 bytes hex que identifican a este móvil.
   final String nodeId;
   final int seenCapacity;
+  final PacketStore? store;
+  final Duration relayJitter;
+  final int suppressAfter;
+
+  /// Máximo de paquetes que se pasan a un vecino por sincronización.
+  final int syncBatch;
+  final Random _rng;
+  final DateTime Function() _now;
 
   final _seen = <String>{}; // LinkedHashSet: conserva el orden de inserción
   final _delivered = StreamController<MeshPacket>.broadcast();
-  StreamSubscription<({String peer, Uint8List frame})>? _sub;
+  final _pending = <String, _PendingRelay>{};
+  final _subs = <StreamSubscription<dynamic>>[];
 
-  /// Paquetes de otros nodos que llegan aquí por primera vez.
+  /// Paquetes de otros nodos que llegan aquí por primera vez, más el
+  /// historial guardado al arrancar (`replayed`).
   /// `hops` ya cuenta el último salto (1 = vecino directo).
   Stream<MeshPacket> get delivered => _delivered.stream;
 
   int relayedCount = 0;
   int droppedDuplicates = 0;
+  int suppressedCount = 0;
+  int syncedOut = 0;
+
+  PeerAwareTransport? get _peerAware {
+    final t = transport;
+    if (t is PeerAwareTransport) return t;
+    return null;
+  }
 
   Future<void> start() async {
-    _sub = transport.incoming.listen((m) => _onFrame(m.peer, m.frame));
+    _subs.add(transport.incoming.listen((m) => _onFrame(m.peer, m.frame)));
+    final pa = _peerAware;
+    if (pa != null && store != null) {
+      _subs.add(pa.peerJoined.listen((p) => unawaited(requestSync(peer: p))));
+    }
+    _replayStored();
     await transport.start();
   }
 
   Future<void> stop() async {
-    await _sub?.cancel();
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    _subs.clear();
+    for (final p in _pending.values) {
+      p.timer.cancel();
+    }
+    _pending.clear();
     await transport.stop();
   }
 
   Future<MeshPacket> send(PacketType type, Map<String, dynamic> body) =>
       sendPacket(MeshPacket.create(type, nodeId, body));
 
-  /// Envía un paquete ya construido (p. ej. cifrado por el módulo).
+  /// Envía un paquete ya construido (firmado y, si toca, cifrado).
   Future<MeshPacket> sendPacket(MeshPacket p) async {
     _markSeen(p.id);
-    await transport.broadcast(p.encode());
+    final wire = p.encode();
+    if (_storable(p)) store?.add(p.id, wire, _now());
+    await transport.broadcast(wire);
     return p;
+  }
+
+  /// Vuelve a emitir un paquete ya enviado (reintento de un mensaje privado).
+  Future<void> resend(MeshPacket p) => transport.broadcast(p.encode());
+
+  /// Pide a los vecinos lo que me falte. Sin [peer], a todos los vecinos
+  /// conocidos (nunca por LoRa: no distingue vecinos y gastaría mucho aire).
+  Future<void> requestSync({String? peer}) async {
+    final s = store;
+    final pa = _peerAware;
+    if (s == null || pa == null) return;
+    s.prune(_now());
+    final bloom = IdBloom(MeshPacket.randomBytes(IdBloom.saltLength));
+    for (final id in s.ids) {
+      bloom.add(id);
+    }
+    final frame = MeshPacket.raw(PacketType.sync, nodeId, bloom.toBytes(), ttl: 0, now: _now()).encode();
+    final targets = peer != null ? [peer] : pa.peers.toList();
+    for (final t in targets) {
+      await pa.sendTo(t, frame);
+    }
   }
 
   void _onFrame(String peer, Uint8List frame) {
     final p = MeshPacket.decode(frame);
     if (p == null) return;
-    if (_seen.contains(p.id) || p.origin == nodeId) {
+    if (p.type == PacketType.sync) {
+      if (p.origin != nodeId) _answerSync(peer, p);
+      return;
+    }
+    if (p.origin == nodeId) {
       droppedDuplicates++;
+      return;
+    }
+    if (_seen.contains(p.id)) {
+      droppedDuplicates++;
+      _pending[p.id]?.heardFrom.add(peer);
       return;
     }
     _markSeen(p.id);
     final arrived = p.relayed(); // cuenta el salto que acaba de hacer
+    if (_storable(p)) store?.add(p.id, arrived.encode(), _now());
     if (p.type != null) _delivered.add(arrived);
-    if (arrived.ttl > 0) {
+    if (arrived.ttl > 0) _relay(arrived, peer);
+  }
+
+  /// La presencia caduca enseguida y la sincronización no se guarda.
+  static bool _storable(MeshPacket p) => !p.ephemeral && p.type != PacketType.sync;
+
+  void _relay(MeshPacket p, String fromPeer) {
+    if (relayJitter <= Duration.zero) {
       relayedCount++;
-      unawaited(transport.broadcast(arrived.encode(), exceptPeer: peer));
+      unawaited(transport.broadcast(p.encode(), exceptPeer: fromPeer));
+      return;
+    }
+    final delay = Duration(microseconds: _rng.nextInt(relayJitter.inMicroseconds + 1));
+    final pending = _PendingRelay({fromPeer});
+    pending.timer = Timer(delay, () {
+      _pending.remove(p.id);
+      // Si ya lo han reenviado bastantes vecinos, mi copia no aporta.
+      if (pending.heardFrom.length > suppressAfter) {
+        suppressedCount++;
+        return;
+      }
+      relayedCount++;
+      unawaited(transport.broadcast(p.encode(), exceptPeer: fromPeer));
+    });
+    _pending[p.id] = pending;
+  }
+
+  /// Un vecino dice lo que tiene: le paso lo que le falta, lo más nuevo primero.
+  void _answerSync(String peer, MeshPacket request) {
+    final s = store;
+    final pa = _peerAware;
+    if (s == null || pa == null) return;
+    final bloom = IdBloom.fromBytes(request.payload);
+    if (bloom == null) return;
+    s.prune(_now());
+    var sent = 0;
+    for (final item in s.newestFirst) {
+      if (sent >= syncBatch) break;
+      if (bloom.mightContain(item.id)) continue;
+      final pkt = MeshPacket.decode(item.wire);
+      if (pkt == null || pkt.origin == request.origin) continue;
+      // TTL renovado: al llegar a otro grupo, se difunde allí entero.
+      unawaited(pa.sendTo(peer, pkt.copyWith(ttl: MeshPacket.defaultTtl).encode()));
+      sent++;
+      syncedOut++;
+    }
+  }
+
+  void _replayStored() {
+    final s = store;
+    if (s == null) return;
+    s.prune(_now());
+    for (final item in s.oldestFirst) {
+      final p = MeshPacket.decode(item.wire);
+      if (p == null) continue;
+      _markSeen(p.id);
+      if (p.type != null) _delivered.add(p.copyWith(replayed: true));
     }
   }
 
@@ -89,4 +240,10 @@ class MeshRouter {
     await stop();
     await _delivered.close();
   }
+}
+
+class _PendingRelay {
+  _PendingRelay(this.heardFrom);
+  final Set<String> heardFrom;
+  late Timer timer;
 }

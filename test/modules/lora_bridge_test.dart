@@ -10,6 +10,7 @@ import 'package:centinela/modules/mesh/lora/meshtastic_codec.dart';
 import 'package:centinela/modules/mesh/mesh_module.dart';
 import 'package:centinela/modules/mesh/packet.dart';
 import 'package:centinela/modules/mesh/router.dart';
+import 'package:centinela/modules/mesh/storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -277,6 +278,7 @@ void main() {
           transport: _BleAir().node('X'),
           lora: _lora(_Connector([_FakeNode(_LoraAir(), 0x1a2b)])),
           identity: _MemIdentity('aaaaaaaa', 'Ana'),
+          storage: MemoryStore(),
         ),
       ],
     );
