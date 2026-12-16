@@ -1,0 +1,163 @@
+// Capturas de las pantallas con datos de ejemplo y fuentes reales.
+// No forma parte de la batería normal de tests. Para regenerarlas:
+//   flutter test tool/screenshots --update-goldens
+import 'dart:io';
+
+import 'package:centinela/app/home_page.dart';
+import 'package:centinela/app/ui/tokens.dart';
+import 'package:centinela/core/events.dart';
+import 'package:centinela/core/module.dart';
+import 'package:centinela/core/module_host.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+class _Demo implements SurvivalModule {
+  _Demo(this.id, this.name, this.description, [this.unavailable]);
+  @override
+  final String id;
+  @override
+  final String name;
+  @override
+  final String description;
+  final String? unavailable;
+  @override
+  EnergyCost get energyCost => EnergyCost.low;
+  @override
+  Future<Availability> checkAvailability() async =>
+      unavailable == null ? const Availability.ok() : Availability.unavailable(unavailable!);
+  @override
+  Future<void> start(ModuleContext ctx) async {}
+  @override
+  Future<void> stop() async {}
+}
+
+Future<void> _loadFonts() async {
+  Future<ByteData> file(String path) async => ByteData.sublistView(await File(path).readAsBytes());
+  final inter = FontLoader('Inter');
+  for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+    inter.addFont(file('assets/fonts/Inter-$w.ttf'));
+  }
+  await inter.load();
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/opt/sdk/flutter';
+  await (FontLoader(
+    'MaterialIcons',
+  )..addFont(file('$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf'))).load();
+}
+
+ModuleHost _host() => ModuleHost(
+  modules: [
+    _Demo('intel', 'Inteligencia', 'Cruza las señales de todos los módulos y genera alertas.'),
+    _Demo('energy', 'Energía', 'Mide el consumo y predice cuánto dura la batería.'),
+    _Demo('environment', 'Entorno', 'Barómetro: detecta caídas de presión antes de una tormenta.'),
+    _Demo('radar_ble', 'Radar Bluetooth', 'Detecta dispositivos cercanos y si se acercan.'),
+    _Demo('mesh', 'Grupo (malla)', 'Mensajes entre móviles sin cobertura, por Bluetooth y LoRa.'),
+    _Demo('background', 'Segundo plano', 'Mantiene la vigilancia con la pantalla apagada.', 'Solo en Android'),
+  ],
+);
+
+void _feed(ModuleHost host, {bool messages = true}) {
+  final now = DateTime.now();
+  final bus = host.bus;
+  for (var m = 175; m >= 0; m -= 5) {
+    final hPa = 1016.2 - (175 - m) * 0.019 + (m % 20 == 0 ? 0.15 : 0);
+    bus.publish(
+      PressureTrend(
+        source: 'environment',
+        at: now.subtract(Duration(minutes: m)),
+        currentHPa: hPa,
+        changePer3h: -3.4,
+        windowMinutes: 180,
+      ),
+    );
+  }
+  bus
+    ..publish(PressureSample(source: 'environment', at: now, hPa: 1012.9))
+    ..publish(BatteryStatus(source: 'energy', at: now, level: 73, charging: false))
+    ..publish(BatteryForecast(source: 'energy', at: now, level: 73, percentPerHour: 7.3, minutesToEmpty: 560));
+  for (final (k, d, a) in [
+    ('3fa21c09', 4.0, true),
+    ('91bc7e12', 11.0, false),
+    ('c04d5a33', 26.0, false),
+    ('6e1f0b44', 48.0, false),
+    ('ab77e955', 82.0, false),
+  ]) {
+    bus.publish(
+      ProximityDetected(
+        source: 'radar_ble',
+        at: now,
+        key: k,
+        rssi: -59 - (d * 0.6).round(),
+        distanceM: d,
+        approaching: a,
+      ),
+    );
+  }
+  bus
+    ..publish(MeshIdentity(source: 'mesh', at: now, nodeId: 'a1b2c3d4', name: 'Marta Ruiz'))
+    ..publish(MeshPeers(source: 'mesh', at: now, count: 3))
+    ..publish(MeshLink(source: 'mesh', at: now, transport: 'lora', connected: true, detail: 'Nodo Meshtastic 3f2a'))
+    ..publish(
+      Alert(
+        source: 'intel',
+        at: now.subtract(const Duration(minutes: 12)),
+        ruleId: 'storm',
+        level: AlertLevel.warning,
+        title: 'La presión cae rápido',
+        body: '−3,4 hPa en 3 h: posible tormenta en 6–12 h. Busca refugio.',
+        confidence: 0.8,
+      ),
+    );
+  if (!messages) return;
+  var i = 0;
+  for (final (from, text, out, hops) in [
+    ('Leo', 'Llegamos al refugio de arriba. Hay sitio para todos.', false, 2),
+    ('Marta Ruiz', 'Perfecto, salimos en 10 min.', true, 0),
+    ('Ana', 'Ojo, el puente del río está cortado. Id por la pista.', false, 3),
+    ('Marta Ruiz', 'Recibido. Estoy bien', true, 0),
+  ]) {
+    bus.publish(
+      MeshMessage(
+        source: 'mesh',
+        at: now.subtract(Duration(minutes: 9 - 3 * i)),
+        id: 'm${i++}',
+        fromNode: out ? 'a1b2c3d4' : 'x$i',
+        fromName: from,
+        text: text,
+        hops: hops,
+        outgoing: out,
+      ),
+    );
+  }
+}
+
+void main() {
+  setUpAll(_loadFonts);
+
+  Future<void> shot(WidgetTester tester, String name, int tab, {double height = 844, bool messages = true}) async {
+    tester.view.physicalSize = Size(390 * 2, height * 2);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    final host = _host();
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        home: HomePage(host: host, initialTab: tab),
+      ),
+    );
+    await tester.pump(); // arranque de módulos
+    _feed(host, messages: messages);
+    debugDisableShadows = false; // sombras reales en las capturas
+    await tester.pumpAndSettle();
+    await expectLater(find.byType(HomePage), matchesGoldenFile('goldens/$name.png'));
+    debugDisableShadows = true; // flutter_test exige dejarlo como estaba
+  }
+
+  testWidgets('panel', (t) => shot(t, '1_panel', 0));
+  testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 0, height: 1320));
+  testWidgets('radar', (t) => shot(t, '2_radar', 1));
+  testWidgets('grupo vacío', (t) => shot(t, '3_grupo', 2, messages: false));
+  testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', 2));
+  testWidgets('módulos', (t) => shot(t, '4_modulos', 3, height: 1000));
+}

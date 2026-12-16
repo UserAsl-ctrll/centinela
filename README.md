@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.3)
+## Módulos incluidos (v0.4)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -78,6 +78,8 @@ lib/
   core/            contrato de módulo, eventos, bus, pizarra, host, modos de energía
   modules/<id>/    un módulo = una carpeta. Solo importa core/
   app/             interfaz + registry.dart (único sitio donde se enchufan los módulos)
+    ui/            sistema visual: tokens.dart (colores, radios, tipos) + components.dart
+    screens/       una pantalla por archivo; la lógica de cada una en un *_model.dart puro
 ```
 
 Reglas (las hace cumplir `test/architecture_test.dart`):
@@ -86,6 +88,25 @@ Reglas (las hace cumplir `test/architecture_test.dart`):
 2. `core/` no importa módulos ni interfaz.
 3. La lógica es pura y testeable (analizadores, reglas); el acceso al hardware
    va detrás de una interfaz pequeña (`BleScanner`, `BatteryReader`, `PressureStream`).
+
+## Interfaz
+
+Estilo claro de tarjetas, con chips de valor dentro del texto y una barra de
+navegación flotante. Capturas en `tool/screenshots/goldens/`.
+
+- **Panel:** el resumen en una frase, batería, dispositivos más cercanos, nota de
+  calma de 0 a 10 y tendencia de presión en las últimas 3 h.
+- **Radar:** distancia por Bluetooth y aviso de lo que se acerca.
+- **Grupo:** chat de la malla con mensajes rápidos ("Estoy bien", "Necesito ayuda"…).
+- **Módulos:** lienzo con cada módulo, su estado y las líneas de señales entre ellos.
+
+La **nota de calma** parte de 10 y resta por cada alerta distinta de la última
+hora: aviso −2,5, crítica −6, informativa −0,5; las que llegan del grupo restan
+la mitad. De 8 a 10 es *Tranquilo*, de 5 a 8 *Atento* y por debajo de 5 *Peligro*.
+Está en `lib/app/screens/dashboard_model.dart`, con sus tests.
+
+Para cambiar el aspecto, toca solo `lib/app/ui/tokens.dart`. Para regenerar las
+capturas: `flutter test tool/screenshots --update-goldens`.
 
 ## Añadir un módulo
 
@@ -115,6 +136,7 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - `universal_ble` (BSD-3) para Bluetooth, en modo central y periférico. Se evita `flutter_blue_plus` porque
   exige licencia de pago para uso comercial.
 - `sensors_plus`, `battery_plus`, `shared_preferences`, `crypto` (BSD-3).
+- Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
 
 ## Siguientes módulos previstos
 

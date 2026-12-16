@@ -1,3 +1,5 @@
+import 'package:centinela/core/blackboard.dart';
+import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
@@ -83,5 +85,20 @@ void main() {
       1,
     );
     await host.dispose();
+  });
+
+  test('la pizarra limita el historial por tipo: el radar no expulsa alertas', () async {
+    final bus = EventBus();
+    final board = Blackboard(bus, historyPerType: 50);
+    final t = DateTime(2026);
+    bus.publish(Alert(source: 't', at: t, ruleId: 'r', level: AlertLevel.warning, title: 'a', body: 'b'));
+    for (var i = 0; i < 1000; i++) {
+      bus.publish(ProximityDetected(source: 't', at: t, key: 'k$i', rssi: -60, distanceM: 5, approaching: false));
+    }
+    await Future<void>.delayed(Duration.zero);
+    expect(board.recent<Alert>().length, 1);
+    expect(board.recent<ProximityDetected>().length, 50);
+    expect(board.recent<ProximityDetected>().first.key, 'k999'); // el más nuevo primero
+    board.dispose();
   });
 }
