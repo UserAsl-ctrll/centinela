@@ -4,6 +4,11 @@
 <dict>
 	<key>NSBluetoothAlwaysUsageDescription</key>
 	<string>Centinela usa Bluetooth para detectar dispositivos cercanos y si se acercan.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>bluetooth-central</string>
+		<string>bluetooth-peripheral</string>
+	</array>
 	<key>NSMotionUsageDescription</key>
 	<string>Centinela usa el barómetro para anticipar tormentas.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

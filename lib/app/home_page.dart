@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/events.dart';
 import '../core/module_host.dart';
+import 'mesh_view.dart';
 import 'radar_view.dart';
 
 class HomePage extends StatefulWidget {
@@ -57,6 +58,7 @@ class _HomePageState extends State<HomePage> {
         builder: (context, _) => switch (_tab) {
           0 => _Dashboard(host: host),
           1 => RadarView(board: host.blackboard),
+          2 => MeshView(board: host.blackboard, bus: host.bus),
           _ => _ModulesList(host: host),
         },
       ),
@@ -66,6 +68,7 @@ class _HomePageState extends State<HomePage> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.dashboard_outlined), label: 'Panel'),
           NavigationDestination(icon: Icon(Icons.radar), label: 'Radar'),
+          NavigationDestination(icon: Icon(Icons.forum_outlined), label: 'Grupo'),
           NavigationDestination(icon: Icon(Icons.extension_outlined), label: 'Módulos'),
         ],
       ),

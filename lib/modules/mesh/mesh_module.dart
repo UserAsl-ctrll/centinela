@@ -1,0 +1,169 @@
+import 'dart:async';
+
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../core/ble_scan_hub.dart';
+import '../../core/events.dart';
+import '../../core/module.dart';
+import 'ble_transport.dart';
+import 'packet.dart';
+import 'router.dart';
+
+/// Identidad persistente (id de nodo + nombre visible).
+abstract class IdentityStore {
+  Future<({String nodeId, String name})> load();
+  Future<void> saveName(String name);
+}
+
+class _PrefsIdentity implements IdentityStore {
+  @override
+  Future<({String nodeId, String name})> load() async {
+    final p = await SharedPreferences.getInstance();
+    var id = p.getString('mesh.nodeId');
+    if (id == null) {
+      id = MeshPacket.randomHex(4);
+      await p.setString('mesh.nodeId', id);
+    }
+    return (nodeId: id, name: p.getString('mesh.name') ?? 'Nodo-${id.substring(0, 4).toUpperCase()}');
+  }
+
+  @override
+  Future<void> saveName(String name) async => (await SharedPreferences.getInstance()).setString('mesh.name', name);
+}
+
+/// Red entre móviles sin internet: mensajes de texto y alertas compartidas,
+/// reenviados de móvil en móvil (hasta 7 saltos).
+class MeshModule implements SurvivalModule {
+  MeshModule({BleScanHub? hub, MeshTransport? transport, IdentityStore? identity})
+    : _transportOverride = transport,
+      _hub = hub ?? UniversalBleScanHub(),
+      _identity = identity ?? _PrefsIdentity();
+
+  final MeshTransport? _transportOverride;
+  final BleScanHub _hub;
+  final IdentityStore _identity;
+  MeshRouter? _router;
+  final _subs = <StreamSubscription<dynamic>>[];
+  String _name = '';
+
+  static const maxTextLength = 280;
+
+  @override
+  String get id => 'mesh';
+  @override
+  String get name => 'Grupo (malla)';
+  @override
+  String get description => 'Mensajes y alertas entre móviles sin cobertura, saltando de móvil en móvil.';
+  @override
+  EnergyCost get energyCost => EnergyCost.medium;
+
+  @override
+  Future<Availability> checkAvailability() async {
+    if (_transportOverride != null) return const Availability.ok();
+    final bt = await bluetoothAvailability();
+    if (!bt.ok) return bt;
+    if (!await BleMeshTransport.canAdvertise()) {
+      return const Availability.unavailable('Este móvil no puede emitir por Bluetooth (modo periférico).');
+    }
+    return const Availability.ok();
+  }
+
+  @override
+  Future<void> start(ModuleContext ctx) async {
+    final me = await _identity.load();
+    _name = me.name;
+    final router = MeshRouter(_transportOverride ?? BleMeshTransport(_hub), nodeId: me.nodeId);
+    _router = router;
+    ctx.bus.publish(MeshIdentity(source: id, at: ctx.now(), nodeId: me.nodeId, name: _name));
+
+    _subs
+      ..add(router.delivered.listen((p) => _deliver(ctx, p)))
+      ..add(router.transport.peerCount.listen((n) => ctx.bus.publish(MeshPeers(source: id, at: ctx.now(), count: n))))
+      ..add(ctx.bus.on<MeshSendText>().listen((c) => _sendText(ctx, router, me.nodeId, c.text)))
+      ..add(
+        ctx.bus.on<MeshSetName>().listen((c) async {
+          final n = c.name.trim();
+          if (n.isEmpty) return;
+          _name = n.length > 24 ? n.substring(0, 24) : n;
+          await _identity.saveName(_name);
+          ctx.bus.publish(MeshIdentity(source: id, at: ctx.now(), nodeId: me.nodeId, name: _name));
+        }),
+      )
+      // Comparte con el grupo las alertas importantes de ESTE móvil.
+      ..add(
+        ctx.bus
+            .on<Alert>()
+            .where((a) => a.level != AlertLevel.info && !a.ruleId.startsWith('peer'))
+            .listen(
+              (a) =>
+                  router.send(PacketType.alert, {'n': _name, 'l': a.level.name, 'ti': a.title, 'b': a.body}).ignore(),
+            ),
+      );
+    await router.start();
+  }
+
+  Future<void> _sendText(ModuleContext ctx, MeshRouter router, String nodeId, String raw) async {
+    final text = raw.trim();
+    if (text.isEmpty) return;
+    final clipped = text.length > maxTextLength ? text.substring(0, maxTextLength) : text;
+    final p = await router.send(PacketType.text, {'n': _name, 't': clipped});
+    ctx.bus.publish(
+      MeshMessage(
+        source: id,
+        at: ctx.now(),
+        id: p.id,
+        fromNode: nodeId,
+        fromName: _name,
+        text: clipped,
+        hops: 0,
+        outgoing: true,
+      ),
+    );
+  }
+
+  void _deliver(ModuleContext ctx, MeshPacket p) {
+    final from = (p.body['n'] as String?) ?? 'Nodo-${p.origin.substring(0, 4).toUpperCase()}';
+    switch (p.type) {
+      case PacketType.text:
+        final text = p.body['t'];
+        if (text is! String) return;
+        ctx.bus.publish(
+          MeshMessage(
+            source: id,
+            at: ctx.now(),
+            id: p.id,
+            fromNode: p.origin,
+            fromName: from,
+            text: text,
+            hops: p.hops,
+            outgoing: false,
+          ),
+        );
+      case PacketType.alert:
+        final level = AlertLevel.values.where((l) => l.name == p.body['l']).firstOrNull ?? AlertLevel.warning;
+        ctx.bus.publish(
+          PeerAlert(
+            source: id,
+            at: ctx.now(),
+            fromName: from,
+            level: level,
+            title: '${p.body['ti'] ?? 'Alerta'}',
+            body: '${p.body['b'] ?? ''}',
+            hops: p.hops,
+          ),
+        );
+      case null:
+        return;
+    }
+  }
+
+  @override
+  Future<void> stop() async {
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    _subs.clear();
+    await _router?.stop();
+    _router = null;
+  }
+}

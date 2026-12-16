@@ -110,4 +110,25 @@ class ApproachRule implements Rule {
   }
 }
 
-List<Rule> defaultRules() => [StormRule(), BatteryRule(), ApproachRule()];
+/// Alerta recibida de otro móvil del grupo → alerta local, marcada como
+/// ajena (`peer…`) para que la malla no la reenvíe en bucle.
+class PeerAlertRule implements Rule {
+  @override
+  Duration get cooldown => const Duration(minutes: 5);
+
+  @override
+  Alert? evaluate(AppEvent e, Blackboard board, DateTime now) {
+    if (e is! PeerAlert) return null;
+    return Alert(
+      source: _src,
+      at: now,
+      ruleId: 'peer:${e.fromName}:${e.title}',
+      level: e.level,
+      title: '${e.fromName}: ${e.title}',
+      body: '${e.body}\n(vía grupo, ${e.hops} ${e.hops == 1 ? 'salto' : 'saltos'})',
+      confidence: 0.7,
+    );
+  }
+}
+
+List<Rule> defaultRules() => [StormRule(), BatteryRule(), ApproachRule(), PeerAlertRule()];

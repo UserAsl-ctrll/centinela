@@ -1,7 +1,6 @@
 import 'dart:async';
 
-import 'package:universal_ble/universal_ble.dart';
-
+import '../../core/ble_scan_hub.dart';
 import '../../core/events.dart';
 import '../../core/module.dart';
 import 'proximity_tracker.dart';
@@ -14,42 +13,30 @@ abstract class BleScanner {
   Future<void> stop();
 }
 
-class _PlatformScanner implements BleScanner {
+class _HubScanner implements BleScanner {
+  _HubScanner(this._hub);
+  final BleScanHub _hub;
+
   @override
-  Future<Availability> prepare() async {
-    try {
-      await UniversalBle.requestPermissions();
-    } catch (_) {
-      return const Availability.unavailable('Permiso de Bluetooth denegado.');
-    }
-    final state = await UniversalBle.getBluetoothAvailabilityState();
-    return switch (state) {
-      AvailabilityState.poweredOn => const Availability.ok(),
-      AvailabilityState.poweredOff => const Availability.unavailable(
-        'Bluetooth apagado. Actívalo y reinicia el módulo.',
-      ),
-      AvailabilityState.unsupported => const Availability.unavailable('Este dispositivo no tiene Bluetooth LE.'),
-      AvailabilityState.unauthorized => const Availability.unavailable('Permiso de Bluetooth denegado.'),
-      _ => const Availability.unavailable('Bluetooth no disponible ahora mismo.'),
-    };
-  }
+  Future<Availability> prepare() => bluetoothAvailability();
 
   @override
   Stream<({String id, int rssi, String? name})> get results =>
-      UniversalBle.scanStream.where((d) => d.rssi != null).map((d) => (id: d.deviceId, rssi: d.rssi!, name: d.name));
+      _hub.results.map((r) => (id: r.id, rssi: r.rssi, name: r.name));
+
+  /// Sin filtro: el radar quiere ver cualquier dispositivo.
+  @override
+  Future<void> start() => _hub.demand('radar_ble');
 
   @override
-  Future<void> start() => UniversalBle.startScan();
-
-  @override
-  Future<void> stop() => UniversalBle.stopScan();
+  Future<void> stop() => _hub.release('radar_ble');
 }
 
 /// Radar de proximidad: detecta emisores Bluetooth (móviles, relojes,
 /// auriculares…) y si se acercan. No detecta a quien no lleve electrónica.
 class RadarBleModule implements SurvivalModule {
-  RadarBleModule({BleScanner? scanner, ProximityTracker? tracker})
-    : _scanner = scanner ?? _PlatformScanner(),
+  RadarBleModule({BleScanHub? hub, BleScanner? scanner, ProximityTracker? tracker})
+    : _scanner = scanner ?? _HubScanner(hub ?? UniversalBleScanHub()),
       _tracker = tracker ?? ProximityTracker();
 
   final BleScanner _scanner;

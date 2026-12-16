@@ -49,3 +49,11 @@ class ModuleContext {
   /// Reloj inyectable para tests.
   final DateTime Function() now;
 }
+
+/// Error con un mensaje pensado para el usuario (se muestra tal cual).
+class ModuleFailure implements Exception {
+  const ModuleFailure(this.message);
+  final String message;
+  @override
+  String toString() => message;
+}

@@ -114,6 +114,73 @@ class Alert extends AppEvent {
   final double confidence;
 }
 
+// ------------------------------------------------------------------- malla --
+
+/// Orden: enviar un texto al grupo (la publica la interfaz).
+class MeshSendText extends AppEvent {
+  const MeshSendText({required super.source, required super.at, required this.text});
+  final String text;
+}
+
+/// Orden: cambiar el nombre visible en el grupo.
+class MeshSetName extends AppEvent {
+  const MeshSetName({required super.source, required super.at, required this.name});
+  final String name;
+}
+
+/// Identidad de este móvil en la malla.
+class MeshIdentity extends AppEvent {
+  const MeshIdentity({required super.source, required super.at, required this.nodeId, required this.name});
+  final String nodeId;
+  final String name;
+}
+
+/// Mensaje de texto enviado o recibido por la malla.
+class MeshMessage extends AppEvent {
+  const MeshMessage({
+    required super.source,
+    required super.at,
+    required this.id,
+    required this.fromNode,
+    required this.fromName,
+    required this.text,
+    required this.hops,
+    required this.outgoing,
+  });
+  final String id;
+  final String fromNode;
+  final String fromName;
+  final String text;
+
+  /// Saltos recorridos (1 = directo).
+  final int hops;
+  final bool outgoing;
+}
+
+/// Alerta generada en el móvil de otro miembro del grupo.
+class PeerAlert extends AppEvent {
+  const PeerAlert({
+    required super.source,
+    required super.at,
+    required this.fromName,
+    required this.level,
+    required this.title,
+    required this.body,
+    required this.hops,
+  });
+  final String fromName;
+  final AlertLevel level;
+  final String title;
+  final String body;
+  final int hops;
+}
+
+/// Nodos de la malla al alcance directo.
+class MeshPeers extends AppEvent {
+  const MeshPeers({required super.source, required super.at, required this.count});
+  final int count;
+}
+
 // ------------------------------------------------------------------ núcleo --
 
 enum EnergyMode {
