@@ -98,14 +98,17 @@ class ModuleLook {
   final int? col;
   final double? row;
 
+  // Columna izquierda: sensores que alimentan a Inteligencia de lado a lado.
+  // Columna derecha: navegación arriba, Inteligencia y lo que sale de ella.
   static const _known = {
-    'environment': ModuleLook(Icons.cloud_outlined, Ui.cobalt, Colors.white, col: 0, row: 0),
-    'energy': ModuleLook(Icons.battery_charging_full_rounded, Ui.lime, Ui.ink, col: 0, row: 1),
-    'radar_ble': ModuleLook(Icons.radar_rounded, Color(0xFFE5484D), Colors.white, col: 0, row: 2),
+    'compass': ModuleLook(Icons.explore_outlined, Color(0xFF8E6CEF), Colors.white, col: 0, row: 0),
     'navigation': ModuleLook(Icons.map_outlined, Color(0xFFF5A524), Ui.ink, col: 1, row: 0),
-    'intel': ModuleLook(Icons.psychology_outlined, Ui.magenta, Colors.white, col: 1, row: 1),
-    'mesh': ModuleLook(Icons.hub_outlined, Color(0xFF5BD96B), Ui.ink, col: 1, row: 3),
-    'background': ModuleLook(Icons.notifications_active_outlined, Ui.ink, Colors.white, col: 0, row: 4),
+    'environment': ModuleLook(Icons.cloud_outlined, Ui.cobalt, Colors.white, col: 0, row: 1),
+    'energy': ModuleLook(Icons.battery_charging_full_rounded, Ui.lime, Ui.ink, col: 0, row: 2),
+    'intel': ModuleLook(Icons.psychology_outlined, Ui.magenta, Colors.white, col: 1, row: 2),
+    'radar_ble': ModuleLook(Icons.radar_rounded, Color(0xFFE5484D), Colors.white, col: 0, row: 3),
+    'mesh': ModuleLook(Icons.hub_outlined, Color(0xFF5BD96B), Ui.ink, col: 1, row: 4),
+    'background': ModuleLook(Icons.notifications_active_outlined, Ui.ink, Colors.white, col: 0, row: 5),
   };
 
   static ModuleLook of(String id) => _known[id] ?? const ModuleLook(Icons.extension_outlined, Ui.track, Ui.ink);
@@ -116,6 +119,7 @@ class ModuleLook {
     ('energy', 'intel'),
     ('radar_ble', 'intel'),
     ('navigation', 'intel'),
+    ('navigation', 'compass'),
     ('intel', 'mesh'),
     ('intel', 'background'),
     ('mesh', 'background'),

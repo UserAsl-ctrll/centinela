@@ -42,6 +42,9 @@ abstract final class Geo {
   /// "N", "NE", "E"… (8 rumbos).
   static String compass(double deg) => const ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][((deg + 22.5) % 360) ~/ 45];
 
+  /// Giro con signo de [fromDeg] a [toDeg], en -180..180 (positivo = a la derecha).
+  static double turnDeg(double fromDeg, double toDeg) => ((toDeg - fromDeg) % 360 + 540) % 360 - 180;
+
   /// Minutos andando hasta un punto a [distanceM] en línea recta.
   static int walkMinutes(double distanceM) => (distanceM * pathFactor / (walkKmh * 1000 / 60)).round();
 

@@ -58,8 +58,11 @@ void main() {
     // Mapa: sin GPS no deja marcar; con posición y campamento, guía la vuelta.
     final marks = <MarkWaypoint>[];
     host.bus.on<MarkWaypoint>().listen(marks.add);
+    final compass = <bool>[];
+    host.bus.on<CompassWanted>().listen((c) => compass.add(c.on));
     await tester.tap(find.byTooltip('Mapa'));
     await tester.pump();
+    expect(compass, [true], reason: 'el mapa enciende la brújula');
     expect(find.text('Buscando GPS…'), findsOneWidget);
     host.bus.publish(LocationFix(source: 't', at: now, point: const GeoPoint(40.80, -4.00), accuracyM: 6));
     await tester.pump();
@@ -86,9 +89,30 @@ void main() {
     expect(find.text('Vuelta a Campamento'), findsOneWidget);
     expect(find.textContaining('2,2 km · S'), findsOneWidget);
 
+    // Brújula: el campamento está al sur (180°).
+    Future<void> facing(double deg, [double? acc]) async {
+      host.bus.publish(
+        HeadingChanged(source: 't', at: DateTime.now(), deg: deg, declinationDeg: 0, trueNorth: true, accuracyDeg: acc),
+      );
+      await tester.pump();
+      await tester.pump();
+    }
+
+    await facing(120);
+    expect(find.text('Gira 60° a la derecha'), findsOneWidget);
+    await facing(250);
+    expect(find.text('Gira 70° a la izquierda'), findsOneWidget);
+    await facing(175);
+    expect(find.text('De frente: sigue recto'), findsOneWidget);
+    await facing(0);
+    expect(find.text('Date la vuelta'), findsOneWidget);
+    await facing(175, 90);
+    expect(find.text('Brújula imprecisa: mueve el móvil en un 8'), findsOneWidget);
+
     // Radar.
     await tester.tap(find.byTooltip('Radar'));
     await tester.pump();
+    expect(compass.last, isFalse, reason: 'fuera del mapa la brújula se apaga');
     expect(find.text('Dispositivo abcd1234'), findsOneWidget);
     expect(find.text('1 se acerca'), findsOneWidget);
 

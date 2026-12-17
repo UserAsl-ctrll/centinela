@@ -289,6 +289,41 @@ class ClearTrack extends AppEvent {
   const ClearTrack({required super.source, required super.at});
 }
 
+/// Hacia dónde apunta la parte de arriba del móvil.
+class HeadingChanged extends AppEvent {
+  const HeadingChanged({
+    required super.source,
+    required super.at,
+    required this.deg,
+    required this.declinationDeg,
+    required this.trueNorth,
+    this.accuracyDeg,
+  });
+
+  /// 0 = norte, 90 = este. Norte geográfico si [trueNorth]; si no, magnético.
+  final double deg;
+  final double declinationDeg;
+
+  /// false hasta tener una posición GPS con la que corregir la declinación.
+  final bool trueNorth;
+
+  /// Error estimado (grados). null = el sistema no lo da.
+  final double? accuracyDeg;
+
+  /// Con más de 25° de error la flecha no sirve: hay que calibrar.
+  bool get needsCalibration => (accuracyDeg ?? 0) > 25;
+
+  @override
+  bool get keepHistory => false;
+}
+
+/// La interfaz pide (true) o suelta (false) la brújula. Sin nadie que la
+/// pida, el sensor se apaga para no gastar batería.
+class CompassWanted extends AppEvent {
+  const CompassWanted({required super.source, required super.at, required this.on});
+  final bool on;
+}
+
 // ------------------------------------------------------------------ núcleo --
 
 enum EnergyMode {

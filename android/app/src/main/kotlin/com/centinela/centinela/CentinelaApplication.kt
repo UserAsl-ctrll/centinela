@@ -20,6 +20,7 @@ class CentinelaApplication : Application() {
         super.onCreate()
         val engine = FlutterEngine(this)
         registerKeepAliveChannel(engine)
+        Compass(this).register(engine.dartExecutor.binaryMessenger)
         engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
         FlutterEngineCache.getInstance().put(ENGINE_ID, engine)
     }

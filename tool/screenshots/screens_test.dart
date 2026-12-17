@@ -9,6 +9,7 @@ import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/events.dart';
+import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:flutter/services.dart';
@@ -56,6 +57,7 @@ ModuleHost _host() => ModuleHost(
     _Demo('radar_ble', 'Radar Bluetooth', 'Detecta dispositivos cercanos y si se acercan.'),
     _Demo('mesh', 'Grupo (malla)', 'Mensajes entre móviles sin cobertura, por Bluetooth y LoRa.'),
     _Demo('navigation', 'Navegación', 'GPS sin cobertura: puntos marcados y camino de vuelta.'),
+    _Demo('compass', 'Brújula', 'Norte real con el magnetómetro. Solo se enciende con el mapa abierto.'),
     _Demo('background', 'Segundo plano', 'Mantiene la vigilancia con la pantalla apagada.', 'Solo en Android'),
   ],
 );
@@ -123,6 +125,16 @@ void _feed(ModuleHost host, {bool messages = true}) {
   bus
     ..publish(TrackChanged(source: 'navigation', at: now, points: track, lengthM: 4230))
     ..publish(LocationFix(source: 'navigation', at: now, point: track.last, accuracyM: 7))
+    ..publish(
+      HeadingChanged(
+        source: 'compass',
+        at: now,
+        deg: (Geo.bearingDeg(track.last, camp) + 35) % 360, // mira 35° a la derecha del camino
+        declinationDeg: 0.9,
+        trueNorth: true,
+        accuracyDeg: 8,
+      ),
+    )
     ..publish(
       WaypointsChanged(
         source: 'navigation',
@@ -231,5 +243,5 @@ void main() {
       },
     ),
   );
-  testWidgets('módulos', (t) => shot(t, '4_modulos', 4, height: 1000));
+  testWidgets('módulos', (t) => shot(t, '4_modulos', 4, height: 1180));
 }

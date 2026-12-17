@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.6)
+## Módulos incluidos (v0.7)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -14,6 +14,7 @@ las cruza para generar alertas.
 | `radar_ble` | Dispositivos Bluetooth cercanos, distancia aproximada y si se acercan | Bluetooth LE |
 | `mesh` | Chat y alertas entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos). Puente LoRa opcional | Bluetooth LE (+ nodo Meshtastic opcional) |
 | `navigation` | GPS sin cobertura: posición, puntos marcados (campamento, agua, coche…) y camino recorrido. Avisa si la batería no alcanza para volver | GPS |
+| `compass` | Brújula con norte real: la flecha de vuelta dice "gira 40° a la derecha" sin tener que andar. Solo se enciende con el mapa abierto | Magnetómetro |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
 
 Límites reales: el radar mide **distancia aproximada (±50 %), no dirección**, y
@@ -123,9 +124,30 @@ camino sí tienen precisión de metros.
     y el camino sigue grabándose.
   - **iOS:** usa el modo de fondo `location` y muestra el indicador azul del sistema.
 
+**Brújula (módulo `compass`):**
+- **Sensor del sistema, ya calibrado:**
+  - Android: vector de rotación, que fusiona magnetómetro, acelerómetro y giroscopio.
+    Si el móvil no lo tiene, usa acelerómetro + magnetómetro.
+  - iOS: `CLHeading`.
+  - Código nativo en `Compass.kt` y `AppDelegate.swift`.
+- **Funciona en cualquier postura:** con el móvil plano o de pie, porque combina el eje
+  "arriba" de la pantalla con el eje que sale por detrás.
+- **Norte real, no magnético:** se suma la declinación del punto donde estás. Sale de una
+  tabla del World Magnetic Model 2025 (dominio público, válido hasta 2030) con rejilla
+  de 5°. Ocupa 14 KB de código y su error frente al modelo es de 0,03° de mediana y 0,2°
+  en el p95. Sin posición GPS usa el norte magnético y lo indica. En España la diferencia
+  es de ~1°; en Canadá o Australia, de más de 10°.
+- **Ahorro de batería:** el sensor solo se enciende mientras el mapa está en pantalla y la
+  app delante.
+- **Calibración:** si el sistema estima más de 25° de error, la flecha se apaga y la app
+  pide mover el móvil en un 8.
+- **Límite:** el metal o los imanes cercanos (coche, funda con imán) desvían cualquier
+  brújula. En ese caso, fíate del rumbo del GPS caminando.
+
 Para regenerar el mapa: `pip install shapely` y luego
 `python3 tool/worldmap/build_world_map.py`. Con `--no-10m` sale un mapa de 360 KB sin
-el nivel de detalle.
+el nivel de detalle. La tabla de declinación se regenera con `pip install pygeomag` y
+`python3 tool/declination/build_declination.py`.
 
 ## Segundo plano
 
@@ -205,12 +227,12 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - `cryptography` (Apache-2.0) para el cifrado del grupo.
 - `geolocator` (MIT) para el GPS.
 - Mapa: Natural Earth (dominio público). Generador con `shapely` (BSD-3), que solo se usa al construir.
+- Declinación: World Magnetic Model 2025 (NOAA/BGS, dominio público), calculada con `pygeomag` (MIT) al construir.
 - Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
 
 ## Siguientes módulos previstos
 
 - `sonar`: detección de movimiento a 1–5 m por ultrasonidos (código nativo).
 - `audio_watch`: clasificación de sonidos en el dispositivo (motores, pasos, perros).
-- Brújula (magnetómetro) para orientar la flecha de vuelta sin moverse.
 - Paquetes regionales de senderos (OpenStreetMap) descargables.
 - Notificaciones locales en iOS.

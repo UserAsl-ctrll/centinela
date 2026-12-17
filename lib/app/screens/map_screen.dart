@@ -41,14 +41,37 @@ class MapScreen extends StatefulWidget {
   State<MapScreen> createState() => _MapScreenState();
 }
 
-class _MapScreenState extends State<MapScreen> {
+class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   final _cam = MapController();
   final _map = WorldMapAsset.load();
   GeoPoint? _lastCentered;
   bool _centeredOnce = false;
+  bool _wantsCompass = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _compass(true);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Con la pantalla apagada o la app en segundo plano la brújula no sirve.
+    _compass(state == AppLifecycleState.resumed);
+  }
+
+  /// Pide o suelta la brújula, sin pedirla dos veces.
+  void _compass(bool on) {
+    if (on == _wantsCompass) return;
+    _wantsCompass = on;
+    widget.bus.publish(CompassWanted(source: 'ui', at: DateTime.now(), on: on));
+  }
 
   @override
   void dispose() {
+    _compass(false);
+    WidgetsBinding.instance.removeObserver(this);
     _cam.dispose();
     super.dispose();
   }
@@ -71,6 +94,9 @@ class _MapScreenState extends State<MapScreen> {
     final fix = b.latest<LocationFix>();
     final track = b.latest<TrackChanged>();
     final waypoints = b.latest<WaypointsChanged>()?.waypoints ?? const <Waypoint>[];
+    // La brújula publica al menos cada segundo: una lectura vieja ya no vale.
+    final h = b.latest<HeadingChanged>();
+    final heading = h != null && DateTime.now().difference(h.at) < const Duration(seconds: 3) ? h : null;
     _followFix(fix);
 
     return FutureBuilder<WorldMap>(
@@ -96,7 +122,7 @@ class _MapScreenState extends State<MapScreen> {
                   builder: (context, _) => Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      if (fix != null) _MeMarker(fix: fix, cam: _cam, size: box.biggest),
+                      if (fix != null) _MeMarker(fix: fix, heading: heading, cam: _cam, size: box.biggest),
                       for (final w in waypoints)
                         _WaypointMarker(
                           w: w,
@@ -116,7 +142,7 @@ class _MapScreenState extends State<MapScreen> {
                 bottom: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: _InfoCard(fix: fix, waypoints: waypoints),
+                  child: _InfoCard(fix: fix, heading: heading, waypoints: waypoints),
                 ),
               ),
             ),
@@ -361,14 +387,16 @@ class _MapScreenState extends State<MapScreen> {
 }
 
 class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.fix, required this.waypoints});
+  const _InfoCard({required this.fix, required this.heading, required this.waypoints});
   final LocationFix? fix;
+  final HeadingChanged? heading;
   final List<Waypoint> waypoints;
 
   @override
   Widget build(BuildContext context) {
     final camp = waypoints.where((w) => w.kind == WaypointKind.camp).firstOrNull;
     final f = fix;
+    final h = heading;
     final Widget body;
     if (f == null) {
       body = _row(
@@ -379,31 +407,53 @@ class _InfoCard extends StatelessWidget {
     } else if (camp != null) {
       final d = Geo.distanceM(f.point, camp.point);
       final brg = Geo.bearingDeg(f.point, camp.point);
+      // Con brújula la flecha es relativa al móvil: arriba = sigue recto.
+      // Sin ella apunta con el norte arriba, como el mapa.
+      final turn = h == null || h.needsCalibration ? null : Geo.turnDeg(h.deg, brg);
+      final aligned = turn != null && turn.abs() <= 10;
       body = _row(
         Container(
           width: 40,
           height: 40,
-          decoration: BoxDecoration(color: Ui.ink, borderRadius: BorderRadius.circular(12)),
-          // La flecha apunta al campamento con el norte arriba (como el mapa).
+          decoration: BoxDecoration(color: aligned ? Ui.lime : Ui.ink, borderRadius: BorderRadius.circular(12)),
           child: Transform.rotate(
-            angle: brg * pi / 180,
-            child: const Icon(Icons.navigation_rounded, size: 22, color: Colors.white),
+            angle: (turn ?? brg) * pi / 180,
+            child: Icon(Icons.navigation_rounded, size: 22, color: aligned ? Ui.ink : Colors.white),
           ),
         ),
         'Vuelta a ${camp.name}',
         '${fmtDistance(d)} · ${Geo.compass(brg)} · ≈ ${fmtDuration(Geo.walkMinutes(d))} andando',
+        hint: h == null ? null : _turnHint(h, turn),
       );
     } else {
       body = _row(
         IconSquare(icon: Icons.gps_fixed_rounded, color: Tone.blue.bg, iconColor: Tone.blue.fg, size: 40),
         'Tu posición',
         '${f.point.lat.toStringAsFixed(5)}, ${f.point.lon.toStringAsFixed(5)} · ±${f.accuracyM.round()} m',
+        hint: h == null
+            ? null
+            : h.needsCalibration
+            ? _calibrate
+            : (Tone.neutral, Icons.explore_outlined, 'Miras al ${Geo.compass(h.deg)} (${h.deg.round()}°)'),
       );
     }
     return SurfaceCard(padding: const EdgeInsets.all(12), child: body);
   }
 
-  Widget _row(Widget lead, String title, String sub) => Row(
+  static const _calibrate = (Tone.amber, Icons.screen_rotation_rounded, 'Brújula imprecisa: mueve el móvil en un 8');
+
+  /// Qué hacer para encarar el campamento.
+  static (Tone, IconData, String) _turnHint(HeadingChanged h, double? turn) {
+    if (h.needsCalibration || turn == null) return _calibrate;
+    final t = turn.round();
+    if (t.abs() <= 10) return (Tone.green, Icons.straight_rounded, 'De frente: sigue recto');
+    if (t.abs() >= 160) return (Tone.amber, Icons.u_turn_left_rounded, 'Date la vuelta');
+    return t > 0
+        ? (Tone.neutral, Icons.turn_right_rounded, 'Gira $t° a la derecha')
+        : (Tone.neutral, Icons.turn_left_rounded, 'Gira ${-t}° a la izquierda');
+  }
+
+  Widget _row(Widget lead, String title, String sub, {(Tone, IconData, String)? hint}) => Row(
     children: [
       lead,
       const SizedBox(width: 12),
@@ -415,6 +465,27 @@ class _InfoCard extends StatelessWidget {
             Text(title, style: Txt.label.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
             const SizedBox(height: 2),
             Text(sub, style: Txt.bodySoft, maxLines: 2, overflow: TextOverflow.ellipsis),
+            if (hint != null) ...[
+              const SizedBox(height: 6),
+              Container(
+                padding: const EdgeInsets.fromLTRB(6, 3, 8, 3),
+                decoration: BoxDecoration(color: hint.$1.bg, borderRadius: BorderRadius.circular(8)),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(hint.$2, size: 14, color: hint.$1.fg),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        hint.$3,
+                        style: Txt.label.copyWith(fontSize: 12, color: hint.$1.fg, fontWeight: FontWeight.w600),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ],
         ),
       ),
@@ -423,42 +494,89 @@ class _InfoCard extends StatelessWidget {
 }
 
 class _MeMarker extends StatelessWidget {
-  const _MeMarker({required this.fix, required this.cam, required this.size});
+  const _MeMarker({required this.fix, required this.heading, required this.cam, required this.size});
   final LocationFix fix;
+  final HeadingChanged? heading;
   final MapController cam;
   final Size size;
+
+  static const _beam = 56.0;
 
   @override
   Widget build(BuildContext context) {
     final at = cam.geoToScreen(fix.point, size);
     final halo = (fix.accuracyM / cam.metersFor(1)).clamp(10.0, 400.0);
+    final r = max(halo, _beam);
+    final h = heading;
     return Positioned(
-      left: at.dx - halo,
-      top: at.dy - halo,
+      left: at.dx - r,
+      top: at.dy - r,
+      width: r * 2,
+      height: r * 2,
       child: IgnorePointer(
-        child: Container(
-          width: halo * 2,
-          height: halo * 2,
+        child: Stack(
           alignment: Alignment.center,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: MapColors.me.withValues(alpha: 0.14),
-            border: Border.all(color: MapColors.me.withValues(alpha: 0.3)),
-          ),
-          child: Container(
-            width: 18,
-            height: 18,
-            decoration: BoxDecoration(
-              color: MapColors.me,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 3),
-              boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6)],
+          children: [
+            Container(
+              width: halo * 2,
+              height: halo * 2,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: MapColors.me.withValues(alpha: 0.14),
+                border: Border.all(color: MapColors.me.withValues(alpha: 0.3)),
+              ),
             ),
-          ),
+            // Haz hacia donde miras (el mapa tiene el norte arriba).
+            if (h != null)
+              Transform.rotate(
+                angle: h.deg * pi / 180,
+                child: CustomPaint(
+                  size: const Size.square(_beam * 2),
+                  painter: _BeamPainter(wide: h.needsCalibration),
+                ),
+              ),
+            Container(
+              width: 18,
+              height: 18,
+              decoration: BoxDecoration(
+                color: MapColors.me,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.white, width: 3),
+                boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 6)],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Abanico que sale del punto hacia arriba; más ancho si la brújula duda.
+class _BeamPainter extends CustomPainter {
+  const _BeamPainter({required this.wide});
+  final bool wide;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = size.center(Offset.zero);
+    final r = size.width / 2;
+    final half = (wide ? 50 : 28) * pi / 180;
+    final rect = Rect.fromCircle(center: c, radius: r);
+    final paint = Paint()
+      ..shader = RadialGradient(colors: [MapColors.me.withValues(alpha: 0.55), MapColors.me.withValues(alpha: 0)])
+          .createShader(rect);
+    canvas.drawPath(
+      Path()
+        ..moveTo(c.dx, c.dy)
+        ..arcTo(rect, -pi / 2 - half, half * 2, false)
+        ..close(),
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_BeamPainter old) => old.wide != wide;
 }
 
 class _WaypointMarker extends StatelessWidget {
