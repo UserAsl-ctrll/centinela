@@ -24,6 +24,29 @@ class WorldScreen extends StatelessWidget {
   /// Máximo de filas en "Activo ahora" (el resto, en el mapa).
   static const activeRows = 12;
 
+  /// Borrar el historial pide confirmación: no se puede deshacer.
+  Future<void> _confirmClear(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('¿Borrar el historial de inteligencia?'),
+        content: const Text(
+          'Se borran los sucesos y las series guardadas en este móvil. El vigía vuelve a empezar desde '
+          'cero y no avisará de lo que ya esté pasando. No se puede deshacer.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Borrar')),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    bus.publish(WorldClearHistory(source: 'ui', at: now()));
+    if (context.mounted) {
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Historial borrado')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final snap = board.latest<WorldSnapshot>();
@@ -63,7 +86,7 @@ class WorldScreen extends StatelessWidget {
               _PulseCard(snap, t),
             ],
             const SizedBox(height: Ui.gap),
-            _FeedsCard(snap),
+            _FeedsCard(snap, onClear: () => _confirmClear(context)),
           ],
         ],
       ),
@@ -236,12 +259,12 @@ class _StatusCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(_band(s.index), style: Txt.headline),
                     const SizedBox(height: 6),
-                    Text(_summary(), style: Txt.bodySoft, maxLines: 4, overflow: TextOverflow.ellipsis),
+                    Text(_summary(), style: Txt.bodySoft),
                   ],
                 ),
               ),
               const SizedBox(width: 12),
-              ScoreRing(score: s.index / 10, tone: tone, icon: trendIcon),
+              ScoreRing(score: s.index / 10, label: '${s.index}', tone: tone, icon: trendIcon),
             ],
           ),
           if (near.isNotEmpty) ...[
@@ -422,6 +445,8 @@ class _ItemRow extends StatelessWidget {
     final tone = toneOf(i.level);
     final strong = i.level == WorldLevel.critical;
     final meta = [
+      // Lo que no es un hecho lo dice delante: «Indicio», «Previsión».
+      if (i.claim != Claim.fact) i.claim.label,
       ?i.place,
       fmtAgo(i.at, now),
       if (i.distanceKm case final km?) '${km.round()} km',
@@ -500,6 +525,11 @@ class _ItemSheet extends StatelessWidget {
               children: [
                 TagPill(icon: hazardIcon(i.hazard), label: 'Nivel ${levelName(i.level).toLowerCase()}', tone: tone),
                 if (i.isNear) const TagPill(icon: Icons.near_me_rounded, label: 'Cerca de ti', tone: Tone.red),
+                TagPill(
+                  icon: i.claim == Claim.fact ? Icons.fact_check_outlined : Icons.help_outline_rounded,
+                  label: i.claim.label,
+                  tone: i.claim == Claim.fact ? Tone.neutral : Tone.violet,
+                ),
               ],
             ),
             const SizedBox(height: 14),
@@ -515,7 +545,15 @@ class _ItemSheet extends StatelessWidget {
             ),
             if (i.detail.isNotEmpty) ...[const SizedBox(height: 12), Text(i.detail, style: Txt.prose)],
             const SizedBox(height: 12),
-            Text('Fuente: ${_feedName(i.feed)}', style: Txt.bodySoft.copyWith(fontSize: 12)),
+            Text(
+              'Fuente: ${_feedName(i.feed)} · capa ${i.layer.letter}, ${i.layer.label.toLowerCase()}',
+              style: Txt.bodySoft.copyWith(fontSize: 12),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Verificación ${i.verification.letter} · ${i.verification.label}: ${i.verification.meaning.toLowerCase()}.',
+              style: Txt.bodySoft.copyWith(fontSize: 12),
+            ),
             if (i.url case final url?) ...[const SizedBox(height: 12), _LinkRow(url)],
           ],
         ),
@@ -642,8 +680,9 @@ class _PulseCard extends StatelessWidget {
 }
 
 class _FeedsCard extends StatelessWidget {
-  const _FeedsCard(this.s);
+  const _FeedsCard(this.s, {required this.onClear});
   final WorldSnapshot s;
+  final VoidCallback onClear;
 
   @override
   Widget build(BuildContext context) {
@@ -663,15 +702,39 @@ class _FeedsCard extends StatelessWidget {
                     color: f.ok ? Tone.green.fg : Tone.red.fg,
                   ),
                   const SizedBox(width: 10),
-                  Expanded(child: Text(f.name, style: Txt.label.copyWith(fontSize: 14))),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(f.name, style: Txt.label.copyWith(fontSize: 14)),
+                        if (f.attribution case final a?)
+                          Text(
+                            'Capa ${f.layer.letter} · $a',
+                            style: Txt.bodySoft.copyWith(fontSize: 11, color: Ui.inkFaint),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
                   Text(f.ok ? '${f.count}' : (f.error ?? 'Falla'), style: Txt.bodySoft.copyWith(fontSize: 12)),
                 ],
               ),
             ),
           const SizedBox(height: 12),
           Text(
-            'Gratis y sin cuenta. Si una fuente falla, se mantiene lo último que dio.',
+            'Gratis y sin cuenta. Si una fuente falla, se mantiene lo último que dio. La historia se guarda '
+            'solo en este móvil, más de un año, para comparar con lo normal.',
             style: Txt.bodySoft.copyWith(fontSize: 12, color: Ui.inkFaint),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: onClear,
+              icon: const Icon(Icons.delete_outline_rounded, size: 18),
+              label: const Text('Borrar historial'),
+            ),
           ),
         ],
       ),

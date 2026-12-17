@@ -240,7 +240,7 @@ void _feedWorld(ModuleHost host) {
             change: WorldChange.fresh, detail: 'Magnitud 7,4 a 10 km. Alerta roja de la ONU.'),
         w('gdacs:TC:2', WorldHazard.cyclone, WorldLevel.high, 'Ciclón tropical · Filipinas', 'Filipinas', 13.1, 125.8, 300,
             change: WorldChange.escalated),
-        w('swpc:Gf', WorldHazard.space, WorldLevel.high, 'Prevista tormenta geomagnética G3', 'Todo el planeta', 64.0, -20.0, 90),
+        w('swpc:Gf', WorldHazard.space, WorldLevel.high, 'Tormenta geomagnética G3 en los próximos días', 'Todo el planeta', 64.0, -20.0, 90),
         w('gdacs:FL:3', WorldHazard.flood, WorldLevel.high, 'Inundación · Mozambique', 'Mozambique', -19.8, 34.8, 2900),
         w('usgs:a', WorldHazard.earthquake, WorldLevel.elevated, 'Terremoto M6,1', 'Costa de Chile', -31.2, -71.9, 140),
         w('eonet:v', WorldHazard.volcano, WorldLevel.low, 'Volcán Etna', 'Italia', 37.7, 15.0, 1800),

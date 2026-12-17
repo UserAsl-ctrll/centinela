@@ -54,7 +54,7 @@ abstract final class WorldCodec {
     'v': version,
     'checkedAt': m.checkedAt?.millisecondsSinceEpoch,
     'index': m.index,
-    'items': [for (final i in m.items) _item(i)],
+    'items': [for (final i in m.items) itemToJson(i)],
     'seen': {
       for (final e in m.seen.entries)
         e.key: [
@@ -71,7 +71,17 @@ abstract final class WorldCodec {
     ],
     if (m.pulse case final p?) 'pulse': {'r': p.ratio, 'lv': p.level.index, 'bars': p.bars},
     'feeds': [
-      for (final f in m.feeds) {'id': f.id, 'name': f.name, 'ok': f.ok, 'n': f.count, 'err': f.error},
+      for (final f in m.feeds)
+        {
+          'id': f.id,
+          'name': f.name,
+          'ok': f.ok,
+          'n': f.count,
+          'err': f.error,
+          'attr': f.attribution,
+          'ly': f.layer.name,
+          'ck': f.checkedAt?.millisecondsSinceEpoch,
+        },
     ],
   });
 
@@ -84,7 +94,7 @@ abstract final class WorldCodec {
       return WorldMemory(
         checkedAt: _time(j['checkedAt']),
         index: j['index'] as int?,
-        items: [for (final i in j['items'] as List) _parseItem(i as Map<String, dynamic>)],
+        items: [for (final i in j['items'] as List) itemFromJson(i as Map<String, dynamic>)],
         seen: {
           for (final e in (j['seen'] as Map<String, dynamic>).entries)
             e.key: _seen(e.value as List),
@@ -114,12 +124,22 @@ abstract final class WorldCodec {
               ok: f['ok'] as bool,
               count: f['n'] as int,
               error: f['err'] as String?,
+              attribution: f['attr'] as String?,
+              layer: _byName(IntelLayer.values, f['ly']) ?? IntelLayer.environment,
+              checkedAt: _time(f['ck']),
             ),
         ],
       );
     } catch (_) {
       return null; // formato viejo o dañado: se empieza de cero
     }
+  }
+
+  static T? _byName<T extends Enum>(List<T> values, Object? name) {
+    for (final v in values) {
+      if (v.name == name) return v;
+    }
+    return null;
   }
 
   static DateTime? _time(Object? ms) => ms is int ? DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true) : null;
@@ -132,7 +152,8 @@ abstract final class WorldCodec {
     escalatedAt: _time(v[4]),
   );
 
-  static Map<String, Object?> _item(WorldItem i) => {
+  /// Un suceso a JSON (también lo usa el almacén de historia).
+  static Map<String, Object?> itemToJson(WorldItem i) => {
     'id': i.id,
     'feed': i.feed,
     'hz': i.hazard.name,
@@ -146,9 +167,15 @@ abstract final class WorldCodec {
     'at': i.at.millisecondsSinceEpoch,
     'ch': i.change.index,
     'km': i.distanceKm,
+    'ly': i.layer.name,
+    'vf': i.verification.name,
+    'cl': i.claim.name,
+    'co': i.collectedAt?.millisecondsSinceEpoch,
   };
 
-  static WorldItem _parseItem(Map<String, dynamic> j) {
+  /// Lee un suceso. Los campos que faltan (memorias de versiones viejas)
+  /// toman su valor por defecto.
+  static WorldItem itemFromJson(Map<String, dynamic> j) {
     final lat = (j['lat'] as num?)?.toDouble();
     final lon = (j['lon'] as num?)?.toDouble();
     return WorldItem(
@@ -164,6 +191,10 @@ abstract final class WorldCodec {
       at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int, isUtc: true),
       change: WorldChange.values[j['ch'] as int],
       distanceKm: (j['km'] as num?)?.toDouble(),
+      layer: _byName(IntelLayer.values, j['ly']) ?? IntelLayer.environment,
+      verification: _byName(Verification.values, j['vf']) ?? Verification.confirmed,
+      claim: _byName(Claim.values, j['cl']) ?? Claim.fact,
+      collectedAt: _time(j['co']),
     );
   }
 }

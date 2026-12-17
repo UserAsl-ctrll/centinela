@@ -252,11 +252,14 @@ class MiniBarRow extends StatelessWidget {
 
 /// Anillo de puntuación 0–10 abierto por abajo, con la cifra dentro.
 class ScoreRing extends StatelessWidget {
-  const ScoreRing({super.key, required this.score, required this.tone, required this.icon, this.size = 92});
+  const ScoreRing({super.key, required this.score, required this.tone, required this.icon, this.size = 92, this.label});
   final double score;
   final Tone tone;
   final IconData icon;
   final double size;
+
+  /// Texto del centro; por defecto la nota con un decimal.
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
@@ -268,7 +271,7 @@ class ScoreRing extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              fmt1(score),
+              label ?? fmt1(score),
               style: Txt.title.copyWith(color: tone.fg, fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 2),

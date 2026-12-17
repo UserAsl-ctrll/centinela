@@ -70,6 +70,38 @@ la mediana de los días anteriores: ×1,35 es medio, ×1,8 alto y ×2,5 crítico
 marcada «Sin conexión». Si una sola fuente cae, se mantiene lo último que dio. Sin red,
 reintenta cada 5 min.
 
+### Motor de inteligencia: cimientos (v0.16)
+
+Primer incremento del *Centinela Intelligence Engine* (ver la auditoría de la Fase 1). No
+añade fuentes: prepara las piezas de las que dependen los motores siguientes.
+
+- **Modelo común** (`lib/core/intel.dart`): capas A–I, verificación A–E (confirmado,
+  corroborado, provisional, sin verificar, contradictorio), tipo de afirmación (hecho,
+  indicio, hipótesis, previsión) e indicadores con su serie de valores. Cada suceso lleva
+  además cuándo ocurrió (`at`) y cuándo se recogió (`collectedAt`).
+- **Registro de fuentes** (`osint/sources.dart`): cada fuente es una clase con capa, tipo,
+  licencia, atribución, límites, ritmo propio e indicadores. Añadir una fuente = una clase y
+  una línea en `defaultSources()`; el módulo no las conoce por su nombre.
+- **Ritmo por fuente:** USGS, GDACS y GDELT cada 15 min, NOAA cada 30, EONET cada hora; en
+  Ahorro, cuatro veces menos. **Actualizar** consulta todas.
+- **Historia** (`osint/store.dart`): en el móvil, en archivos JSON Lines por mes. Cada suceso
+  se guarda al aparecer o cambiar de nivel, y cada valor de cada indicador (terremotos M4,5+
+  en 24 h, desastres naranja/rojo activos, escala G, pulso de prensa). Se guardan 400 días
+  para poder comparar con el mismo mes del año anterior. Una línea dañada se salta.
+- **Borrar historial:** botón en la tarjeta de fuentes, con confirmación. Borra la historia
+  y la memoria; el vigía vuelve a empezar con una línea base nueva, sin avisar de lo que ya
+  estaba.
+- **En pantalla:** la ficha de cada suceso dice si es hecho, indicio o previsión, su capa y
+  su verificación; los avisos de una previsión o un indicio lo llevan delante («Previsión:
+  …»). El anillo muestra el índice tal cual (0–100) y el resumen ya no se corta.
+
+| Indicador | Fuente | Unidad |
+|---|---|---|
+| `gdacs.alerts_active` | GDACS | desastres naranja o rojo activos |
+| `usgs.quakes_m45_24h` | USGS | terremotos M4,5+ en 24 h |
+| `swpc.g_scale` | NOAA | escala G (0–5) |
+| `gdelt.conflict_pulse` | GDELT | × sobre lo normal |
+
 **Límites honestos:** nada predice el futuro; esto **adelanta** el aviso (minutos u horas
 frente a la tele) y lo filtra. Las fuentes son oficiales o de prensa y pueden equivocarse o
 retrasarse. Sigue siempre las instrucciones de las autoridades locales. La capa regional

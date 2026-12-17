@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/modules/osint/codec.dart';
@@ -5,6 +8,8 @@ import 'package:centinela/modules/osint/delta.dart';
 import 'package:centinela/modules/osint/feeds.dart';
 import 'package:centinela/modules/osint/fetcher.dart';
 import 'package:centinela/modules/osint/osint_module.dart';
+import 'package:centinela/modules/osint/sources.dart';
+import 'package:centinela/modules/osint/store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 // Respuestas reducidas con la forma real de cada API.
@@ -230,7 +235,9 @@ void main() {
       expect(items.map((i) => i.id), ['swpc:G', 'swpc:Gf', 'swpc:R']);
       expect(items[0].level, WorldLevel.elevated);
       expect(items[1].level, WorldLevel.critical);
-      expect(items[1].title, 'Prevista tormenta geomagnética G4');
+      expect(items[1].title, 'Tormenta geomagnética G4 en los próximos días');
+      expect(items[1].claim, Claim.forecast);
+      expect(items[0].claim, Claim.fact);
       expect(items[2].level, WorldLevel.high);
     });
 
@@ -371,12 +378,14 @@ void main() {
   group('módulo', () {
     late FakeFetcher net;
     late MemoryWorldStore store;
+    late MemoryIntelStore history;
     var clock = now;
 
     setUp(() {
       clock = now;
       net = FakeFetcher();
       store = MemoryWorldStore();
+      history = MemoryIntelStore();
       net.responses
         ..['www.gdacs.org'] = gdacs([
           {'id': 1, 'level': 'Orange'},
@@ -391,7 +400,13 @@ void main() {
     });
 
     Future<(ModuleHost, OsintModule, List<WorldSnapshot>, List<Alert>)> boot() async {
-      final m = OsintModule(fetcher: net, store: store, gdeltGap: Duration.zero, autoSchedule: false);
+      final m = OsintModule(
+        fetcher: net,
+        store: store,
+        history: history,
+        gdeltGap: Duration.zero,
+        autoSchedule: false,
+      );
       final host = ModuleHost(modules: [m], clock: () => clock);
       final snaps = <WorldSnapshot>[];
       final alerts = <Alert>[];
@@ -479,7 +494,7 @@ void main() {
       expect(partial.items.map((i) => i.id), contains('gdacs:EQ:1'), reason: 'lo último que dio GDACS');
 
       net.offline = true;
-      await m.sweep();
+      await m.sweep(force: true);
       await pumpEventQueue();
       final off = snaps.last;
       expect(off.fromCache, isTrue);
@@ -502,6 +517,200 @@ void main() {
       expect(snaps, isNotEmpty);
       expect(net.calls, hasLength(6));
       await host.dispose();
+    });
+
+    test('cada fuente va a su ritmo; en Ahorro, 4 veces menos; Actualizar las consulta todas', () async {
+      final (host, m, _, _) = await boot();
+      Set<String> asked() => net.calls.map((u) => u.host).toSet();
+      await m.sweep();
+      expect(net.calls, hasLength(6));
+
+      net.calls.clear();
+      clock = now.add(const Duration(minutes: 15));
+      await m.sweep();
+      expect(asked(), {'www.gdacs.org', 'earthquake.usgs.gov', 'api.gdeltproject.org'});
+
+      net.calls.clear();
+      clock = now.add(const Duration(minutes: 30));
+      await m.sweep();
+      expect(asked(), contains('services.swpc.noaa.gov'));
+      expect(asked(), isNot(contains('eonet.gsfc.nasa.gov')), reason: 'EONET va cada hora');
+
+      net.calls.clear();
+      host.setEnergyMode(EnergyMode.saver);
+      clock = now.add(const Duration(minutes: 45));
+      await m.sweep();
+      expect(net.calls, isEmpty, reason: 'en Ahorro, las de 15 min pasan a 1 h');
+
+      await m.sweep(force: true);
+      expect(net.calls, hasLength(6));
+      await host.dispose();
+    });
+
+    test('guarda la historia: cada suceso al aparecer o cambiar de nivel, y los indicadores', () async {
+      final (host, m, _, _) = await boot();
+      await m.sweep();
+      expect(history.itemLog.map((i) => i.id), ['gdacs:EQ:1', 'usgs:far']);
+      expect(history.itemLog.first.collectedAt, now);
+
+      clock = now.add(const Duration(minutes: 15));
+      net.responses['www.gdacs.org'] = gdacs([
+        {'id': 1, 'level': 'Red'},
+      ]);
+      await m.sweep();
+      expect(history.itemLog, hasLength(3), reason: 'usgs:far no ha cambiado: no se repite');
+      expect((history.itemLog.last.id, history.itemLog.last.level), ('gdacs:EQ:1', WorldLevel.critical));
+
+      expect((await history.points(UsgsSource.quakes.id)).map((p) => p.value), [1, 1]);
+      expect((await history.points(GdacsSource.alerts.id)).map((p) => p.value), [1, 1]);
+      expect((await history.points(GdeltSource.pulse.id)).map((p) => p.value), [1, 1]);
+      expect((await history.points(SwpcSource.geomagnetic.id)).single.value, 0);
+      await host.dispose();
+    });
+
+    test('Borrar historial vacía la historia y vuelve a una línea base sin avisos', () async {
+      final (host, m, snaps, alerts) = await boot();
+      final cleared = <WorldHistoryCleared>[];
+      host.bus.on<WorldHistoryCleared>().listen(cleared.add);
+      await m.sweep();
+      history.itemLog.add(item('viejo', WorldLevel.low));
+
+      host.bus.publish(WorldClearHistory(source: 'ui', at: now));
+      await pumpEventQueue();
+      await pumpEventQueue();
+      expect(cleared, hasLength(1));
+      expect(history.itemLog.map((i) => i.id), ['gdacs:EQ:1', 'usgs:far'], reason: 'solo la nueva línea base');
+      expect(alerts, isEmpty);
+      expect(snaps.last.items.every((i) => i.change == WorldChange.none), isTrue);
+      expect(WorldCodec.decode(store.data)!.seen.keys, unorderedEquals(['gdacs:EQ:1', 'usgs:far']));
+      await host.dispose();
+    });
+  });
+
+  group('registro de fuentes', () {
+    test('cinco fuentes con capa, licencia, atribución, ritmo e indicadores únicos', () {
+      final s = defaultSources();
+      expect(s.map((x) => x.info.id), ['gdacs', 'usgs', 'eonet', 'swpc', 'gdelt']);
+      expect(s.every((x) => x.info.attribution.isNotEmpty && x.info.license.isNotEmpty), isTrue);
+      expect(s.firstWhere((x) => x.info.id == 'gdelt').info.layer, IntelLayer.geopolitics);
+      expect(s.firstWhere((x) => x.info.id == 'eonet').info.every, const Duration(hours: 1));
+      final ids = [for (final x in s) ...x.indicators.map((i) => i.id)];
+      expect(ids.toSet(), hasLength(ids.length));
+      expect(ids.every((i) => s.any((x) => i.startsWith('${x.info.id}.'))), isTrue, reason: 'id = fuente.medida');
+    });
+
+    test('GDELT a medias: avisa y conserva lo que falta; sin nada, falla', () async {
+      final half = FakeFetcher()..responses['api.gdeltproject.orgArtList'] = headlines;
+      final r = await GdeltSource(gap: Duration.zero).fetch(half, now);
+      expect(r.headlines, hasLength(2));
+      expect(r.hasPulse, isFalse);
+      expect(r.keepPreviousItems, isTrue);
+      expect(r.warning, 'Error 500');
+
+      final spike = FakeFetcher()
+        ..responses['api.gdeltproject.orgTimelineVol'] = volume([
+          ...List<double>.filled(279, 1.0),
+          ...List<double>.filled(9, 3.0),
+        ]);
+      final r2 = await GdeltSource(gap: Duration.zero).fetch(spike, now);
+      expect(r2.headlines, isNull);
+      final pulseItem = r2.items.single;
+      expect([pulseItem.claim, pulseItem.layer, pulseItem.verification], [
+        Claim.signal,
+        IntelLayer.geopolitics,
+        Verification.provisional,
+      ]);
+      expect(r2.points.single.value, closeTo(3, 1e-9));
+      expect(OsintModule.alertTitle(pulseItem.copyWith(change: WorldChange.fresh)), startsWith('Indicio: Pico'));
+
+      await expectLater(GdeltSource(gap: Duration.zero).fetch(FakeFetcher(), now), throwsA(isA<FeedError>()));
+    });
+
+    test('NOAA: la escala se lee del JSON y la previsión se avisa como previsión', () async {
+      final net = FakeFetcher()..responses['services.swpc.noaa.gov'] = swpc(g: '2', gForecast: '4');
+      final r = await SwpcSource().fetch(net, now);
+      expect(r.points.single.value, 2);
+      final forecast = r.items.firstWhere((i) => i.id == 'swpc:Gf');
+      expect(forecast.collectedAt, now);
+      expect(
+        OsintModule.alertTitle(forecast.copyWith(change: WorldChange.fresh)),
+        'Previsión: Tormenta geomagnética G4 en los próximos días',
+      );
+    });
+  });
+
+  test('un suceso guarda capa, verificación, tipo y fecha de recogida; se leen memorias viejas', () {
+    final i = WorldItem(
+      id: 'gdelt:pulse',
+      feed: 'gdelt',
+      hazard: WorldHazard.unrest,
+      level: WorldLevel.high,
+      title: 't',
+      at: now,
+      layer: IntelLayer.geopolitics,
+      verification: Verification.provisional,
+      claim: Claim.signal,
+      collectedAt: now,
+    );
+    final back = WorldCodec.itemFromJson(jsonDecode(jsonEncode(WorldCodec.itemToJson(i))) as Map<String, dynamic>);
+    expect([back.layer, back.verification, back.claim, back.collectedAt], [
+      IntelLayer.geopolitics,
+      Verification.provisional,
+      Claim.signal,
+      now,
+    ]);
+    final old = WorldCodec.itemFromJson({'id': 'usgs:x', 'feed': 'usgs', 'hz': 'earthquake', 'lv': 1, 'ti': 't', 'at': 0, 'ch': 0});
+    expect([old.layer, old.verification, old.claim, old.collectedAt], [
+      IntelLayer.environment,
+      Verification.confirmed,
+      Claim.fact,
+      null,
+    ]);
+  });
+
+  group('almacén de historia en archivos', () {
+    late Directory dir;
+    setUp(() async => dir = await Directory.systemTemp.createTemp('intel_test'));
+    tearDown(() async {
+      if (await dir.exists()) await dir.delete(recursive: true);
+    });
+
+    test('añade, lee por fecha, salta líneas dañadas, poda por meses y borra', () async {
+      final s = FileIntelStore(dir);
+      final nov = DateTime.utc(2026, 11, 20);
+      final dec = DateTime.utc(2026, 12, 17);
+      IndicatorPoint p(String id, DateTime at, double v) =>
+          IndicatorPoint(indicatorId: id, at: at, value: v, sourceId: 'usgs', collectedAt: at);
+
+      await s.addItems([
+        item('a', WorldLevel.high).copyWith(collectedAt: nov),
+        item('b', WorldLevel.low).copyWith(collectedAt: dec),
+      ]);
+      await s.addPoints([p('q', dec, 3), p('q', nov, 5), p('otro', dec, 9)]);
+
+      expect((await s.items()).map((i) => i.id), ['a', 'b']);
+      expect((await s.items(since: DateTime.utc(2026, 12))).map((i) => i.id), ['b']);
+      expect((await s.points('q')).map((x) => x.value), [5, 3]);
+      expect(dir.listSync().map((f) => f.uri.pathSegments.last).toSet(), {
+        'items-2026-11.jsonl',
+        'items-2026-12.jsonl',
+        'points-2026-11.jsonl',
+        'points-2026-12.jsonl',
+      });
+
+      // El móvil se apagó a mitad de una línea: el resto se sigue leyendo.
+      File('${dir.path}/points-2026-12.jsonl').writeAsStringSync('{"id":"q","a', mode: FileMode.append);
+      expect((await s.points('q')).map((x) => x.value), [5, 3]);
+
+      await s.prune(DateTime.utc(2026, 12, 5));
+      expect((await s.items()).map((i) => i.id), ['b']);
+      expect((await s.points('q')).map((x) => x.value), [3]);
+
+      await s.clear();
+      expect(await dir.exists(), isFalse);
+      expect(await s.items(), isEmpty);
+      await s.addItems([item('c', WorldLevel.low).copyWith(collectedAt: dec)]);
+      expect((await s.items()).single.id, 'c', reason: 'tras borrar se puede seguir guardando');
     });
   });
 }

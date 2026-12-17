@@ -13,6 +13,10 @@ abstract class JsonFetcher {
 class FeedError implements Exception {
   const FeedError(this.message);
   final String message;
+
+  /// Texto corto para cualquier error de una fuente.
+  static String textOf(Object e) => e is FeedError ? e.message : 'Formato inesperado';
+
   @override
   String toString() => message;
 }

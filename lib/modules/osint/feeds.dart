@@ -190,6 +190,11 @@ abstract final class Feeds {
 
   static final swpcUri = Uri.parse('https://services.swpc.noaa.gov/products/noaa-scales.json');
 
+  /// Escala NOAA (0–5) de `key` (G, R o S) en una entrada: '0' = ahora,
+  /// '1'–'3' = previsión de los próximos días.
+  static int swpcScale(Object? json, String key, [String entry = '0']) =>
+      _num(_map(_map(_map(json)?[entry])?[key])?['Scale'])?.toInt() ?? 0;
+
   static List<WorldItem> parseSwpc(Object? json, DateTime now) {
     final root = _map(json);
     if (root == null) return const [];
@@ -228,7 +233,8 @@ abstract final class Feeds {
           feed: 'swpc',
           hazard: WorldHazard.space,
           level: _levelOf(gMax, elevatedFrom: 2),
-          title: 'Prevista tormenta geomagnética G$gMax',
+          title: 'Tormenta geomagnética G$gMax en los próximos días',
+          claim: Claim.forecast,
           detail: 'NOAA la espera en los próximos 3 días: el GPS y la radio pueden fallar. Descarga mapas y carga baterías.',
           at: now,
           url: 'https://www.swpc.noaa.gov/products/3-day-forecast',
@@ -380,6 +386,9 @@ abstract final class Feeds {
       feed: 'gdelt',
       hazard: WorldHazard.unrest,
       level: p.level,
+      layer: IntelLayer.geopolitics,
+      claim: Claim.signal,
+      verification: Verification.provisional,
       title: 'Pico de noticias de conflicto ×$x',
       detail:
           'La prensa mundial habla de guerra, ataques y evacuaciones $x veces más de lo normal. '

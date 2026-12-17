@@ -5,60 +5,71 @@ import '../../core/geo.dart';
 import '../../core/module.dart';
 import 'codec.dart';
 import 'delta.dart';
-import 'feeds.dart';
 import 'fetcher.dart';
+import 'sources.dart';
+import 'store.dart';
 
-/// Vigía mundial (OSINT): revisa fuentes abiertas de todo el mundo cada
-/// poco, detecta lo que cambia y avisa antes de que llegue a las noticias.
+/// Vigía mundial (OSINT): revisa fuentes abiertas de todo el mundo, detecta
+/// lo que cambia y avisa antes de que llegue a las noticias.
 ///
-/// Ideas tomadas de los mejores proyectos OSINT abiertos:
-///  - Crucix: vueltas periódicas a todas las fuentes en paralelo, motor de
-///    cambios entre vueltas y avisos FLASH / PRIORITY / ROUTINE.
-///  - World Monitor: un índice único y explicable del estado del mundo.
-///  - FOSS Warn / KDE Public Alerts: guardar lo último para verlo sin red.
+/// Piezas (cada una en su archivo, cambiables sin tocar las demás):
+///  - Registro de fuentes ([IntelSource], `sources.dart`): qué se consulta,
+///    con qué licencia y a qué ritmo.
+///  - Lectura y normalización (`feeds.dart`): JSON de cada API → modelo
+///    común de `core/intel.dart`.
+///  - Motor de cambios e índice (`delta.dart`, idea de Crucix y World Monitor).
+///  - Memoria sin conexión (`codec.dart`) e historia (`store.dart`).
 ///
 /// Publica [WorldSnapshot] tras cada vuelta y [Alert] para lo importante:
-/// el módulo de segundo plano lo convierte en notificación y la malla lo
-/// reenvía al grupo si es rojo (útil si los demás no tienen cobertura).
+/// el módulo de segundo plano lo convierte en notificación y la malla
+/// reenvía los rojos al grupo.
 class OsintModule implements SurvivalModule {
   OsintModule({
     JsonFetcher? fetcher,
     WorldStore? store,
-    this.gdeltGap = const Duration(seconds: 6),
+    IntelStore? history,
+    List<IntelSource>? sources,
+    Duration gdeltGap = const Duration(seconds: 6),
     this.autoSchedule = true,
   }) : _fetcher = fetcher ?? HttpJsonFetcher(),
-       _store = store ?? PrefsWorldStore();
+       _store = store ?? PrefsWorldStore(),
+       _history = history ?? FileIntelStore.app(),
+       sources = sources ?? defaultSources(gdeltGap: gdeltGap);
 
   final JsonFetcher _fetcher;
   final WorldStore _store;
+  final IntelStore _history;
 
-  /// GDELT pide 5 s entre llamadas.
-  final Duration gdeltGap;
+  /// Registro de fuentes, en el orden en que se enseñan.
+  final List<IntelSource> sources;
 
   /// false en tests: las vueltas se lanzan a mano con [sweep].
   final bool autoSchedule;
 
+  /// Ritmo del reloj: cada vuelta solo consulta las fuentes que tocan.
   static const patrolEvery = Duration(minutes: 15);
   static const saverEvery = Duration(hours: 1);
   static const retryEvery = Duration(minutes: 5);
 
+  /// En modo Ahorro cada fuente se consulta 4 veces menos.
+  static const saverFactor = 4;
+
+  /// Cuánta historia se guarda (más de un año, para comparar con el mismo
+  /// mes del año anterior).
+  static const keepHistory = Duration(days: 400);
+
   /// Más avisos en una sola vuelta se resumen en uno.
   static const maxAlertsPerSweep = 3;
-
-  static const feedNames = {
-    'gdacs': 'GDACS · ONU y UE',
-    'usgs': 'USGS · terremotos',
-    'eonet': 'NASA EONET · satélite',
-    'swpc': 'NOAA · clima espacial',
-    'gdelt': 'GDELT · prensa mundial',
-  };
 
   ModuleContext? _ctx;
   Timer? _timer;
   bool _busy = false;
   bool _stopped = false;
   bool _offline = false;
+  DateTime? _lastPrune;
   WorldMemory _mem = const WorldMemory();
+  final _lastOk = <String, DateTime>{};
+  final _status = <String, WorldFeedStatus>{};
   final _subs = <StreamSubscription<dynamic>>[];
 
   @override
@@ -82,11 +93,16 @@ class OsintModule implements SurvivalModule {
     } catch (_) {
       _mem = const WorldMemory();
     }
+    for (final f in _mem.feeds) {
+      _status[f.id] = f;
+    }
     // Lo último guardado, al momento: sirve aunque no haya red.
-    final cached = _mem.snapshot(ctx.now());
+    final cached = _mem.snapshot(ctx.now(), feeds: _feeds());
     if (cached != null) ctx.bus.publish(cached);
 
-    _subs.add(ctx.bus.on<WorldRefresh>().listen((_) => unawaited(sweep())));
+    _subs
+      ..add(ctx.bus.on<WorldRefresh>().listen((_) => unawaited(sweep(force: true))))
+      ..add(ctx.bus.on<WorldClearHistory>().listen((_) => unawaited(clearHistory())));
     ctx.energyMode.addListener(_onEnergyMode);
     if (autoSchedule) _scheduleIn(Duration.zero);
   }
@@ -102,7 +118,9 @@ class OsintModule implements SurvivalModule {
     _subs.clear();
   }
 
-  Duration _interval(ModuleContext ctx) => ctx.energyMode.value == EnergyMode.saver ? saverEvery : patrolEvery;
+  bool _saver(ModuleContext ctx) => ctx.energyMode.value == EnergyMode.saver;
+
+  Duration _interval(ModuleContext ctx) => _saver(ctx) ? saverEvery : patrolEvery;
 
   void _onEnergyMode() {
     final ctx = _ctx;
@@ -114,70 +132,80 @@ class OsintModule implements SurvivalModule {
     _timer = Timer(d, () => unawaited(sweep()));
   }
 
-  /// Una vuelta completa a todas las fuentes. Pública para tests y para el
-  /// botón "Actualizar".
-  Future<void> sweep() async {
+  /// ¿Le toca a esta fuente? Un minuto de margen para que el reloj de
+  /// 15 min no se salte por segundos una fuente de 15 min.
+  bool _due(IntelSource s, DateTime now, bool saver) {
+    final last = _lastOk[s.info.id];
+    if (last == null) return true;
+    final every = s.info.every * (saver ? saverFactor : 1);
+    return now.difference(last) >= every - const Duration(minutes: 1);
+  }
+
+  /// Estado de las fuentes en el orden del registro, con su atribución.
+  List<WorldFeedStatus> _feeds() => [
+    for (final s in sources)
+      if (_status[s.info.id] case final st?)
+        WorldFeedStatus(
+          id: st.id,
+          name: s.info.name,
+          ok: st.ok,
+          count: st.count,
+          error: st.error,
+          attribution: s.info.attribution,
+          layer: s.info.layer,
+          checkedAt: st.checkedAt,
+        ),
+  ];
+
+  /// Una vuelta. Sin [force] solo consulta las fuentes a las que les toca;
+  /// con [force] (botón Actualizar), todas.
+  Future<void> sweep({bool force = false}) async {
     final ctx = _ctx;
     if (ctx == null || _busy || _stopped) return;
     _busy = true;
     try {
-      await _sweep(ctx);
+      await _sweep(ctx, force);
     } finally {
       _busy = false;
       if (autoSchedule && !_stopped) _scheduleIn(_offline ? retryEvery : _interval(ctx));
     }
   }
 
-  Future<void> _sweep(ModuleContext ctx) async {
+  Future<void> _sweep(ModuleContext ctx, bool force) async {
     final now = ctx.now();
-    final status = <String, WorldFeedStatus>{};
-    final byFeed = <String, List<WorldItem>>{};
+    final saver = _saver(ctx);
+    final due = [for (final s in sources) if (force || _due(s, now, saver)) s];
+    if (due.isEmpty) return;
 
-    Future<void> run(String id, Uri uri, List<WorldItem> Function(Object?) parse) async {
+    final results = <String, SourceResult>{};
+    Future<void> run(IntelSource s) async {
+      final id = s.info.id;
       try {
-        final items = parse(await _fetcher.get(uri));
-        byFeed[id] = items;
-        status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: true, count: items.length);
+        final r = await s.fetch(_fetcher, now);
+        results[id] = r;
+        _lastOk[id] = now;
+        _status[id] = WorldFeedStatus(
+          id: id,
+          name: s.info.name,
+          ok: r.warning == null,
+          count: r.count ?? r.items.length,
+          error: r.warning,
+          checkedAt: now,
+        );
       } catch (e) {
-        status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: false, error: _errorText(e));
+        final before = _status[id];
+        _status[id] = before == null
+            ? WorldFeedStatus(id: id, name: s.info.name, ok: false, error: FeedError.textOf(e), checkedAt: now)
+            : before.withError(FeedError.textOf(e));
       }
     }
 
     // Todas a la vez: una fuente lenta o caída no frena a las demás.
-    await Future.wait([
-      run('gdacs', Feeds.gdacsUri(now), Feeds.parseGdacs),
-      run('usgs', Feeds.usgsUri, Feeds.parseUsgs),
-      run('eonet', Feeds.eonetUri, Feeds.parseEonet),
-      run('swpc', Feeds.swpcUri, (j) => Feeds.parseSwpc(j, now)),
-    ]);
-
-    // GDELT: dos llamadas separadas (límite de la API).
-    var headlines = _mem.headlines;
-    var pulse = _mem.pulse;
-    String? gdeltError;
-    try {
-      headlines = Feeds.parseGdeltHeadlines(await _fetcher.get(Feeds.gdeltHeadlinesUri())).take(15).toList();
-    } catch (e) {
-      gdeltError = _errorText(e);
-    }
-    if (gdeltGap > Duration.zero) await Future<void>.delayed(gdeltGap);
-    try {
-      pulse = Feeds.pulseOf(Feeds.parseGdeltVolume(await _fetcher.get(Feeds.gdeltVolumeUri())));
-    } catch (e) {
-      gdeltError ??= _errorText(e);
-    }
-    status['gdelt'] = WorldFeedStatus(
-      id: 'gdelt',
-      name: feedNames['gdelt']!,
-      ok: gdeltError == null,
-      count: headlines.length,
-      error: gdeltError,
-    );
-    if (Feeds.pulseItem(pulse, now) case final p?) byFeed['gdelt'] = [p];
-
+    await Future.wait(due.map(run));
     if (_stopped) return;
-    final feeds = [for (final id in feedNames.keys) ?status[id]];
-    _offline = feeds.every((f) => !f.ok);
+
+    final feeds = _feeds();
+    _offline = results.isEmpty;
     if (_offline) {
       // Sin red: se queda lo guardado, con el estado real de las fuentes.
       final cached = _mem.snapshot(now, feeds: feeds, nextCheckAt: now.add(retryEvery));
@@ -185,15 +213,27 @@ class OsintModule implements SurvivalModule {
       return;
     }
 
-    // Una fuente caída no borra lo que ya se sabía de ella.
-    for (final f in feeds.where((s) => !s.ok)) {
-      byFeed[f.id] = [for (final i in _mem.items) if (i.feed == f.id) i];
+    // Cada fuente aporta lo nuevo si ha contestado; si no tocaba, ha caído o
+    // contestó a medias, sigue valiendo lo último que dio.
+    final all = <WorldItem>[];
+    for (final s in sources) {
+      final r = results[s.info.id];
+      if (r != null && !r.keepPreviousItems) {
+        all.addAll(r.items);
+      } else {
+        all.addAll(_mem.items.where((i) => i.feed == s.info.id));
+      }
+    }
+    var headlines = _mem.headlines;
+    var pulse = _mem.pulse;
+    for (final r in results.values) {
+      if (r.headlines case final h?) headlines = h;
+      if (r.hasPulse) pulse = r.pulse;
     }
 
     final here = ctx.blackboard.latest<LocationFix>()?.point;
-    final merged = mergeDuplicates([for (final list in byFeed.values) ...list]);
     final located = [
-      for (final i in merged)
+      for (final i in mergeDuplicates(all))
         here != null && i.point != null ? i.copyWith(distanceKm: Geo.distanceM(here, i.point!) / 1000) : i,
     ];
 
@@ -218,6 +258,7 @@ class OsintModule implements SurvivalModule {
     );
     _alert(ctx, items.where((i) => delta.alerting.contains(i.id)), now);
 
+    final previous = {for (final i in _mem.items) i.id: i.level};
     _mem = WorldMemory(
       items: items,
       seen: delta.seen,
@@ -232,6 +273,42 @@ class OsintModule implements SurvivalModule {
     } catch (_) {
       /* sin poder guardar, sigue funcionando en memoria */
     }
+
+    // Historia: cada suceso cuando aparece o cambia de nivel, y cada valor
+    // de cada indicador. Un fallo aquí no afecta a los avisos.
+    try {
+      await _history.addItems([for (final i in items) if (previous[i.id] != i.level) i]);
+      await _history.addPoints([for (final r in results.values) ...r.points]);
+      final pruned = _lastPrune;
+      if (pruned == null || now.difference(pruned) > const Duration(days: 1)) {
+        await _history.prune(now.subtract(keepHistory));
+        _lastPrune = now;
+      }
+    } catch (_) {
+      /* sin disco o sin permiso: el vigía sigue sin historia */
+    }
+  }
+
+  /// Borra la historia y la memoria del vigía, y vuelve a empezar desde una
+  /// línea base nueva (sin avisar de lo que ya estaba).
+  Future<void> clearHistory() async {
+    final ctx = _ctx;
+    if (ctx == null) return;
+    try {
+      await _history.clear();
+    } catch (_) {
+      /* nada que borrar */
+    }
+    _mem = const WorldMemory();
+    _lastOk.clear();
+    _status.clear();
+    try {
+      await _store.write(WorldCodec.encode(_mem));
+    } catch (_) {
+      /* ídem */
+    }
+    ctx.bus.publish(WorldHistoryCleared(source: id, at: ctx.now()));
+    await sweep(force: true);
   }
 
   /// Notifica lo nuevo o lo que empeora según su prioridad (FLASH = crítica,
@@ -269,11 +346,12 @@ class OsintModule implements SurvivalModule {
     }
   }
 
+  /// Título del aviso. Una previsión o un indicio lo dicen delante, para no
+  /// confundirlos con un hecho.
   static String alertTitle(WorldItem i) {
     final prefix = i.change == WorldChange.escalated ? 'Empeora: ' : '';
+    final kind = i.claim == Claim.fact ? '' : '${i.claim.label}: ';
     final near = i.isNear ? ' a ${i.distanceKm!.round()} km de ti' : '';
-    return '$prefix${i.title}$near';
+    return '$prefix$kind${i.title}$near';
   }
-
-  static String _errorText(Object e) => e is FeedError ? e.message : 'Formato inesperado';
 }

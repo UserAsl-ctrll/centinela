@@ -6,9 +6,11 @@
 library;
 
 import 'emergency.dart';
+import 'intel.dart';
 import 'geo.dart';
 
 export 'emergency.dart' show EmergencyContact;
+export 'intel.dart';
 export 'geo.dart' show GeoPoint;
 
 /// Base de todo evento. Inmutable, con origen y marca de tiempo.
@@ -588,6 +590,10 @@ class WorldItem {
     this.url,
     this.change = WorldChange.none,
     this.distanceKm,
+    this.layer = IntelLayer.environment,
+    this.verification = Verification.confirmed,
+    this.claim = Claim.fact,
+    this.collectedAt,
   });
 
   /// Estable entre vueltas (p. ej. `gdacs:EQ:1503321`): así se sabe si es nuevo.
@@ -612,11 +618,29 @@ class WorldItem {
   /// Distancia a mi última posición conocida (null sin GPS o sin punto).
   final double? distanceKm;
 
+  /// Capa de inteligencia a la que pertenece.
+  final IntelLayer layer;
+
+  /// Grado de verificación (A–E).
+  final Verification verification;
+
+  /// Hecho, indicio, hipótesis o previsión.
+  final Claim claim;
+
+  /// Cuándo lo descargó Centinela ([at] es cuándo ocurrió o empezó).
+  final DateTime? collectedAt;
+
   /// A menos de esta distancia un suceso se considera "cerca de ti".
   static const nearKm = 300.0;
   bool get isNear => distanceKm != null && distanceKm! <= nearKm;
 
-  WorldItem copyWith({WorldLevel? level, WorldChange? change, double? distanceKm}) => WorldItem(
+  WorldItem copyWith({
+    WorldLevel? level,
+    WorldChange? change,
+    double? distanceKm,
+    Verification? verification,
+    DateTime? collectedAt,
+  }) => WorldItem(
     id: id,
     feed: feed,
     hazard: hazard,
@@ -629,6 +653,10 @@ class WorldItem {
     url: url,
     change: change ?? this.change,
     distanceKm: distanceKm ?? this.distanceKm,
+    layer: layer,
+    verification: verification ?? this.verification,
+    claim: claim,
+    collectedAt: collectedAt ?? this.collectedAt,
   );
 }
 
@@ -656,12 +684,39 @@ class WorldPulse {
 
 /// Estado de una fuente en la última vuelta.
 class WorldFeedStatus {
-  const WorldFeedStatus({required this.id, required this.name, required this.ok, this.count = 0, this.error});
+  const WorldFeedStatus({
+    required this.id,
+    required this.name,
+    required this.ok,
+    this.count = 0,
+    this.error,
+    this.attribution,
+    this.layer = IntelLayer.environment,
+    this.checkedAt,
+  });
   final String id;
   final String name;
   final bool ok;
   final int count;
   final String? error;
+
+  /// Cita que pide la licencia de la fuente.
+  final String? attribution;
+  final IntelLayer layer;
+
+  /// Última vez que se consultó (cada fuente va a su ritmo).
+  final DateTime? checkedAt;
+
+  WorldFeedStatus withError(String e) => WorldFeedStatus(
+    id: id,
+    name: name,
+    ok: false,
+    count: count,
+    error: e,
+    attribution: attribution,
+    layer: layer,
+    checkedAt: checkedAt,
+  );
 }
 
 /// Foto del mundo tras cada vuelta del módulo OSINT. Sustituye a la anterior.
@@ -710,6 +765,16 @@ class WorldSnapshot extends AppEvent {
 /// Orden: revisar las fuentes ya (la publica la interfaz).
 class WorldRefresh extends AppEvent {
   const WorldRefresh({required super.source, required super.at});
+}
+
+/// Orden: borrar todo el historial de inteligencia guardado en el móvil.
+class WorldClearHistory extends AppEvent {
+  const WorldClearHistory({required super.source, required super.at});
+}
+
+/// Confirmación del borrado, con lo que se ha eliminado.
+class WorldHistoryCleared extends AppEvent {
+  const WorldHistoryCleared({required super.source, required super.at});
 }
 
 // ------------------------------------------------------------------ núcleo --
