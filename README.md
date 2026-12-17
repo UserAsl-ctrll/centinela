@@ -355,8 +355,8 @@ hacer. Las redacta Centinela con sus palabras y las contrasta con Wikipedia; en 
 `tool/saber/build_venenosas.py`. Se buscan también por aquello con lo que se confunden: «gurumelo»,
 «ajo de oso» o «colmenilla» llevan a la que mata.
 
-**Fotos** (libro `centinela_plantas_fotos` de la biblioteca, FOTOS_MB MB): una foto por especie,
-FOTOS_N de las 357, para reconocerlas sin conexión. Se descarga una vez desde la propia ficha
+**Fotos** (libro `centinela_plantas_fotos` de la biblioteca): una foto por especie
+para reconocerlas sin conexión. Se descarga una vez desde la propia ficha
 («Descargar fotos») y desde entonces salen en la lista y en cada ficha, con su autor y licencia; al
 tocarla se amplía. Son la imagen que Wikidata da a cada especie, de Wikimedia Commons, y solo con
 licencia libre (dominio público, CC0, CC BY o CC BY-SA). Es un ZIM como los demás libros, así que se

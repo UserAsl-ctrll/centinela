@@ -21,6 +21,8 @@ La app lo busca como libro instalado `centinela_plantas_fotos` (lib/app/library/
 
 Uso:
   python3 tool/saber/build_fotos.py SALIDA.zim
+  python3 tool/saber/build_fotos.py --solo clave,clave… SALIDA.zim   (solo esas especies, de la
+      caché: así se hace test/fixtures/fotos_capturas.zim para las capturas del README)
 
 Descargas en tool/saber/.cache/fotos (se reutilizan). Requiere python-libzim y Pillow.
 El .zim se publica en el worker de Cloudflare (saber/centinela_plantas_fotos.zim).
@@ -135,28 +137,29 @@ def thumb_urls(name):
 
 
 def resolve(spp):
-    """{clave: {archivo, autor, licencia, url}}; se guarda en la caché y solo se pregunta lo que falta."""
+    """{clave: {archivo, autor, licencia, url}}; se guarda en la caché (también las que no tienen foto
+    libre, como null) y solo se pregunta lo que falta."""
     meta_path = os.path.join(CACHE, 'elegidas.json')
     chosen = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
     todo = [k for k in spp if k not in chosen]
     if not todo:
-        return chosen
+        return {k: v for k, v in chosen.items() if v}
     names = {k: spp[k][0] for k in todo}
     got = wikidata_images(sorted(set(names.values())))
     os.makedirs(CACHE, exist_ok=True)
     for i, k in enumerate(todo):
         f = got.get(names[k])
         if not f or not f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')):
+            chosen[k] = None
             continue
         info = commons_info(f)
-        if info:
-            chosen[k] = {'archivo': f, **info}
+        chosen[k] = {'archivo': f, **info} if info else None
         if i % 10 == 9:
             json.dump(chosen, open(meta_path, 'w'), ensure_ascii=False, indent=1)
             print(f'  {i + 1}/{len(todo)}', file=sys.stderr)
         time.sleep(2)
     json.dump(chosen, open(meta_path, 'w'), ensure_ascii=False, indent=1)
-    return chosen
+    return {k: v for k, v in chosen.items() if v}
 
 
 def download(chosen):
@@ -228,11 +231,17 @@ def gallery(spp, chosen):
 
 
 def main():
-    if len(sys.argv) != 2:
+    args = sys.argv[1:]
+    only = None
+    if len(args) == 3 and args[0] == '--solo':
+        only, args = set(args[1].split(',')), args[2:]
+    if len(args) != 1:
         sys.exit(__doc__)
-    dst = sys.argv[1]
+    dst = args[0]
     spp = species()
-    chosen = resolve(spp)
+    chosen = resolve({k: v for k, v in spp.items() if only is None or k in only})
+    if only is not None:
+        chosen = {k: v for k, v in chosen.items() if k in only}
     print(f'{len(chosen)} de {len(spp)} especies con foto libre', file=sys.stderr)
     print('Sin foto:', ', '.join(sorted(spp[k][0] for k in spp if k not in chosen)), file=sys.stderr)
     images = download(chosen)

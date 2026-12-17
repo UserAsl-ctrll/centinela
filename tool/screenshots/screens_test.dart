@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'package:centinela/app/home_page.dart';
 import 'package:centinela/app/library/library.dart';
+import 'package:centinela/app/library/plant_photos.dart';
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/packs.dart';
 import 'package:centinela/app/map/world_map.dart';
@@ -346,6 +347,15 @@ void _feedWorld(ModuleHost host) {
 
 final _frame = GlobalKey();
 
+/// Deja terminar la E/S real (leer fotos del libro, decodificarlas), que el reloj falso de los
+/// tests no avanza.
+Future<void> _settleIo(WidgetTester t) async {
+  for (var i = 0; i < 40; i++) {
+    await t.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await t.pump();
+  }
+}
+
 void main() {
   late PackLibrary packs;
   late WorldMap world;
@@ -360,11 +370,16 @@ void main() {
     File('test/fixtures/cabo_de_gata.cwp').copySync('${dir.path}/cabo_de_gata.cwp');
     packs = PackLibrary(directory: () async => dir);
     await packs.load();
-    plants = PlantBook.parse(File('assets/saber/plantas.json').readAsStringSync());
+    plants = PlantBook.merge(
+      PlantBook.parse(File('assets/saber/plantas.json').readAsStringSync()),
+      PlantBook.parse(File('assets/saber/venenosas.json').readAsStringSync()),
+    );
     SaberScreen.preload(plants);
     // Biblioteca: el manual instalado y la Wikipedia médica descargada a medias.
     final lib = Directory.systemTemp.createTempSync('biblioteca');
     File('test/fixtures/manual_mini.zim').copySync('${lib.path}/centinela_supervivencia.zim');
+    // Fotos reales de unas pocas especies (tool/saber/build_fotos.py --solo).
+    File('test/fixtures/fotos_capturas.zim').copySync('${lib.path}/${PlantPhotos.bookId}.zim');
     File('${lib.path}/wikipedia_es_medicine.zim.part').openSync(mode: FileMode.write)
       ..truncateSync(64 << 20) // disperso: no ocupa disco
       ..closeSync();
@@ -478,7 +493,7 @@ void main() {
     ),
   );
   testWidgets('módulos', (t) => shot(t, '4_modulos', 5, height: 1240));
-  testWidgets('saber', (t) => shot(t, '7_saber', HomePage.saber));
+  testWidgets('saber', (t) => shot(t, '7_saber', HomePage.saber, before: _settleIo));
   testWidgets(
     'saber: biblioteca',
     (t) => shot(
@@ -513,6 +528,31 @@ void main() {
     await t.pumpAndSettle();
     await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/7b_saber_cicuta.png'));
     debugDisableShadows = true;
+  });
+
+  testWidgets('saber: ficha de la oronja verde, con foto', (t) async {
+    t.view.physicalSize = const Size(390 * 2, 1500 * 2);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    Ui.use(Palette.light);
+    final oronja = plants.plants.firstWhere((p) => p.scientific.startsWith('Amanita phalloides'));
+    final photos = PlantPhotos(books);
+    await t.pumpWidget(
+      RepaintBoundary(
+        key: _frame,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          home: PlantScreen(plant: oronja, photos: photos),
+        ),
+      ),
+    );
+    await _settleIo(t);
+    debugDisableShadows = false;
+    await t.pumpAndSettle();
+    await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/7d_saber_oronja.png'));
+    debugDisableShadows = true;
+    await t.runAsync(photos.close);
   });
 
   // Tema oscuro.
