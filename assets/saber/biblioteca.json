@@ -2,6 +2,10 @@
   "version": 1,
   "note": "Libros sin conexión para Saber. 'kiwix' se resuelve en el catálogo oficial (library.kiwix.org); 'url' es una descarga directa. mb es orientativo.",
   "books": [
+    {"id": "centinela_plantas_fotos", "topic": "Plantas", "lang": "es", "mb": 11,
+     "title": "Fotos de plantas y setas",
+     "about": "Una foto por especie de Saber, para reconocerlas sin conexión. De Wikimedia Commons, con licencia libre y el autor de cada una.",
+     "url": "https://centinela-mapas.omkdevelopers.workers.dev/saber/centinela_plantas_fotos.zim"},
     {"id": "centinela_supervivencia", "topic": "Supervivencia", "lang": "es", "mb": 23,
      "title": "Manual de supervivencia del Ejército de EE. UU.",
      "about": "ATP 3-50.21 (2018), de difusión pública. Guía rápida en español (agua, plantas, fuego, refugio, orientación, hemorragias y utensilios improvisados) y el manual completo en inglés.",

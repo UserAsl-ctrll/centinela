@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.18)
+## Módulos incluidos (v0.19)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -20,8 +20,9 @@ las cruza para generar alertas.
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
 
 Además de los módulos, el área **Saber** (en la barra, junto a Mundo y Campo) lleva
-dentro, sin conexión, **335 plantas silvestres de España**: qué se come y cómo, qué es
-tóxico, con qué se confunde y sus usos (ver [Saber](#saber-plantas-silvestres)), y una
+dentro, sin conexión, **357 plantas y setas silvestres de España**: qué se come y cómo, qué es
+tóxico, con qué se confunde y sus usos, con **foto** de cada una (ver
+[Saber](#saber-plantas-silvestres)), y una
 **biblioteca de libros Kiwix** (medicina, agua, cultivo y supervivencia) con un manual de
 supervivencia en español (ver [Biblioteca](#saber-biblioteca-sin-conexión)).
 
@@ -341,9 +342,27 @@ llamadas a la bibliografía y las abreviaturas de comunidad. Lo genera
 `tool/saber/build_plantas.py`, que descarga los PDF y separa los apartados por su posición en la
 página (`pdftotext -bbox-layout`).
 
-**Lo que falta:** el inventario recoge plantas con usos tradicionales; no trae el ricino, el nabo
-del diablo (*Oenanthe crocata*), el cólquico ni setas venenosas como la *Amanita phalloides*.
-Tampoco trae fotos.
+**Las venenosas que faltaban** (`assets/saber/venenosas.json`, 22 fichas): el inventario recoge
+plantas con usos tradicionales, así que no traía algunas de las que más intoxicaciones causan en
+España. Ahora están: **9 plantas** (ricino, nabo del diablo, cólquico, beleño, tabaco moruno,
+cicuta menor, lluvia de oro, altramuz del diablo y albarraz) y **13 setas** (oronja verde, oronja
+blanca o cicuta blanca, *Lepiota brunneoincarnata*, *Galerina marginata*, *Cortinarius orellanus*,
+matamoscas, pantera, falsa colmenilla, pérfido, seta del olivo, *Clitocybe dealbata*, seta de los
+caballeros y enrollado). Cada ficha dice qué es peligroso, los síntomas **y cuándo empiezan**
+(las setas mortales tardan de 6 a 24 horas y luego parece que mejoran), con qué se confunde y qué
+hacer. Las redacta Centinela con sus palabras y las contrasta con Wikipedia; en la app salen como
+«ficha de Centinela» con los enlaces para comprobarlas. Las genera
+`tool/saber/build_venenosas.py`. Se buscan también por aquello con lo que se confunden: «gurumelo»,
+«ajo de oso» o «colmenilla» llevan a la que mata.
+
+**Fotos** (libro `centinela_plantas_fotos` de la biblioteca, FOTOS_MB MB): una foto por especie,
+FOTOS_N de las 357, para reconocerlas sin conexión. Se descarga una vez desde la propia ficha
+(«Descargar fotos») y desde entonces salen en la lista y en cada ficha, con su autor y licencia; al
+tocarla se amplía. Son la imagen que Wikidata da a cada especie, de Wikimedia Commons, y solo con
+licencia libre (dominio público, CC0, CC BY o CC BY-SA). Es un ZIM como los demás libros, así que se
+descarga, reanuda, comprueba e importa con lo mismo, y la app sigue pesando lo mismo. Lo genera
+`tool/saber/build_fotos.py` (miniaturas de 500 px → WebP), que lleva también una galería con todos
+los créditos. Una foto ayuda a reconocer, pero no basta para comer nada: hay que leer la ficha.
 
 ## Saber: biblioteca sin conexión
 
@@ -497,7 +516,9 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   `path_provider` (BSD-3).
 - Plantas: Inventario Español de los Conocimientos Tradicionales relativos a la Biodiversidad (MITECO/CSIC,
   2014 y 2018); reutilización permitida citando la fuente. Se extrae con `pdftotext` (poppler, GPL), que solo se
-  usa al construir.
+  usa al construir. Las fichas de venenosas son de Centinela, contrastadas con Wikipedia (CC BY-SA), que se
+  enlaza en cada una. Fotos: Wikimedia Commons, cada una con su autor y su licencia libre (dominio público,
+  CC0, CC BY o CC BY-SA), que se muestran con la foto; elegidas con Wikidata (CC0).
 - Biblioteca: `archive` (MIT) para descomprimir zstd y xz, `webview_flutter` (BSD-3) para el lector y `pdfx`
   (MIT) para los PDF. Los libros son de sus autores, con su licencia (la de cada uno va en el propio
   libro; Wikipedia, CC BY-SA). El ATP 3-50.21 es una obra del Gobierno de EE. UU. de difusión pública.

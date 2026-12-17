@@ -39,6 +39,7 @@ Future<List<CatalogBook>>? _catalog;
   'Agua y comida' => (Icons.water_drop_outlined, Tone.blue),
   'Cultivo' => (Icons.grass_rounded, Tone.green),
   'Supervivencia' => (Icons.terrain_rounded, Tone.amber),
+  'Plantas' => (Icons.eco_outlined, Tone.green),
   _ => (Icons.menu_book_outlined, Tone.neutral),
 };
 

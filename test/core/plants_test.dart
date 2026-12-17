@@ -12,6 +12,10 @@ final book = PlantBook.parse(File('assets/saber/plantas.json').readAsStringSync(
 
 Plant byName(String scientific) => book.plants.firstWhere((p) => p.scientific.startsWith(scientific));
 
+/// Las muy tóxicas que el inventario no trae (tool/saber/build_venenosas.py).
+final poisons = PlantBook.parse(File('assets/saber/venenosas.json').readAsStringSync());
+final all = PlantBook.merge(book, poisons);
+
 void main() {
   group('base de plantas', () {
     test('trae las fichas del inventario, con su fuente', () {
@@ -62,6 +66,68 @@ void main() {
     test('la berra avisa de que se confunde con el berro', () {
       final berra = byName('Apium nodiflorum');
       expect(berra.confusions.join(' '), contains('berro'));
+    });
+  });
+
+  group('venenosas que faltaban', () {
+    test('plantas y setas mortales de España, completas y con dónde comprobarlo', () {
+      final names = poisons.plants.map((p) => p.shortScientific).toSet();
+      expect(
+        names,
+        containsAll([
+          'Ricinus communis',
+          'Oenanthe crocata',
+          'Colchicum autumnale',
+          'Nicotiana glauca',
+          'Amanita phalloides',
+          'Amanita verna',
+          'Lepiota brunneoincarnata',
+          'Galerina marginata',
+          'Cortinarius orellanus',
+          'Gyromitra esculenta',
+        ]),
+      );
+      for (final p in poisons.plants) {
+        expect(p.toxic && !p.edible && !p.medicinal, isTrue, reason: p.scientific);
+        expect(p.danger, greaterThan(0), reason: p.scientific);
+        expect(p.warning, isNotEmpty, reason: p.scientific);
+        expect(p.description, isNotNull, reason: p.scientific);
+        expect(p.habitat, isNotNull, reason: p.scientific);
+        expect(p.poison.map((x) => x.title), ['Qué es peligroso', 'Síntomas', 'Qué hacer'], reason: p.scientific);
+        expect(p.confusions, isNotEmpty, reason: p.scientific);
+        expect(p.links, isNotEmpty, reason: p.scientific);
+        expect(p.links.every((l) => l.startsWith('https://')), isTrue);
+        expect(p.source.page, 0);
+      }
+      expect(poisons.plants.where((p) => p.group == 'hongo').length, greaterThanOrEqualTo(10));
+      // Las setas mortales avisan de que los síntomas tardan y de que hay que ir ya.
+      final phalloides = poisons.plants.firstWhere((p) => p.shortScientific == 'Amanita phalloides');
+      expect(phalloides.danger, 2);
+      expect(phalloides.poison[1].text, contains('6 a 24 horas'));
+      expect(phalloides.poison[2].text, contains('urgencias'));
+    });
+
+    test('no repiten ninguna del inventario y se ordenan con ellas', () {
+      final inventory = book.plants.map((p) => p.shortScientific).toSet();
+      expect(poisons.plants.where((p) => inventory.contains(p.shortScientific)), isEmpty);
+      expect(all.plants.length, book.plants.length + poisons.plants.length);
+      final names = all.plants.map((p) => fold(p.name)).toList();
+      expect(names, [...names]..sort());
+    });
+
+    test('se encuentran por su nombre y por aquello con lo que se confunden', () {
+      expect(all.search('nabo del diablo').first.shortScientific, 'Oenanthe crocata');
+      expect(all.search('ricino').first.shortScientific, 'Ricinus communis');
+      expect(all.search('ajo de oso').map((p) => p.shortScientific), contains('Colchicum autumnale'));
+      expect(all.search('gurumelo').map((p) => p.shortScientific), contains('Amanita verna'));
+      expect(all.search('colmenilla').map((p) => p.shortScientific), contains('Gyromitra esculenta'));
+      expect(all.search('', filter: PlantFilter.toxic).length, book.count(PlantFilter.toxic) + poisons.plants.length);
+    });
+
+    test('clave de la foto: género y especie, o solo el género', () {
+      expect(byName('Sambucus nigra').photoKey, 'sambucus_nigra');
+      expect(byName('Hedera').photoKey, 'hedera');
+      expect(poisons.plants.first.photoKey, matches(RegExp(r'^[a-z]+(_[a-z]+)?$')));
     });
   });
 

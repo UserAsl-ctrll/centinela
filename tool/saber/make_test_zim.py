@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""Genera test/fixtures/saber_test.zim: un ZIM pequeño para los tests del lector (core/zim.dart).
+"""Genera test/fixtures/saber_test.zim: un ZIM pequeño para los tests del lector (core/zim.dart),
+y test/fixtures/plantas_fotos_mini.zim: el libro de fotos de plantas en pequeño (dos fotos).
 
 Lleva artículos con tildes, una redirección, una imagen, una hoja de estilo, metadatos y un artículo
 largo para que haya un cluster grande (se descomprime en un isolate). Requiere: pip install libzim
 """
 import base64
+import io
+import json
 import os
 
 from libzim.writer import Creator, Item, StringProvider, Hint
@@ -64,8 +67,38 @@ def build(dst, title):
     print(dst, os.path.getsize(dst), 'bytes')
 
 
+def photo(color):
+    from PIL import Image  # solo para las fotos de prueba
+    b = io.BytesIO()
+    Image.new('RGB', (40, 30), color).save(b, 'WEBP', quality=60)
+    return b.getvalue()
+
+
+def build_photos(dst):
+    """Como el de tool/saber/build_fotos.py, con dos fotos de color liso."""
+    if os.path.exists(dst):
+        os.remove(dst)
+    credits = {
+        'sambucus_nigra': {'archivo': 'Sambucus nigra 004.jpg', 'autor': 'Ana Prueba', 'licencia': 'CC BY-SA 4.0',
+                           'url': 'https://commons.wikimedia.org/wiki/File:Sambucus_nigra_004.jpg'},
+        'amanita_phalloides': {'archivo': 'Amanita phalloides 1.jpg', 'autor': 'Luis Prueba', 'licencia': 'CC BY 3.0',
+                               'url': 'https://commons.wikimedia.org/wiki/File:Amanita_phalloides_1.jpg'},
+    }
+    with Creator(dst).config_indexing(False, 'spa') as c:
+        c.set_mainpath('index.html')
+        c.add_metadata('Title', 'Fotos de plantas y setas')
+        c.add_metadata('Language', 'spa')
+        c.add_metadata('Illustration_48x48@1', PNG)
+        c.add_item(Page('index.html', 'Fotos de plantas y setas', 'text/html', html('Fotos', '<p>Dos fotos.</p>')))
+        c.add_item(Page('fotos.json', 'Créditos', 'application/json', json.dumps(credits, ensure_ascii=False), False))
+        c.add_item(Page('fotos/sambucus_nigra.webp', 'Sambucus nigra', 'image/webp', photo((30, 30, 30)), False))
+        c.add_item(Page('fotos/amanita_phalloides.webp', 'Amanita phalloides', 'image/webp', photo((120, 140, 60)), False))
+    print(dst, os.path.getsize(dst), 'bytes')
+
+
 def main():
     fixtures = os.path.join(ROOT, 'test', 'fixtures')
+    build_photos(os.path.join(fixtures, 'plantas_fotos_mini.zim'))
     build(os.path.join(fixtures, 'saber_test.zim'), 'Biblioteca de prueba')
     # Para las capturas: un libro instalado con el título del manual de verdad.
     build(os.path.join(fixtures, 'manual_mini.zim'), 'Manual de supervivencia')

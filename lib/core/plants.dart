@@ -1,6 +1,7 @@
 /// Base de plantas silvestres de España (assets/saber/plantas.json, generada por
 /// tool/saber/build_plantas.py a partir del Inventario Español de los Conocimientos
-/// Tradicionales relativos a la Biodiversidad, MITECO/CSIC).
+/// Tradicionales relativos a la Biodiversidad, MITECO/CSIC), más las especies muy tóxicas
+/// que el inventario no recoge (assets/saber/venenosas.json, fichas de Centinela).
 ///
 /// Lógica pura: leer, buscar y filtrar. Sin Flutter, para poder probarla sola.
 library;
@@ -31,6 +32,7 @@ class Plant {
     this.uses = const [],
     this.warning,
     this.confusions = const [],
+    this.links = const [],
   });
 
   final String scientific;
@@ -71,13 +73,20 @@ class Plant {
   /// Frases de la ficha sobre con qué se confunde.
   final List<String> confusions;
 
-  /// Obra, página y autores de la ficha.
+  /// Obra, página y autores de la ficha. Página 0 = no es de un libro (fichas de Centinela).
   final ({String work, int page, String authors}) source;
+
+  /// Dónde comprobar lo que dice la ficha (fichas de Centinela).
+  final List<String> links;
 
   /// Con remedios populares documentados, y sin ser muy tóxica: que la ficha recoja remedios de
   /// una planta mortal (la cicuta, el acónito) no la hace medicinal.
   bool get medicinal => medicine.isNotEmpty && danger < 2;
   String get name => names.isEmpty ? scientific : names.first;
+
+  /// Clave de su foto en el libro de fotos: "sambucus_nigra" (igual que en
+  /// tool/saber/build_fotos.py).
+  String get photoKey => shortScientific.toLowerCase().replaceAll(' ', '_');
 
   /// Género y especie, sin autor: "Sambucus nigra L." → "Sambucus nigra".
   String get shortScientific {
@@ -94,6 +103,8 @@ class Plant {
       description,
       habitat,
       general,
+      warning,
+      ...confusions,
       for (final p in [...food, ...poison, ...medicine, ...uses]) '${p.title} ${p.text}',
     ].whereType<String>().join(' '),
   );
@@ -123,6 +134,7 @@ class Plant {
       danger: j['peligro'] as int? ?? 0,
       warning: j['aviso'] as String?,
       confusions: [...?(j['confusiones'] as List?)?.cast<String>()],
+      links: [...?(j['enlaces'] as List?)?.cast<String>()],
       source: (work: src['obra'] as String, page: src['pagina'] as int, authors: src['autores'] as String? ?? ''),
     );
   }
@@ -159,6 +171,12 @@ class PlantBook {
       for (final p in j['especies'] as List) Plant.fromJson(p as Map<String, dynamic>),
     ], source: j['fuente'] as String? ?? '');
   }
+
+  /// Junta dos bases (la del inventario y la de venenosas), en orden alfabético.
+  factory PlantBook.merge(PlantBook a, PlantBook b) => PlantBook(
+    [...a.plants, ...b.plants]..sort((x, y) => fold(x.name).compareTo(fold(y.name))),
+    source: a.source,
+  );
 
   int count(PlantFilter f) => plants.where(f.test).length;
 

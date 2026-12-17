@@ -1,0 +1,936 @@
+{
+ "fuente": "Especies muy tóxicas que no recoge el Inventario Español de los Conocimientos Tradicionales: fichas de Centinela contrastadas con Wikipedia.",
+ "especies": [
+  {
+   "cientifico": "Ricinus communis L.",
+   "familia": "Euphorbiaceae",
+   "nombres": [
+    "ricino",
+    "higuerilla",
+    "tártago",
+    "higuera infernal"
+   ],
+   "grupo": "planta",
+   "descripcion": "Arbusto de 1 a 4 m, de crecimiento rápido. Tallos huecos, a menudo rojizos o morados y con un polvillo blanquecino. Hojas muy grandes, palmeadas, con 5 a 9 lóbulos dentados y un pecíolo largo. Flores en racimos erguidos: las masculinas abajo y las femeninas arriba. Fruto: cápsula redonda cubierta de púas blandas, con tres semillas grandes, lisas, brillantes y jaspeadas.",
+   "habitat": "Originario de África tropical. En España, asilvestrado sobre todo en el litoral mediterráneo, el sur, Baleares y Canarias: ramblas, cauces, cunetas, solares y escombreras. También se planta como ornamental. No soporta las heladas. Florece casi todo el año.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Las semillas, por la ricina, una de las toxinas naturales más potentes que se conocen. El aceite de ricino de farmacia no es tóxico: al procesarlo se elimina la ricina."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Vómitos, dolor de vientre y diarrea intensos, a veces con sangre, que llevan a una deshidratación grave. En los casos graves, daño en el hígado y el riñón."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al 112 si le cuesta respirar, convulsiona o pierde el conocimiento; si no, al Servicio de Información Toxicológica (91 562 04 20, 24 h). No provoques el vómito. Guarda la planta o una foto para los médicos."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Las semillas son de lo más venenoso que existe: unas pocas masticadas pueden matar a un adulto, y menos a un niño.",
+   "confusiones": [
+    "Las semillas, brillantes y jaspeadas, parecen judías pintas o frutos secos y atraen a los niños.",
+    "Las hojas recuerdan a las de la higuera, pero las del ricino tienen forma de estrella, el borde dentado y son lisas."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Ricinus_communis",
+    "https://en.wikipedia.org/wiki/Ricinus"
+   ]
+  },
+  {
+   "cientifico": "Oenanthe crocata L.",
+   "familia": "Apiaceae",
+   "nombres": [
+    "nabo del diablo",
+    "apio del diablo"
+   ],
+   "grupo": "planta",
+   "descripcion": "Hierba robusta y sin pelos de hasta 1,5 m, con tallos huecos y estriados. Hojas muy divididas, de un verde brillante, que huelen a apio o perejil. Flores blancas en umbelas (como un paraguas). Raíz con varios tubérculos carnosos, blanquecinos, en manojo: al cortarlos sueltan un jugo que amarillea y mancha.",
+   "habitat": "Junto al agua: orillas de arroyos y ríos, acequias, prados encharcados y bosques húmedos, sobre todo en la mitad oeste y el norte de la Península (la fachada atlántica). Florece a finales de primavera y en verano.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la planta, y sobre todo los tubérculos de la raíz, por la enantotoxina, que provoca convulsiones. Cocerla no la hace segura."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Náuseas y vómitos, y después convulsiones, que pueden llegar en poco tiempo. Sin atención médica rápida puede ser mortal."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al 112 si le cuesta respirar, convulsiona o pierde el conocimiento; si no, al Servicio de Información Toxicológica (91 562 04 20, 24 h). No provoques el vómito. Guarda la planta o una foto para los médicos."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Toda la planta es muy venenosa, sobre todo la raíz. Las intoxicaciones en personas suelen ser mortales.",
+   "confusiones": [
+    "La raíz se ha tomado por chirivía o nabo, y es la causa de casi todas las muertes.",
+    "Las hojas y tallos se parecen a los del apio y el perejil, y huelen parecido."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Oenanthe_crocata",
+    "https://en.wikipedia.org/wiki/Oenanthe_crocata"
+   ]
+  },
+  {
+   "cientifico": "Colchicum autumnale L.",
+   "familia": "Colchicaceae",
+   "nombres": [
+    "cólquico",
+    "quitameriendas",
+    "mataperros",
+    "azafrán silvestre",
+    "azafrán bastardo"
+   ],
+   "grupo": "planta",
+   "descripcion": "Hierba de 10 a 30 cm que sale de un bulbo (cormo). En otoño echa flores rosa lila, sin hojas, parecidas a las del azafrán pero con 6 estambres (el azafrán tiene 3). En primavera salen las hojas: anchas, lanceoladas, de verde oscuro y hasta 30 cm, con el fruto en medio.",
+   "habitat": "Prados húmedos y de montaña de Europa. En España, sobre todo en la mitad norte.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la planta, por la colchicina; el bulbo y las semillas son lo más tóxico. No se destruye al cocinarla."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Primero vómitos, dolor de vientre y diarrea intensos, que tardan unas horas en aparecer. Después, fallo de varios órganos. Puede ser mortal."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al 112 si le cuesta respirar, convulsiona o pierde el conocimiento; si no, al Servicio de Información Toxicológica (91 562 04 20, 24 h). No provoques el vómito. Guarda la planta o una foto para los médicos."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Toda la planta es mortal por la colchicina, sobre todo el bulbo. Sus hojas se confunden con las del ajo de oso.",
+   "confusiones": [
+    "Las hojas, con las del ajo de oso (Allium ursinum): las del ajo de oso huelen a ajo al estrujarlas; las del cólquico, no. Ante la duda, no la comas.",
+    "Las flores, con las del azafrán (Crocus): el azafrán tiene 3 estambres y el cólquico 6."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Colchicum_autumnale",
+    "https://en.wikipedia.org/wiki/Colchicum_autumnale"
+   ]
+  },
+  {
+   "cientifico": "Hyoscyamus niger L.",
+   "familia": "Solanaceae",
+   "nombres": [
+    "beleño negro",
+    "beleño",
+    "hierba loca"
+   ],
+   "grupo": "planta",
+   "descripcion": "Hierba de olor desagradable, cubierta de pelos pegajosos, de hasta 70 cm. Hojas grandes, blandas y con dientes anchos. Flores en embudo, de color amarillo pálido con una red de venas moradas. El fruto es una cápsula con tapa, llena de semillas diminutas. En España también es común el beleño blanco (H. albus), igual de tóxico.",
+   "habitat": "Cunetas, escombreras, muros, solares, corrales y bordes de caminos (le gustan los suelos ricos en nitrógeno). Florece de primavera a otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la planta, sobre todo las hojas y las semillas, por la escopolamina y la hiosciamina."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Boca muy seca, sed, pupilas dilatadas y visión borrosa, piel caliente y roja, pulso rápido, agitación, alucinaciones y delirio. En casos graves, coma."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al 112 si le cuesta respirar, convulsiona o pierde el conocimiento; si no, al Servicio de Información Toxicológica (91 562 04 20, 24 h). No provoques el vómito. Guarda la planta o una foto para los médicos."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Muy tóxica: hojas y semillas tienen escopolamina e hiosciamina (de la familia de la belladona).",
+   "confusiones": [
+    "Las semillas y cápsulas atraen a los niños."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Hyoscyamus_niger",
+    "https://en.wikipedia.org/wiki/Hyoscyamus_niger"
+   ]
+  },
+  {
+   "cientifico": "Nicotiana glauca Graham",
+   "familia": "Solanaceae",
+   "nombres": [
+    "tabaco moruno",
+    "tabaco bobo",
+    "falso tabaco",
+    "gandul",
+    "venenero"
+   ],
+   "grupo": "planta",
+   "descripcion": "Arbusto o arbolillo de 2 a 6 m, de ramas flexibles. Hojas lisas, gruesas, de color verde azulado (glaucas) y con pecíolo. Flores amarillas en tubo largo, de 3 a 4 cm, en racimos colgantes.",
+   "habitat": "De América del Sur, invasora en España: Levante, sureste, Andalucía, Canarias y Baleares. Taludes, ramblas, muros, solares y bordes de caminos, en sitios secos y removidos.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la planta, por la anabasina (un alcaloide de la familia de la nicotina)."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Vómitos, salivación, temblores y debilidad muscular que pueden llegar a parálisis y parada respiratoria."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al 112 si le cuesta respirar, convulsiona o pierde el conocimiento; si no, al Servicio de Información Toxicológica (91 562 04 20, 24 h). No provoques el vómito. Guarda la planta o una foto para los médicos."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Muy tóxica, cruda o cocinada: se han descrito muertes por comer sus hojas como verdura.",
+   "confusiones": [
+    "Sus hojas lisas y carnosas se han tomado por verdura de hoja (como espinaca o acelga) en varios países."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Nicotiana_glauca",
+    "https://en.wikipedia.org/wiki/Nicotiana_glauca"
+   ]
+  },
+  {
+   "cientifico": "Aethusa cynapium L.",
+   "familia": "Apiaceae",
+   "nombres": [
+    "cicuta menor",
+    "perejil de perro",
+    "etusa"
+   ],
+   "grupo": "planta",
+   "descripcion": "Hierba anual de 20 a 80 cm, parecida al perejil. Hojas muy divididas, de verde oscuro y brillantes por debajo. Flores blancas en umbelas; bajo cada umbelita cuelgan, hacia fuera, 3 brácteas largas y estrechas, como una barba. Al estrujarla huele mal, no a perejil.",
+   "habitat": "Huertos, campos de cultivo, bordes de caminos y escombreras.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la planta fresca. Al secarse pierde buena parte de la toxicidad."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Ardor en la boca y la garganta, vómitos y malestar; en dosis altas, efectos parecidos a los de la cicuta."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al 112 si le cuesta respirar, convulsiona o pierde el conocimiento; si no, al Servicio de Información Toxicológica (91 562 04 20, 24 h). No provoques el vómito. Guarda la planta o una foto para los médicos."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 1,
+   "aviso": "Tóxica, aunque menos que la cicuta. Se confunde con el perejil.",
+   "confusiones": [
+    "Con el perejil: la cicuta menor huele mal al estrujarla y tiene esas 3 brácteas colgantes bajo cada umbelita."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Aethusa_cynapium",
+    "https://en.wikipedia.org/wiki/Aethusa_cynapium"
+   ]
+  },
+  {
+   "cientifico": "Laburnum anagyroides Medik.",
+   "familia": "Fabaceae",
+   "nombres": [
+    "lluvia de oro",
+    "laburno",
+    "citiso",
+    "falso ébano"
+   ],
+   "grupo": "planta",
+   "descripcion": "Árbol pequeño de hasta 7 m. Hojas de tres folíolos (como el trébol). En primavera, racimos colgantes de flores amarillas de 15 a 30 cm. Fruto: vainas como de guisante, con semillas negras.",
+   "habitat": "De Europa central y del sur. En España se ve sobre todo plantado en parques, jardines y calles.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la planta, sobre todo las semillas y las vainas verdes, por la citisina."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Vómitos repetidos, salivación, sudor, dolor de cabeza y somnolencia; en casos graves, convulsiones."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al 112 si le cuesta respirar, convulsiona o pierde el conocimiento; si no, al Servicio de Información Toxicológica (91 562 04 20, 24 h). No provoques el vómito. Guarda la planta o una foto para los médicos."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Toda la planta es tóxica por la citisina, sobre todo las semillas; peligrosa para los niños.",
+   "confusiones": [
+    "Las vainas y semillas parecen guisantes o judías."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Laburnum_anagyroides",
+    "https://en.wikipedia.org/wiki/Laburnum_anagyroides"
+   ]
+  },
+  {
+   "cientifico": "Anagyris foetida L.",
+   "familia": "Fabaceae",
+   "nombres": [
+    "altramuz del diablo",
+    "hediondo",
+    "garrofero borde",
+    "anagiris"
+   ],
+   "grupo": "planta",
+   "descripcion": "Arbusto de 1 a 4 m que pierde las hojas en verano. Hojas de tres folíolos que huelen muy mal al frotarlas. Flores amarillas, a menudo con manchas oscuras, en invierno. Vainas largas y colgantes con semillas grandes, violáceas o amarillentas, como judías.",
+   "habitat": "Matorrales y ribazos mediterráneos, en sitios cálidos: sur, Levante y Baleares.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la planta, sobre todo las semillas, por la anagirina y la citisina."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Vómitos violentos y, en dosis altas, depresión respiratoria."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al 112 si le cuesta respirar, convulsiona o pierde el conocimiento; si no, al Servicio de Información Toxicológica (91 562 04 20, 24 h). No provoques el vómito. Guarda la planta o una foto para los médicos."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Muy tóxica, sobre todo las semillas: tiene citisina, que en dosis altas puede matar.",
+   "confusiones": [
+    "Las semillas parecen judías o altramuces."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Anagyris_foetida",
+    "https://en.wikipedia.org/wiki/Anagyris_foetida"
+   ]
+  },
+  {
+   "cientifico": "Delphinium staphisagria L.",
+   "familia": "Ranunculaceae",
+   "nombres": [
+    "estafisagria",
+    "albarraz",
+    "matapiojos",
+    "hierba piojera"
+   ],
+   "grupo": "planta",
+   "descripcion": "Hierba de 30 cm a 1 m, con pelos. Hojas grandes, palmeadas, divididas en 5 a 9 lóbulos. Flores de color azul violeta, con un espolón corto, en racimos. Fruto con semillas grandes, oscuras y rugosas.",
+   "habitat": "Mediterránea. En España, en Murcia, Andalucía y Baleares, en sitios removidos y bordes de caminos; a veces en jardines.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la planta, sobre todo las semillas, por la delfinina y otros alcaloides."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Hormigueo, vómitos y debilidad que avanzan hasta la parálisis; la muerte llega por asfixia."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al 112 si le cuesta respirar, convulsiona o pierde el conocimiento; si no, al Servicio de Información Toxicológica (91 562 04 20, 24 h). No provoques el vómito. Guarda la planta o una foto para los médicos."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Muy tóxica, sobre todo las semillas: la delfinina actúa como la del acónito.",
+   "confusiones": [
+    "Se usaba contra los piojos: no la apliques ni la tomes como remedio."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Delphinium_staphisagria",
+    "https://en.wikipedia.org/wiki/Delphinium_staphisagria"
+   ]
+  },
+  {
+   "cientifico": "Amanita phalloides (Vaill. ex Fr.) Link",
+   "familia": "Amanitaceae",
+   "nombres": [
+    "oronja verde",
+    "cicuta verde",
+    "oronja mortal",
+    "hongo de la muerte"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Sombrero de 5 a 15 cm, verde oliva a amarillento (a veces casi blanco), liso. Láminas blancas, libres. Pie blanco con un anillo en falda y, en la base, una volva: un saco blanco membranoso, a veces enterrado. Para verla hay que sacar la seta entera.",
+   "habitat": "Bosques de robles, encinas, castaños, hayas y también pinares. De finales de verano a otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta, cruda o cocinada, por las amanitinas, que destruyen el hígado. Ni cocerla ni secarla sirve."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Nada durante 6 a 24 horas. Luego vómitos y diarrea muy intensos. Al segundo o tercer día parece mejorar, pero el hígado está fallando. Sin tratamiento, a menudo es mortal."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Ve a urgencias en cuanto lo sospeches, aunque aún no haya síntomas o parezca que mejora: el tratamiento funciona mejor cuanto antes. Llama al 112 o al Servicio de Información Toxicológica (91 562 04 20). Lleva los restos de setas (también los crudos o los de la basura) y avisa a todos los que comieron del mismo plato."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "La seta más mortal: causa la mayoría de muertes por setas. Media seta puede bastar para matar a un adulto.",
+   "confusiones": [
+    "Con rúsulas verdes (Russula virescens, R. cyanoxantha), que no tienen anillo ni volva.",
+    "Con champiñones (Agaricus), que tienen las láminas rosadas o pardas y no tienen volva.",
+    "Si una seta tiene láminas blancas, anillo y volva, no la comas."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Amanita_phalloides",
+    "https://en.wikipedia.org/wiki/Amanita_phalloides"
+   ]
+  },
+  {
+   "cientifico": "Amanita verna (Bull.) Lam.",
+   "familia": "Amanitaceae",
+   "nombres": [
+    "amanita de primavera",
+    "cicuta blanca",
+    "oronja blanca"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Toda blanca: sombrero de 5 a 10 cm, láminas, pie, anillo y una volva grande como una bolsa. Muy parecida a la Amanita virosa, igual de mortal.",
+   "habitat": "Bosques de árboles de hoja ancha (encinas, alcornoques, robles), en primavera.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta, cruda o cocinada, por las amanitinas, que destruyen el hígado."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Nada durante 6 a 24 horas; luego vómitos y diarrea muy intensos, una mejoría falsa y fallo del hígado."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Ve a urgencias en cuanto lo sospeches, aunque aún no haya síntomas o parezca que mejora: el tratamiento funciona mejor cuanto antes. Llama al 112 o al Servicio de Información Toxicológica (91 562 04 20). Lleva los restos de setas (también los crudos o los de la basura) y avisa a todos los que comieron del mismo plato."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Mortal, como la oronja verde. Se confunde con champiñones y con otras setas blancas.",
+   "confusiones": [
+    "Con el champiñón de campo (Agaricus campestris): el champiñón tiene láminas rosadas o pardas y no tiene volva.",
+    "Con el gurumelo (Amanita ponderosa) del suroeste:: confundirlos ha causado intoxicaciones graves. Solo los recolectores expertos deben cogerlos."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Amanita_verna",
+    "https://en.wikipedia.org/wiki/Amanita_verna"
+   ]
+  },
+  {
+   "cientifico": "Lepiota brunneoincarnata Chodat & C. Martín",
+   "familia": "Agaricaceae",
+   "nombres": [
+    "lepiota mortal",
+    "lepiota pequeña"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Seta pequeña: sombrero de hasta 4 o 5 cm, con escamas pardo rojizas o vinosas sobre fondo claro. Láminas blancas. Pie corto con un anillo poco marcado y escamas vinosas por debajo. Hay otras lepiotas pequeñas igual de mortales.",
+   "habitat": "Prados, parques, jardines y bordes de caminos, en otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta, por las amanitinas."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Más de 6 horas sin síntomas; luego vómitos y diarrea, una mejoría falsa hacia el segundo día y fallo del hígado hacia el tercero."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Ve a urgencias en cuanto lo sospeches, aunque aún no haya síntomas o parezca que mejora: el tratamiento funciona mejor cuanto antes. Llama al 112 o al Servicio de Información Toxicológica (91 562 04 20). Lleva los restos de setas (también los crudos o los de la basura) y avisa a todos los que comieron del mismo plato."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Mortal: tiene las mismas toxinas que la oronja verde.",
+   "confusiones": [
+    "Con parasoles pequeños: no comas nunca \"parasoles\" con el sombrero de menos de 10 cm.",
+    "Con la senderuela (Marasmius oreades) y la seta de los prados: salen en los mismos sitios."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Lepiota_brunneoincarnata",
+    "https://en.wikipedia.org/wiki/Lepiota_brunneoincarnata"
+   ]
+  },
+  {
+   "cientifico": "Galerina marginata (Batsch) Kühner",
+   "familia": "Hymenogastraceae",
+   "nombres": [
+    "galerina"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Seta pequeña de color pardo anaranjado. Sombrero de 2 a 4 cm, que con humedad deja ver las láminas por transparencia. Láminas pardas; esporada de color óxido. Anillo fino en el pie, que con la edad puede desaparecer.",
+   "habitat": "En grupos sobre madera muerta, sobre todo de coníferas. Otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta, por las amanitinas."
+    },
+    {
+     "t": "Síntomas",
+     "x": "De 6 a 24 horas sin síntomas; luego vómitos y diarrea, una mejoría falsa y fallo del hígado y el riñón."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Ve a urgencias en cuanto lo sospeches, aunque aún no haya síntomas o parezca que mejora: el tratamiento funciona mejor cuanto antes. Llama al 112 o al Servicio de Información Toxicológica (91 562 04 20). Lleva los restos de setas (también los crudos o los de la basura) y avisa a todos los que comieron del mismo plato."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Mortal: tiene amanitinas, como la oronja verde.",
+   "confusiones": [
+    "Con setas de cepa comestibles que salen en matas sobre madera, como la Kuehneromyces mutabilis o la armilaria (Armillaria mellea)."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Galerina_marginata",
+    "https://en.wikipedia.org/wiki/Galerina_marginata"
+   ]
+  },
+  {
+   "cientifico": "Cortinarius orellanus Fr.",
+   "familia": "Cortinariaceae",
+   "nombres": [
+    "cortinario de montaña",
+    "cortinario"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Sombrero de 3 a 8 cm, de color leonado a rojizo anaranjado, seco y algo fibroso. Láminas separadas, del mismo color. Pie amarillento, sin anillo; de joven, una telilla como una tela de araña (cortina) une el sombrero y el pie.",
+   "habitat": "Bosques de robles, castaños y hayas, sobre suelo ácido. Finales de verano y otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta, por la orellanina, que destruye el riñón."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Al principio, nada o malestar leve. Días después (normalmente de 2 a 14): mucha sed, dolor en la zona de los riñones y orinar poco o nada."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Ve a urgencias en cuanto lo sospeches, aunque aún no haya síntomas o parezca que mejora: el tratamiento funciona mejor cuanto antes. Llama al 112 o al Servicio de Información Toxicológica (91 562 04 20). Lleva los restos de setas (también los crudos o los de la basura) y avisa a todos los que comieron del mismo plato."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Mortal o deja el riñón dañado para siempre. Los síntomas pueden tardar días: cuando aparecen, el daño ya está hecho.",
+   "confusiones": [
+    "Con el rebozuelo y otras setas anaranjadas."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Cortinarius_orellanus",
+    "https://en.wikipedia.org/wiki/Cortinarius_orellanus"
+   ]
+  },
+  {
+   "cientifico": "Amanita muscaria (L.) Lam.",
+   "familia": "Amanitaceae",
+   "nombres": [
+    "matamoscas",
+    "falsa oronja",
+    "oronja falsa"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Sombrero de 8 a 20 cm, rojo intenso o anaranjado, con verrugas blancas (la lluvia puede quitarlas). Láminas blancas. Pie blanco con anillo y base en bulbo, rodeada de anillos de escamas.",
+   "habitat": "Bajo abedules, pinos y otros árboles, de finales de verano a otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta, por el ácido iboténico y el muscimol."
+    },
+    {
+     "t": "Síntomas",
+     "x": "De 30 a 90 minutos después (lo peor, hacia las 3 horas): mareo, confusión, agitación o somnolencia profunda, alucinaciones."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al Servicio de Información Toxicológica (91 562 04 20, 24 h) o al 112 si hay confusión, convulsiones o mucha deshidratación. Guarda los restos de setas para identificarlas. Avisa a todos los que comieron."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 1,
+   "aviso": "Tóxica: causa confusión, agitación y alucinaciones. Rara vez mortal.",
+   "confusiones": [
+    "Con la oronja o huevo de rey (Amanita caesarea), muy apreciada: la oronja tiene las láminas y el pie amarillos y una volva blanca en forma de saco; la matamoscas, láminas blancas."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Amanita_muscaria",
+    "https://en.wikipedia.org/wiki/Amanita_muscaria"
+   ]
+  },
+  {
+   "cientifico": "Amanita pantherina (DC.) Krombh.",
+   "familia": "Amanitaceae",
+   "nombres": [
+    "amanita pantera",
+    "pantera",
+    "falso galipierno"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Sombrero de 5 a 12 cm, pardo, con pequeñas verrugas blancas. Láminas blancas y libres. Pie blanco con anillo en medio y base en bulbo, rematada por un reborde (como un calcetín vuelto).",
+   "habitat": "Bosques de árboles de hoja ancha y de coníferas, de verano a otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta, por el ácido iboténico y el muscimol."
+    },
+    {
+     "t": "Síntomas",
+     "x": "De 1 a 3 horas después: confusión, agitación, delirio, alucinaciones o somnolencia profunda. Dura unas 12 horas."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al Servicio de Información Toxicológica (91 562 04 20, 24 h) o al 112 si hay confusión, convulsiones o mucha deshidratación. Guarda los restos de setas para identificarlas. Avisa a todos los que comieron."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Muy tóxica: el mismo síndrome que la matamoscas pero más fuerte; puede ser mortal.",
+   "confusiones": [
+    "Con la Amanita spissa y la Amanita rubescens (comestibles con precauciones): no cojas amanitas si no las distingues con total seguridad."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Amanita_pantherina",
+    "https://en.wikipedia.org/wiki/Amanita_pantherina"
+   ]
+  },
+  {
+   "cientifico": "Gyromitra esculenta (Pers.) Fr.",
+   "familia": "Discinaceae",
+   "nombres": [
+    "falsa colmenilla",
+    "falsa morilla",
+    "giromitra"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Sombrero de 3 a 10 cm, pardo rojizo, irregular y lleno de pliegues, como un cerebro. Pie blanquecino, corto y grueso. Por dentro, hueco con cámaras.",
+   "habitat": "Pinares de montaña, sobre suelo arenoso, en primavera.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta, por la giromitrina, que el cuerpo convierte en un tóxico del hígado y el sistema nervioso."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Horas después: vómitos, diarrea y dolor de cabeza; en los casos graves, daño en el hígado, convulsiones y coma."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Ve a urgencias en cuanto lo sospeches, aunque aún no haya síntomas o parezca que mejora: el tratamiento funciona mejor cuanto antes. Llama al 112 o al Servicio de Información Toxicológica (91 562 04 20). Lleva los restos de setas (también los crudos o los de la basura) y avisa a todos los que comieron del mismo plato."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Muy tóxica incluso cocinada: hasta los vapores al cocerla intoxican.",
+   "confusiones": [
+    "Con las colmenillas (Morchella): la colmenilla tiene el sombrero con alveolos como un panal, es hueca de una pieza de arriba abajo y está unida al pie; la falsa, pliegues como un cerebro."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Gyromitra_esculenta",
+    "https://en.wikipedia.org/wiki/Gyromitra_esculenta"
+   ]
+  },
+  {
+   "cientifico": "Entoloma sinuatum (Bull.) P. Kumm.",
+   "familia": "Entolomataceae",
+   "nombres": [
+    "pérfido",
+    "entoloma lívido"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Seta grande: sombrero de 6 a 20 cm, gris blanquecino. Láminas amarillentas de joven y rosadas después. Pie blanco y robusto. Huele a harina.",
+   "habitat": "Bosques de árboles de hoja ancha, sobre todo robles y hayas. Otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta."
+    },
+    {
+     "t": "Síntomas",
+     "x": "De 30 minutos a 2 horas después: vómitos, diarrea muy fuerte y dolor de cabeza, con deshidratación. Puede durar hasta 2 días."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al Servicio de Información Toxicológica (91 562 04 20, 24 h) o al 112 si hay confusión, convulsiones o mucha deshidratación. Guarda los restos de setas para identificarlas. Avisa a todos los que comieron."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 1,
+   "aviso": "Tóxica: causa una gastroenteritis muy fuerte.",
+   "confusiones": [
+    "Con la seta de San Jorge o perretxiko (Calocybe gambosa) y con la molinera (Clitopilus prunulus)."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Entoloma_sinuatum",
+    "https://en.wikipedia.org/wiki/Entoloma_sinuatum"
+   ]
+  },
+  {
+   "cientifico": "Omphalotus olearius (DC.) Singer",
+   "familia": "Omphalotaceae",
+   "nombres": [
+    "seta del olivo",
+    "seta de olivo"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Setas de color naranja intenso, en matas. Sombrero de 5 a 12 cm, con el centro hundido. Láminas que bajan por el pie. En la oscuridad, las láminas pueden brillar.",
+   "habitat": "En matas al pie de olivos, encinas, castaños y otros árboles de hoja ancha, sobre madera o raíces. Otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Poco después de comerla: vómitos, dolor de vientre y diarrea."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al Servicio de Información Toxicológica (91 562 04 20, 24 h) o al 112 si hay confusión, convulsiones o mucha deshidratación. Guarda los restos de setas para identificarlas. Avisa a todos los que comieron."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 1,
+   "aviso": "Tóxica: causa una gastroenteritis fuerte.",
+   "confusiones": [
+    "Con el rebozuelo (Cantharellus cibarius): el rebozuelo sale suelto en el suelo, no en matas sobre madera, y tiene pliegues en vez de láminas."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Omphalotus_olearius",
+    "https://en.wikipedia.org/wiki/Omphalotus_olearius"
+   ]
+  },
+  {
+   "cientifico": "Clitocybe dealbata (Sowerby) P. Kumm.",
+   "familia": "Tricholomataceae",
+   "nombres": [
+    "clitocibe blanca",
+    "clitocybe de los prados"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Seta pequeña y blanquecina: sombrero de 2 a 4 cm, como empolvado de blanco. Láminas que bajan por el pie. Hay otras parecidas igual de tóxicas (Clitocybe rivulosa) y muchas Inocybe con el mismo veneno.",
+   "habitat": "Prados, céspedes y bordes de caminos, a veces en corros. Verano y otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta, por la muscarina."
+    },
+    {
+     "t": "Síntomas",
+     "x": "De 15 a 30 minutos después: mucho sudor, saliva y lágrimas, pupilas pequeñas, vómitos, diarrea y pulso lento. Suele pasar en unas 2 horas, pero en casos graves falla el corazón o la respiración. En el hospital tienen antídoto (atropina)."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al Servicio de Información Toxicológica (91 562 04 20, 24 h) o al 112 si hay confusión, convulsiones o mucha deshidratación. Guarda los restos de setas para identificarlas. Avisa a todos los que comieron."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 1,
+   "aviso": "Tóxica: tiene muscarina.",
+   "confusiones": [
+    "Con la senderuela (Marasmius oreades), que sale en los mismos corros de los prados."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Clitocybe_dealbata",
+    "https://en.wikipedia.org/wiki/Clitocybe_dealbata"
+   ]
+  },
+  {
+   "cientifico": "Tricholoma equestre (L.) P. Kumm.",
+   "familia": "Tricholomataceae",
+   "nombres": [
+    "seta de los caballeros",
+    "verderol",
+    "tricoloma ecuestre"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Sombrero de 5 a 12 cm, amarillo verdoso con el centro más oscuro. Láminas amarillo azufre. Pie amarillo.",
+   "habitat": "Pinares sobre suelo arenoso, en otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta, sobre todo si se come en varias comidas seguidas."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Días después: dolores y debilidad muscular, orina oscura y fatiga; en casos graves, fallo del corazón o la respiración."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al Servicio de Información Toxicológica (91 562 04 20, 24 h) o al 112 si hay confusión, convulsiones o mucha deshidratación. Guarda los restos de setas para identificarlas. Avisa a todos los que comieron."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Se consideraba comestible, pero comerla varias veces seguidas ha causado muertes por daño muscular.",
+   "confusiones": [
+    "Con otras setas amarillas de los pinares."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Tricholoma_equestre",
+    "https://en.wikipedia.org/wiki/Tricholoma_equestre"
+   ]
+  },
+  {
+   "cientifico": "Paxillus involutus (Batsch) Fr.",
+   "familia": "Paxillaceae",
+   "nombres": [
+    "enrollado",
+    "paxilo"
+   ],
+   "grupo": "hongo",
+   "descripcion": "Sombrero de 5 a 12 cm, pardo, con el borde enrollado hacia dentro. Láminas que bajan por el pie y se manchan de marrón al tocarlas.",
+   "habitat": "Bosques de árboles de hoja ancha y coníferas, parques y jardines. Verano y otoño.",
+   "toxico": [
+    {
+     "t": "Qué es peligroso",
+     "x": "Toda la seta, cruda o cocinada. El daño viene del sistema inmune: a quien la ha comido antes, le afecta más."
+    },
+    {
+     "t": "Síntomas",
+     "x": "Vómitos y diarrea, y en los casos graves, destrucción de glóbulos rojos con dolor de vientre, orina oscura y fallo del riñón."
+    },
+    {
+     "t": "Qué hacer",
+     "x": "Llama al Servicio de Información Toxicológica (91 562 04 20, 24 h) o al 112 si hay confusión, convulsiones o mucha deshidratación. Guarda los restos de setas para identificarlas. Avisa a todos los que comieron."
+    }
+   ],
+   "comestible": false,
+   "toxica": true,
+   "peligro": 2,
+   "aviso": "Se creía comestible, pero puede destruir los glóbulos rojos aunque esté bien cocinada; puede ser mortal.",
+   "confusiones": [
+    "Con otras setas pardas de láminas: no se debe comer aunque alguien diga que \"siempre la ha comido\"."
+   ],
+   "fuente": {
+    "obra": "Ficha redactada por Centinela y contrastada con Wikipedia (CC BY-SA); comprueba los enlaces",
+    "pagina": 0,
+    "autores": ""
+   },
+   "enlaces": [
+    "https://es.wikipedia.org/wiki/Paxillus_involutus",
+    "https://en.wikipedia.org/wiki/Paxillus_involutus"
+   ]
+  }
+ ]
+}

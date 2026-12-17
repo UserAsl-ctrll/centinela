@@ -1,16 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/plants.dart';
+import '../library/library.dart';
+import '../library/plant_photos.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'plant_photo.dart';
 import 'saber_screen.dart';
 
 /// Ficha de una planta. Primero el peligro (si lo hay), luego cómo reconocerla y qué
 /// se come. La medicina y los otros usos, plegados: son largos y son saber popular.
 class PlantScreen extends StatelessWidget {
-  const PlantScreen({super.key, required this.plant, this.dial});
+  const PlantScreen({super.key, required this.plant, this.dial, this.photos, this.catalog});
   final Plant plant;
   final void Function(String number)? dial;
+
+  /// Fotos del libro descargado (null en algunos tests: sin fotos).
+  final PlantPhotos? photos;
+
+  /// Para tests; si no, el catálogo de la biblioteca (para descargar las fotos).
+  final Future<List<CatalogBook>>? catalog;
 
   @override
   Widget build(BuildContext context) {
@@ -64,6 +73,7 @@ class PlantScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            if (photos case final photos?) PlantPhotoCard(photos: photos, plant: p, catalog: catalog),
             if (p.toxic) ...[_DangerCard(plant: p), const SizedBox(height: Ui.gap)],
             if (p.description != null)
               _TextCard(icon: Icons.visibility_outlined, title: 'Cómo reconocerla', text: p.description!),
@@ -101,9 +111,12 @@ class PlantScreen extends StatelessWidget {
               ),
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-              child: Text(
-                'Fuente: ${p.source.work}, página ${p.source.page}.'
-                '${p.source.authors.isEmpty ? '' : ' Autores: ${p.source.authors}.'}',
+              child: SelectableText(
+                [
+                  'Fuente: ${p.source.work}${p.source.page > 0 ? ', página ${p.source.page}' : ''}.'
+                      '${p.source.authors.isEmpty ? '' : ' Autores: ${p.source.authors}.'}',
+                  if (p.links.isNotEmpty) 'Para comprobarlo: ${p.links.join(' · ')}',
+                ].join('\n'),
                 style: Txt.bodySoft.copyWith(fontSize: 12),
               ),
             ),

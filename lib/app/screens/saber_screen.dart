@@ -5,9 +5,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/plants.dart';
 import '../library/library.dart';
+import '../library/plant_photos.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'library_screen.dart';
+import 'plant_photo.dart';
 import 'plant_screen.dart';
 
 /// Saber: lo que conviene tener a mano sin conexión. La biblioteca de libros (medicina,
@@ -19,7 +21,7 @@ class SaberScreen extends StatefulWidget {
   /// Libros ZIM; sin ella (en algunos tests) no se muestra la tarjeta de la biblioteca.
   final BookLibrary? library;
 
-  /// Para tests y capturas; si no, se lee de assets/saber/plantas.json.
+  /// Para tests y capturas; si no, se lee de assets/saber/plantas.json y venenosas.json.
   final Future<PlantBook>? book;
 
   /// Para los tests; por defecto abre el marcador del teléfono.
@@ -28,14 +30,16 @@ class SaberScreen extends StatefulWidget {
   static PlantBook? _ready;
   static Future<PlantBook>? _loading;
 
-  /// La base se lee una vez (≈2,4 MB de JSON, fuera del hilo de la interfaz); luego sale al instante.
+  /// La base se lee una vez (≈2,5 MB de JSON, fuera del hilo de la interfaz); luego sale al instante.
   static Future<PlantBook> load() {
     if (_ready case final book?) return SynchronousFuture(book);
-    return _loading ??= rootBundle
-        .loadString('assets/saber/plantas.json')
-        .then((s) => compute(PlantBook.parse, s))
-        .then((book) => _ready = book);
+    return _loading ??= Future.wait([
+      rootBundle.loadString('assets/saber/plantas.json'),
+      rootBundle.loadString('assets/saber/venenosas.json'),
+    ]).then((s) => compute(_parseBoth, s)).then((book) => _ready = book);
   }
+
+  static PlantBook _parseBoth(List<String> s) => PlantBook.merge(PlantBook.parse(s[0]), PlantBook.parse(s[1]));
 
   /// Para tests y capturas: la base ya leída, sin pasar por el isolate.
   static void preload(PlantBook book) => _ready = book;
@@ -49,12 +53,17 @@ class SaberScreen extends StatefulWidget {
 
 class _SaberScreenState extends State<SaberScreen> {
   late final Future<PlantBook> _book = widget.book ?? SaberScreen.load();
+  late final PlantPhotos? _photos = switch (widget.library) {
+    final library? => PlantPhotos(library),
+    null => null,
+  };
   final _query = TextEditingController();
   var _filter = PlantFilter.all;
 
   @override
   void dispose() {
     _query.dispose();
+    _photos?.close();
     super.dispose();
   }
 
@@ -131,9 +140,10 @@ class _SaberScreenState extends State<SaberScreen> {
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, i) => _PlantTile(
                     plant: found[i],
+                    photos: _photos,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => PlantScreen(plant: found[i], dial: _dial),
+                        builder: (_) => PlantScreen(plant: found[i], dial: _dial, photos: _photos),
                       ),
                     ),
                   ),
@@ -310,8 +320,9 @@ class _SearchField extends StatelessWidget {
 };
 
 class _PlantTile extends StatelessWidget {
-  const _PlantTile({required this.plant, required this.onTap});
+  const _PlantTile({required this.plant, required this.onTap, this.photos});
   final Plant plant;
+  final PlantPhotos? photos;
   final VoidCallback onTap;
 
   @override
@@ -323,7 +334,12 @@ class _PlantTile extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          IconSquare(icon: icon, color: tone.bg, iconColor: tone.fg, size: 40),
+          PlantThumb(
+            photos: photos,
+            plant: plant,
+            size: 52,
+            fallback: IconSquare(icon: icon, color: tone.bg, iconColor: tone.fg, size: 40),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
