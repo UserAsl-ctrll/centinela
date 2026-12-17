@@ -112,6 +112,9 @@ class GroupCipher {
       if (inner == null || inner.type == PacketType.sealed) return null;
       // Lo de dentro debe ser el mismo paquete que lo de fuera.
       if (inner.id != p.id || inner.origin != p.origin || _secs(inner.sentAt) != _secs(p.sentAt)) return null;
+      // Los indicadores de fuera (que deciden qué se guarda y qué se borra)
+      // deben ser los de dentro, que van firmados por el autor.
+      if (inner.ephemeral != p.ephemeral || inner.latestOnly != p.latestOnly) return null;
       return inner.copyWith(ttl: p.ttl, hops: p.hops, replayed: p.replayed);
     } catch (_) {
       return null; // MAC incorrecto o contenido inválido

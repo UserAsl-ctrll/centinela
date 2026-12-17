@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.19)
+## Módulos incluidos (v0.19.1)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -569,6 +569,37 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.19.1: arreglos de seguridad de la malla
+
+Tras una auditoría externa del código, comprobada punto por punto:
+
+- **El almacén solo guarda lo comprobado.** Antes se guardaba (y se llevaba a otros, y
+  se volvía a entregar como historial) todo lo que llegaba, antes de comprobar la firma.
+  Ahora lo que no se puede comprobar (otro grupo, manipulado, sin firma) se sigue
+  reenviando a ciegas, pero va a un cupo aparte de 40 paquetes que vive en memoria: nadie
+  puede llenar el almacén de 300 con basura y desplazar los mensajes del grupo.
+- **"Efímero" y "solo el último" van firmados.** Antes un intermediario podía marcar un
+  mensaje ajeno como «solo el último» y borrar del almacén los anteriores de esa persona.
+  Ahora cambiarlos invalida la firma, y con cifrado de grupo se comparan con los de
+  dentro del sobre. **Cambio de protocolo: actualizad todos los móviles del grupo.** Con
+  versiones mezcladas, textos, alertas y SOS siguen llegando, pero la presencia, las
+  confirmaciones y las posiciones no.
+- **Identidad cambiada = no verificada en todo.** Antes solo los textos salían marcados.
+  Ahora, si alguien firma con otra clave: su posición no mueve su punto en el mapa; su SOS
+  se avisa igual (puede haber reinstalado la app) pero marcado «Identidad NO verificada» y
+  sin punto en el mapa; sus alertas salen marcadas y nunca como críticas.
+- **Reensamblado con tope:** como mucho 8 tramas a medias por emisor y 64 en total.
+- **Aviso de noche:** antes, en cuanto oscurecía, la regla de luz callaba. Ahora, si es de
+  noche y estás lejos del campamento o del coche, avisa de la distancia, el rumbo y a qué
+  hora vuelve la luz.
+- **Vigía:** dos sucesos del mismo tipo se unían si estaban a menos de 600 km y 3 días;
+  dos incendios distintos de la misma región salían como uno. Ahora cada tipo tiene su
+  radio (incendios e inundaciones 50 km y 1 día, ciclones 500 km y 2 días, terremotos
+  150 km y 2 h…).
+- **Pendiente:** la clave del grupo y la identidad siguen en el almacenamiento normal de la
+  app. Pasarlas al almacén seguro del sistema (Keystore / Keychain) necesita un plugin
+  nativo y probarlo en móviles reales; queda para la siguiente versión.
 
 ### Fase 2: inteligencia preventiva — que no te pille la noche
 

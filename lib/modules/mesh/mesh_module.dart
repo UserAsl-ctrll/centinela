@@ -255,6 +255,9 @@ class MeshModule implements SurvivalModule {
       transport,
       nodeId: _nodeId,
       store: _store,
+      // Solo lo que se puede comprobar (grupo + firma) va al almacén que se
+      // guarda en disco; lo demás se lleva a ciegas en un cupo aparte.
+      isTrusted: (p) async => await _unwrap(p, ctx.now()) != null,
       relayJitter: _relayJitter,
       clock: ctx.now,
     );
@@ -828,13 +831,14 @@ class MeshModule implements SurvivalModule {
       case PacketType.direct:
         await _onDirect(ctx, p, from, verified, at);
       case PacketType.alert:
-        _onAlert(ctx, p, from, at);
+        _onAlert(ctx, p, from, verified, at);
       case PacketType.sos:
-        _onSos(ctx, p, from, at);
+        _onSos(ctx, p, from, verified, at);
       case PacketType.ack:
         _onAck(ctx, p, from, at);
       case PacketType.position:
-        _onPosition(ctx, p, from);
+        // Con la clave cambiada podría ser un impostor: no se mueve su punto.
+        if (verified) _onPosition(ctx, p, from);
       case PacketType.rollCall:
         if (p.replayed || ctx.now().difference(p.sentAt) > rollCallMaxAge) return;
         ctx.bus.publish(
@@ -915,27 +919,35 @@ class MeshModule implements SurvivalModule {
     if (!p.replayed) await _ack(p);
   }
 
-  void _onAlert(ModuleContext ctx, MeshPacket p, String from, DateTime at) {
+  /// Aviso que se añade cuando la clave de alguien ha cambiado: puede ser que
+  /// reinstalara la app… o un impostor.
+  static const unverifiedNote = 'Identidad NO verificada: su clave ha cambiado. Compruébalo en persona.';
+
+  void _onAlert(ModuleContext ctx, MeshPacket p, String from, bool verified, DateTime at) {
     if (p.replayed) return; // una alerta vieja no se vuelve a avisar
     final level = AlertLevel.values.where((l) => l.name == p.body['l']).firstOrNull ?? AlertLevel.warning;
+    final body = '${p.body['b'] ?? ''}';
     ctx.bus.publish(
       PeerAlert(
         source: id,
         at: at,
         fromName: from,
         fromNode: p.origin,
-        level: level,
-        title: '${p.body['ti'] ?? 'Alerta'}',
-        body: '${p.body['b'] ?? ''}',
+        // Sin identidad comprobada, una alerta no puede sonar como crítica.
+        level: verified || level != AlertLevel.critical ? level : AlertLevel.warning,
+        title: '${verified ? '' : '¿? '}${p.body['ti'] ?? 'Alerta'}',
+        body: verified ? body : '$unverifiedNote${body.isEmpty ? '' : ' $body'}',
         hops: p.hops,
       ),
     );
   }
 
-  void _onSos(ModuleContext ctx, MeshPacket p, String from, DateTime at) {
+  void _onSos(ModuleContext ctx, MeshPacket p, String from, bool verified, DateTime at) {
     final on = p.body['on'] != false;
     final point = pointOf(p.body);
-    if (on && point != null) _publishPosition(ctx, p, from, point, sos: true);
+    // Un SOS siempre se avisa (puede ser alguien que reinstaló la app), pero
+    // sin identidad comprobada no mueve su punto en el mapa.
+    if (on && point != null && verified) _publishPosition(ctx, p, from, point, sos: true);
     if (p.replayed) return;
     final note = p.body['m'];
     final mine = _fix?.point;
@@ -950,9 +962,9 @@ class MeshModule implements SurvivalModule {
         fromNode: p.origin,
         level: on ? AlertLevel.critical : AlertLevel.info,
         title: on ? 'SOS' : 'SOS cancelado',
-        body: on
-            ? '${note is String && note.isNotEmpty ? note : 'Necesita ayuda urgente.'}$where'
-            : 'Ya no necesita ayuda.',
+        body:
+            '${verified ? '' : '$unverifiedNote '}'
+            '${on ? '${note is String && note.isNotEmpty ? note : 'Necesita ayuda urgente.'}$where' : 'Ya no necesita ayuda.'}',
         hops: p.hops,
         sos: true,
         point: on ? point : null,

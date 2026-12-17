@@ -1012,4 +1012,171 @@ void main() {
       );
     });
   });
+
+  group('Arreglos de seguridad', () {
+    test('cambiar "efímero" o "solo el último" por el camino invalida la firma', () async {
+      final keys = await PersonalKeys.fromSeed(List.generate(64, (i) => i));
+      final p = await keys.sign(MeshPacket.create(PacketType.text, 'a1b2c3d4', {'t': 'Subid al collado'}));
+      final wire = p.encode();
+      expect(await PersonalKeys.verify(MeshPacket.decode(wire)!), isTrue);
+      for (final flag in [MeshPacket.flagEphemeral, MeshPacket.flagLatestOnly]) {
+        final forged = Uint8List.fromList(wire)..[4] |= flag;
+        final d = MeshPacket.decode(forged)!;
+        expect(await PersonalKeys.verify(d), isFalse, reason: 'flag $flag');
+      }
+      // Y uno firmado con "solo el último" sigue siendo válido tal cual.
+      final pos = await keys.sign(MeshPacket.create(PacketType.position, 'a1b2c3d4', {'la': 1, 'lo': 2}, latestOnly: true));
+      final d = MeshPacket.decode(pos.encode())!;
+      expect(d.latestOnly, isTrue);
+      expect(await PersonalKeys.verify(d), isTrue);
+    });
+
+    test('el almacén limita lo que ocupa cada autor', () {
+      final store = PacketStore(capacity: 50, perOrigin: 5);
+      final t0 = DateTime.now();
+      for (var i = 0; i < 20; i++) {
+        final p = MeshPacket.create(PacketType.text, 'eeeeeeee', {'t': '$i'});
+        store.add(p.id, p.encode(), t0.add(Duration(seconds: i)));
+      }
+      final ana = MeshPacket.create(PacketType.text, 'aaaaaaaa', {'t': 'Ana'});
+      store.add(ana.id, ana.encode(), t0);
+      expect(store.length, 6); // 5 del que inunda + el de Ana, que no se pierde
+      expect(store.ids, contains(ana.id));
+    });
+
+    test('lo que no se puede comprobar se reenvía, pero no entra en el almacén', () async {
+      final air = _Air();
+      final a = MeshRouter(air.node('A'), nodeId: 'aaaaaaaa');
+      final store = PacketStore();
+      final b = MeshRouter(
+        air.node('B'),
+        nodeId: 'bbbbbbbb',
+        store: store,
+        isTrusted: (p) async => p.body['ok'] == true,
+        foreignCapacity: 3,
+        relayJitter: Duration.zero,
+      );
+      final c = MeshRouter(air.node('C'), nodeId: 'cccccccc', relayJitter: Duration.zero);
+      final atC = <MeshPacket>[];
+      c.delivered.listen(atC.add);
+      air
+        ..link('A', 'B')
+        ..link('B', 'C');
+      for (final r in [a, b, c]) {
+        await r.start();
+      }
+
+      await a.send(PacketType.text, {'t': 'bueno', 'ok': true});
+      for (var i = 0; i < 6; i++) {
+        await a.send(PacketType.text, {'t': 'basura $i'});
+      }
+      await _settle();
+
+      expect(store.length, 1); // solo lo comprobado
+      expect(b.foreign.length, 3); // lo ajeno, con su cupo
+      expect(atC, hasLength(7)); // reenviar sigue siendo a ciegas
+    });
+
+    test('el reensamblado no crece sin límite', () {
+      final r = Reassembler(maxPartial: 10, maxPerSender: 3);
+      final now = DateTime.now();
+      for (var i = 0; i < 50; i++) {
+        final first = Fragments.split(Uint8List(100), 20).first; // solo el primer trozo
+        r.add('malo', first, now);
+      }
+      expect(r.pending, 3);
+      for (var s = 0; s < 20; s++) {
+        r.add('n$s', Fragments.split(Uint8List(100), 20).first, now);
+      }
+      expect(r.pending, 10);
+      // Una trama completa sigue llegando bien.
+      final frame = Uint8List.fromList(List.generate(90, (i) => i));
+      Uint8List? out;
+      for (final ch in Fragments.split(frame, 20)) {
+        out = r.add('bueno', ch, now) ?? out;
+      }
+      expect(out, frame);
+    });
+
+    group('con la identidad cambiada (posible impostor)', () {
+      late _Air air;
+      late _Phone b;
+      late MeshRouter evil;
+      late PersonalKeys evilKeys;
+
+      setUp(() async {
+        air = _Air();
+        final a = _Phone(air, 'A', 'aaaaaaaa', 'Ana');
+        b = _Phone(air, 'B', 'bbbbbbbb', 'Beto');
+        air.link('A', 'B');
+        await a.host.startAll();
+        await b.host.startAll();
+        await a.mesh.announce(); // B conoce la clave de verdad de Ana
+        await _settle();
+        await a.host.dispose();
+        air.links.clear();
+
+        // Alguien dice ser Ana con otra clave.
+        evilKeys = await PersonalKeys.fromSeed(List.generate(64, (i) => 250 - i));
+        evil = MeshRouter(air.node('X'), nodeId: 'xxxxxxxx');
+        await evil.start();
+        air.link('X', 'B');
+      });
+
+      tearDown(() async => b.host.dispose());
+
+      Future<void> fake(PacketType type, Map<String, dynamic> body) async {
+        await evil.sendPacket(await evilKeys.sign(MeshPacket.create(type, 'aaaaaaaa', body)));
+        await _settle();
+      }
+
+      test('su posición no mueve a Ana en el mapa', () async {
+        await fake(PacketType.position, {'n': 'Ana', 'la': 40.5, 'lo': -3.9});
+        expect(b.host.blackboard.latest<PeerPosition>(), isNull);
+      });
+
+      test('su SOS se avisa, pero marcado y sin punto en el mapa', () async {
+        await fake(PacketType.sos, {'n': 'Ana', 'on': true, 'la': 40.5, 'lo': -3.9});
+        final sos = b.host.blackboard.latest<PeerAlert>()!;
+        expect(sos.title, 'SOS');
+        expect(sos.body, startsWith(MeshModule.unverifiedNote));
+        expect(b.host.blackboard.latest<PeerPosition>(), isNull);
+      });
+
+      test('su alerta no puede ser crítica y va marcada', () async {
+        await fake(PacketType.alert, {'n': 'Ana', 'l': 'critical', 'ti': 'Evacuad', 'b': 'Id al norte'});
+        final al = b.host.blackboard.latest<PeerAlert>()!;
+        expect(al.level, AlertLevel.warning);
+        expect(al.title, '¿? Evacuad');
+        expect(al.body, '${MeshModule.unverifiedNote} Id al norte');
+      });
+    });
+
+    test('un paquete manipulado no entra en el almacén de un móvil de verdad', () async {
+      final air = _Air();
+      final b = _Phone(air, 'B', 'bbbbbbbb', 'Beto');
+      await b.host.startAll();
+      final x = MeshRouter(air.node('X'), nodeId: 'xxxxxxxx');
+      await x.start();
+      air.link('X', 'B');
+      await _settle();
+      final before = b.mesh.router!.store!.length;
+
+      final keys = await PersonalKeys.fromSeed(List.generate(64, (i) => i));
+      Future<Uint8List> signed(String t) async =>
+          (await keys.sign(MeshPacket.create(PacketType.text, 'a1b2c3d4', {'n': 'Ana', 't': t}))).encode();
+      final wire = await signed('hola');
+      final bad = MeshPacket.decode(Uint8List.fromList(wire)..[wire.length - 3] ^= 1)!;
+      await x.sendPacket(bad);
+      await _settle();
+      expect(b.mesh.router!.store!.length, before);
+      expect(b.mesh.router!.foreign.length, 1);
+
+      // Otro paquete (otro id: el manipulado ya se dio por visto), intacto.
+      await x.sendPacket(MeshPacket.decode(await signed('adiós'))!);
+      await _settle();
+      expect(b.mesh.router!.store!.length, before + 1);
+      await b.host.dispose();
+    });
+  });
 }

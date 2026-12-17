@@ -45,6 +45,11 @@ abstract class PeerAwareTransport implements MeshTransport {
 /// - Con [store], guarda lo reciente y, al encontrarse con un vecino, le pasa
 ///   lo que le falta (filtro Bloom). Al arrancar, lo guardado se vuelve a
 ///   entregar marcado como `replayed` (historial).
+/// - Con [isTrusted], solo lo comprobado (firma y, si hay, clave del grupo)
+///   entra en [store]. Lo que no se puede comprobar (otro grupo, manipulado,
+///   falso) se sigue reenviando a ciegas, pero se guarda aparte en [foreign],
+///   un cupo pequeño que vive en memoria: así nadie puede llenar el almacén
+///   con basura y desplazar los mensajes del grupo.
 class MeshRouter {
   MeshRouter(
     this.transport, {
@@ -54,9 +59,12 @@ class MeshRouter {
     this.relayJitter = Duration.zero,
     this.suppressAfter = 2,
     this.syncBatch = 40,
+    this.isTrusted,
+    int foreignCapacity = 40,
     Random? random,
     DateTime Function()? clock,
-  }) : _rng = random ?? Random(),
+  }) : foreign = PacketStore(capacity: foreignCapacity, perOrigin: foreignCapacity, honorLatestOnly: false),
+       _rng = random ?? Random(),
        _now = clock ?? DateTime.now;
 
   final MeshTransport transport;
@@ -65,6 +73,13 @@ class MeshRouter {
   final String nodeId;
   final int seenCapacity;
   final PacketStore? store;
+
+  /// ¿Se puede comprobar este paquete? Null = se confía en todo (router suelto).
+  final Future<bool> Function(MeshPacket p)? isTrusted;
+
+  /// Lo que se lleva para otros sin poder comprobarlo. No se guarda en disco
+  /// ni se entrega como historial.
+  final PacketStore foreign;
   final Duration relayJitter;
   final int suppressAfter;
 
@@ -171,7 +186,7 @@ class MeshRouter {
     if (s == null || pa == null) return;
     s.prune(_now());
     final bloom = IdBloom(MeshPacket.randomBytes(IdBloom.saltLength));
-    for (final id in s.ids) {
+    for (final id in [...s.ids, ...foreign.ids]) {
       bloom.add(id);
     }
     final frame = MeshPacket.raw(PacketType.sync, nodeId, bloom.toBytes(), ttl: 0, now: _now()).encode();
@@ -200,7 +215,7 @@ class MeshRouter {
     _markSeen(p.id);
     _learnRoute(p.origin, peer, p.hops + 1);
     final arrived = p.relayed(); // cuenta el salto que acaba de hacer
-    if (_storable(p)) store?.add(p.id, arrived.encode(), _now());
+    if (_storable(p) && store != null) unawaited(_keep(arrived));
     if (p.type != null) _delivered.add(arrived);
     // Lo que va dirigido a mí no se reenvía: ya ha llegado.
     if (arrived.ttl > 0 && p.recipient != nodeId) _relay(arrived, peer);
@@ -217,6 +232,27 @@ class MeshRouter {
       _routes[origin] = _Route(peer, r.hops, now); // sigue funcionando: refrescar
     }
     if (_routes.length > seenCapacity) _routes.remove(_routes.keys.first);
+  }
+
+  /// Guarda para llevar: en el almacén si se puede comprobar, si no en el
+  /// cupo de lo ajeno. Un tipo desconocido (versión futura) nunca se puede
+  /// comprobar aquí: va a lo ajeno.
+  Future<void> _keep(MeshPacket arrived) async {
+    final check = isTrusted;
+    var trusted = check == null;
+    if (check != null && arrived.type != null) {
+      try {
+        trusted = await check(arrived);
+      } catch (_) {
+        trusted = false;
+      }
+    }
+    final wire = arrived.encode();
+    if (trusted) {
+      store?.add(arrived.id, wire, _now());
+    } else {
+      foreign.add(arrived.id, wire, _now());
+    }
   }
 
   /// La presencia caduca enseguida y la sincronización no se guarda.
@@ -253,8 +289,10 @@ class MeshRouter {
     final bloom = IdBloom.fromBytes(request.payload);
     if (bloom == null) return;
     s.prune(_now());
+    foreign.prune(_now());
     var sent = 0;
-    for (final item in s.newestFirst) {
+    // Primero lo comprobado; después, lo que se lleva para otros.
+    for (final item in [...s.newestFirst, ...foreign.newestFirst]) {
       if (sent >= syncBatch) break;
       if (bloom.mightContain(item.id)) continue;
       final pkt = MeshPacket.decode(item.wire);

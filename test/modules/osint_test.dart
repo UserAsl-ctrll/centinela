@@ -173,11 +173,19 @@ class FakeFetcher implements JsonFetcher {
   Future<String> text(Uri uri) async => _answer(uri)! as String;
 }
 
-WorldItem item(String id, WorldLevel level, {DateTime? at, double? km, GeoPoint? point, String feed = 'gdacs'}) =>
+WorldItem item(
+  String id,
+  WorldLevel level, {
+  DateTime? at,
+  double? km,
+  GeoPoint? point,
+  String feed = 'gdacs',
+  WorldHazard hazard = WorldHazard.earthquake,
+}) =>
     WorldItem(
       id: id,
       feed: feed,
-      hazard: WorldHazard.earthquake,
+      hazard: hazard,
       level: level,
       title: id,
       at: at ?? DateTime.utc(2026, 12, 17),
@@ -372,6 +380,35 @@ void main() {
         item('usgs:2', WorldLevel.low, feed: 'usgs', point: const GeoPoint(-20, -70)),
       ]);
       expect(merged.map((i) => i.id), ['gdacs:EQ:1', 'usgs:2']);
+    });
+
+    test('dos incendios distintos en la misma región no se funden en uno', () {
+      const fire = WorldHazard.wildfire;
+      final merged = mergeDuplicates([
+        // Mismo incendio en dos fuentes (a ~10 km): uno solo.
+        item('gdacs:WF:1', WorldLevel.high, hazard: fire, point: const GeoPoint(40.0, -4.0)),
+        item('eonet:1', WorldLevel.elevated, feed: 'eonet', hazard: fire, point: const GeoPoint(40.08, -4.05)),
+        // Otro incendio a ~300 km: antes (600 km) desaparecía.
+        item('eonet:2', WorldLevel.elevated, feed: 'eonet', hazard: fire, point: const GeoPoint(42.7, -4.0)),
+      ]);
+      expect(merged.map((i) => i.id), ['gdacs:WF:1', 'eonet:2']);
+    });
+
+    test('un ciclón sigue contando una vez aunque las fuentes difieran cientos de km', () {
+      const cy = WorldHazard.cyclone;
+      final merged = mergeDuplicates([
+        item('gdacs:TC:1', WorldLevel.high, hazard: cy, point: const GeoPoint(20.0, 130.0)),
+        item('eonet:9', WorldLevel.elevated, feed: 'eonet', hazard: cy, point: const GeoPoint(22.5, 131.0)),
+      ]);
+      expect(merged.map((i) => i.id), ['gdacs:TC:1']);
+    });
+
+    test('cada tipo de suceso tiene su radio', () {
+      expect(mergeWindow(WorldHazard.wildfire).$1, lessThan(mergeWindow(WorldHazard.cyclone).$1));
+      expect(mergeWindow(WorldHazard.earthquake), (150, const Duration(hours: 2)));
+      for (final h in WorldHazard.values) {
+        expect(mergeWindow(h).$1, greaterThan(0), reason: '$h');
+      }
     });
   });
 

@@ -204,8 +204,9 @@ List<WorldItem> mergeDuplicates(List<WorldItem> items) {
     final km = Geo.distanceM(a.point!, b.point!) / 1000;
     final dt = a.at.difference(b.at).abs();
     if (quake.contains(a.hazard) && quake.contains(b.hazard)) return km < 150 && dt < const Duration(hours: 2);
-    if (a.hazard == b.hazard) return km < 600 && dt < const Duration(days: 3);
-    return false;
+    if (a.hazard != b.hazard) return false;
+    final (radiusKm, window) = mergeWindow(a.hazard);
+    return km < radiusKm && dt < window;
   }
 
   final sorted = [...items]..sort((a, b) => a.level != b.level ? b.level.index - a.level.index : rank(a) - rank(b));
@@ -215,6 +216,21 @@ List<WorldItem> mergeDuplicates(List<WorldItem> items) {
   }
   return kept;
 }
+
+/// Hasta dónde dos avisos del mismo tipo se consideran el mismo suceso. Antes
+/// era 600 km y 3 días para todo, y dos incendios distintos (o dos tormentas)
+/// en la misma región se fundían en uno: se perdía un aviso real.
+(double, Duration) mergeWindow(WorldHazard h) => switch (h) {
+  WorldHazard.earthquake || WorldHazard.tsunami => (150, const Duration(hours: 2)),
+  WorldHazard.cyclone => (500, const Duration(days: 2)),
+  WorldHazard.drought => (600, const Duration(days: 7)),
+  WorldHazard.space => (20000, const Duration(days: 1)), // el sol es uno solo
+  WorldHazard.volcano => (30, const Duration(days: 3)),
+  WorldHazard.wildfire || WorldHazard.flood => (50, const Duration(days: 1)),
+  WorldHazard.storm || WorldHazard.wind || WorldHazard.snow => (150, const Duration(days: 1)),
+  WorldHazard.heat || WorldHazard.cold => (300, const Duration(days: 2)),
+  WorldHazard.unrest || WorldHazard.other => (50, const Duration(days: 1)),
+};
 
 /// Orden de la lista: de más a menos grave, cerca antes que lejos y, a
 /// igualdad, lo más reciente primero.
