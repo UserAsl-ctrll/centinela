@@ -16,6 +16,10 @@ import '../../core/geo.dart';
 ///    reparten por la malla ni se presentan como hechos.
 ///
 /// Después, el nivel de alerta para tu familia, con qué hacer en cada uno.
+extension on WorldItem {
+  double get kindWeight => Foresight.kindOf(this)?.weight ?? 0;
+}
+
 abstract final class Foresight {
   /// Señales que cuentan juntas.
   static const window = Duration(days: 21);
@@ -26,6 +30,7 @@ abstract final class Foresight {
     'state' when i.level.index >= WorldLevel.elevated.index => SignalKind.travelBan,
     'easa' => SignalKind.airspace,
     'fx' => SignalKind.currency,
+    'ioda' => SignalKind.blackout,
     'poly' => SignalKind.forecast,
     'gdacs' || 'usgs' || 'emsc' || 'eonet' || 'cap' when i.level.index >= WorldLevel.high.index => SignalKind.disaster,
     _ => null,
@@ -53,6 +58,7 @@ abstract final class Foresight {
           countryName: country?.name ?? code,
           signals: kinds,
           hypotheses: _hypotheses(kinds, list),
+          evidence: [...list]..sort((a, b) => b.kindWeight.compareTo(a.kindWeight)),
           distanceKm: here == null || country == null ? null : Geo.distanceM(here, country.center) / 1000,
         ),
       );
@@ -72,6 +78,7 @@ abstract final class Foresight {
       if (k.contains(SignalKind.airspace)) said(SignalKind.airspace),
       if (k.contains(SignalKind.forecast)) said(SignalKind.forecast),
       if (k.contains(SignalKind.travelBan)) said(SignalKind.travelBan),
+      if (k.contains(SignalKind.blackout)) said(SignalKind.blackout),
     ];
     final h1Against = <String>[
       if (!k.contains(SignalKind.airspace)) 'El espacio aéreo sigue abierto para las aerolíneas europeas.',
@@ -83,14 +90,19 @@ abstract final class Foresight {
         (k.contains(SignalKind.airspace) ? (recentAir ? 2.5 : 1.5) : 0.0) +
         (k.contains(SignalKind.forecast) ? 1.0 : 0.0) +
         (k.contains(SignalKind.travelBan) ? 1.0 : 0.0) +
+        (k.contains(SignalKind.blackout) ? 1.5 : 0.0) +
         (rising ? 1.0 : 0.0);
 
     // H2: crisis interna (económica o política) sin guerra abierta.
     final h2For = <String>[
       if (k.contains(SignalKind.currency)) said(SignalKind.currency),
       if (k.contains(SignalKind.travelBan)) said(SignalKind.travelBan),
+      if (k.contains(SignalKind.blackout)) said(SignalKind.blackout),
     ];
-    final double h2Score = (k.contains(SignalKind.currency) ? 2.5 : 0.0) + (k.contains(SignalKind.travelBan) ? 1.0 : 0.0) -
+    final double h2Score =
+        (k.contains(SignalKind.currency) ? 2.5 : 0.0) +
+        (k.contains(SignalKind.travelBan) ? 1.0 : 0.0) +
+        (k.contains(SignalKind.blackout) ? 1.5 : 0.0) -
         (k.contains(SignalKind.airspace) ? 1.0 : 0.0);
 
     // H3: catástrofe natural, no conflicto.

@@ -356,4 +356,57 @@ void main() {
       await host.dispose();
     });
   });
+
+  group('cortes de internet (IODA)', () {
+    // Formato real de la API (17/12/2026), recortado.
+    final ioda = {
+      'type': 'outages.summary',
+      'error': null,
+      'data': [
+        {
+          'scores': {'ping-slash24.median': 2117.6, 'bgp.median': 483.5, 'overall': 1024017.9},
+          'event_cnt': 2,
+          'entity': {'code': 'VI', 'name': 'Us Virgin Islands', 'type': 'country'},
+        },
+        {
+          'scores': {'bgp.median': 423823.1, 'overall': 423823.1},
+          'event_cnt': 1,
+          'entity': {'code': 'CM', 'name': 'Cameroon', 'type': 'country'},
+        },
+        {
+          'scores': {'overall': 3200.0},
+          'event_cnt': 1,
+          'entity': {'code': 'ES', 'name': 'Spain', 'type': 'country'},
+        },
+      ],
+    };
+
+    test('solo los cortes grandes, con su país; no sabe la causa y lo dice', () {
+      final items = Early.parseIoda(ioda, now);
+      expect(items.map((i) => i.id), ['ioda:VI', 'ioda:CM']);
+      final cm = items.last;
+      expect([cm.level, cm.country, cm.layer, cm.verification], [
+        WorldLevel.elevated,
+        'CM',
+        IntelLayer.infrastructure,
+        Verification.provisional,
+      ]);
+      expect(cm.title, 'Se cae internet en Camerún');
+      expect(cm.detail, contains('no sabe cuál'));
+      expect(items.first.level, WorldLevel.high);
+      expect(Foresight.kindOf(cm), SignalKind.blackout);
+      final uri = Early.iodaUri(now);
+      expect(int.parse(uri.queryParameters['until']!) - int.parse(uri.queryParameters['from']!), 86400);
+    });
+
+    test('corte de internet + evacuación: refuerza la escalada', () {
+      WorldItem it(String id, String feed) =>
+          WorldItem(id: id, feed: feed, hazard: WorldHazard.unrest, level: WorldLevel.high, title: id, at: now, country: 'CM');
+      final set = Foresight.evaluate([it('state:CM:od', 'state'), it('ioda:CM', 'ioda')], now).single;
+      expect(set.top.id, 'escalation');
+      expect(set.top.likelihood, Likelihood.likely);
+      expect(set.top.forIt, contains('ioda:CM'));
+      expect(set.evidence.first.id, 'state:CM:od', reason: 'lo de más peso, primero');
+    });
+  });
 }

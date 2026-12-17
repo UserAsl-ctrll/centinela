@@ -346,6 +346,56 @@ abstract final class Early {
     return out;
   }
 
+  // ------------------------------------------------------ cortes de internet --
+
+  /// Cortes de internet por país de las últimas 24 h (IODA, Georgia Tech: sondeo
+  /// activo, rutas BGP y tráfico de fondo). Sin clave.
+  static Uri iodaUri(DateTime now) {
+    final until = now.millisecondsSinceEpoch ~/ 1000;
+    return Uri.parse(
+      'https://api.ioda.inetintel.cc.gatech.edu/v2/outages/summary'
+      '?from=${until - 86400}&until=$until&entityType=country&limit=40',
+    );
+  }
+
+  /// Puntuación de IODA a partir de la cual un corte cuenta (las de un país
+  /// entero incomunicado van por millones; las de un proveedor, por miles).
+  static const iodaElevated = 1e5;
+  static const iodaHigh = 1e6;
+
+  static List<WorldItem> parseIoda(Object? json, DateTime now) {
+    final data = (json is Map ? json['data'] : null) as List? ?? const [];
+    final out = <WorldItem>[];
+    for (final d in data.whereType<Map<dynamic, dynamic>>()) {
+      final score = ((d['scores'] as Map?)?['overall'] as num?)?.toDouble() ?? 0;
+      final code = (d['entity'] as Map?)?['code'];
+      if (score < iodaElevated || code is! String) continue;
+      final country = Countries.byCode(code);
+      if (country == null) continue;
+      final events = (d['event_cnt'] as num?)?.toInt() ?? 1;
+      out.add(
+        WorldItem(
+          id: 'ioda:${country.code}',
+          feed: 'ioda',
+          hazard: WorldHazard.other,
+          level: score >= iodaHigh ? WorldLevel.high : WorldLevel.elevated,
+          title: 'Se cae internet en ${country.name}',
+          detail:
+              '${events == 1 ? 'Un corte' : '$events cortes'} en las últimas 24 h, medidos desde fuera del país. '
+              'Puede ser un apagón, un cable cortado o un corte ordenado por el gobierno: IODA no sabe cuál.',
+          place: country.name,
+          point: country.center,
+          url: 'https://ioda.inetintel.cc.gatech.edu/country/${country.code}',
+          at: now,
+          layer: IntelLayer.infrastructure,
+          verification: Verification.provisional,
+          country: country.code,
+        ),
+      );
+    }
+    return out;
+  }
+
   // --------------------------------------------------- mercados de predicción --
 
   static final polymarketUri = Uri.parse(

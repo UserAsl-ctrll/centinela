@@ -10,6 +10,7 @@ import '../map/map_view.dart';
 import '../map/world_map.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'world_future.dart';
 
 /// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
 /// cifra, mapa de lo que pasa, lo nuevo, el pulso de la prensa y las fuentes.
@@ -47,13 +48,15 @@ class WorldScreen extends StatelessWidget {
           if (snap == null)
             const _Waiting()
           else ...[
+            // Primero lo que puede venir y por qué; luego tu familia; después lo que ya pasa.
+            FutureSection(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
+            if (snap.family case final f?) ...[const SizedBox(height: Ui.gap), _FamilyCard(f)],
+            const SizedBox(height: Ui.gap),
             _StatusCard(snap, t),
             const SizedBox(height: Ui.gap),
             _NearCard(snap, near, t),
-            if (snap.family case final f?) ...[const SizedBox(height: Ui.gap), _FamilyCard(f)],
             const SizedBox(height: Ui.gap),
             _MapCard(items: snap.items),
-            if (snap.hypotheses.isNotEmpty) ...[const SizedBox(height: Ui.gap), _HypothesesCard(snap.hypotheses)],
             if (changed.isNotEmpty) ...[
               const SizedBox(height: Ui.gap),
               _ItemsCard(icon: Icons.fiber_new_rounded, label: 'Lo nuevo', tone: Tone.violet, items: changed, now: t),
@@ -120,116 +123,6 @@ class _FamilyCard extends StatelessWidget {
                 ],
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Lo que podría estar pasando en los países con varias señales a la vez.
-class _HypothesesCard extends StatelessWidget {
-  const _HypothesesCard(this.sets);
-  final List<WorldHypothesisSet> sets;
-
-  @override
-  Widget build(BuildContext context) {
-    return SurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CardHeader(
-            tag: const TagPill(icon: Icons.psychology_alt_outlined, label: 'Qué podría estar pasando', tone: Tone.violet),
-            trailing: '${sets.length} ${sets.length == 1 ? 'país' : 'países'}',
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Hipótesis, no hechos: varias explicaciones compiten, con lo que las apoya y lo que falta.',
-            style: Txt.bodySoft.copyWith(fontSize: 12),
-          ),
-          for (final s in sets.take(6))
-            InkWell(
-              onTap: () => _HypothesisSheet.show(context, s),
-              child: Padding(
-                padding: const EdgeInsets.only(top: 12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            '${s.countryName}${s.distanceKm == null ? '' : ' · ${s.distanceKm!.round()} km'}',
-                            style: Txt.label.copyWith(fontSize: 14),
-                          ),
-                          Text(
-                            '${s.top.likelihood.label}: ${s.top.title.toLowerCase()}',
-                            style: Txt.bodySoft,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(Icons.chevron_right_rounded, color: Ui.inkSoft),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _HypothesisSheet extends StatelessWidget {
-  const _HypothesisSheet(this.s);
-  final WorldHypothesisSet s;
-
-  static Future<void> show(BuildContext context, WorldHypothesisSet s) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Ui.bg,
-    builder: (_) => _HypothesisSheet(s),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    Widget list(String title, List<String> items) => items.isEmpty
-        ? const SizedBox.shrink()
-        : Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: Txt.label.copyWith(fontSize: 13)),
-                for (final i in items) Text('· $i', style: Txt.bodySoft),
-              ],
-            ),
-          );
-    return DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.8,
-      builder: (context, scroll) => ListView(
-        controller: scroll,
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
-        children: [
-          Text(s.countryName, style: Txt.headline.copyWith(fontSize: 21)),
-          const SizedBox(height: 6),
-          Text('Señales: ${s.signals.map((k) => k.label.toLowerCase()).join(', ')}.', style: Txt.bodySoft),
-          for (final h in s.hypotheses) ...[
-            const SizedBox(height: 16),
-            Text('${h.likelihood.label} · ${h.title}', style: Txt.label),
-            Text(h.mechanism, style: Txt.bodySoft.copyWith(fontSize: 12)),
-            list('A favor', h.forIt),
-            list('En contra', h.against),
-            list('Falta para confirmarlo', h.missing),
-          ],
-          const SizedBox(height: 16),
-          Text(
-            'La confianza va en palabras, nunca en "seguro": lo que se hace (evacuar, cerrar el cielo) pesa '
-            'más que lo que se dice o se apuesta.',
-            style: Txt.bodySoft.copyWith(fontSize: 12),
-          ),
         ],
       ),
     );
@@ -804,6 +697,7 @@ class _ItemSheet extends StatelessWidget {
     'kev' => 'CISA (catálogo de fallos explotados); la medida es de Centinela',
     'wiki' => 'Wikimedia (lecturas de Wikipedia); la medida es de Centinela',
     'fx' => 'Banco Central Europeo (tipos de referencia, vía Frankfurter)',
+    'ioda' => 'IODA, Georgia Tech (cortes de internet medidos desde fuera)',
     'poly' => 'Polymarket (mercado de predicción): lo que se apuesta, no lo que pasa',
     _ => id,
   };
