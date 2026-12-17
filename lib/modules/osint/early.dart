@@ -170,8 +170,7 @@ abstract final class Early {
     final list = (json is Map ? json['vulnerabilities'] : null) as List? ?? const [];
     final added = [
       for (final v in list)
-        if (v is Map)
-          if (DateTime.tryParse('${v['dateAdded']}') case final d?) d,
+        if (v is Map) ?DateTime.tryParse('${v['dateAdded']}'),
     ];
     final points = <IndicatorPoint>[];
     // Ventanas de 7 días hacia atrás, una por día (60 días).

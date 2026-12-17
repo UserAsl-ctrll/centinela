@@ -78,20 +78,20 @@ abstract final class Foresight {
       if (!k.contains(SignalKind.evacuation)) 'Ningún gobierno ha ordenado evacuar a su personal.',
       if (!rising) 'Nada ha empeorado desde la última vuelta.',
     ];
-    final h1Score =
-        (k.contains(SignalKind.evacuation) ? 3 : 0) +
-        (k.contains(SignalKind.airspace) ? (recentAir ? 2.5 : 1.5) : 0) +
-        (k.contains(SignalKind.forecast) ? 1 : 0) +
-        (k.contains(SignalKind.travelBan) ? 1 : 0) +
-        (rising ? 1 : 0);
+    final double h1Score =
+        (k.contains(SignalKind.evacuation) ? 3.0 : 0.0) +
+        (k.contains(SignalKind.airspace) ? (recentAir ? 2.5 : 1.5) : 0.0) +
+        (k.contains(SignalKind.forecast) ? 1.0 : 0.0) +
+        (k.contains(SignalKind.travelBan) ? 1.0 : 0.0) +
+        (rising ? 1.0 : 0.0);
 
     // H2: crisis interna (económica o política) sin guerra abierta.
     final h2For = <String>[
       if (k.contains(SignalKind.currency)) said(SignalKind.currency),
       if (k.contains(SignalKind.travelBan)) said(SignalKind.travelBan),
     ];
-    final h2Score = (k.contains(SignalKind.currency) ? 2.5 : 0) + (k.contains(SignalKind.travelBan) ? 1 : 0) -
-        (k.contains(SignalKind.airspace) ? 1 : 0);
+    final double h2Score = (k.contains(SignalKind.currency) ? 2.5 : 0.0) + (k.contains(SignalKind.travelBan) ? 1.0 : 0.0) -
+        (k.contains(SignalKind.airspace) ? 1.0 : 0.0);
 
     // H3: catástrofe natural, no conflicto.
     final h3Score = k.contains(SignalKind.disaster) ? 2.5 + (k.contains(SignalKind.evacuation) ? 0.5 : 0) : 0.0;
