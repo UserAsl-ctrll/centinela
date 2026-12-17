@@ -19,6 +19,7 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "centinela/activity").setMethodCallHandler { call, result ->
             when (call.method) {
                 "requestNotificationPermission" -> requestNotifications(result)
+                "requestNearbyWifi" -> requestNearbyWifi(result)
                 else -> result.notImplemented()
             }
         }
@@ -43,9 +44,25 @@ class MainActivity : FlutterActivity() {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQUEST_NOTIFICATIONS)
     }
 
+    /** Wi-Fi Aware: Android 13+ pide "dispositivos Wi-Fi cercanos"; antes, la ubicación. */
+    private fun requestNearbyWifi(result: MethodChannel.Result) {
+        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            Manifest.permission.NEARBY_WIFI_DEVICES
+        } else {
+            Manifest.permission.ACCESS_FINE_LOCATION
+        }
+        if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+            result.success(true)
+            return
+        }
+        pendingPermission?.success(false)
+        pendingPermission = result
+        requestPermissions(arrayOf(permission), REQUEST_NEARBY_WIFI)
+    }
+
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        if (requestCode == REQUEST_NOTIFICATIONS) {
+        if (requestCode == REQUEST_NOTIFICATIONS || requestCode == REQUEST_NEARBY_WIFI) {
             pendingPermission?.success(grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED)
             pendingPermission = null
         }
@@ -53,5 +70,6 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         private const val REQUEST_NOTIFICATIONS = 4711
+        private const val REQUEST_NEARBY_WIFI = 4712
     }
 }

@@ -144,6 +144,8 @@ class MeshIdentity extends AppEvent {
     required this.nodeId,
     required this.name,
     this.keyFingerprint,
+    this.personalCode,
+    this.sharingLocation = false,
   });
   final String nodeId;
   final String name;
@@ -151,6 +153,120 @@ class MeshIdentity extends AppEvent {
   /// Código corto de la clave del grupo ("A1B2-C3D4") para comprobarla en voz
   /// alta. Null = los mensajes van sin cifrar.
   final String? keyFingerprint;
+
+  /// Código de MI identidad ("A1B2-C3D4-E5F6"): los demás lo comprueban en
+  /// persona para saber que mis mensajes son míos.
+  final String? personalCode;
+
+  /// Envío mi posición al grupo cada poco (opcional; el SOS la lleva siempre).
+  final bool sharingLocation;
+}
+
+/// Orden: compartir (o dejar de compartir) mi posición con el grupo.
+class MeshShareLocation extends AppEvent {
+  const MeshShareLocation({required super.source, required super.at, required this.enabled});
+  final bool enabled;
+}
+
+/// Orden: pasar lista al grupo ("¿Estáis bien?").
+class MeshRollCall extends AppEvent {
+  const MeshRollCall({required super.source, required super.at});
+}
+
+/// Mi pase de lista en curso: a quién se le preguntó (vistos en las últimas 24 h).
+class MeshRollCallState extends AppEvent {
+  const MeshRollCallState({required super.source, required super.at, required this.requestId, required this.asked});
+  final String requestId;
+  final List<MeshContact> asked;
+}
+
+/// Alguien del grupo pasa lista: hay que contestar.
+class MeshRollCallRequest extends AppEvent {
+  const MeshRollCallRequest({
+    required super.source,
+    required super.at,
+    required this.requestId,
+    required this.fromNode,
+    required this.fromName,
+  });
+  final String requestId;
+  final String fromNode;
+  final String fromName;
+}
+
+/// Orden: contestar a un pase de lista.
+class MeshRollCallAnswer extends AppEvent {
+  const MeshRollCallAnswer({
+    required super.source,
+    required super.at,
+    required this.requestId,
+    required this.toNode,
+    required this.ok,
+  });
+  final String requestId;
+  final String toNode;
+
+  /// true = "Estoy bien"; false = "Necesito ayuda".
+  final bool ok;
+}
+
+/// Respuesta a MI pase de lista.
+class MeshRollCallReply extends AppEvent {
+  const MeshRollCallReply({
+    required super.source,
+    required super.at,
+    required this.requestId,
+    required this.byNode,
+    required this.byName,
+    required this.ok,
+  });
+  final String requestId;
+  final String byNode;
+  final String byName;
+  final bool ok;
+}
+
+/// Orden: "aviso si no respondo". Con [interval], (re)arma el plazo desde
+/// ahora ("Estoy bien"); con null, lo desactiva.
+class MeshCheckIn extends AppEvent {
+  const MeshCheckIn({required super.source, required super.at, this.interval});
+  final Duration? interval;
+}
+
+/// Estado del aviso si no respondo.
+class MeshCheckInState extends AppEvent {
+  const MeshCheckInState({required super.source, required super.at, this.deadline, this.interval, this.fired = false});
+
+  /// Antes de esta hora hay que confirmar; null = desactivado.
+  final DateTime? deadline;
+  final Duration? interval;
+
+  /// Se acabó el plazo y se envió el SOS automático.
+  final bool fired;
+
+  bool get armed => deadline != null;
+}
+
+/// Última posición conocida de un miembro del grupo. [at] es cuándo la tomó.
+class PeerPosition extends AppEvent {
+  const PeerPosition({
+    required super.source,
+    required super.at,
+    required this.fromNode,
+    required this.fromName,
+    required this.point,
+    required this.accuracyM,
+    required this.hops,
+    this.sos = false,
+  });
+  final String fromNode;
+  final String fromName;
+  final GeoPoint point;
+  final double accuracyM;
+  final int hops;
+
+  /// Posición enviada con un SOS.
+  final bool sos;
 }
 
 /// Orden: poner (o quitar, con null) la clave del grupo.
@@ -170,6 +286,10 @@ class MeshMessage extends AppEvent {
     required this.text,
     required this.hops,
     required this.outgoing,
+    this.toNode,
+    this.toName,
+    this.verified = true,
+    this.historic = false,
   });
   final String id;
   final String fromNode;
@@ -179,6 +299,95 @@ class MeshMessage extends AppEvent {
   /// Saltos recorridos (1 = directo).
   final int hops;
   final bool outgoing;
+
+  /// Mensaje privado: destinatario. Null = al grupo.
+  final String? toNode;
+  final String? toName;
+
+  /// False si el autor firma con una identidad distinta de la conocida.
+  final bool verified;
+
+  /// Recuperado del historial al abrir la app (no avisar otra vez).
+  final bool historic;
+
+  bool get isPrivate => toNode != null;
+}
+
+/// Orden: enviar un mensaje privado a un contacto.
+class MeshSendDirect extends AppEvent {
+  const MeshSendDirect({required super.source, required super.at, required this.toNode, required this.text});
+  final String toNode;
+  final String text;
+}
+
+/// Confirmación: [byNode] ha recibido mi mensaje [messageId].
+class MeshDelivered extends AppEvent {
+  const MeshDelivered({
+    required super.source,
+    required super.at,
+    required this.messageId,
+    required this.byNode,
+    required this.byName,
+  });
+  final String messageId;
+  final String byNode;
+  final String byName;
+}
+
+/// Un miembro del grupo, tal como lo conoce este móvil.
+class MeshContact {
+  const MeshContact({
+    required this.nodeId,
+    required this.name,
+    required this.code,
+    required this.lastSeen,
+    required this.hops,
+    required this.canMessage,
+    required this.keyChanged,
+  });
+  final String nodeId;
+  final String name;
+
+  /// Código de su identidad, para comprobarlo en persona.
+  final String code;
+  final DateTime lastSeen;
+
+  /// Saltos a los que estaba la última vez (1 = al lado).
+  final int hops;
+
+  /// Se le pueden enviar mensajes privados (ya anunció su clave).
+  final bool canMessage;
+
+  /// ¡Firma con otra identidad! Puede ser una reinstalación o un impostor.
+  final bool keyChanged;
+}
+
+/// Contactos de la malla (del visto más recientemente al más antiguo).
+class MeshContacts extends AppEvent {
+  const MeshContacts({required super.source, required super.at, required this.contacts});
+  final List<MeshContact> contacts;
+}
+
+/// Orden: aceptar la nueva identidad de un contacto (tras comprobarla en persona).
+class MeshTrustContact extends AppEvent {
+  const MeshTrustContact({required super.source, required super.at, required this.nodeId});
+  final String nodeId;
+}
+
+/// Orden: activar o cancelar el SOS. Activo, se repite hasta cancelarlo.
+class MeshSos extends AppEvent {
+  const MeshSos({required super.source, required super.at, required this.active, this.note});
+  final bool active;
+  final String? note;
+}
+
+/// Estado del SOS de este móvil.
+class MeshSosState extends AppEvent {
+  const MeshSosState({required super.source, required super.at, required this.active, this.sentCount = 0});
+  final bool active;
+
+  /// Veces que se ha emitido desde que se activó.
+  final int sentCount;
 }
 
 /// Alerta generada en el móvil de otro miembro del grupo.
@@ -191,12 +400,22 @@ class PeerAlert extends AppEvent {
     required this.title,
     required this.body,
     required this.hops,
+    this.fromNode,
+    this.sos = false,
+    this.point,
   });
   final String fromName;
   final AlertLevel level;
   final String title;
   final String body;
   final int hops;
+  final String? fromNode;
+
+  /// Dónde estaba (si lo envió).
+  final GeoPoint? point;
+
+  /// Petición de auxilio (o su cancelación).
+  final bool sos;
 }
 
 /// Nodos de la malla al alcance directo.

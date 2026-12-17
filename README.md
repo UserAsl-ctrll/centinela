@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.9)
+## Módulos incluidos (v0.11)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -12,7 +12,7 @@ las cruza para generar alertas.
 | `energy` | Previsión de batería; el núcleo pasa a modo ahorro con < 20 % | Batería |
 | `environment` | Tendencia de presión a 3 h → aviso de tormenta (≥3 hPa/3 h) | Barómetro (si lo hay) |
 | `radar_ble` | Dispositivos Bluetooth cercanos, distancia aproximada y si se acercan | Bluetooth LE |
-| `mesh` | Chat y alertas entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos). Puente LoRa opcional | Bluetooth LE (+ nodo Meshtastic opcional) |
+| `mesh` | Chat de grupo y privado, SOS con posición, ubicación del grupo, pase de lista, aviso si no respondo, confirmaciones y presencia entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos) y **lleva** los mensajes a quien aparece después. Puente LoRa opcional | Bluetooth LE + Wi-Fi Aware si lo hay (+ nodo Meshtastic opcional) |
 | `navigation` | GPS sin cobertura: posición, puntos marcados (campamento, agua, coche…) y camino recorrido. Avisa si la batería no alcanza para volver | GPS |
 | `compass` | Brújula con norte real: la flecha de vuelta dice "gira 40° a la derecha" sin tener que andar. Solo se enciende con el mapa abierto | Magnetómetro |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
@@ -23,8 +23,28 @@ posible: Android e iOS no dan acceso a esos datos de radio.
 
 ## Malla (`mesh`)
 
-- **Protocolo:** paquete binario versionado (20 bytes de cabecera + JSON), inundación
-  controlada: cada móvil entrega y reenvía cada paquete una sola vez, con TTL 7.
+Reúne lo mejor de los proyectos de referencia de comunicación sin red:
+
+| Idea | Tomada de | Qué aporta |
+|---|---|---|
+| Guardar y llevar + sincronización al encontrarse (filtro Bloom) | bitchat, Knit, Briar, LXMF | Si alguien camina de un grupo a otro, lleva los mensajes: llegan aunque no haya cadena de móviles |
+| Identidad personal firmada (Ed25519), código para comprobar en persona, aviso si cambia | bitchat, Knit, Signal | Nadie, ni siquiera alguien con la clave del grupo, puede hacerse pasar por otro |
+| Mensajes privados (X25519 + HKDF + ChaCha20-Poly1305, clave efímera por mensaje) con reintentos | bitchat, Knit | Hablar 1 a 1; los demás reenvían sin poder leer |
+| Confirmaciones ✓ enviado / ✓✓ recibido por N | Knit, Meshtastic | Saber que tu gente lo ha recibido |
+| Inundación gestionada: espera aleatoria y silencio si ya lo reenviaron otros; TTL máximo 7 | Meshtastic, Knit | Menos batería y menos atasco en zonas con mucha gente |
+| Presencia: quién está, hace cuánto y a cuántos saltos | bitchat, Reticulum | Ver a tu gente |
+| SOS repetido cada 2 min hasta cancelarlo | — | Alerta crítica en todos los móviles del grupo |
+| Historial de 24 h que sobrevive a reiniciar la app | bitchat | No se pierde la conversación |
+| Bluetooth por lotes: una conexión por vecino para todo lo pendiente | bitchat | Más rápido y gasta menos |
+
+- **Protocolo v2:** paquete binario (21 bytes de cabecera, destinatario opcional, clave
+  pública y firma Ed25519, carga). La firma cubre todo salvo TTL y saltos, que cambian al
+  reenviar. Inundación gestionada: cada móvil entrega y reenvía cada paquete una sola vez,
+  con TTL 7 (un TTL mayor se recorta). **No es compatible con la v0.5**: actualizad todos.
+- **Guardar y llevar:** cada móvil guarda los últimos 300 paquetes (24 h). Cuando ve a un
+  vecino nuevo le manda un filtro Bloom de lo que tiene (516 bytes) y el otro le pasa lo
+  que falta, con el TTL renovado para que se difunda en el grupo al que llega.
+- **Tipos:** texto, privado, alerta, SOS, confirmación, presencia y sincronización.
 - **Transporte Bluetooth:** cada móvil anuncia un servicio propio y expone una
   característica de escritura. Para enviar se conecta al vecino, escribe la trama
   troceada al MTU y se desconecta. El transporte es una interfaz: LoRa encaja después
@@ -32,7 +52,16 @@ posible: Android e iOS no dan acceso a esos datos de radio.
 - **Cooperación:** las alertas warning/critical de un móvil llegan al resto como
   "Nombre: alerta (vía grupo, N saltos)".
 - **Alcance realista:** ~10–100 m por salto según obstáculos. 7 saltos ≈ 0,1–0,7 km.
-- **Cifrado del grupo** (opcional, recomendado). Se activa en Grupo → ⚙ con una clave
+- **Identidad personal:** cada móvil tiene su par de claves (se crean solas la primera vez).
+  Su código (p. ej. `A1B2-C3D4-E5F6`) está en Grupo → Personas y en ⚙. Si alguien firma
+  con otra clave, su mensaje sale en rojo y su ficha avisa: puede haber reinstalado la app
+  o ser un impostor; comprobad el código en persona antes de aceptarlo.
+- **Límites honestos:** los privados no tienen secreto hacia delante (si roban el móvil del
+  destinatario y su clave, podrían leer privados guardados de las últimas 24 h); la
+  presencia y las confirmaciones dejan ver quién habla con quién a quien tenga la clave del
+  grupo (sin clave del grupo, nada).
+- **Cifrado del grupo** (opcional, recomendado). Ahora envuelve el paquete completo: sin la
+  clave no se ve ni el tipo, ni el autor, ni el destinatario. Se activa en Grupo → ⚙ con una clave
   compartida, y «Generar» propone una de 12 caracteres.
   - **Primitivas:** PBKDF2-HMAC-SHA256 con 100 000 rondas y ChaCha20-Poly1305, de la
     librería `cryptography`. No hay criptografía propia.
@@ -218,7 +247,8 @@ son del tema oscuro).
 - **Panel:** el resumen en una frase, batería, dispositivos más cercanos, nota de
   calma de 0 a 10 y tendencia de presión en las últimas 3 h.
 - **Radar:** distancia por Bluetooth y aviso de lo que se acerca.
-- **Grupo:** chat de la malla con mensajes rápidos ("Estoy bien", "Necesito ayuda"…).
+- **Grupo:** chat de la malla con mensajes rápidos ("Estoy bien", "Necesito ayuda"…),
+  privados, ✓✓, personas del grupo y botón SOS.
 - **Módulos:** lienzo con cada módulo, su estado y las líneas de señales entre ellos.
 
 La **nota de calma** parte de 10 y resta por cada alerta distinta de la última
@@ -279,6 +309,43 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   `path_provider` (BSD-3).
 - Declinación: World Magnetic Model 2025 (NOAA/BGS, dominio público), calculada con `pygeomag` (MIT) al construir.
 - Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
+
+### Fase 1B: ubicación del grupo y Wi-Fi Aware
+
+- **¿Dónde está mi gente?** Con «Compartir mi ubicación» (⚙ del grupo; desactivado por
+  defecto) el móvil envía su posición GPS por la malla al moverse 25 m o cada 10 min. Se
+  ve en el **mapa** (un círculo con la inicial de cada uno) y en **Personas** («a 850 m al
+  NE de ti, hace 5 min»). Las posiciones también viajan con «guardar y llevar»: la última
+  posición de alguien perdido llega aunque ya no tenga batería.
+- **SOS con posición:** el SOS lleva siempre la última posición GPS (si tiene menos de 15
+  min), aunque no compartas ubicación. Quien lo recibe ve «Está a 1,2 km al N de ti» y un
+  marcador rojo en el mapa.
+- **Wi-Fi Aware (Android 8+ con hardware compatible), como Knit:** los móviles se
+  descubren y se escriben directamente por Wi-Fi, sin router ni internet y con más alcance
+  que el Bluetooth. Funciona a la vez que el Bluetooth y el LoRa: lo que entra por uno sale
+  por todos. Hace falta tener el Wi-Fi encendido (no conectado a ninguna red). En iOS no
+  está disponible. Código nativo en `WifiAwareMesh.kt`.
+
+### Fase 1C: seguridad activa del grupo
+
+- **Rutas directas** (como Meshtastic 2.6): cada móvil aprende por qué vecino le llega
+  cada persona (10 min de validez). Los privados, las confirmaciones y las respuestas al
+  pase de lista van solo por ese camino; si no hay ruta, o al reintentar, se inunda como
+  siempre. Para poder enrutar sin abrir el sobre, el id de nodo del destinatario va a la
+  vista (como el del remitente); nombres y contenido siguen cifrados.
+- **Pase de lista:** «Pasar lista» pregunta a todo el grupo «¿estás bien?». Cada uno
+  contesta «Estoy bien» o «Ayuda» y quien preguntó ve el recuento y quién falta por
+  responder.
+- **Aviso si no respondo** (como los comunicadores por satélite de montaña): eliges un
+  plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
+  solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
+  plazo venció, el SOS sale enseguida.
+
+## Siguientes fases previstas
+
+- **Wi-Fi Aware en iPhone (iOS 26):** Apple exige emparejar cada par de dispositivos antes
+  de conectar y un permiso especial de la cuenta de desarrollador; con Android aún da
+  problemas. Se hará cuando sea viable.
 
 ## Siguientes módulos previstos
 

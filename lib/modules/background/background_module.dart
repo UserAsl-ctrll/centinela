@@ -82,8 +82,10 @@ class BackgroundModule implements SurvivalModule {
       ..add(
         ctx.bus
             .on<MeshMessage>()
-            .where((m) => !m.outgoing)
-            .listen((m) => _keepAlive.notify(m.fromName, m.text, urgent: false).ignore()),
+            .where((m) => !m.outgoing && !m.historic)
+            .listen(
+              (m) => _keepAlive.notify(m.isPrivate ? '${m.fromName} (privado)' : m.fromName, m.text, urgent: false).ignore(),
+            ),
       );
     _statusTimer = Timer.periodic(const Duration(seconds: 30), (_) => _keepAlive.update(statusLine(ctx)).ignore());
   }
