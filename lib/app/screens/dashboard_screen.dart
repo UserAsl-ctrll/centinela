@@ -75,7 +75,8 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [
-          Icon(Icons.shield_rounded, size: 22, color: Ui.ink),
+          // El logo de la app, teñido con el color del texto (claro u oscuro).
+          Image.asset('assets/brand/logo.png', height: 24, color: Ui.ink, semanticLabel: 'Centinela'),
           const SizedBox(width: 6),
           Expanded(
             child: Text('Centinela', style: Txt.title.copyWith(fontSize: 19), overflow: TextOverflow.ellipsis),

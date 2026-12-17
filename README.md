@@ -528,6 +528,11 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   `url_launcher` (BSD-3) abre el marcador del teléfono.
 - Declinación: World Magnetic Model 2025 (NOAA/BGS, dominio público), calculada con `pygeomag` (MIT) al construir.
 - Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
+- Logo (el excursionista): dibujo de [The Doodle Library](https://www.thedoodlelibrary.com),
+  vectorizado. Se usa como icono de la app (Android, iOS), pantalla de arranque, icono de
+  notificación y en la cabecera. Todo sale de `tool/brand/mark_path.txt` con
+  `python3 tool/brand/build_icons.py`. La biblioteca lo ofrece como «royalty free» sin
+  detallar el uso como logo: antes de publicar la app, confirmar la licencia del dibujo.
 - Vigía mundial: datos de GDACS (CE/ONU, citar la fuente), USGS, NASA EONET, NASA FIRMS y NOAA
   (dominio público), GDELT (uso libre con atribución), EMSC (citar la fuente) y avisos oficiales
   de cada servicio (AEMET y demás, reutilización citando la fuente) servidos por KDE. Descarga
