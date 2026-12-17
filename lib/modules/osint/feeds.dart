@@ -360,16 +360,14 @@ abstract final class Feeds {
         : ratio >= 1.35
         ? WorldLevel.elevated
         : WorldLevel.low;
-    // 12 barras de 6 h... 3 días en tramos iguales.
+    // 12 barras de 6 h: los 3 días en tramos iguales.
     const n = 12;
     final step = v.length / n;
-    final bars = <double?>[
-      for (var i = 0; i < n; i++)
-        () {
-          final part = v.sublist((i * step).floor(), min(((i + 1) * step).floor(), v.length));
-          return part.isEmpty ? null : part.reduce((a, b) => a + b) / part.length;
-        }(),
-    ];
+    final bars = <double?>[];
+    for (var i = 0; i < n; i++) {
+      final part = v.sublist((i * step).floor(), min(((i + 1) * step).floor(), v.length));
+      bars.add(part.isEmpty ? null : part.reduce((a, b) => a + b) / part.length);
+    }
     return WorldPulse(ratio: ratio, level: level, bars: bars);
   }
 

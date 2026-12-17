@@ -80,31 +80,21 @@ abstract final class WorldCodec {
     try {
       final j = jsonDecode(data) as Map<String, dynamic>;
       if (j['v'] != version) return null;
-      DateTime? time(Object? ms) => ms is int ? DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true) : null;
       final pulse = j['pulse'] as Map<String, dynamic>?;
       return WorldMemory(
-        checkedAt: time(j['checkedAt']),
+        checkedAt: _time(j['checkedAt']),
         index: j['index'] as int?,
         items: [for (final i in j['items'] as List) _parseItem(i as Map<String, dynamic>)],
         seen: {
           for (final e in (j['seen'] as Map<String, dynamic>).entries)
-            e.key: () {
-              final v = e.value as List;
-              return SeenItem(
-                WorldLevel.values[v[0] as int],
-                firstSeen: time(v[1])!,
-                lastSeen: time(v[2])!,
-                baseline: v[3] == 1,
-                escalatedAt: time(v[4]),
-              );
-            }(),
+            e.key: _seen(e.value as List),
         },
         headlines: [
           for (final h in j['headlines'] as List)
             WorldHeadline(
               title: (h as Map<String, dynamic>)['ti'] as String,
               url: h['url'] as String,
-              at: time(h['at'])!,
+              at: _time(h['at'])!,
               domain: h['dom'] as String?,
               country: h['cty'] as String?,
             ),
@@ -131,6 +121,16 @@ abstract final class WorldCodec {
       return null; // formato viejo o dañado: se empieza de cero
     }
   }
+
+  static DateTime? _time(Object? ms) => ms is int ? DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true) : null;
+
+  static SeenItem _seen(List v) => SeenItem(
+    WorldLevel.values[v[0] as int],
+    firstSeen: _time(v[1])!,
+    lastSeen: _time(v[2])!,
+    baseline: v[3] == 1,
+    escalatedAt: _time(v[4]),
+  );
 
   static Map<String, Object?> _item(WorldItem i) => {
     'id': i.id,

@@ -219,7 +219,7 @@ class _StatusCard extends StatelessWidget {
               TagPill(icon: Icons.public_rounded, label: 'Estado del mundo', tone: tone),
               const Spacer(),
               if (s.fromCache)
-                TagPill(icon: Icons.cloud_off_rounded, label: 'Sin conexión', tone: Tone.neutral),
+                const TagPill(icon: Icons.cloud_off_rounded, label: 'Sin conexión', tone: Tone.neutral),
             ],
           ),
           const SizedBox(height: 14),
@@ -301,6 +301,24 @@ class _MapCardState extends State<_MapCard> {
     WorldLevel.critical => 7.5,
   };
 
+  Widget _dot(WorldItem i, Size size) {
+    final o = _cam.geoToScreen(i.point!, size);
+    final r = _radius(i.level);
+    return Positioned(
+      left: o.dx - r,
+      top: o.dy - r,
+      child: Container(
+        width: r * 2,
+        height: r * 2,
+        decoration: BoxDecoration(
+          color: toneOf(i.level).fg,
+          shape: BoxShape.circle,
+          border: Border.all(color: Ui.card, width: i.isNear ? 2.5 : 1.2),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     // Los más graves, encima.
@@ -334,31 +352,14 @@ class _MapCardState extends State<_MapCard> {
                     builder: (context, box) {
                       final size = box.biggest;
                       // El mundo entero a lo ancho, centrado algo al norte (donde hay más tierra).
-                      _cam.set(0.5, 0.45, log(max(size.width, 64) / 256) / ln2);
+                      _cam.set(0.5, 0.45, log(max(size.width, 64.0) / 256) / ln2);
                       return Stack(
                         children: [
                           Positioned.fill(
                             // Solo para mirar: el gesto de arrastre es de la lista.
                             child: IgnorePointer(child: WorldMapView(map: map, controller: _cam)),
                           ),
-                          for (final i in dots)
-                            () {
-                              final o = _cam.geoToScreen(i.point!, size);
-                              final r = _radius(i.level);
-                              return Positioned(
-                                left: o.dx - r,
-                                top: o.dy - r,
-                                child: Container(
-                                  width: r * 2,
-                                  height: r * 2,
-                                  decoration: BoxDecoration(
-                                    color: toneOf(i.level).fg,
-                                    shape: BoxShape.circle,
-                                    border: Border.all(color: Ui.card, width: i.isNear ? 2.5 : 1.2),
-                                  ),
-                                ),
-                              );
-                            }(),
+                          for (final i in dots) _dot(i, size),
                         ],
                       );
                     },

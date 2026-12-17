@@ -186,7 +186,7 @@ class OsintModule implements SurvivalModule {
     }
 
     // Una fuente caída no borra lo que ya se sabía de ella.
-    for (final f in feeds.where((f) => !f.ok)) {
+    for (final f in feeds.where((s) => !s.ok)) {
       byFeed[f.id] = [for (final i in _mem.items) if (i.feed == f.id) i];
     }
 
