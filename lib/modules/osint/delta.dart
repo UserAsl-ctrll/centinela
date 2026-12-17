@@ -35,9 +35,11 @@ class WorldDelta {
     required List<WorldItem> previous,
     required Map<String, SeenItem> seen,
     required DateTime now,
+    bool? firstRun,
   }) {
-    // Primera vuelta: es la línea base. Nada es "nuevo" ni avisa.
-    final firstRun = seen.isEmpty;
+    // Primera vuelta: es la línea base. Nada es "nuevo" ni avisa. (Una vuelta
+    // en dos fases lo indica para que la segunda siga siendo línea base.)
+    firstRun ??= seen.isEmpty;
     final nextSeen = <String, SeenItem>{
       for (final e in seen.entries)
         if (now.difference(e.value.lastSeen) < memory) e.key: e.value,
@@ -49,12 +51,22 @@ class WorldDelta {
       final before = nextSeen[item.id];
       final SeenItem s;
       if (before == null) {
-        s = SeenItem(item.level, firstSeen: now, lastSeen: now, baseline: firstRun);
-        if (!firstRun) alerting.add(item.id);
+        // Lo que ya te afecta avisa incluso en la primera vuelta: es justo
+        // lo que hay que saber nada más abrir la app.
+        final urgent = item.affectsYou && item.level.index >= WorldLevel.elevated.index;
+        final baseline = firstRun && !urgent;
+        s = SeenItem(item.level, firstSeen: now, lastSeen: now, baseline: baseline);
+        if (!baseline) alerting.add(item.id);
       } else if (item.level.index > before.level.index) {
         // Solo cuenta superar el PEOR nivel visto: si baja y vuelve a subir
         // al mismo, no se repite el aviso.
-        s = SeenItem(item.level, firstSeen: before.firstSeen, lastSeen: now, baseline: before.baseline, escalatedAt: now);
+        s = SeenItem(
+          item.level,
+          firstSeen: before.firstSeen,
+          lastSeen: now,
+          baseline: before.baseline,
+          escalatedAt: now,
+        );
         alerting.add(item.id);
       } else {
         s = SeenItem(
@@ -87,7 +99,13 @@ class WorldDelta {
 }
 
 class SeenItem {
-  const SeenItem(this.level, {required this.firstSeen, required this.lastSeen, this.baseline = false, this.escalatedAt});
+  const SeenItem(
+    this.level, {
+    required this.firstSeen,
+    required this.lastSeen,
+    this.baseline = false,
+    this.escalatedAt,
+  });
 
   /// Peor nivel visto.
   final WorldLevel level;
@@ -112,7 +130,9 @@ enum WorldTier {
 
   static WorldTier of(WorldItem i) {
     if (i.change == WorldChange.none) return routine;
-    final near = i.isNear;
+    // Un aviso oficial solo es "tuyo" si estás dentro de su zona: los de la
+    // comarca de al lado se ven en la lista, sin notificar.
+    final near = i.feed == 'cap' ? i.affectsYou : i.isNear;
     if (i.level == WorldLevel.critical || (near && i.level == WorldLevel.high)) return flash;
     if (i.level == WorldLevel.high || (near && i.level == WorldLevel.elevated)) return priority;
     return routine;
@@ -135,6 +155,9 @@ abstract final class WorldIndex {
     var s = 0.0;
     for (final i in items) {
       if (i.id == 'gdelt:pulse') continue; // va por su lado
+      // Los avisos meteorológicos locales tienen su tarjeta ("Cerca de ti"):
+      // un amarillo por viento no es una crisis mundial.
+      if (i.feed == 'cap') continue;
       var w = _weight[i.level]!;
       if (now.difference(i.at) > const Duration(days: 3)) w /= 2;
       if (i.isNear) w *= 2;
@@ -165,7 +188,10 @@ abstract final class WorldIndex {
 /// USGS, un ciclón en GDACS y en EONET): se queda el de más nivel y, a
 /// igualdad, el de la fuente preferida.
 List<WorldItem> mergeDuplicates(List<WorldItem> items) {
-  const preference = ['gdacs', 'usgs', 'swpc', 'eonet', 'gdelt'];
+  const preference = ['gdacs', 'usgs', 'emsc', 'swpc', 'eonet', 'gdelt'];
+  // Los avisos oficiales y los focos del satélite son locales: no se mezclan
+  // con los grandes sucesos (una sequía de la ONU no tapa el aviso de tu zona).
+  const local = {'cap', 'firms'};
   int rank(WorldItem i) {
     final p = preference.indexOf(i.feed);
     return p < 0 ? preference.length : p;
@@ -173,6 +199,7 @@ List<WorldItem> mergeDuplicates(List<WorldItem> items) {
 
   bool same(WorldItem a, WorldItem b) {
     if (a.feed == b.feed || a.point == null || b.point == null) return false;
+    if (local.contains(a.feed) || local.contains(b.feed)) return false;
     final quake = {WorldHazard.earthquake, WorldHazard.tsunami};
     final km = Geo.distanceM(a.point!, b.point!) / 1000;
     final dt = a.at.difference(b.at).abs();
@@ -181,8 +208,7 @@ List<WorldItem> mergeDuplicates(List<WorldItem> items) {
     return false;
   }
 
-  final sorted = [...items]
-    ..sort((a, b) => a.level != b.level ? b.level.index - a.level.index : rank(a) - rank(b));
+  final sorted = [...items]..sort((a, b) => a.level != b.level ? b.level.index - a.level.index : rank(a) - rank(b));
   final kept = <WorldItem>[];
   for (final i in sorted) {
     if (!kept.any((k) => same(k, i))) kept.add(i);
@@ -194,6 +220,7 @@ List<WorldItem> mergeDuplicates(List<WorldItem> items) {
 /// igualdad, lo más reciente primero.
 int compareItems(WorldItem a, WorldItem b) {
   if (a.level != b.level) return b.level.index - a.level.index;
+  if (a.affectsYou != b.affectsYou) return a.affectsYou ? -1 : 1;
   if (a.isNear != b.isNear) return a.isNear ? -1 : 1;
   return b.at.compareTo(a.at);
 }

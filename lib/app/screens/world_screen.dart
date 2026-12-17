@@ -29,20 +29,27 @@ class WorldScreen extends StatelessWidget {
     final snap = board.latest<WorldSnapshot>();
     final t = now();
     final changed = snap == null ? const <WorldItem>[] : snap.changed.toList();
+    final near = snap?.nearby ?? const <WorldItem>[];
+    final nearIds = {for (final i in near) i.id};
+    // Lo de cerca ya sale en su tarjeta; aquí, el resto del mundo.
     final active = snap == null
         ? const <WorldItem>[]
-        : snap.items.where((i) => i.change == WorldChange.none && i.level != WorldLevel.low).take(activeRows).toList();
+        : snap.items.where((i) => i.change == WorldChange.none && !nearIds.contains(i.id)).take(activeRows).toList();
     return SafeArea(
       bottom: false,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, Ui.navClearance),
         children: [
-          _Header(onRefresh: () => bus.publish(WorldRefresh(source: 'ui', at: now()))),
+          _Header(
+            onRefresh: () => bus.publish(WorldRefresh(source: 'ui', at: now())),
+          ),
           const SizedBox(height: 16),
           if (snap == null)
             const _Waiting()
           else ...[
             _StatusCard(snap, t),
+            const SizedBox(height: Ui.gap),
+            _NearCard(snap, near, t),
             const SizedBox(height: Ui.gap),
             _MapCard(items: snap.items),
             if (changed.isNotEmpty) ...[
@@ -56,7 +63,7 @@ class WorldScreen extends StatelessWidget {
               tone: Tone.amber,
               items: active,
               now: t,
-              empty: 'Nada grave activo fuera de lo nuevo. Los sucesos leves están en el mapa.',
+              empty: 'Nada activo en el mundo fuera de lo nuevo.',
             ),
             if (snap.pulse != null || snap.headlines.isNotEmpty) ...[
               const SizedBox(height: Ui.gap),
@@ -90,7 +97,7 @@ String levelName(WorldLevel l) => switch (l) {
 IconData hazardIcon(WorldHazard h) => switch (h) {
   WorldHazard.earthquake => Icons.vibration_rounded,
   WorldHazard.tsunami => Icons.waves_rounded,
-  WorldHazard.cyclone => Icons.air_rounded,
+  WorldHazard.cyclone => Icons.cyclone_rounded,
   WorldHazard.flood => Icons.water_drop_rounded,
   WorldHazard.volcano => Icons.terrain_rounded,
   WorldHazard.wildfire => Icons.local_fire_department_rounded,
@@ -98,11 +105,23 @@ IconData hazardIcon(WorldHazard h) => switch (h) {
   WorldHazard.storm => Icons.bolt_rounded,
   WorldHazard.space => Icons.satellite_alt_rounded,
   WorldHazard.unrest => Icons.campaign_rounded,
+  WorldHazard.heat => Icons.thermostat_rounded,
+  WorldHazard.cold => Icons.ac_unit_rounded,
+  WorldHazard.snow => Icons.cloudy_snowing,
+  WorldHazard.wind => Icons.air_rounded,
+  WorldHazard.other => Icons.info_rounded,
 };
 
-/// "hace 5 min", "hace 3 h", "hace 2 d".
+/// "hace 5 min", "hace 3 h", "hace 2 d"; si aún no ha empezado (avisos
+/// previstos), "desde las 12:00" o "desde el 19/12".
 String fmtAgo(DateTime at, DateTime now) {
   final d = now.difference(at);
+  if (d.inMinutes <= -1) {
+    final l = at.toLocal();
+    final n = now.toLocal();
+    final today = l.year == n.year && l.month == n.month && l.day == n.day;
+    return today ? 'desde las ${fmtClock(l)}' : 'desde el ${l.day}/${l.month} ${fmtClock(l)}';
+  }
   if (d.inMinutes < 1) return 'ahora';
   if (d.inMinutes < 60) return 'hace ${d.inMinutes} min';
   if (d.inHours < 48) return 'hace ${d.inHours} h';
@@ -203,7 +222,8 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = _bandTone(s.index);
-    final near = s.items.where((i) => i.isNear && i.level != WorldLevel.low).toList();
+    // Lo que te afecta primero; los avisos de zonas vecinas no cuentan aquí.
+    final near = s.nearby.where((i) => i.level != WorldLevel.low && (i.affectsYou || i.feed != 'cap')).toList();
     final trendIcon = switch (s.trend) {
       WorldTrend.worse => Icons.trending_up_rounded,
       WorldTrend.better => Icons.trending_down_rounded,
@@ -221,8 +241,7 @@ class _StatusCard extends StatelessWidget {
             runSpacing: 8,
             children: [
               TagPill(icon: Icons.public_rounded, label: 'Estado del mundo', tone: tone),
-              if (s.fromCache)
-                const TagPill(icon: Icons.cloud_off_rounded, label: 'Sin conexión', tone: Tone.neutral),
+              if (s.fromCache) const TagPill(icon: Icons.cloud_off_rounded, label: 'Sin conexión', tone: Tone.neutral),
             ],
           ),
           const SizedBox(height: 14),
@@ -256,7 +275,9 @@ class _StatusCard extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Cerca de ti: ${near.first.title} a ${near.first.distanceKm!.round()} km',
+                      near.first.affectsYou
+                          ? 'Te afecta: ${near.first.title}'
+                          : 'Cerca de ti: ${near.first.title} a ${near.first.distanceKm!.round()} km',
                       style: Txt.label.copyWith(fontSize: 13, color: Tone.red.fg),
                     ),
                   ),
@@ -325,8 +346,7 @@ class _MapCardState extends State<_MapCard> {
   @override
   Widget build(BuildContext context) {
     // Los más graves, encima.
-    final dots = widget.items.where((i) => i.point != null).toList()
-      ..sort((a, b) => a.level.index - b.level.index);
+    final dots = widget.items.where((i) => i.point != null).toList()..sort((a, b) => a.level.index - b.level.index);
     return SurfaceCard(
       padding: const EdgeInsets.all(12),
       child: Column(
@@ -360,7 +380,9 @@ class _MapCardState extends State<_MapCard> {
                         children: [
                           Positioned.fill(
                             // Solo para mirar: el gesto de arrastre es de la lista.
-                            child: IgnorePointer(child: WorldMapView(map: map, controller: _cam)),
+                            child: IgnorePointer(
+                              child: WorldMapView(map: map, controller: _cam),
+                            ),
                           ),
                           for (final i in dots) _dot(i, size),
                         ],
@@ -371,6 +393,77 @@ class _MapCardState extends State<_MapCard> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lo que te puede afectar a ti: avisos oficiales de tu zona, terremotos y
+/// fuegos cercanos, y cualquier suceso del mundo a menos de 300 km.
+class _NearCard extends StatelessWidget {
+  const _NearCard(this.s, this.near, this.now);
+  final WorldSnapshot s;
+  final List<WorldItem> near;
+  final DateTime now;
+
+  /// Avisos de zonas vecinas que se listan; el resto se resume en una línea.
+  static const neighbourRows = 3;
+  static const maxRows = 10;
+
+  @override
+  Widget build(BuildContext context) {
+    final yours = near.where((i) => i.affectsYou).toList();
+    final neighbours = near.where((i) => !i.affectsYou && i.feed == 'cap').toList();
+    final around = near.where((i) => !i.affectsYou && i.feed != 'cap').toList();
+    // Tras lo tuyo: de más a menos grave y, a igualdad, lo más cerca.
+    final rest = [...around, ...neighbours.take(neighbourRows)]
+      ..sort((a, b) => a.level != b.level ? b.level.index - a.level.index : a.distanceKm!.compareTo(b.distanceKm!));
+    final rows = [...yours, ...rest].take(maxRows).toList();
+    final hidden = near.length - rows.length;
+    final worst = yours.isEmpty ? null : yours.map((i) => i.level).reduce((a, b) => a.index >= b.index ? a : b);
+    final tone = switch (worst) {
+      null => s.here == null ? Tone.neutral : Tone.green,
+      final l => toneOf(l),
+    };
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TagPill(
+            icon: Icons.my_location_rounded,
+            label: yours.isEmpty ? 'Cerca de ti' : 'Te afecta (${yours.length})',
+            tone: tone,
+          ),
+          if (s.here == null)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                'Activa la ubicación para ver los avisos oficiales de tu zona, los terremotos cercanos '
+                'y los fuegos vistos por satélite. Sin GPS no se sabe qué te afecta.',
+                style: Txt.bodySoft,
+              ),
+            )
+          else if (near.isEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                'Nada que te afecte ahora mismo: sin avisos oficiales en tu zona, '
+                'sin terremotos a menos de 300 km y sin fuegos a menos de 30 km.',
+                style: Txt.bodySoft,
+              ),
+            )
+          else ...[
+            for (final i in rows) _ItemRow(i, now),
+            if (hidden > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(
+                  hidden == 1 ? 'Y 1 aviso más en los alrededores.' : 'Y $hidden avisos más en los alrededores.',
+                  style: Txt.bodySoft.copyWith(fontSize: 13),
+                ),
+              ),
+          ],
         ],
       ),
     );
@@ -424,7 +517,7 @@ class _ItemRow extends StatelessWidget {
     final meta = [
       ?i.place,
       fmtAgo(i.at, now),
-      if (i.distanceKm case final km?) '${km.round()} km',
+      if (i.affectsYou) 'en tu zona' else if (i.distanceKm case final km?) '${km.round()} km',
     ].join(' · ');
     return InkWell(
       onTap: () => _ItemSheet.show(context, i, now),
@@ -457,14 +550,11 @@ class _ItemRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Text(
-              switch (i.change) {
-                WorldChange.fresh => 'Nuevo',
-                WorldChange.escalated => 'Empeora',
-                WorldChange.none => levelName(i.level),
-              },
-              style: Txt.caption.copyWith(letterSpacing: 0, color: tone.fg, fontWeight: FontWeight.w600),
-            ),
+            Text(switch (i.change) {
+              WorldChange.fresh => 'Nuevo',
+              WorldChange.escalated => 'Empeora',
+              WorldChange.none => i.affectsYou ? 'Te afecta' : levelName(i.level),
+            }, style: Txt.caption.copyWith(letterSpacing: 0, color: tone.fg, fontWeight: FontWeight.w600)),
           ],
         ),
       ),
@@ -499,7 +589,10 @@ class _ItemSheet extends StatelessWidget {
               runSpacing: 8,
               children: [
                 TagPill(icon: hazardIcon(i.hazard), label: 'Nivel ${levelName(i.level).toLowerCase()}', tone: tone),
-                if (i.isNear) const TagPill(icon: Icons.near_me_rounded, label: 'Cerca de ti', tone: Tone.red),
+                if (i.affectsYou)
+                  const TagPill(icon: Icons.my_location_rounded, label: 'Te afecta', tone: Tone.red)
+                else if (i.isNear)
+                  const TagPill(icon: Icons.near_me_rounded, label: 'Cerca de ti', tone: Tone.red),
               ],
             ),
             const SizedBox(height: 14),
@@ -508,7 +601,10 @@ class _ItemSheet extends StatelessWidget {
             Text(
               [
                 ?i.place,
-                if (i.distanceKm case final km?) 'a ${km.round()} km de ti',
+                if (i.affectsYou)
+                  'estás dentro de la zona del aviso'
+                else if (i.distanceKm case final km?)
+                  'a ${km.round()} km de ti',
                 '$date (${fmtAgo(i.at, now)})',
               ].join(' · '),
               style: Txt.bodySoft,
@@ -529,6 +625,9 @@ class _ItemSheet extends StatelessWidget {
     'eonet' => 'NASA EONET',
     'swpc' => 'NOAA, centro de clima espacial',
     'gdelt' => 'GDELT (prensa mundial)',
+    'cap' => 'Aviso oficial (CAP) vía el servidor público de alertas de KDE',
+    'emsc' => 'EMSC (Centro Sismológico Euromediterráneo)',
+    'firms' => 'NASA FIRMS (satélite NOAA-20)',
     _ => id,
   };
 }
@@ -542,9 +641,7 @@ class _LinkRow extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Expanded(
-          child: SelectableText(url, maxLines: 2, style: Txt.bodySoft.copyWith(fontSize: 12)),
-        ),
+        Expanded(child: SelectableText(url, maxLines: 2, style: Txt.bodySoft.copyWith(fontSize: 12))),
         const SizedBox(width: 8),
         RoundOutlineButton(
           icon: Icons.copy_rounded,
@@ -594,7 +691,11 @@ class _PulseCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 12),
-                if (hasBars) SizedBox(width: 140, child: MiniBarChart(values: p.bars, tone: tone)),
+                if (hasBars)
+                  SizedBox(
+                    width: 140,
+                    child: MiniBarChart(values: p.bars, tone: tone),
+                  ),
               ],
             ),
           ],
@@ -627,7 +728,12 @@ class _PulseCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(h.title, style: Txt.label.copyWith(fontSize: 14), maxLines: 2, overflow: TextOverflow.ellipsis),
+                      Text(
+                        h.title,
+                        style: Txt.label.copyWith(fontSize: 14),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       const SizedBox(height: 2),
                       Text([?h.domain, fmtAgo(h.at, now)].join(' · '), style: Txt.bodySoft.copyWith(fontSize: 12)),
                     ],

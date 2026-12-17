@@ -163,9 +163,11 @@ abstract final class Feeds {
       final level = wind == null
           ? WorldLevel.low
           : wind >= 96
-          ? WorldLevel.high // huracán mayor (categoría 3 o más)
+          ? WorldLevel
+                .high // huracán mayor (categoría 3 o más)
           : wind >= 64
-          ? WorldLevel.elevated // huracán o tifón
+          ? WorldLevel
+                .elevated // huracán o tifón
           : WorldLevel.low;
       out.add(
         WorldItem(
@@ -308,13 +310,7 @@ abstract final class Feeds {
       // El mismo teletipo sale en decenas de medios: uno basta.
       if (!seen.add(headlineKey(title))) continue;
       out.add(
-        WorldHeadline(
-          title: title,
-          url: url,
-          at: at,
-          domain: _str(m?['domain']),
-          country: _str(m?['sourcecountry']),
-        ),
+        WorldHeadline(title: title, url: url, at: at, domain: _str(m?['domain']), country: _str(m?['sourcecountry'])),
       );
     }
     return out;
@@ -336,10 +332,7 @@ abstract final class Feeds {
   static List<double> parseGdeltVolume(Object? json) {
     final series = _list(_map(json)?['timeline']);
     if (series.isEmpty) return const [];
-    return [
-      for (final d in _list(_map(series.first)?['data']))
-        ?_num(_map(d)?['value']),
-    ];
+    return [for (final d in _list(_map(series.first)?['data'])) ?_num(_map(d)?['value'])];
   }
 
   /// Pico de cobertura: media de las últimas 2 h frente a la mediana de los
@@ -385,7 +378,8 @@ abstract final class Feeds {
           'La prensa mundial habla de guerra, ataques y evacuaciones $x veces más de lo normal. '
           'Suele adelantarse a los avisos oficiales: revisa los titulares.',
       at: now,
-      url: 'https://api.gdeltproject.org/api/v2/doc/doc?query=${Uri.encodeQueryComponent(_crisisTerms)}&mode=ArtList&timespan=6h',
+      url:
+          'https://api.gdeltproject.org/api/v2/doc/doc?query=${Uri.encodeQueryComponent(_crisisTerms)}&mode=ArtList&timespan=6h',
     );
   }
 
@@ -402,6 +396,11 @@ abstract final class Feeds {
     WorldHazard.storm => 'Temporal',
     WorldHazard.space => 'Clima espacial',
     WorldHazard.unrest => 'Tensión',
+    WorldHazard.heat => 'Calor',
+    WorldHazard.cold => 'Frío',
+    WorldHazard.snow => 'Nieve y hielo',
+    WorldHazard.wind => 'Viento',
+    WorldHazard.other => 'Aviso',
   };
 
   static Map<String, Object?>? _map(Object? v) => v is Map ? v.cast<String, Object?>() : null;

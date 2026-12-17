@@ -65,7 +65,7 @@ ModuleHost _host() => ModuleHost(
     _Demo('navigation', 'Navegación', 'GPS sin cobertura: puntos marcados y camino de vuelta.'),
     _Demo('emergency', 'Emergencias', 'Número de emergencia del país donde estás, también sin cobertura.'),
     _Demo('compass', 'Brújula', 'Norte real con el magnetómetro. Solo se enciende con el mapa abierto.'),
-    _Demo('osint', 'Vigía mundial', 'Desastres, clima espacial y tensión en todo el mundo, con aviso de lo nuevo.'),
+    _Demo('osint', 'Vigía mundial', 'Lo que pasa en el mundo y lo que te afecta a ti: avisos oficiales de tu zona.'),
     _Demo('background', 'Segundo plano', 'Mantiene la vigilancia con la pantalla apagada.', 'Solo en Android'),
   ],
 );
@@ -216,6 +216,7 @@ void _feedWorld(ModuleHost host) {
     int minutesAgo, {
     WorldChange change = WorldChange.none,
     String detail = '',
+    double? km,
   }) => WorldItem(
     id: id,
     feed: id.split(':').first,
@@ -227,6 +228,7 @@ void _feedWorld(ModuleHost host) {
     at: now.subtract(Duration(minutes: minutesAgo)),
     change: change,
     detail: detail,
+    distanceKm: km,
   );
   host.bus.publish(
     WorldSnapshot(
@@ -236,7 +238,34 @@ void _feedWorld(ModuleHost host) {
       nextCheckAt: now.add(const Duration(minutes: 11)),
       index: 41,
       trend: WorldTrend.worse,
+      here: const GeoPoint(40.42, -3.70),
       items: [
+        w(
+          'cap:1',
+          WorldHazard.wind,
+          WorldLevel.elevated,
+          'Aviso de vientos de nivel amarillo',
+          'Metropolitana y Henares',
+          40.45,
+          -3.55,
+          -1500,
+          km: 0,
+          detail:
+              'Desde sáb 19/12 11:00 hasta sáb 19/12 18:59. Rachas máximas: 70 km/h. Viento de oeste y suroeste. '
+              'Esté atento. (AEMET. Agencia Estatal de Meteorología)',
+        ),
+        w(
+          'cap:2',
+          WorldHazard.snow,
+          WorldLevel.elevated,
+          'Aviso de nevadas de nivel amarillo',
+          'Sierra de Madrid',
+          40.85,
+          -3.90,
+          -600,
+          km: 21,
+        ),
+        w('emsc:q', WorldHazard.earthquake, WorldLevel.low, 'Terremoto M3,1', 'Central Spain', 40.1, -3.2, 300, km: 55),
         w(
           'gdacs:EQ:1',
           WorldHazard.earthquake,
@@ -307,6 +336,9 @@ void _feedWorld(ModuleHost host) {
         WorldFeedStatus(id: 'eonet', name: 'NASA EONET · satélite', ok: true, count: 6),
         WorldFeedStatus(id: 'swpc', name: 'NOAA · clima espacial', ok: true, count: 1),
         WorldFeedStatus(id: 'gdelt', name: 'GDELT · prensa mundial', ok: false, error: 'No responde'),
+        WorldFeedStatus(id: 'cap', name: 'Avisos oficiales de tu zona', ok: true, count: 2),
+        WorldFeedStatus(id: 'emsc', name: 'EMSC · terremotos cerca', ok: true, count: 1),
+        WorldFeedStatus(id: 'firms', name: 'NASA FIRMS · fuegos cerca', ok: true, count: 0),
       ],
     ),
   );
@@ -381,7 +413,7 @@ void main() {
   }
 
   testWidgets('mundo', (t) => shot(t, '0_mundo', 0));
-  testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', 0, height: 1900));
+  testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', 0, height: 2400));
   testWidgets('panel', (t) => shot(t, '1_panel', 1));
   testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 1, height: 1760));
 

@@ -4,9 +4,11 @@ import 'dart:io';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Descarga JSON. Interfaz para poder probar el módulo sin red.
+/// Descarga JSON o texto (XML de los avisos, CSV del satélite). Interfaz
+/// para poder probar el módulo sin red.
 abstract class JsonFetcher {
   Future<Object?> get(Uri uri);
+  Future<String> text(Uri uri);
 }
 
 /// Error de una fuente, con un texto corto para la interfaz.
@@ -22,26 +24,51 @@ class HttpJsonFetcher implements JsonFetcher {
   HttpJsonFetcher({this.timeout = const Duration(seconds: 25)});
   final Duration timeout;
 
+  /// Más que esto no es una respuesta normal de ninguna fuente.
+  static const maxBytes = 3 << 20;
+
   @override
   Future<Object?> get(Uri uri) async {
+    try {
+      final body = await _fetch(uri, 'application/json');
+      // 204 / vacío = la fuente no tiene nada que contar (EMSC sin terremotos).
+      return body.trim().isEmpty ? null : jsonDecode(body);
+    } on FormatException {
+      throw const FeedError('Respuesta no válida');
+    }
+  }
+
+  @override
+  Future<String> text(Uri uri) => _fetch(uri, '*/*');
+
+  Future<String> _fetch(Uri uri, String accept) async {
     final client = HttpClient()
       ..connectionTimeout = timeout
       ..userAgent = 'Centinela (app de supervivencia; github.com/UserAsl-ctrll/centinela)';
     try {
       final req = await client.getUrl(uri).timeout(timeout);
-      req.headers.set(HttpHeaders.acceptHeader, 'application/json');
+      req.headers.set(HttpHeaders.acceptHeader, accept);
       final res = await req.close().timeout(timeout);
-      final body = await res.transform(utf8.decoder).join().timeout(timeout);
-      if (res.statusCode != 200) throw FeedError('Error ${res.statusCode}');
-      return jsonDecode(body);
+      if (res.statusCode == 204) {
+        await res.drain<void>().catchError((_) {});
+        return '';
+      }
+      if (res.statusCode != 200) {
+        await res.drain<void>().catchError((_) {});
+        throw FeedError('Error ${res.statusCode}');
+      }
+      final bytes = <int>[];
+      await for (final chunk in res.timeout(timeout)) {
+        bytes.addAll(chunk);
+        if (bytes.length > maxBytes) throw const FeedError('Respuesta demasiado grande');
+      }
+      return utf8.decode(bytes, allowMalformed: true);
     } on SocketException {
       throw const FeedError('Sin conexión');
     } on HandshakeException {
       throw const FeedError('Conexión no segura');
     } on TimeoutException {
       throw const FeedError('No responde');
-    } on FormatException {
-      throw const FeedError('Respuesta no válida');
     } on HttpException {
       throw const FeedError('Error de red');
     } finally {

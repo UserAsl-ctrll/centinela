@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.17)
+## Módulos incluidos (v0.18)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -16,7 +16,7 @@ las cruza para generar alertas.
 | `navigation` | GPS sin cobertura: posición, puntos marcados (campamento, agua, coche…) y camino recorrido. Avisa si la batería no alcanza para volver | GPS |
 | `emergency` | **Número de emergencia del país donde estás** (243 países, sin conexión) con botón de llamar, y el hospital, centro de salud, farmacia, policía y bomberos más cercanos del paquete de tu zona | GPS |
 | `compass` | Brújula con norte real: la flecha de vuelta dice "gira 40° a la derecha" sin tener que andar. Solo se enciende con el mapa abierto | Magnetómetro |
-| `osint` | **Vigía mundial**: desastres (ONU/UE), terremotos, ciclones y volcanes por satélite, clima espacial y pulso de la prensa mundial. Detecta lo nuevo y lo que empeora y avisa | Conexión a internet (sin ella, muestra lo último guardado) |
+| `osint` | **Vigía mundial y de tu zona**: desastres (ONU/UE), terremotos, ciclones y volcanes por satélite, clima espacial y pulso de la prensa mundial; y lo que **te afecta a ti**: avisos oficiales de tu zona (AEMET y servicios de decenas de países), terremotos cercanos y fuegos vistos por satélite. Detecta lo nuevo y lo que empeora y avisa | Conexión a internet (sin ella, muestra lo último guardado). Ubicación para lo regional |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
 
 Además de los módulos, el área **Saber** (en la barra, junto a Mundo y Campo) lleva
@@ -43,6 +43,28 @@ deba saber?* antes de que llegue a las noticias.
 | [NOAA SWPC](https://www.swpc.noaa.gov) | Clima espacial: tormentas geomagnéticas (actuales y **previstas a 3 días**), apagones de radio y radiación solar. Afectan al GPS, la radio y la red eléctrica | No |
 | [GDELT](https://www.gdeltproject.org) | Prensa mundial en 65 idiomas cada 15 min: titulares en español y **pico de noticias de conflicto** frente a lo normal | No |
 
+**Lo que te afecta a ti (capa regional).** Con tu posición (la última conocida se
+recuerda, así que sirve aunque el GPS esté apagado) se miran además:
+
+| Fuente | Qué aporta | Clave |
+|---|---|---|
+| [Servidor público de alertas de KDE](https://alerts.kde.org) | **Avisos oficiales** (formato CAP) de AEMET y de los servicios meteorológicos y de protección civil de decenas de países, con la **zona exacta** de cada aviso. Si estás dentro, *te afecta* | No |
+| [EMSC](https://www.seismicportal.eu) | Terremotos de M2,5 o más a menos de ~330 km en los últimos 3 días (los pequeños y cercanos que el listado mundial no trae) | No |
+| [NASA FIRMS](https://firms.modaps.eosdis.nasa.gov) | Focos de calor del satélite NOAA-20 en las últimas 24 h a menos de 30 km (se baja cada hora) | No |
+
+- Un aviso oficial **te afecta** si tu posición cae dentro de su polígono; los de las
+  comarcas vecinas se listan, sin notificar. Amarillo en tu zona = aviso normal; naranja
+  o rojo en tu zona = urgente (y se reenvía por la malla).
+- Lo que ya te afecta **avisa incluso la primera vez** que se mira (no es línea base).
+- Terremotos cercanos: nivel según magnitud y distancia (p. ej. M4,5 a menos de 150 km =
+  alto; M3,5 a menos de 100 km = medio).
+- Fuegos: varios focos juntos a menos de 10 km = medio. **Pueden ser quemas agrícolas o
+  calor de una industria**: la ficha lo dice y pide confirmarlo.
+- La primera posición GPS (o moverte más de 25 km) lanza una vuelta al momento, sin
+  esperar a la patrulla de 15 min.
+- La pestaña Mundo abre con la tarjeta **Cerca de ti**: primero lo que te afecta, luego lo
+  más grave alrededor. Sin ubicación, lo pide en vez de decir que todo está bien.
+
 **Cómo decide qué avisar** (motor de cambios adaptado de
 [Crucix](https://github.com/calesthio/Crucix)):
 - Cada suceso tiene un id estable (`gdacs:EQ:1503321`) y un nivel común: bajo, medio,
@@ -53,8 +75,8 @@ deba saber?* antes de que llegue a las noticias.
 - **FLASH** (notificación urgente): rojo en cualquier parte, o naranja a menos de 300 km
   de ti. **PRIORITY** (aviso normal): naranja en el mundo, o amarillo cerca de ti.
   **ROUTINE**: solo en la pestaña. Como mucho 3 avisos por vuelta; el resto, resumidos.
-- El mismo terremoto en GDACS y USGS (o el mismo ciclón en GDACS y EONET) cuenta una vez,
-  con el nivel más alto.
+- El mismo terremoto en GDACS, USGS y EMSC (o el mismo ciclón en GDACS y EONET) cuenta una
+  vez, con el nivel más alto. Los avisos oficiales y los fuegos no se mezclan con nada.
 - Los avisos lejanos no tocan la nota de calma del Panel; los cercanos sí. Los **rojos se
   reenvían por la malla**: el grupo se entera aunque no tenga cobertura.
 
@@ -62,11 +84,18 @@ deba saber?* antes de que llegue a las noticias.
 [World Monitor](https://github.com/koala73/worldmonitor)): cada suceso activo suma según
 su nivel (1, 4, 12 o 30; la mitad si tiene más de 3 días; el doble si está cerca de ti),
 el pulso de prensa suma aparte y se satura suavemente para que muchos sucesos leves no
-parezcan una crisis. Calma < 15 ≤ Vigilancia < 35 ≤ Tensión < 60 ≤ Crisis.
+parezcan una crisis. Calma < 15 ≤ Vigilancia < 35 ≤ Tensión < 60 ≤ Crisis. Los avisos
+meteorológicos de tu zona no cuentan aquí (un amarillo por viento no es una crisis
+mundial): van en su tarjeta.
 
 **Pulso de la prensa:** volumen de noticias de guerra, ataques, misiles, invasión, nuclear y
 evacuaciones (GDELT, 3 días en tramos de 15 min). Compara la media de las últimas 2 h con
 la mediana de los días anteriores: ×1,35 es medio, ×1,8 alto y ×2,5 crítico.
+
+**Rápido aunque una fuente sea lenta:** todas se piden a la vez. GDELT tarda 10–15 s por
+llamada y limita las peticiones, así que la foto se publica en cuanto llega lo demás (unos
+2 s) y la prensa se añade después. GDELT y EONET fallan a ratos: se reintentan una vez; GDELT
+solo sale caída si fallan sus dos llamadas.
 
 **Sin conexión:** la última foto buena se guarda en el móvil y se muestra al abrir la app,
 marcada «Sin conexión». Si una sola fuente cae, se mantiene lo último que dio. Sin red,
@@ -74,9 +103,9 @@ reintenta cada 5 min.
 
 **Límites honestos:** nada predice el futuro; esto **adelanta** el aviso (minutos u horas
 frente a la tele) y lo filtra. Las fuentes son oficiales o de prensa y pueden equivocarse o
-retrasarse. Sigue siempre las instrucciones de las autoridades locales. La capa regional
-(alertas oficiales de tu país vía MeteoAlarm y el servidor FOSS Public Alert de KDE) llega
-en la siguiente fase.
+retrasarse. Sigue siempre las instrucciones de las autoridades locales. La cobertura de
+avisos oficiales depende de lo que cada país publica en abierto (España, la UE y EE. UU.,
+sí). El fichero de fuegos del norte y centro de África pesa más de 4 MB y no se baja.
 
 ## Malla (`mesh`)
 
@@ -478,8 +507,10 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   `url_launcher` (BSD-3) abre el marcador del teléfono.
 - Declinación: World Magnetic Model 2025 (NOAA/BGS, dominio público), calculada con `pygeomag` (MIT) al construir.
 - Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
-- Vigía mundial: datos de GDACS (CE/ONU, citar la fuente), USGS, NASA EONET y NOAA (dominio
-  público) y GDELT (uso libre con atribución). Sin dependencias nuevas: descarga con `dart:io`.
+- Vigía mundial: datos de GDACS (CE/ONU, citar la fuente), USGS, NASA EONET, NASA FIRMS y NOAA
+  (dominio público), GDELT (uso libre con atribución), EMSC (citar la fuente) y avisos oficiales
+  de cada servicio (AEMET y demás, reutilización citando la fuente) servidos por KDE. Descarga
+  con `dart:io`; los avisos CAP se leen con `xml` (MIT).
   Ideas (no código) de Crucix y World Monitor (AGPL-3.0), reescritas en Dart.
 
 ### Fase 1B: ubicación del grupo y Wi-Fi Aware

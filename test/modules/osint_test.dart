@@ -7,6 +7,8 @@ import 'package:centinela/modules/osint/fetcher.dart';
 import 'package:centinela/modules/osint/osint_module.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'osint_regional_test.dart' show capWith, emsc, firmsHeader, firmsRow;
+
 // Respuestas reducidas con la forma real de cada API.
 
 Map<String, Object?> gdacs(List<Map<String, Object?>> events) => {
@@ -132,26 +134,43 @@ Map<String, Object?> volume(List<double> values) => {
     {
       'series': 'Volume Intensity',
       'data': [
-        for (var i = 0; i < values.length; i++) {'date': '20261214T${(i % 24).toString().padLeft(2, '0')}0000Z', 'value': values[i]},
+        for (var i = 0; i < values.length; i++)
+          {'date': '20261214T${(i % 24).toString().padLeft(2, '0')}0000Z', 'value': values[i]},
       ],
     },
   ],
 };
 
-/// Red falsa: responde según el servidor. Si no hay respuesta, falla.
+/// Red falsa: responde según el servidor (y el modo de GDELT o la ruta de
+/// los avisos). Si no hay respuesta, falla.
 class FakeFetcher implements JsonFetcher {
   final responses = <String, Object?>{};
   final calls = <Uri>[];
   bool offline = false;
 
-  @override
-  Future<Object?> get(Uri uri) async {
+  /// Errores de una sola vez por clave (p. ej. GDELT con 429 a ratos).
+  final failOnce = <String, String>{};
+
+  static String keyOf(Uri uri) {
+    if (uri.host == 'alerts.kde.org') return 'kde${uri.path}';
+    if (uri.host.startsWith('firms')) return 'firms';
+    return uri.host + (uri.queryParameters['mode'] ?? '');
+  }
+
+  Object? _answer(Uri uri) {
     calls.add(uri);
     if (offline) throw const FeedError('Sin conexión');
-    final key = uri.host + (uri.queryParameters['mode'] ?? '');
+    final key = keyOf(uri);
+    if (failOnce.remove(key) case final error?) throw FeedError(error);
     if (!responses.containsKey(key)) throw const FeedError('Error 500');
     return responses[key];
   }
+
+  @override
+  Future<Object?> get(Uri uri) async => _answer(uri);
+
+  @override
+  Future<String> text(Uri uri) async => _answer(uri)! as String;
 }
 
 WorldItem item(String id, WorldLevel level, {DateTime? at, double? km, GeoPoint? point, String feed = 'gdacs'}) =>
@@ -195,7 +214,12 @@ void main() {
     test('GDACS: una respuesta rara no rompe nada', () {
       expect(Feeds.parseGdacs(null), isEmpty);
       expect(Feeds.parseGdacs({'features': 'x'}), isEmpty);
-      expect(Feeds.parseGdacs({'features': [1, null, {}]}), isEmpty);
+      expect(
+        Feeds.parseGdacs({
+          'features': [1, null, {}],
+        }),
+        isEmpty,
+      );
     });
 
     test('USGS: alerta PAGER, magnitud y tsunami', () {
@@ -207,7 +231,12 @@ void main() {
           {'id': 'd', 'mag': 7.4},
         ]),
       );
-      expect(items.map((i) => i.level), [WorldLevel.elevated, WorldLevel.elevated, WorldLevel.critical, WorldLevel.high]);
+      expect(items.map((i) => i.level), [
+        WorldLevel.elevated,
+        WorldLevel.elevated,
+        WorldLevel.critical,
+        WorldLevel.high,
+      ]);
       expect(items[0].title, 'Terremoto M6,3');
       expect(items[1].hazard, WorldHazard.tsunami);
       expect(items[1].detail, contains('tsunami'));
@@ -358,7 +387,10 @@ void main() {
     );
     final back = WorldCodec.decode(WorldCodec.encode(mem))!;
     final i = back.items.single;
-    expect([i.id, i.level, i.change, i.distanceKm, i.point], ['a', WorldLevel.high, WorldChange.fresh, 12.5, const GeoPoint(1, 2)]);
+    expect(
+      [i.id, i.level, i.change, i.distanceKm, i.point],
+      ['a', WorldLevel.high, WorldChange.fresh, 12.5, const GeoPoint(1, 2)],
+    );
     expect(back.seen['a']!.escalatedAt, now);
     expect(back.index, 42);
     expect(back.pulse!.bars, [1.0, null, 2.0]);
@@ -391,7 +423,13 @@ void main() {
     });
 
     Future<(ModuleHost, OsintModule, List<WorldSnapshot>, List<Alert>)> boot() async {
-      final m = OsintModule(fetcher: net, store: store, gdeltGap: Duration.zero, autoSchedule: false);
+      final m = OsintModule(
+        fetcher: net,
+        store: store,
+        gdeltGap: Duration.zero,
+        retryWait: Duration.zero,
+        autoSchedule: false,
+      );
       final host = ModuleHost(modules: [m], clock: () => clock);
       final snaps = <WorldSnapshot>[];
       final alerts = <Alert>[];
@@ -502,6 +540,170 @@ void main() {
       expect(snaps, isNotEmpty);
       expect(net.calls, hasLength(6));
       await host.dispose();
+    });
+    test('GDELT con 429 a ratos: el segundo intento vale y la fuente sale bien', () async {
+      final (host, m, snaps, _) = await boot();
+      net.failOnce['api.gdeltproject.orgArtList'] = 'Error 429';
+      net.failOnce['eonet.gsfc.nasa.gov'] = 'No responde';
+      await m.sweep();
+      await pumpEventQueue();
+      final s = snaps.last;
+      expect(s.feeds.every((f) => f.ok), isTrue);
+      expect(s.headlines, hasLength(2));
+
+      // Si solo falla una de las dos llamadas, GDELT sigue contando como bien.
+      net.responses.remove('api.gdeltproject.orgTimelineVol');
+      await m.sweep();
+      await pumpEventQueue();
+      final g = snaps.last.feeds.firstWhere((f) => f.id == 'gdelt');
+      expect(g.ok, isTrue);
+      expect(g.error, 'Error 500');
+      await host.dispose();
+    });
+
+    test('lo rápido se publica antes de esperar a GDELT', () async {
+      final (host, m, snaps, _) = await boot();
+      await m.sweep();
+      await pumpEventQueue();
+      expect(snaps, hasLength(2));
+      expect(snaps.first.headlines, isEmpty, reason: 'primera foto: aún sin prensa');
+      expect(snaps.last.headlines, hasLength(2));
+      expect(snaps.first.items.map((i) => i.id), containsAll(['gdacs:EQ:1', 'usgs:far']));
+      await host.dispose();
+    });
+
+    group('regional: lo que te afecta a ti', () {
+      const toledo = GeoPoint(39.86, -4.02);
+
+      void regional() {
+        net.responses
+          ..['kde/alert/area'] = ['yo', 'vecino', 'prueba']
+          ..['kde/alert/yo'] = capWith(id: 'yo')
+          // Otro aviso de la misma fuente, en otra zona (no te afecta).
+          ..['kde/alert/vecino'] = capWith(id: 'vecino')
+              .replaceAll('Valle del Tajo', 'Sierra de Gredos')
+              .replaceAll(
+                RegExp(r'<polygon>[^<]+</polygon>'),
+                '<polygon>40.2,-5.2 40.3,-5.2 40.3,-5.1 40.2,-5.2</polygon>',
+              )
+          ..['kde/alert/prueba'] = capWith(id: 'prueba', status: 'Test')
+          ..['www.seismicportal.eu'] = emsc([
+            {'id': 'q', 'mag': 3.9, 'lat': 39.9, 'lon': -4.1},
+          ])
+          ..['firms'] = [firmsHeader, firmsRow(39.87, -4.03), firmsRow(39.871, -4.031)].join('\n');
+      }
+
+      test('sin posición no se mira lo regional', () async {
+        regional();
+        final (host, m, snaps, _) = await boot();
+        await m.sweep();
+        await pumpEventQueue();
+        expect(snaps.last.here, isNull);
+        expect(snaps.last.feeds.map((f) => f.id), isNot(contains('cap')));
+        expect(net.calls.where((u) => u.host == 'alerts.kde.org'), isEmpty);
+        await host.dispose();
+      });
+
+      test('el aviso de tu zona avisa ya en la primera vuelta; el de al lado, no', () async {
+        regional();
+        final (host, m, snaps, alerts) = await boot();
+        host.bus.publish(LocationFix(source: 't', at: now, point: toledo, accuracyM: 10));
+        await pumpEventQueue();
+        await m.sweep();
+        await pumpEventQueue();
+
+        final s = snaps.last;
+        expect(s.here, toledo);
+        expect(s.feeds.map((f) => f.id), containsAll(['cap', 'emsc', 'firms']));
+        expect(s.feeds.firstWhere((f) => f.id == 'cap').count, 2, reason: 'la prueba no cuenta');
+        final near = s.nearby;
+        expect(near.first.feed, 'cap');
+        expect(near.first.affectsYou, isTrue);
+        expect(near.first.place, 'Valle del Tajo');
+        expect(near.map((i) => i.feed), containsAll(['cap', 'emsc', 'firms']));
+        expect(near.where((i) => i.affectsYou), hasLength(1));
+        final yellow = s.items.where((i) => i.level == WorldLevel.elevated).toList();
+        expect(yellow, hasLength(greaterThan(1)));
+        expect(yellow.first.affectsYou, isTrue, reason: 'a igual nivel, lo que te afecta va primero');
+
+        // Solo avisa lo que te afecta: es la línea base para todo lo demás.
+        expect(alerts.single.title, 'Aviso de vientos de nivel amarillo en tu zona');
+        expect(alerts.single.level, AlertLevel.warning);
+
+        // Cada aviso se baja una vez: la vuelta siguiente solo pide la lista.
+        final xmlCalls = net.calls.where((u) => u.path.startsWith('/alert/') && u.path != '/alert/area').length;
+        expect(xmlCalls, 3);
+        clock = now.add(const Duration(minutes: 15));
+        await m.sweep();
+        await pumpEventQueue();
+        expect(net.calls.where((u) => u.path.startsWith('/alert/') && u.path != '/alert/area').length, 3);
+        expect(net.calls.where((u) => u.host.startsWith('firms')), hasLength(1), reason: 'el satélite, cada hora');
+        expect(alerts, hasLength(1));
+
+        // Sube a naranja: "Empeora".
+        net.responses
+          ..['kde/alert/area'] = ['yo2']
+          ..['kde/alert/yo2'] = capWith(id: 'yo2', colour: 'naranja');
+        clock = now.add(const Duration(minutes: 30));
+        await m.sweep();
+        await pumpEventQueue();
+        expect(alerts.last.title, 'Empeora: Aviso de vientos de nivel amarillo en tu zona');
+        expect(alerts.last.level, AlertLevel.critical, reason: 'naranja donde estás = FLASH');
+        await host.dispose();
+      });
+
+      test('la primera posición lanza una vuelta sin esperar a la patrulla; moverse poco, no', () async {
+        regional();
+        final m = OsintModule(
+          fetcher: net,
+          store: store,
+          gdeltGap: Duration.zero,
+          retryWait: Duration.zero,
+          moveDelay: const Duration(milliseconds: 20),
+        );
+        final host = ModuleHost(modules: [m], clock: () => clock);
+        final snaps = <WorldSnapshot>[];
+        host.bus.on<WorldSnapshot>().listen(snaps.add);
+        await host.startAll();
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+        expect(snaps, isNotEmpty, reason: 'la vuelta de arranque');
+        expect(snaps.last.here, isNull);
+
+        host.bus.publish(LocationFix(source: 't', at: now, point: toledo, accuracyM: 10));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(snaps.last.here, toledo);
+        expect(snaps.last.nearby.first.affectsYou, isTrue);
+
+        final count = snaps.length;
+        host.bus.publish(LocationFix(source: 't', at: now, point: const GeoPoint(39.87, -4.03), accuracyM: 10));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(snaps, hasLength(count), reason: 'a 1 km no hace falta otra vuelta');
+
+        // 60 km más allá sí: lo regional del sitio nuevo.
+        host.bus.publish(LocationFix(source: 't', at: now, point: const GeoPoint(40.42, -3.70), accuracyM: 10));
+        await Future<void>.delayed(const Duration(milliseconds: 200));
+        expect(snaps.length, greaterThan(count));
+        expect(snaps.last.here, const GeoPoint(40.42, -3.70));
+        await host.dispose();
+      });
+
+      test('recuerda dónde estabas: al reabrir sin GPS sigue mirando tu zona', () async {
+        regional();
+        final (host, m, _, _) = await boot();
+        host.bus.publish(LocationFix(source: 't', at: now, point: toledo, accuracyM: 10));
+        await pumpEventQueue();
+        await m.sweep();
+        await pumpEventQueue();
+        await host.dispose();
+
+        final (host2, m2, snaps2, _) = await boot();
+        expect(snaps2.single.here, toledo, reason: 'la foto guardada');
+        await m2.sweep();
+        await pumpEventQueue();
+        expect(snaps2.last.here, toledo);
+        expect(snaps2.last.nearby.first.affectsYou, isTrue);
+        await host2.dispose();
+      });
     });
   });
 }

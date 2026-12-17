@@ -562,7 +562,24 @@ class CompassWanted extends AppEvent {
 // ----------------------------------------------------------- mundo (OSINT) --
 
 /// Tipo de amenaza de un suceso del mundo.
-enum WorldHazard { earthquake, tsunami, cyclone, flood, volcano, wildfire, drought, storm, space, unrest }
+/// Los cinco últimos vienen de los avisos oficiales de tu zona (CAP).
+enum WorldHazard {
+  earthquake,
+  tsunami,
+  cyclone,
+  flood,
+  volcano,
+  wildfire,
+  drought,
+  storm,
+  space,
+  unrest,
+  heat,
+  cold,
+  snow,
+  wind,
+  other,
+}
 
 /// Gravedad común a todas las fuentes: verde, amarillo, naranja y rojo.
 enum WorldLevel { low, elevated, high, critical }
@@ -593,7 +610,8 @@ class WorldItem {
   /// Estable entre vueltas (p. ej. `gdacs:EQ:1503321`): así se sabe si es nuevo.
   final String id;
 
-  /// Id de la fuente (`gdacs`, `usgs`, `eonet`, `swpc`, `gdelt`).
+  /// Id de la fuente (`gdacs`, `usgs`, `eonet`, `swpc`, `gdelt`, `cap`,
+  /// `emsc`, `firms`).
   final String feed;
   final WorldHazard hazard;
   final WorldLevel level;
@@ -615,6 +633,9 @@ class WorldItem {
   /// A menos de esta distancia un suceso se considera "cerca de ti".
   static const nearKm = 300.0;
   bool get isNear => distanceKm != null && distanceKm! <= nearKm;
+
+  /// Estás dentro de la zona del aviso (solo avisos oficiales con zona).
+  bool get affectsYou => distanceKm == 0;
 
   WorldItem copyWith({WorldLevel? level, WorldChange? change, double? distanceKm}) => WorldItem(
     id: id,
@@ -679,6 +700,7 @@ class WorldSnapshot extends AppEvent {
     this.calmed = 0,
     this.fromCache = false,
     this.nextCheckAt,
+    this.here,
   });
 
   /// De más a menos grave y, a igual gravedad, del más reciente al más viejo.
@@ -700,6 +722,21 @@ class WorldSnapshot extends AppEvent {
   /// true = datos guardados de una vuelta anterior (sin conexión).
   final bool fromCache;
   final DateTime? nextCheckAt;
+
+  /// Posición usada para lo regional (null = sin ubicación todavía).
+  final GeoPoint? here;
+
+  /// Lo que puede afectarte: dentro de un aviso oficial o a menos de
+  /// [WorldItem.nearKm]. Primero lo que te afecta, luego lo más grave.
+  List<WorldItem> get nearby {
+    final out = items.where((i) => i.affectsYou || i.isNear).toList()
+      ..sort((a, b) {
+        if (a.affectsYou != b.affectsYou) return a.affectsYou ? -1 : 1;
+        if (a.level != b.level) return b.level.index - a.level.index;
+        return a.distanceKm!.compareTo(b.distanceKm!);
+      });
+    return out;
+  }
 
   Iterable<WorldItem> get changed => items.where((i) => i.change != WorldChange.none);
 

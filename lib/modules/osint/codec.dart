@@ -14,6 +14,7 @@ class WorldMemory {
     this.pulse,
     this.feeds = const [],
     this.checkedAt,
+    this.place,
   });
 
   final List<WorldItem> items;
@@ -25,6 +26,9 @@ class WorldMemory {
 
   /// Null = nunca se ha completado una vuelta.
   final DateTime? checkedAt;
+
+  /// Última posición con la que se miró lo regional (sirve sin GPS).
+  final GeoPoint? place;
 
   /// Foto guardada para mostrar sin conexión (null si no hay ninguna).
   WorldSnapshot? snapshot(DateTime now, {List<WorldFeedStatus>? feeds, DateTime? nextCheckAt}) {
@@ -42,6 +46,7 @@ class WorldMemory {
       pulse: pulse,
       fromCache: true,
       nextCheckAt: nextCheckAt,
+      here: place,
     );
   }
 }
@@ -54,6 +59,7 @@ abstract final class WorldCodec {
     'v': version,
     'checkedAt': m.checkedAt?.millisecondsSinceEpoch,
     'index': m.index,
+    if (m.place case final p?) 'here': [p.lat, p.lon],
     'items': [for (final i in m.items) _item(i)],
     'seen': {
       for (final e in m.seen.entries)
@@ -81,14 +87,13 @@ abstract final class WorldCodec {
       final j = jsonDecode(data) as Map<String, dynamic>;
       if (j['v'] != version) return null;
       final pulse = j['pulse'] as Map<String, dynamic>?;
+      final here = j['here'] as List?;
       return WorldMemory(
+        place: here == null ? null : GeoPoint((here[0] as num).toDouble(), (here[1] as num).toDouble()),
         checkedAt: _time(j['checkedAt']),
         index: j['index'] as int?,
         items: [for (final i in j['items'] as List) _parseItem(i as Map<String, dynamic>)],
-        seen: {
-          for (final e in (j['seen'] as Map<String, dynamic>).entries)
-            e.key: _seen(e.value as List),
-        },
+        seen: {for (final e in (j['seen'] as Map<String, dynamic>).entries) e.key: _seen(e.value as List)},
         headlines: [
           for (final h in j['headlines'] as List)
             WorldHeadline(
