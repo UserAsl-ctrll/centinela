@@ -5,8 +5,10 @@
 /// Un evento nuevo que vaya a consumir otro módulo se añade aquí.
 library;
 
+import 'emergency.dart';
 import 'geo.dart';
 
+export 'emergency.dart' show EmergencyContact;
 export 'geo.dart' show GeoPoint;
 
 /// Base de todo evento. Inmutable, con origen y marca de tiempo.
@@ -437,6 +439,20 @@ class MeshLink extends AppEvent {
   final String transport;
   final bool connected;
   final String detail;
+}
+
+// ------------------------------------------------------------ emergencias --
+
+/// A quién llamar donde estás. Se publica al arrancar y al cruzar una frontera.
+class EmergencyInfo extends AppEvent {
+  const EmergencyInfo({required super.source, required super.at, required this.contact, this.fromMemory = false});
+  final EmergencyContact contact;
+
+  /// true = país de la última posición conocida (aún sin GPS en esta sesión).
+  final bool fromMemory;
+
+  @override
+  bool get keepHistory => false;
 }
 
 // ------------------------------------------------------------- navegación --

@@ -59,6 +59,7 @@ ModuleHost _host() => ModuleHost(
     _Demo('radar_ble', 'Radar Bluetooth', 'Detecta dispositivos cercanos y si se acercan.'),
     _Demo('mesh', 'Grupo (malla)', 'Mensajes entre móviles sin cobertura, por Bluetooth y LoRa.'),
     _Demo('navigation', 'Navegación', 'GPS sin cobertura: puntos marcados y camino de vuelta.'),
+    _Demo('emergency', 'Emergencias', 'Número de emergencia del país donde estás, también sin cobertura.'),
     _Demo('compass', 'Brújula', 'Norte real con el magnetómetro. Solo se enciende con el mapa abierto.'),
     _Demo('osint', 'Vigía mundial', 'Desastres, clima espacial y tensión en todo el mundo, con aviso de lo nuevo.'),
     _Demo('background', 'Segundo plano', 'Mantiene la vigilancia con la pantalla apagada.', 'Solo en Android'),
@@ -85,6 +86,21 @@ void _feed(ModuleHost host, {bool messages = true}) {
     );
   }
   bus
+    ..publish(
+      EmergencyInfo(
+        source: 'emergency',
+        at: now,
+        contact: const EmergencyContact(
+          countryCode: 'es',
+          country: 'España',
+          number: '112',
+          reaches: 'todo',
+          police: '112',
+          ambulance: '112',
+          fire: '112',
+        ),
+      ),
+    )
     ..publish(PressureSample(source: 'environment', at: now, hPa: 1012.9))
     ..publish(BatteryStatus(source: 'energy', at: now, level: 73, charging: false))
     ..publish(BatteryForecast(source: 'energy', at: now, level: 73, percentPerHour: 7.3, minutesToEmpty: 560));
@@ -253,9 +269,11 @@ final _frame = GlobalKey();
 
 void main() {
   late PackLibrary packs;
+  late WorldMap world;
   setUpAll(() async {
     await _loadFonts();
-    WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync()));
+    world = WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync());
+    WorldMapAsset.preload(world);
     // Paquete de zona real (tool/trailpack) para la excursión de ejemplo.
     final dir = Directory.systemTemp.createTempSync('packs');
     File('test/fixtures/cabo_de_gata.cwp').copySync('${dir.path}/cabo_de_gata.cwp');
@@ -306,7 +324,7 @@ void main() {
   testWidgets('mundo', (t) => shot(t, '0_mundo', 0));
   testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', 0, height: 1900));
   testWidgets('panel', (t) => shot(t, '1_panel', 1));
-  testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 1, height: 1320));
+  testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 1, height: 1760));
 
   /// Negativo = acercar.
   Future<void> zoomOut(WidgetTester t, int times) async {
@@ -332,6 +350,26 @@ void main() {
   );
   testWidgets('mapa: región', (t) => shot(t, '5b_mapa_region', 2, before: (t) => zoomOut(t, 8)));
   testWidgets('mapa: mundo', (t) => shot(t, '5c_mapa_mundo', 2, before: (t) => zoomOut(t, 12)));
+  testWidgets('mapa: hospital y farmacias', (t) async {
+    // Campohermoso (Níjar): hospital, policlínica y farmacias del paquete de zona.
+    t.view.physicalSize = const Size(390 * 2, 520 * 2);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    Ui.use(Palette.light);
+    final cam = MapController()..moveTo(const GeoPoint(36.935, -2.132), zoom: 14.6);
+    await t.pumpWidget(
+      RepaintBoundary(
+        key: _frame,
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          home: WorldMapView(map: world, controller: cam, packs: packs.maps),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/5f_mapa_emergencias.png'));
+  });
   testWidgets('radar', (t) => shot(t, '2_radar', 3));
   testWidgets('grupo vacío', (t) => shot(t, '3_grupo', 4, messages: false));
   testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', 4));

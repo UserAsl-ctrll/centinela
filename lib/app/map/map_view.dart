@@ -349,6 +349,22 @@ class _MapPainter extends CustomPainter {
         canvas
           ..drawRect(r.inflate(1.5), halo)
           ..drawRect(r, Paint()..color = Ui.ink);
+      case MapKind.hospital || MapKind.health || MapKind.pharmacy:
+        // Cruz blanca sobre cuadrado: rojo, sanidad; verde, farmacia. El hospital, mayor.
+        final half = kind == MapKind.hospital ? 6.5 : 5.0;
+        final color = kind == MapKind.pharmacy ? Tone.green.fg : Tone.red.fg;
+        final r = RRect.fromRectAndRadius(Rect.fromCenter(center: s, width: half * 2, height: half * 2), const Radius.circular(3));
+        final arm = half * 0.55, w = half * 0.22;
+        final white = Paint()..color = const Color(0xFFFFFFFF);
+        canvas
+          ..drawRRect(r.inflate(1.5), halo)
+          ..drawRRect(r, Paint()..color = color)
+          ..drawRect(Rect.fromLTRB(s.dx - arm, s.dy - w, s.dx + arm, s.dy + w), white)
+          ..drawRect(Rect.fromLTRB(s.dx - w, s.dy - arm, s.dx + w, s.dy + arm), white);
+      case MapKind.police || MapKind.fire:
+        canvas
+          ..drawCircle(s, 6, halo)
+          ..drawCircle(s, 4.6, Paint()..color = kind == MapKind.police ? Tone.blue.fg : Tone.amber.fg);
       default:
         canvas.drawCircle(s, 2.5, Paint()..color = Ui.inkSoft);
     }
@@ -416,6 +432,10 @@ class _LabelCache {
     MapKind.peak => MapColors.peak,
     MapKind.water => MapColors.water,
     MapKind.shelter => Ui.ink,
+    MapKind.hospital || MapKind.health => Tone.red.fg,
+    MapKind.pharmacy => Tone.green.fg,
+    MapKind.police => Tone.blue.fg,
+    MapKind.fire => Tone.amber.fg,
     _ => Ui.inkSoft,
   };
 

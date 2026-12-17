@@ -5,7 +5,7 @@
 
 Copia cada .cwp a salida/packs/ y escribe salida/catalogo.json, que la app
 lee en «Mapas de zona → Mapas disponibles». Solo usa la biblioteca estándar.
-Para publicar, ver tool/trailpack/publicar.md.
+Para publicar, ver el apartado «Catálogo en Cloudflare» del README.
 """
 import json
 import shutil
@@ -45,7 +45,11 @@ def main(src: Path, out: Path) -> None:
             "url": f"packs/{f.name}",
         })
         print(f"  {meta['name']}: {len(data) / 1024:.0f} KB")
-    catalog = {"version": 1, "attribution": "© OpenStreetMap contributors (ODbL)", "packs": packs}
+    catalog = {
+        "version": 1,
+        "attribution": "© OpenStreetMap contributors (ODbL) y Overture Maps Foundation (CDLA-Permissive-2.0)",
+        "packs": packs,
+    }
     (out / "catalogo.json").write_text(json.dumps(catalog, ensure_ascii=False, indent=1), encoding="utf-8")
     # Los paquetes no cambian de nombre al actualizarse: caché corta para el catálogo.
     (out / "_headers").write_text(
@@ -53,6 +57,8 @@ def main(src: Path, out: Path) -> None:
         "/packs/*\n  Cache-Control: public, max-age=86400\n",
         encoding="utf-8",
     )
+    # Portada para quien abra la web en el navegador.
+    shutil.copyfile(Path(__file__).with_name("site") / "index.html", out / "index.html")
     print(f"{len(packs)} paquetes → {out}/catalogo.json")
 
 

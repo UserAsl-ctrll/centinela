@@ -45,6 +45,7 @@ dependencies:
   geolocator: ^14.2.0
   path_provider: ^2.1.6
   file_picker: ^13.6.3
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -71,6 +72,9 @@ flutter:
   # Mapa del mundo cuantizado (Natural Earth, dominio público). Ver tool/worldmap.
   assets:
     - assets/map/world.cwm
+    # Fronteras y números de emergencia (tool/emergency/build_emergency.py).
+    - assets/emergency/paises.bin
+    - assets/emergency/numeros.json
 
   # Inter (SIL OFL 1.1, ver assets/fonts/Inter-LICENSE.txt).
   fonts:

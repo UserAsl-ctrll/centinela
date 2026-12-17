@@ -596,6 +596,9 @@ class HomeNavBar extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
+          // Flutter no anima de ancho libre (píldora con texto) a ancho fijo: al cambiar
+          // entre Mundo y Campo, el hueco se crea de nuevo en vez de animarse (antes, error).
+          key: ValueKey(width == null),
           duration: const Duration(milliseconds: 200),
           curve: Curves.easeOut,
           width: width,

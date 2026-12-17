@@ -24,8 +24,16 @@ abstract final class MapKind {
 
   static const polygons = {land, lake};
 
+  // Puntos de emergencia (paquetes desde v0.14).
+  static const hospital = 16;
+  static const health = 17;
+  static const pharmacy = 18;
+  static const police = 19;
+  static const fire = 20;
+  static const emergency = {hospital, health, pharmacy, police, fire};
+
   /// Se guardan como punto con nombre (no como línea).
-  static const points = {place, peak, water, shelter};
+  static const points = {place, peak, water, shelter, ...emergency};
 }
 
 class MapPlace {
@@ -37,6 +45,14 @@ class MapPlace {
   final int y;
   final double minZoom;
   final String name;
+}
+
+/// Un punto con nombre y posición (p. ej. un hospital), fuera de las teselas.
+class MapPoint {
+  const MapPoint(this.kind, this.name, this.point);
+  final int kind;
+  final String name;
+  final GeoPoint point;
 }
 
 /// Una tesela ya decodificada: por tipo, lista de partes (anillos o líneas)
@@ -196,6 +212,27 @@ class WorldMap {
       s._decoded.clear(); // no se queda en memoria: se decodifica al mirar
     }
   }
+
+  /// Todos los puntos de los tipos [kinds] (p. ej. los de emergencia), con su
+  /// posición. Recorre el paquete entero sin guardar teselas: se llama una vez.
+  List<MapPoint> pointsOf(Set<int> kinds) {
+    final out = <MapPoint>[];
+    for (final s in tilesets) {
+      if (!s.kinds.any(kinds.contains)) continue;
+      final n = s.tilesPerSide;
+      for (final MapEntry(:key, :value) in s._raw.entries) {
+        final t = MapTileset._decodeTile(key >> 16, key & 0xFFFF, value);
+        for (final p in t.places) {
+          if (!kinds.contains(p.kind)) continue;
+          out.add(MapPoint(p.kind, p.name, Geo.fromMercator((t.x + p.x / s.extent) / n, (t.y + p.y / s.extent) / n)));
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Puntos de emergencia del paquete (se calculan la primera vez que se piden).
+  late final List<MapPoint> emergencyPoints = pointsOf(MapKind.emergency);
 
   /// El nivel más detallado que tiene [kind] y vale para [zoom].
   MapTileset? tilesetFor(int kind, double zoom) {

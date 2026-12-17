@@ -15,6 +15,13 @@ Formato CWP1 = cabecera + cuerpo CWM1 (el mismo del mapa del mundo):
   u8 nTilesets, tilesets... (ver tool/worldmap/build_world_map.py)
 Tipos nuevos: 7 carretera, 8 calle/pista asfaltada, 9 pista de tierra,
 10 arroyo, 11 sendero, 12 cumbre, 13 agua, 14 cortado, 15 refugio/cueva.
+Puntos de emergencia (v0.14): 16 hospital, 17 centro de salud, 18 farmacia, 19 policía, 20 bomberos.
+Hospitales y centros de salud salen de los recintos de OpenStreetMap (base/land_use, subtipo medical):
+nombre y sitio fiables. Lo demás, de los lugares de Overture (CDLA-Permissive-2.0), que tienen errores:
+su "hospital" mezcla clínicas de todo tipo y hay fichas en otra ciudad (el Ramón y Cajal de Madrid
+aparecía en la sierra). Por eso se filtra por nombre (emergency_kind) y un hospital de Overture solo
+entra con confianza alta y si no hay uno de OSM cerca: mejor que falte uno a mandar a alguien con una
+urgencia a un sitio que no existe.
 """
 import argparse
 import datetime
@@ -45,8 +52,10 @@ RELEASE = '2026-12-16.0'
 
 LAKE = 2
 ROAD, MINOR, TRACK, STREAM, PATH, PEAK, WATER, CLIFF, SHELTER = 7, 8, 9, 10, 11, 12, 13, 14, 15
+HOSPITAL, HEALTH, PHARMACY, POLICE, FIRE = 16, 17, 18, 19, 20
+EMERGENCY = (HOSPITAL, HEALTH, PHARMACY, POLICE, FIRE)
 POLYGONS = {LAKE}
-POINTS = {PEAK, WATER, SHELTER}
+POINTS = {PEAK, WATER, SHELTER, *EMERGENCY}
 
 ROAD_CLASS = {
     'motorway': ROAD, 'trunk': ROAD, 'primary': ROAD, 'secondary': ROAD,
@@ -61,11 +70,68 @@ WATER_LINE = {'stream', 'river', 'canal', 'drain', 'ditch'}
 
 # (tileZ, minZoom, tipos): un nivel general y otro de detalle.
 TILESETS = [
-    (10, 10, [LAKE, ROAD, MINOR, TRACK, STREAM, PEAK, WATER, SHELTER]),
+    (10, 10, [LAKE, ROAD, MINOR, TRACK, STREAM, PEAK, WATER, SHELTER, *EMERGENCY]),
     (13, 13, [LAKE, ROAD, MINOR, TRACK, STREAM, PATH, CLIFF]),
 ]
 # A z10 solo lo principal: sin calles de servicio ni arroyos menores.
 COARSE_SKIP = {('minor', 'service'), ('minor', 'unknown'), ('stream', 'drain'), ('stream', 'ditch')}
+
+# Nombre (o zoom mínimo) por defecto de cada punto de emergencia.
+EMERGENCY_LABEL = {HOSPITAL: 'Hospital', HEALTH: 'Centro de salud', PHARMACY: 'Farmacia', POLICE: 'Policía', FIRE: 'Bomberos'}
+EMERGENCY_ZOOM = {HOSPITAL: 11, HEALTH: 12.5, PHARMACY: 13, POLICE: 12.5, FIRE: 12.5}
+HOSPITAL_NAME = re.compile(
+    r'hospital|h[oô]pital|ospedale|krankenhaus|klinikum|ziekenhuis|szpital|nemocnice|k[oó]rh[aá]z|spital|sjukhus|'
+    r'sykehus|sairaala|hastane|bolnica|больниц|госпитал|医院|病院|병원|urgencias|emergenc|\bchu\b|medical cent',
+    re.I)
+HEALTH_NAME = re.compile(
+    r'centro de salud|centro de sa[uú]de|consultorio|ambulatorio|centre de sant|health cent|poliklinik|policl[ií]nic|urgent care|'
+    r'centro m[eé]dico|cap\b|\bpac\b|punto de atenci', re.I)
+NOT_EMERGENCY = re.compile(
+    r'veterin|mental|psic|psych|dental|dentist|odont|\bfiv\b|reproducc|fertil|est[eé]tic|fisio|physio|ortoped|'
+    r'[oó]ptic|optic|auditiv|mutua|seguro|insurance|laborator|transfusi|parafarm|herbo|di[aá]lisis|podolog|'
+    r'nutrici|belleza|beauty|spa\b|sindicat|\bcsi-?f\b|\bsup\b|asociaci|union|extint|formaci[oó]n|'
+    r'direcci[oó]n general|academ', re.I)
+# Confianza mínima de un hospital o centro de salud de Overture sin recinto de OSM cerca (los
+# demás tipos, 0,5): con menos salían fichas de otro pueblo.
+PLACE_MIN_CONFIDENCE = {HOSPITAL: 0.9, HEALTH: 0.7}
+OSM_NEAR_KM = {HOSPITAL: 1.5, HEALTH: 0.3}
+HEALTH_CATEGORIES = {'health_care', 'medical_center', 'medical_service', 'urgent_care_clinic', 'community_health_center',
+                     'emergency_room', 'family_practice', 'public_health_clinic'}
+
+
+def emergency_kind(category, name, confidence, status):
+    """Tipo de punto de emergencia de un lugar de Overture, o None si no lo es (o es dudoso)."""
+    if not category or (confidence or 0) < 0.5 or status in ('permanently_closed', 'temporarily_closed'):
+        return None
+    name = name or ''
+    if NOT_EMERGENCY.search(name):
+        return None
+    if category == 'pharmacy_and_drug_store' or category == 'pharmacy':
+        return PHARMACY
+    if category == 'police_station' or category == 'police_department':
+        return POLICE
+    if category == 'fire_station' or category == 'fire_department':
+        return FIRE
+    if category == 'emergency_room' or (category in ('hospital', *HEALTH_CATEGORIES) and HOSPITAL_NAME.search(name)):
+        return HOSPITAL
+    if category in ('hospital', *HEALTH_CATEGORIES) and (HEALTH_NAME.search(name) or category == 'urgent_care_clinic'):
+        return HEALTH
+    return None
+
+
+def dedupe(points):
+    """Overture repite sitios (Google, Meta, Microsoft…): uno por tipo y nombre en 80 m."""
+    out, seen = [], {}
+    for p in sorted(points, key=lambda p: -p[5]):
+        kind, lon, lat, label = p[:4]
+        key = (kind, re.sub(r'\W+', '', label.lower()))
+        near = [q for q in seen.get(key, []) if abs(q[0] - lon) < 0.001 and abs(q[1] - lat) < 0.0008]
+        if near:
+            continue
+        seen.setdefault(key, []).append((lon, lat))
+        out.append(p[:5])
+    return out
+
 
 http = requests.Session()
 http.mount('https://', requests.adapters.HTTPAdapter(pool_maxsize=16))
@@ -209,7 +275,45 @@ def collect(bbox):
             points.append((WATER, g.x, g.y, name_of(r) or 'Agua potable', 13))
         elif 'shelter' in cls or cls.endswith('_hut'):
             points.append((SHELTER, g.x, g.y, name_of(r) or 'Refugio', 12.5))
-    return lines, points
+
+    OSM = 2.0  # "confianza" de los recintos de OSM: por encima de cualquiera de Overture (0–1)
+    osm = []  # (tipo, lon, lat, nombre, zoom, confianza)
+    for r in read_overture('base', 'land_use', ['subtype', 'class', 'names', 'geometry'], bbox):
+        if r['subtype'] != 'medical' or r['class'] not in ('hospital', 'clinic'):
+            continue
+        name = name_of(r)
+        if NOT_EMERGENCY.search(name) or (r['class'] == 'clinic' and not name):
+            continue
+        kind = HOSPITAL if r['class'] == 'hospital' else HEALTH
+        g = wkb.loads(r['geometry']).representative_point()
+        osm.append((kind, g.x, g.y, name.rstrip('. ') or EMERGENCY_LABEL[kind], EMERGENCY_ZOOM[kind], OSM))
+
+    def osm_near(kind, lon, lat, name, confidence):
+        """¿Ya está en OSM? Si el de OSM no tiene nombre, toma el de Overture (si es fiable)."""
+        km = OSM_NEAR_KM.get(kind)
+        if km is None:
+            return False
+        for i, (k, x, y, label, *rest) in enumerate(found):
+            if k == kind and abs(x - lon) * 85 < km and abs(y - lat) * 111 < km and rest[-1] == OSM:
+                if label == EMERGENCY_LABEL[kind] and name and confidence >= 0.7:
+                    found[i] = (k, x, y, name, *rest)
+                return True
+        return False
+
+    found = list(osm)
+    for r in read_overture('places', 'place', ['names', 'basic_category', 'confidence', 'operating_status', 'geometry'], bbox):
+        kind = emergency_kind(r.get('basic_category'), name_of(r), r.get('confidence'), r.get('operating_status'))
+        if kind:
+            g = wkb.loads(r['geometry'])
+            if osm_near(kind, g.x, g.y, name_of(r), r.get('confidence') or 0):
+                continue
+            if (r.get('confidence') or 0) < PLACE_MIN_CONFIDENCE.get(kind, 0):
+                continue
+            found.append((kind, g.x, g.y, name_of(r) or EMERGENCY_LABEL[kind], EMERGENCY_ZOOM[kind], r.get('confidence') or 0))
+    found = dedupe(found)
+    print('  emergencias:', ', '.join(f'{sum(1 for p in found if p[0] == k)} {EMERGENCY_LABEL[k].lower()}' for k in EMERGENCY),
+          file=sys.stderr)
+    return lines, points + found
 
 
 def build(bbox, lines, points):
@@ -280,7 +384,7 @@ def main():
         'name': args.name,
         'bbox': bbox,
         'date': datetime.date.today().isoformat(),
-        'source': f'© OpenStreetMap (ODbL), vía Overture Maps {RELEASE}',
+        'source': f'© OpenStreetMap (ODbL) y Overture Maps Foundation (CDLA-Permissive-2.0), versión {RELEASE}',
     }, ensure_ascii=False).encode('utf-8')
     data = b'CWP1' + varint(len(meta)) + meta + body
     out = args.out or re.sub(r'[^a-z0-9]+', '_', args.name.lower()).strip('_') + '.cwp'

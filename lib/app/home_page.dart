@@ -49,7 +49,10 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     // Tras el primer frame, para que los diálogos de permisos puedan mostrarse.
-    WidgetsBinding.instance.addPostFrameCallback((_) => widget.host.startAll());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      widget.host.startAll();
+      _packs.load(); // el Panel también los usa (hospital, farmacia… más cercanos)
+    });
   }
 
   @override
@@ -73,7 +76,7 @@ class _HomePageState extends State<HomePage> {
                 listenable: host.blackboard,
                 builder: (context, _) => switch (_tab) {
                   0 => WorldScreen(board: host.blackboard, bus: host.bus, now: widget.now),
-                  1 => DashboardScreen(host: host, now: widget.now),
+                  1 => DashboardScreen(host: host, now: widget.now, packs: _packs),
                   2 => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
                   3 => RadarScreen(board: host.blackboard),
                   4 => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),

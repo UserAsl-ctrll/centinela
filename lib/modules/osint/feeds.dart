@@ -61,7 +61,7 @@ abstract final class Feeds {
           level: level,
           title: country == null ? hazardName(hazard) : '${hazardName(hazard)} · ${_short(country, 40)}',
           detail: [
-            if (severity != null) severity,
+            ?severity,
             switch (level) {
               WorldLevel.critical => 'Alerta roja de la ONU: probable necesidad de ayuda internacional.',
               WorldLevel.high => 'Alerta naranja de la ONU: impacto humanitario posible.',
@@ -338,7 +338,7 @@ abstract final class Feeds {
     if (series.isEmpty) return const [];
     return [
       for (final d in _list(_map(series.first)?['data']))
-        if (_num(_map(d)?['value']) case final v?) v,
+        ?_num(_map(d)?['value']),
     ];
   }
 

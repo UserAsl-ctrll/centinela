@@ -14,6 +14,7 @@ las cruza para generar alertas.
 | `radar_ble` | Dispositivos Bluetooth cercanos, distancia aproximada y si se acercan | Bluetooth LE |
 | `mesh` | Chat de grupo y privado, SOS con posición, ubicación del grupo, pase de lista, aviso si no respondo, confirmaciones y presencia entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos) y **lleva** los mensajes a quien aparece después. Puente LoRa opcional | Bluetooth LE + Wi-Fi Aware si lo hay (+ nodo Meshtastic opcional) |
 | `navigation` | GPS sin cobertura: posición, puntos marcados (campamento, agua, coche…) y camino recorrido. Avisa si la batería no alcanza para volver | GPS |
+| `emergency` | **Número de emergencia del país donde estás** (243 países, sin conexión) con botón de llamar, y el hospital, centro de salud, farmacia, policía y bomberos más cercanos del paquete de tu zona | GPS |
 | `compass` | Brújula con norte real: la flecha de vuelta dice "gira 40° a la derecha" sin tener que andar. Solo se enciende con el mapa abierto | Magnetómetro |
 | `osint` | **Vigía mundial**: desastres (ONU/UE), terremotos, ciclones y volcanes por satélite, clima espacial y pulso de la prensa mundial. Detecta lo nuevo y lo que empeora y avisa | Conexión a internet (sin ella, muestra lo último guardado) |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
@@ -226,11 +227,15 @@ npx wrangler deploy --name centinela-mapas --assets sitio/ --compatibility-date 
 ```
 
 - La app lee `catalogo.json` y descarta las entradas incompletas o que no sean https, así
-  que publicar un catálogo nuevo nunca rompe versiones viejas de la app.
+  que publicar un catálogo nuevo nunca rompe versiones viejas de la app (que ignoran los
+  tipos de punto que no conocen).
+- La portada de la web está en `tool/trailpack/site/index.html`. El Worker corre antes que
+  los archivos (`run_worker_first`) para poner la caché: catálogo 5 min, paquetes 1 día.
 
 **Licencia de los datos:** los paquetes son una base de datos derivada de OpenStreetMap
-(ODbL). Hay que citar "© OpenStreetMap" (la app lo muestra con un paquete instalado), y si
-se distribuyen, ofrecerlos bajo la misma licencia.
+(ODbL) y de los lugares de Overture Maps (CDLA-Permissive-2.0). Hay que citar
+"© OpenStreetMap" (la app lo muestra con un paquete instalado), y si se distribuyen,
+ofrecerlos bajo la misma licencia.
 
 El GPS, los puntos y el camino tienen precisión de metros con o sin paquete.
 
@@ -379,6 +384,9 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - Paquetes de zona: datos © OpenStreetMap (ODbL) vía Overture Maps. Generador con `pyarrow` (Apache-2.0),
   `requests` (Apache-2.0) y `numpy` (BSD-3), que solo se usan al construir. En la app, `file_picker` (MIT) y
   `path_provider` (BSD-3).
+- Emergencias: fronteras de Natural Earth 1:10m (dominio público); números de la lista de Wikipedia
+  "List of emergency telephone numbers" (CC BY-SA 4.0), contrastados con libphonenumber (Apache-2.0).
+  `url_launcher` (BSD-3) abre el marcador del teléfono.
 - Declinación: World Magnetic Model 2025 (NOAA/BGS, dominio público), calculada con `pygeomag` (MIT) al construir.
 - Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
 - Vigía mundial: datos de GDACS (CE/ONU, citar la fuente), USGS, NASA EONET y NOAA (dominio
@@ -445,11 +453,54 @@ la hora de oscuridad (`lib/core/daylight.dart`):
 posición (bandera «solo el último» en la cabecera), así que no llena el almacén y sigue
 llegando la última posición de quien se ha perdido.
 
+### Fase 3A: emergencias sin conexión
+
+**¿A quién llamo aquí?** El Panel muestra el número de emergencia del país donde estás y un
+botón «Llamar al 112» que abre el marcador con el número puesto (Centinela no llama por su
+cuenta ni pide permiso de llamadas). Si el país tiene números por servicio, salen aparte
+(Japón: 119 ambulancia y bomberos, 110 policía). Con peligro en el Panel, esta tarjeta sube
+arriba del todo.
+
+- **Sin internet:** las fronteras de 239 países y territorios (~250 KB) y los números
+  (~25 KB) van dentro de la app. El módulo `emergency` mira el país con el GPS como mucho
+  cada 10 min o cada 3 km y recuerda el último, así que al arrancar sin GPS ya muestra el
+  de ayer («última posición»). En el mar, hasta 30 km de la costa vale el país más cercano;
+  sin país conocido, el 112, que los móviles GSM aceptan en casi todo el mundo.
+- **Datos:** `python3 tool/emergency/build_emergency.py`. Los números por servicio están
+  en `tool/emergency/services.tsv` (de Wikipedia, se corrige a mano). El script los
+  contrasta con libphonenumber, prefiere como principal un número que confirmen las dos
+  fuentes y lista los dudosos; los revisados a mano van en `OVERRIDES`. Ceuta, Melilla,
+  Gibraltar y Mónaco se reconocen bien (la frontera de un territorio pequeño se simplifica
+  en proporción a su tamaño, y si dos se solapan gana el menor).
+
+**¿Dónde está el hospital?** Los paquetes de zona llevan ahora hospitales, centros de salud,
+farmacias, policía y bomberos. El Panel muestra el más cercano de cada tipo en línea recta
+(«15,5 km al N») y el mapa los marca: cruz blanca sobre rojo (sanidad) o verde (farmacia),
+círculo azul (policía) y ámbar (bomberos).
+
+- **Fiabilidad antes que cantidad:** hospitales y centros de salud salen de los recintos
+  de OpenStreetMap. Los lugares de Overture traen errores (su «hospital» incluye clínicas
+  dentales y de fisioterapia, y había fichas de un hospital de Madrid en la sierra), así
+  que se filtran por nombre y solo entran con confianza alta si no hay uno de OSM cerca.
+  Mejor que falte uno a mandar a alguien con una urgencia a un sitio que no existe.
+- **Para tenerlo:** volver a descargar el paquete de la zona (Mapa → Mapas de zona). Los
+  del catálogo ya están regenerados (Cabo de Gata: 2 hospitales, 14 farmacias; Sierra de
+  Guadarrama: 5 hospitales, 10 centros de salud, 103 farmacias, 12 de policía).
+- **Límites:** distancia en línea recta, no por carretera. No sabe horarios ni guardias de
+  farmacia. Bomberos: OSM y Overture tienen pocos parques fuera de las ciudades. Para
+  llamar hace falta red de voz (de cualquier operador): sin ninguna, usa el SOS de la malla.
+
 ## Siguientes fases previstas
 
-- **Vigía regional (Europa / tu país):** alertas oficiales CAP de MeteoAlarm y del servidor
+- **Fase 3B — vigía regional y alertas por la malla:** alertas oficiales CAP de MeteoAlarm y del servidor
   FOSS Public Alert (KDE, más de 100 países, con push por UnifiedPush) filtradas por tu zona,
-  y terremotos de EMSC en tiempo real por WebSocket.
+  y terremotos de EMSC en tiempo real por WebSocket. El móvil con cobertura las reparte al
+  grupo por Bluetooth, Wi-Fi Aware o LoRa.
+- **Fase 3C — biblioteca sin conexión:** archivos Kiwix (Wikipedia, supervivencia),
+  compartibles entre móviles del grupo.
+- **Fase 3D — IA en el móvil** que responde con la biblioteca. Ojo: Google Play no deja
+  publicar funciones de salud con una cuenta personal; los primeros auxilios irían solo
+  en iOS o con cuenta de organización.
 
 - **Wi-Fi Aware en iPhone (iOS 26):** Apple exige emparejar cada par de dispositivos antes
   de conectar y un permiso especial de la cuenta de desarrollador; con Android aún da

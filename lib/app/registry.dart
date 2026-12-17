@@ -2,6 +2,7 @@ import '../core/ble_scan_hub.dart';
 import '../core/module.dart';
 import '../modules/background/background_module.dart';
 import '../modules/compass/compass_module.dart';
+import '../modules/emergency/emergency_module.dart';
 import '../modules/energy/energy_module.dart';
 import '../modules/environment/environment_module.dart';
 import '../modules/intel/intel_module.dart';
@@ -25,6 +26,7 @@ List<SurvivalModule> buildModules() {
     RadarBleModule(hub: bleHub),
     MeshModule(hub: bleHub),
     NavigationModule(),
+    EmergencyModule(),
     CompassModule(),
     OsintModule(),
     BackgroundModule(),

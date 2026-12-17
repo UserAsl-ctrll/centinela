@@ -214,10 +214,13 @@ class _StatusCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
+          // Wrap: en un móvil estrecho o con letra grande, «Sin conexión» baja de línea.
+          Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            spacing: 8,
+            runSpacing: 8,
             children: [
               TagPill(icon: Icons.public_rounded, label: 'Estado del mundo', tone: tone),
-              const Spacer(),
               if (s.fromCache)
                 const TagPill(icon: Icons.cloud_off_rounded, label: 'Sin conexión', tone: Tone.neutral),
             ],
@@ -419,7 +422,7 @@ class _ItemRow extends StatelessWidget {
     final tone = toneOf(i.level);
     final strong = i.level == WorldLevel.critical;
     final meta = [
-      if (i.place case final p?) p,
+      ?i.place,
       fmtAgo(i.at, now),
       if (i.distanceKm case final km?) '${km.round()} km',
     ].join(' · ');

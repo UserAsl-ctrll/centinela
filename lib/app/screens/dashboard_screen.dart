@@ -4,19 +4,36 @@ import '../../core/daylight.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../../core/module_host.dart';
+import '../map/nearby_help.dart';
+import '../map/packs.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'dashboard_model.dart';
+import 'emergency_card.dart';
 
 /// Panel: un resumen en una frase y las cifras que importan.
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key, required this.host, this.now = DateTime.now});
+  const DashboardScreen({super.key, required this.host, this.now = DateTime.now, this.packs});
   final ModuleHost host;
   final DateTime Function() now;
+
+  /// Paquetes de zona: de ahí salen el hospital, la farmacia… más cercanos.
+  final PackLibrary? packs;
 
   @override
   Widget build(BuildContext context) {
     final m = DashboardModel.read(host.blackboard, now());
+    final fix = host.blackboard.latest<LocationFix>();
+    final emergency = ListenableBuilder(
+      listenable: packs ?? const AlwaysStoppedAnimation(0),
+      builder: (context, _) => EmergencyCard(
+        info: host.blackboard.latest<EmergencyInfo>(),
+        hasFix: fix != null,
+        help: fix == null || packs == null ? const [] : NearbyHelp.nearest(packs!.maps, fix.point),
+      ),
+    );
+    // Con peligro, lo primero es a quién llamar; si no, va después del estado.
+    final danger = m.situation.level == SituationLevel.danger;
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -25,6 +42,7 @@ class DashboardScreen extends StatelessWidget {
           _Header(host: host),
           const SizedBox(height: 16),
           _SummaryCard(m),
+          if (danger) ...[const SizedBox(height: Ui.gap), emergency],
           const SizedBox(height: Ui.gap),
           IntrinsicHeight(
             child: Row(
@@ -39,6 +57,7 @@ class DashboardScreen extends StatelessWidget {
           if (m.daylight case final d?) ...[const SizedBox(height: Ui.gap), _DaylightCard(d)],
           const SizedBox(height: Ui.gap),
           _SituationCard(m),
+          if (!danger) ...[const SizedBox(height: Ui.gap), emergency],
           if (m.alerts.isNotEmpty) ...[const SizedBox(height: Ui.gap), _AlertsCard(m.alerts)],
         ],
       ),
