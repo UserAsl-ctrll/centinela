@@ -1,18 +1,36 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-/// Tipos de capa del mapa base (mismos códigos que tool/worldmap).
+import '../../core/geo.dart';
+
+/// Tipos de capa (mismos códigos que tool/worldmap y tool/trailpack).
 abstract final class MapKind {
+  // Mapa del mundo.
   static const land = 1;
   static const lake = 2;
   static const border = 4;
   static const river = 5;
   static const place = 6;
+  // Paquetes regionales.
+  static const road = 7;
+  static const minor = 8;
+  static const track = 9;
+  static const stream = 10;
+  static const path = 11;
+  static const peak = 12;
+  static const water = 13;
+  static const cliff = 14;
+  static const shelter = 15;
+
   static const polygons = {land, lake};
+
+  /// Se guardan como punto con nombre (no como línea).
+  static const points = {place, peak, water, shelter};
 }
 
 class MapPlace {
-  const MapPlace(this.x, this.y, this.minZoom, this.name);
+  const MapPlace(this.x, this.y, this.minZoom, this.name, [this.kind = MapKind.place]);
+  final int kind;
 
   /// Coordenadas dentro de la tesela (0..extent).
   final int x;
@@ -62,13 +80,13 @@ class MapTileset {
       final kind = r.u8();
       final features = r.varint();
       var cx = 0, cy = 0;
-      if (kind == MapKind.place) {
+      if (MapKind.points.contains(kind)) {
         for (var f = 0; f < features; f++) {
           cx += r.zigzag();
           cy += r.zigzag();
           final mz = r.u8() / 10;
-          final name = utf8.decode(r.bytes(r.varint()));
-          t.places.add(MapPlace(cx, cy, mz, name));
+          final name = utf8.decode(r.bytes(r.varint()), allowMalformed: true);
+          t.places.add(MapPlace(cx, cy, mz, name, kind));
         }
         continue;
       }
@@ -77,6 +95,7 @@ class MapTileset {
         final nParts = r.varint();
         for (var p = 0; p < nParts; p++) {
           final n = r.varint();
+          if (n * 2 > r.remaining) throw const FormatException('Tesela dañada');
           final pts = Int32List(n * 2);
           for (var i = 0; i < n; i++) {
             cx += r.zigzag();
@@ -92,14 +111,63 @@ class MapTileset {
   }
 }
 
-/// Mapa del mundo cuantizado (formato CWM1, ver tool/worldmap/build_world_map.py).
+/// Datos de un paquete regional (cabecera del formato CWP1).
+class PackInfo {
+  const PackInfo({
+    required this.name,
+    required this.west,
+    required this.south,
+    required this.east,
+    required this.north,
+    required this.date,
+    required this.source,
+  });
+  final String name;
+  final double west, south, east, north;
+  final String date;
+
+  /// Atribución obligatoria de los datos (licencia).
+  final String source;
+
+  bool covers(GeoPoint p) => p.lat >= south && p.lat <= north && p.lon >= west && p.lon <= east;
+
+  GeoPoint get center => GeoPoint((south + north) / 2, (west + east) / 2);
+
+  static PackInfo fromJson(Map<String, Object?> j) {
+    final b = (j['bbox'] as List).cast<num>();
+    return PackInfo(
+      name: j['name'] as String? ?? 'Sin nombre',
+      west: b[0].toDouble(),
+      south: b[1].toDouble(),
+      east: b[2].toDouble(),
+      north: b[3].toDouble(),
+      date: j['date'] as String? ?? '',
+      source: j['source'] as String? ?? '',
+    );
+  }
+}
+
+/// Mapa vectorial cuantizado: el del mundo (CWM1) o un paquete regional (CWP1,
+/// misma estructura con una cabecera [info]). Ver tool/worldmap y tool/trailpack.
 class WorldMap {
-  WorldMap(this.tilesets);
+  WorldMap(this.tilesets, [this.info]);
   final List<MapTileset> tilesets;
+  final PackInfo? info;
 
   static WorldMap parse(Uint8List data) {
+    if (data.length < 5) throw const FormatException('Archivo vacío o incompleto');
     final r = _Reader(data);
-    if (utf8.decode(r.bytes(4)) != 'CWM1') throw const FormatException('No es un mapa CWM1');
+    final magic = String.fromCharCodes(r.bytes(4));
+    PackInfo? info;
+    if (magic == 'CWP1') {
+      try {
+        info = PackInfo.fromJson(jsonDecode(utf8.decode(r.bytes(r.varint()))) as Map<String, Object?>);
+      } on Object {
+        throw const FormatException('Cabecera del paquete dañada');
+      }
+    } else if (magic != 'CWM1') {
+      throw const FormatException('No es un mapa de Centinela (.cwp)');
+    }
     final sets = <MapTileset>[];
     final n = r.u8();
     for (var s = 0; s < n; s++) {
@@ -115,7 +183,18 @@ class WorldMap {
       }
       sets.add(MapTileset(tileZ, minZoom, extent, kinds, raw));
     }
-    return WorldMap(sets);
+    return WorldMap(sets, info);
+  }
+
+  /// Decodifica todas las teselas: si el archivo está dañado, falla aquí
+  /// (al importarlo) y no a mitad de pintar el mapa.
+  void checkAll() {
+    for (final s in tilesets) {
+      for (final key in s._raw.keys) {
+        s.tile(key >> 16, key & 0xFFFF);
+      }
+      s._decoded.clear(); // no se queda en memoria: se decodifica al mirar
+    }
   }
 
   /// El nivel más detallado que tiene [kind] y vale para [zoom].
@@ -159,9 +238,15 @@ class _Reader {
   final Uint8List data;
   int pos = 0;
 
-  int u8() => data[pos++];
-  int u16le() => data[pos++] | data[pos++] << 8;
+  int u8() {
+    if (pos >= data.length) throw const FormatException('Archivo cortado');
+    return data[pos++];
+  }
+
+  int u16le() => u8() | u8() << 8;
+  int get remaining => data.length - pos;
   Uint8List bytes(int n) {
+    if (pos + n > data.length) throw const FormatException('Archivo cortado');
     final out = Uint8List.sublistView(data, pos, pos + n);
     pos += n;
     return out;
@@ -170,7 +255,8 @@ class _Reader {
   int varint() {
     var result = 0, shift = 0;
     while (true) {
-      final b = data[pos++];
+      if (shift > 35) throw const FormatException('Número mal codificado');
+      final b = u8();
       result |= (b & 0x7F) << shift;
       if (b < 0x80) return result;
       shift += 7;

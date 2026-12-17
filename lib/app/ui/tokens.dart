@@ -142,3 +142,6 @@ String fmtDuration(int minutes) =>
     minutes >= 60 ? '${minutes ~/ 60} h ${(minutes % 60).toString().padLeft(2, '0')} min' : '$minutes min';
 
 String fmtClock(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+/// "418 KB", "1,8 MB".
+String fmtBytes(int b) => b < 1024 * 1024 ? '${(b / 1024).ceil()} KB' : '${fmt1(b / (1024 * 1024))} MB';

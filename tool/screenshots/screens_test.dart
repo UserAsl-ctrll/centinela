@@ -6,6 +6,7 @@ import 'dart:math';
 
 import 'package:centinela/app/home_page.dart';
 import 'package:centinela/app/map/map_view.dart';
+import 'package:centinela/app/map/packs.dart';
 import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/events.dart';
@@ -178,9 +179,15 @@ void _feed(ModuleHost host, {bool messages = true}) {
 final _frame = GlobalKey();
 
 void main() {
+  late PackLibrary packs;
   setUpAll(() async {
     await _loadFonts();
     WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync()));
+    // Paquete de zona real (tool/trailpack) para la excursión de ejemplo.
+    final dir = Directory.systemTemp.createTempSync('packs');
+    File('test/fixtures/cabo_de_gata.cwp').copySync('${dir.path}/cabo_de_gata.cwp');
+    packs = PackLibrary(directory: () async => dir);
+    await packs.load();
   });
 
   Future<void> shot(
@@ -201,7 +208,7 @@ void main() {
         child: MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: buildTheme(),
-          home: HomePage(host: host, initialTab: tab),
+          home: HomePage(host: host, initialTab: tab, packs: packs),
         ),
       ),
     );
@@ -217,14 +224,29 @@ void main() {
 
   testWidgets('panel', (t) => shot(t, '1_panel', 0));
   testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 0, height: 1320));
+
+  /// Negativo = acercar.
   Future<void> zoomOut(WidgetTester t, int times) async {
-    for (var i = 0; i < times; i++) {
-      await t.tap(find.byTooltip('Alejar'));
+    for (var i = 0; i < times.abs(); i++) {
+      await t.tap(find.byTooltip(times > 0 ? 'Alejar' : 'Acercar'));
       await t.pump();
     }
   }
 
   testWidgets('mapa: camino de vuelta', (t) => shot(t, '5_mapa_ruta', 1, before: (t) => zoomOut(t, 1)));
+  testWidgets('mapa: detalle de la zona', (t) => shot(t, '5d_mapa_detalle', 1, before: (t) => zoomOut(t, -1)));
+  testWidgets(
+    'mapa: paquetes de zona',
+    (t) => shot(
+      t,
+      '5e_mapas_zona',
+      1,
+      before: (t) async {
+        await t.tap(find.byTooltip('Mapas de zona'));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
   testWidgets('mapa: región', (t) => shot(t, '5b_mapa_region', 1, before: (t) => zoomOut(t, 8)));
   testWidgets('mapa: mundo', (t) => shot(t, '5c_mapa_mundo', 1, before: (t) => zoomOut(t, 12)));
   testWidgets('radar', (t) => shot(t, '2_radar', 2));

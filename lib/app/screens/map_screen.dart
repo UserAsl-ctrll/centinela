@@ -7,8 +7,10 @@ import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../map/map_view.dart';
+import '../map/packs.dart';
 import '../map/world_map.dart';
 import '../ui/components.dart';
+import 'packs_sheet.dart';
 import '../ui/tokens.dart';
 
 /// Aspecto de cada tipo de punto marcado.
@@ -33,9 +35,14 @@ String fmtDistance(double m) => m < 1000
 
 /// Mapa sin conexión: mundo cuantizado + GPS + puntos + camino de vuelta.
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key, required this.board, required this.bus});
+  const MapScreen({super.key, required this.board, required this.bus, required this.packs, this.pick, this.download});
   final Blackboard board;
   final EventBus bus;
+  final PackLibrary packs;
+
+  /// Para tests: sustituyen al selector de archivos y a la descarga reales.
+  final PickBytes? pick;
+  final DownloadBytes? download;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -53,7 +60,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _compass(true);
+    widget.packs.addListener(_packsChanged);
+    widget.packs.load();
   }
+
+  void _packsChanged() => setState(() {});
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
@@ -71,6 +82,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   @override
   void dispose() {
     _compass(false);
+    widget.packs.removeListener(_packsChanged);
     WidgetsBinding.instance.removeObserver(this);
     _cam.dispose();
     super.dispose();
@@ -113,7 +125,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
         return Stack(
           children: [
             Positioned.fill(
-              child: WorldMapView(map: map, controller: _cam, track: track?.points ?? const []),
+              child: WorldMapView(
+                map: map,
+                controller: _cam,
+                packs: widget.packs.maps,
+                track: track?.points ?? const [],
+              ),
             ),
             Positioned.fill(
               child: LayoutBuilder(
@@ -151,6 +168,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               bottom: Ui.navClearance + 4,
               child: Column(
                 children: [
+                  _MapButton(icon: Icons.layers_outlined, tooltip: 'Mapas de zona', onTap: () => _packsSheet(fix)),
+                  const SizedBox(height: 16),
                   _MapButton(
                     icon: Icons.add_rounded,
                     tooltip: 'Acercar',
@@ -201,7 +220,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     const SizedBox(height: 8),
                     _ScaleBar(cam: _cam),
                     const SizedBox(height: 2),
-                    Text('Mapa: Natural Earth', style: Txt.caption.copyWith(fontSize: 9, letterSpacing: 0)),
+                    Text(
+                      widget.packs.packs.isEmpty ? 'Mapa: Natural Earth' : 'Mapa: Natural Earth · © OpenStreetMap',
+                      style: Txt.caption.copyWith(fontSize: 9, letterSpacing: 0),
+                    ),
                   ],
                 ),
               ),
@@ -214,6 +236,19 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 
   Size _size(BuildContext context) => (context.findRenderObject() as RenderBox?)?.size ?? MediaQuery.sizeOf(context);
   Offset _center(BuildContext context) => _size(context).center(Offset.zero);
+
+  void _packsSheet(LocationFix? fix) => showPacksSheet(
+    context,
+    library: widget.packs,
+    here: fix?.point,
+    onShow: (info) {
+      _cam.following = false;
+      // Si estás dentro de la zona, a tu posición; si no, al centro de la zona.
+      _cam.moveTo(fix != null && info.covers(fix.point) ? fix.point : info.center, zoom: 13);
+    },
+    pick: widget.pick ?? pickPackFile,
+    download: widget.download ?? downloadPack,
+  );
 
   void _markSheet() {
     final name = TextEditingController();

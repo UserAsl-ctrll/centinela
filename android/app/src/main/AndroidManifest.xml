@@ -1,4 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Solo para descargar paquetes de mapa de zona: todo lo demás funciona sin internet. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <!-- Radar Bluetooth (Android 12+). neverForLocation: no deducimos ubicación. -->
     <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />

@@ -27,6 +27,26 @@ abstract final class MapColors {
   static const border = Color(0xFFC9C2B6);
   static const track = Ui.connector;
   static const me = Color(0xFF1E7BF0);
+  // Paquetes de zona, con los colores habituales de los mapas de montaña.
+  static const road = Color(0xFFFFE3A0);
+  static const roadCasing = Color(0xFFDDB35C);
+  static const minorCasing = Color(0xFFD5CFC3);
+  static const dirtTrack = Color(0xFF9C7448);
+  static const footpath = Color(0xFFC2452D);
+  static const cliff = Color(0xFF6E6259);
+  static const peak = Color(0xFF7A5230);
+  static const water = Color(0xFF2C8DD6);
+}
+
+/// Cómo se pinta un tipo de capa. [width] en píxeles a zoom 15; null = relleno.
+class _Style {
+  const _Style(this.kind, this.color, [this.width, this.scaled = false]);
+  final int kind;
+  final Color color;
+  final double? width;
+
+  /// Más fina al alejarse (caminos), o fija (ríos y fronteras del mapa base).
+  final bool scaled;
 }
 
 /// Cámara: centro en Mercator (0..1) y zoom (256·2^zoom píxeles por mundo).
@@ -81,8 +101,17 @@ class MapController extends ChangeNotifier {
 /// Mapa base + camino. Lo que va encima (posición, puntos) lo pone quien lo usa
 /// con [MapController.geoToScreen], para que sean widgets pulsables normales.
 class WorldMapView extends StatefulWidget {
-  const WorldMapView({super.key, required this.map, required this.controller, this.track = const []});
+  const WorldMapView({
+    super.key,
+    required this.map,
+    required this.controller,
+    this.packs = const [],
+    this.track = const [],
+  });
   final WorldMap map;
+
+  /// Paquetes de zona: se pintan encima del mapa base donde los haya.
+  final List<WorldMap> packs;
   final MapController controller;
   final List<GeoPoint> track;
 
@@ -120,7 +149,10 @@ class _WorldMapViewState extends State<WorldMapView> {
           onDoubleTapDown: (d) => _doubleTapAt = d.localPosition,
           onDoubleTap: () => c.zoomAround(_doubleTapAt ?? size.center(Offset.zero), size, c.zoom + 1),
           child: RepaintBoundary(
-            child: CustomPaint(size: size, painter: _MapPainter(widget.map, c, widget.track, _cache, _labels)),
+            child: CustomPaint(
+              size: size,
+              painter: _MapPainter([widget.map, ...widget.packs], c, widget.track, _cache, _labels),
+            ),
           ),
         );
       },
@@ -129,18 +161,27 @@ class _WorldMapViewState extends State<WorldMapView> {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.map, this.cam, this.track, this.cache, this.labels) : super(repaint: cam);
-  final WorldMap map;
+  _MapPainter(this.maps, this.cam, this.track, this.cache, this.labels) : super(repaint: cam);
+  final List<WorldMap> maps;
   final MapController cam;
   final List<GeoPoint> track;
   final _PathCache cache;
   final _LabelCache labels;
 
+  // De abajo arriba. Las carreteras van en dos pasadas: borde y relleno.
   static const _layers = [
-    (MapKind.land, MapColors.land, null),
-    (MapKind.lake, MapColors.ocean, null),
-    (MapKind.river, MapColors.river, 1.0),
-    (MapKind.border, MapColors.border, 1.0),
+    _Style(MapKind.land, MapColors.land),
+    _Style(MapKind.lake, MapColors.ocean),
+    _Style(MapKind.river, MapColors.river, 1.0),
+    _Style(MapKind.stream, MapColors.river, 1.3, true),
+    _Style(MapKind.border, MapColors.border, 1.0),
+    _Style(MapKind.cliff, MapColors.cliff, 1.5, true),
+    _Style(MapKind.track, MapColors.dirtTrack, 1.7, true),
+    _Style(MapKind.path, MapColors.footpath, 1.6, true),
+    _Style(MapKind.minor, MapColors.minorCasing, 4.2, true),
+    _Style(MapKind.road, MapColors.roadCasing, 6.5, true),
+    _Style(MapKind.minor, Colors.white, 2.8, true),
+    _Style(MapKind.road, MapColors.road, 4.5, true),
   ];
 
   @override
@@ -149,32 +190,39 @@ class _MapPainter extends CustomPainter {
     final (left, top) = cam.toMercator(Offset.zero, size);
     final (right, bottom) = cam.toMercator(Offset(size.width, size.height), size);
 
-    for (final (kind, color, stroke) in _layers) {
-      final set = map.tilesetFor(kind, cam.zoom);
-      if (set == null) continue;
+    // Caminos más finos al alejarse: a zoom 11 un 45 %, a zoom 15 o más, completos.
+    final shrink = ((cam.zoom - 9) / 6).clamp(0.45, 1.0);
+    for (final style in _layers) {
       final paint = Paint()
-        ..color = color
+        ..color = style.color
         ..isAntiAlias = true;
-      for (final t in _visible(set, left, top, right, bottom)) {
-        final path = cache.get(set, t, kind);
-        if (path == null) continue;
-        final n = set.tilesPerSide;
-        final scale = cam.worldPx / n / set.extent;
-        canvas
-          ..save()
-          ..translate(
-            (t.x / n - cam.x) * cam.worldPx + size.width / 2,
-            (t.y / n - cam.y) * cam.worldPx + size.height / 2,
-          )
-          ..scale(scale);
-        if (stroke != null) {
-          paint
-            ..style = PaintingStyle.stroke
-            ..strokeWidth = stroke / scale;
+      if (style.width != null) {
+        paint
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round;
+      }
+      for (final map in maps) {
+        final set = map.tilesetFor(style.kind, cam.zoom);
+        if (set == null) continue;
+        for (final t in _visible(set, left, top, right, bottom)) {
+          final path = cache.get(set, t, style.kind);
+          if (path == null) continue;
+          final n = set.tilesPerSide;
+          final scale = cam.worldPx / n / set.extent;
+          canvas
+            ..save()
+            ..translate(
+              (t.x / n - cam.x) * cam.worldPx + size.width / 2,
+              (t.y / n - cam.y) * cam.worldPx + size.height / 2,
+            )
+            ..scale(scale);
+          final w = style.width;
+          if (w != null) paint.strokeWidth = (style.scaled ? w * shrink : w) / scale;
+          canvas
+            ..drawPath(path, paint)
+            ..restore();
         }
-        canvas
-          ..drawPath(path, paint)
-          ..restore();
       }
     }
 
@@ -244,35 +292,66 @@ class _MapPainter extends CustomPainter {
   }
 
   void _paintLabels(Canvas canvas, Size size, double left, double top, double right, double bottom) {
-    final set = map.tilesetFor(MapKind.place, cam.zoom);
-    if (set == null) return;
-    final n = set.tilesPerSide;
     final candidates = <(MapPlace, Offset)>[];
-    for (final t in _visible(set, left, top, right, bottom)) {
-      for (final p in t.places) {
-        if (p.minZoom > cam.zoom + 1.2) continue;
-        final s = cam.toScreen((t.x + p.x / set.extent) / n, (t.y + p.y / set.extent) / n, size);
-        if (s.dx < -40 || s.dy < -20 || s.dx > size.width + 40 || s.dy > size.height + 20) continue;
-        candidates.add((p, s));
+    for (final map in maps) {
+      for (final kind in MapKind.points) {
+        final set = map.tilesetFor(kind, cam.zoom);
+        if (set == null) continue;
+        final n = set.tilesPerSide;
+        for (final t in _visible(set, left, top, right, bottom)) {
+          for (final p in t.places) {
+            if (p.kind != kind) continue;
+            // Las ciudades se adelantan un poco; los puntos de monte, a su zoom.
+            if (p.minZoom > cam.zoom + (kind == MapKind.place ? 1.2 : 0)) continue;
+            final s = cam.toScreen((t.x + p.x / set.extent) / n, (t.y + p.y / set.extent) / n, size);
+            if (s.dx < -40 || s.dy < -20 || s.dx > size.width + 40 || s.dy > size.height + 20) continue;
+            candidates.add((p, s));
+          }
+        }
       }
     }
     candidates.sort((a, b) => a.$1.minZoom.compareTo(b.$1.minZoom));
     final taken = <Rect>[];
-    final dot = Paint()..color = Ui.inkSoft;
     var drawn = 0;
     for (final (p, s) in candidates) {
-      final tp = labels.get(p.name);
-      final rect = Rect.fromLTWH(s.dx + 6, s.dy - tp.height / 2, tp.width, tp.height).inflate(3);
+      final tp = labels.get(p.name, p.kind);
+      final rect = Rect.fromLTWH(s.dx - 5, s.dy - tp.height / 2, tp.width + 13, tp.height).inflate(2);
       if (taken.any(rect.overlaps)) continue;
       taken.add(rect);
-      canvas.drawCircle(s, 2.5, dot);
-      tp.paint(canvas, Offset(s.dx + 6, s.dy - tp.height / 2));
-      if (++drawn >= 60) break;
+      _marker(canvas, s, p.kind);
+      tp.paint(canvas, Offset(s.dx + 8, s.dy - tp.height / 2));
+      if (++drawn >= 50) break;
+    }
+  }
+
+  static final _dot = Paint()..color = Ui.inkSoft;
+  static final _white = Paint()..color = Colors.white;
+
+  static void _marker(Canvas canvas, Offset s, int kind) {
+    switch (kind) {
+      case MapKind.peak:
+        final tri = Path()
+          ..moveTo(s.dx, s.dy - 5)
+          ..lineTo(s.dx + 5, s.dy + 4)
+          ..lineTo(s.dx - 5, s.dy + 4)
+          ..close();
+        canvas.drawPath(tri, Paint()..color = MapColors.peak);
+      case MapKind.water:
+        canvas
+          ..drawCircle(s, 5, _white)
+          ..drawCircle(s, 3.6, Paint()..color = MapColors.water);
+      case MapKind.shelter:
+        final r = Rect.fromCenter(center: s, width: 9, height: 9);
+        canvas
+          ..drawRect(r.inflate(1.5), _white)
+          ..drawRect(r, Paint()..color = Ui.ink);
+      default:
+        canvas.drawCircle(s, 2.5, _dot);
     }
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) => old.track != track || old.map != map;
+  bool shouldRepaint(_MapPainter old) => old.track != track || !listEquals(old.maps, maps);
 }
 
 /// Paths por tesela y tipo, construidos una vez y reutilizados (LRU).
@@ -298,6 +377,9 @@ class _PathCache {
         }
         if (polygon) path.close();
       }
+      // Los senderos, discontinuos (como en los mapas de montaña). Se trocean
+      // una sola vez, en unidades de tesela; a zoom 15–16 salen trazos de ~6 px.
+      if (kind == MapKind.path) path = _dashed(path, set.extent / 4096 * 18, set.extent / 4096 * 11);
     }
     _paths[key] = path;
     if (_paths.length > capacity) _paths.remove(_paths.keys.first);
@@ -305,25 +387,44 @@ class _PathCache {
   }
 }
 
+Path _dashed(Path source, double on, double off) {
+  final out = Path();
+  for (final m in source.computeMetrics()) {
+    for (var d = 0.0; d < m.length; d += on + off) {
+      out.addPath(m.extractPath(d, min(d + on, m.length)), Offset.zero);
+    }
+  }
+  return out;
+}
+
 class _LabelCache {
   static const capacity = 300;
   final _items = <String, TextPainter>{};
 
-  TextPainter get(String name) {
-    final hit = _items.remove(name);
-    if (hit != null) return _items[name] = hit;
+  static Color _color(int kind) => switch (kind) {
+    MapKind.peak => MapColors.peak,
+    MapKind.water => MapColors.water,
+    MapKind.shelter => Ui.ink,
+    _ => Ui.inkSoft,
+  };
+
+  TextPainter get(String name, int kind) {
+    final key = '$kind:$name';
+    final hit = _items.remove(key);
+    if (hit != null) return _items[key] = hit;
     final tp = TextPainter(
       text: TextSpan(
         text: name,
         style: Txt.label.copyWith(
           fontSize: 11,
-          color: Ui.inkSoft,
+          color: _color(kind),
+          fontWeight: kind == MapKind.place ? null : FontWeight.w500,
           shadows: const [Shadow(color: Colors.white, blurRadius: 3)],
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
-    _items[name] = tp;
+    _items[key] = tp;
     if (_items.length > capacity) _items.remove(_items.keys.first);
     return tp;
   }

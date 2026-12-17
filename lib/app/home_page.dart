@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/module_host.dart';
+import 'map/packs.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/group_screen.dart';
 import 'screens/map_screen.dart';
@@ -10,9 +11,12 @@ import 'screens/radar_screen.dart';
 import 'ui/components.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.host, this.initialTab = 0});
+  const HomePage({super.key, required this.host, this.initialTab = 0, this.packs});
   final ModuleHost host;
   final int initialTab;
+
+  /// Paquetes de mapa de zona. Si no se da, se usa la carpeta de la app.
+  final PackLibrary? packs;
 
   static const tabs = [
     (icon: Icons.space_dashboard_outlined, label: 'Panel'),
@@ -28,6 +32,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late int _tab = widget.initialTab;
+  late final PackLibrary _packs = widget.packs ?? PackLibrary();
 
   @override
   void initState() {
@@ -38,6 +43,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    if (widget.packs == null) _packs.dispose();
     widget.host.dispose();
     super.dispose();
   }
@@ -56,7 +62,7 @@ class _HomePageState extends State<HomePage> {
                 listenable: host.blackboard,
                 builder: (context, _) => switch (_tab) {
                   0 => DashboardScreen(host: host),
-                  1 => MapScreen(board: host.blackboard, bus: host.bus),
+                  1 => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs),
                   2 => RadarScreen(board: host.blackboard),
                   3 => GroupScreen(board: host.blackboard, bus: host.bus),
                   _ => ModulesScreen(host: host),

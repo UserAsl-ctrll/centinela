@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.7)
+## Módulos incluidos (v0.8)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -104,10 +104,42 @@ de dominio público.
 - Cada tesela se convierte en un `Path` una sola vez, guardado en una caché LRU.
 - Cada tipo de capa elige el nivel de detalle más fino válido para el zoom.
 
-**Límite honesto:** a escala de calle el mapa base no tiene senderos ni caminos.
-OpenStreetMap del mundo entero ocupa unos 100 GB. Para ese detalle haría falta un
-paquete regional descargable, que es un paso pendiente. El GPS, los puntos y el
-camino sí tienen precisión de metros.
+**Paquetes de zona (`.cwp`):** el mapa base no tiene senderos. Para eso se instala el
+paquete de la zona a la que se va.
+
+- **Qué lleva:** carreteras, calles, pistas de tierra, senderos (discontinuos), arroyos,
+  embalses, cortados, cumbres con altitud, fuentes, refugios y cuevas.
+- **De dónde sale:** OpenStreetMap, vía la copia pública de Overture Maps en Amazon S3.
+- **Formato:** el mismo del mapa del mundo, con dos niveles:
+  - Desde zoom 10: lo principal.
+  - Desde zoom 13: todo, con precisión de ~1 m.
+
+| Zona de prueba | Superficie | Tramos de camino | Tamaño |
+|---|---|---|---|
+| Cabo de Gata (Almería) | ~1.000 km² | 10.600 | 418 KB |
+| Sierra de Guadarrama (con pueblos) | ~2.300 km² | 60.000 | 1,8 MB |
+
+**Cómo se instala:**
+- En la app: Mapa → botón de capas → **Importar archivo** (de Descargas, WhatsApp, Drive…)
+  o **Con un enlace** (HTTPS).
+- Solo hace falta internet en ese momento: después todo funciona sin conexión.
+- Cada paquete se comprueba entero antes de guardarse, y se escribe de forma atómica:
+  un archivo dañado nunca rompe el mapa.
+
+**Cómo se genera** (≈30 s, descarga solo los bloques de la zona, ~0,5 GB de lectura):
+
+```
+pip install shapely pyarrow requests numpy
+python3 tool/trailpack/build_trail_pack.py --name "Sierra Nevada" --bbox=-3.6,36.9,-2.9,37.2
+```
+
+Máximo 4 grados² por paquete (p. ej. 2°×2°); una zona mayor se divide en varios.
+
+**Licencia de los datos:** los paquetes son una base de datos derivada de OpenStreetMap
+(ODbL). Hay que citar "© OpenStreetMap" (la app lo muestra con un paquete instalado), y si
+se distribuyen, ofrecerlos bajo la misma licencia.
+
+El GPS, los puntos y el camino tienen precisión de metros con o sin paquete.
 
 **Navegación (módulo `navigation`, sin internet):**
 - **Camino recorrido:**
@@ -227,6 +259,9 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - `cryptography` (Apache-2.0) para el cifrado del grupo.
 - `geolocator` (MIT) para el GPS.
 - Mapa: Natural Earth (dominio público). Generador con `shapely` (BSD-3), que solo se usa al construir.
+- Paquetes de zona: datos © OpenStreetMap (ODbL) vía Overture Maps. Generador con `pyarrow` (Apache-2.0),
+  `requests` (Apache-2.0) y `numpy` (BSD-3), que solo se usan al construir. En la app, `file_picker` (MIT) y
+  `path_provider` (BSD-3).
 - Declinación: World Magnetic Model 2025 (NOAA/BGS, dominio público), calculada con `pygeomag` (MIT) al construir.
 - Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
 
@@ -234,5 +269,5 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 
 - `sonar`: detección de movimiento a 1–5 m por ultrasonidos (código nativo).
 - `audio_watch`: clasificación de sonidos en el dispositivo (motores, pasos, perros).
-- Paquetes regionales de senderos (OpenStreetMap) descargables.
+- Catálogo de paquetes de zona publicado (hoy se comparten como archivo o enlace).
 - Notificaciones locales en iOS.
