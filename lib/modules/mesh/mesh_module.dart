@@ -236,7 +236,7 @@ class MeshModule implements SurvivalModule {
     final direct = _transportOverride ?? BleMeshTransport(_hub);
     final transport = lora == null && aware == null
         ? direct
-        : CompositeTransport({'ble': direct, if (aware != null) 'wifi': aware, if (lora != null) 'lora': lora});
+        : CompositeTransport({'ble': direct, 'wifi': ?aware, 'lora': ?lora});
     final router = MeshRouter(
       transport,
       nodeId: _nodeId,
