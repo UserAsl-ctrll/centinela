@@ -7,6 +7,7 @@ import '../modules/environment/environment_module.dart';
 import '../modules/intel/intel_module.dart';
 import '../modules/mesh/mesh_module.dart';
 import '../modules/navigation/navigation_module.dart';
+import '../modules/osint/osint_module.dart';
 import '../modules/radar_ble/radar_ble_module.dart';
 
 /// ÚNICO sitio donde se conectan los módulos a la app.
@@ -25,6 +26,7 @@ List<SurvivalModule> buildModules() {
     MeshModule(hub: bleHub),
     NavigationModule(),
     CompassModule(),
+    OsintModule(),
     BackgroundModule(),
   ];
 }

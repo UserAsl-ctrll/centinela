@@ -543,6 +543,159 @@ class CompassWanted extends AppEvent {
   final bool on;
 }
 
+// ----------------------------------------------------------- mundo (OSINT) --
+
+/// Tipo de amenaza de un suceso del mundo.
+enum WorldHazard { earthquake, tsunami, cyclone, flood, volcano, wildfire, drought, storm, space, unrest }
+
+/// Gravedad común a todas las fuentes: verde, amarillo, naranja y rojo.
+enum WorldLevel { low, elevated, high, critical }
+
+/// Qué ha pasado con un suceso desde la vuelta anterior (motor de cambios).
+enum WorldChange { none, fresh, escalated }
+
+/// Hacia dónde va el mundo respecto a la vuelta anterior.
+enum WorldTrend { better, steady, worse }
+
+/// Un suceso del mundo ya normalizado, venga de la fuente que venga.
+class WorldItem {
+  const WorldItem({
+    required this.id,
+    required this.feed,
+    required this.hazard,
+    required this.level,
+    required this.title,
+    required this.at,
+    this.detail = '',
+    this.place,
+    this.point,
+    this.url,
+    this.change = WorldChange.none,
+    this.distanceKm,
+  });
+
+  /// Estable entre vueltas (p. ej. `gdacs:EQ:1503321`): así se sabe si es nuevo.
+  final String id;
+
+  /// Id de la fuente (`gdacs`, `usgs`, `eonet`, `swpc`, `gdelt`).
+  final String feed;
+  final WorldHazard hazard;
+  final WorldLevel level;
+  final String title;
+
+  /// Una o dos frases: magnitud, efectos, qué hacer.
+  final String detail;
+  final String? place;
+  final GeoPoint? point;
+
+  /// Ficha de la fuente original, para comprobarlo.
+  final String? url;
+  final DateTime at;
+  final WorldChange change;
+
+  /// Distancia a mi última posición conocida (null sin GPS o sin punto).
+  final double? distanceKm;
+
+  /// A menos de esta distancia un suceso se considera "cerca de ti".
+  static const nearKm = 300.0;
+  bool get isNear => distanceKm != null && distanceKm! <= nearKm;
+
+  WorldItem copyWith({WorldLevel? level, WorldChange? change, double? distanceKm}) => WorldItem(
+    id: id,
+    feed: feed,
+    hazard: hazard,
+    level: level ?? this.level,
+    title: title,
+    at: at,
+    detail: detail,
+    place: place,
+    point: point,
+    url: url,
+    change: change ?? this.change,
+    distanceKm: distanceKm ?? this.distanceKm,
+  );
+}
+
+/// Titular de prensa (GDELT).
+class WorldHeadline {
+  const WorldHeadline({required this.title, required this.url, required this.at, this.domain, this.country});
+  final String title;
+  final String url;
+  final DateTime at;
+  final String? domain;
+  final String? country;
+}
+
+/// Pulso de las noticias de conflicto: cuánto se habla ahora frente a lo normal.
+class WorldPulse {
+  const WorldPulse({required this.ratio, required this.level, required this.bars});
+
+  /// Cobertura de las últimas horas / cobertura normal (1 = lo de siempre).
+  final double ratio;
+  final WorldLevel level;
+
+  /// Cobertura por tramos, del más viejo al actual (para la gráfica).
+  final List<double?> bars;
+}
+
+/// Estado de una fuente en la última vuelta.
+class WorldFeedStatus {
+  const WorldFeedStatus({required this.id, required this.name, required this.ok, this.count = 0, this.error});
+  final String id;
+  final String name;
+  final bool ok;
+  final int count;
+  final String? error;
+}
+
+/// Foto del mundo tras cada vuelta del módulo OSINT. Sustituye a la anterior.
+class WorldSnapshot extends AppEvent {
+  const WorldSnapshot({
+    required super.source,
+    required super.at,
+    required this.items,
+    required this.feeds,
+    required this.index,
+    required this.trend,
+    required this.checkedAt,
+    this.headlines = const [],
+    this.pulse,
+    this.calmed = 0,
+    this.fromCache = false,
+    this.nextCheckAt,
+  });
+
+  /// De más a menos grave y, a igual gravedad, del más reciente al más viejo.
+  final List<WorldItem> items;
+  final List<WorldFeedStatus> feeds;
+  final List<WorldHeadline> headlines;
+  final WorldPulse? pulse;
+
+  /// Índice de alerta mundial 0–100 (calma < 15 ≤ vigilancia < 35 ≤ tensión < 60 ≤ crisis).
+  final int index;
+  final WorldTrend trend;
+
+  /// Sucesos que han bajado de nivel o se han cerrado desde la vuelta anterior.
+  final int calmed;
+
+  /// Cuándo se obtuvieron los datos (con caché, la hora de la última vuelta buena).
+  final DateTime checkedAt;
+
+  /// true = datos guardados de una vuelta anterior (sin conexión).
+  final bool fromCache;
+  final DateTime? nextCheckAt;
+
+  Iterable<WorldItem> get changed => items.where((i) => i.change != WorldChange.none);
+
+  @override
+  bool get keepHistory => false;
+}
+
+/// Orden: revisar las fuentes ya (la publica la interfaz).
+class WorldRefresh extends AppEvent {
+  const WorldRefresh({required super.source, required super.at});
+}
+
 // ------------------------------------------------------------------ núcleo --
 
 enum EnergyMode {

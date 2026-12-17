@@ -60,6 +60,7 @@ ModuleHost _host() => ModuleHost(
     _Demo('mesh', 'Grupo (malla)', 'Mensajes entre móviles sin cobertura, por Bluetooth y LoRa.'),
     _Demo('navigation', 'Navegación', 'GPS sin cobertura: puntos marcados y camino de vuelta.'),
     _Demo('compass', 'Brújula', 'Norte real con el magnetómetro. Solo se enciende con el mapa abierto.'),
+    _Demo('osint', 'Vigía mundial', 'Desastres, clima espacial y tensión en todo el mundo, con aviso de lo nuevo.'),
     _Demo('background', 'Segundo plano', 'Mantiene la vigilancia con la pantalla apagada.', 'Solo en Android'),
   ],
 );
@@ -181,6 +182,73 @@ void _feed(ModuleHost host, {bool messages = true}) {
   }
 }
 
+/// Foto del mundo de ejemplo para la pestaña Mundo (datos inventados).
+void _feedWorld(ModuleHost host) {
+  final now = _now;
+  WorldItem w(
+    String id,
+    WorldHazard h,
+    WorldLevel l,
+    String title,
+    String place,
+    double lat,
+    double lon,
+    int minutesAgo, {
+    WorldChange change = WorldChange.none,
+    String detail = '',
+  }) => WorldItem(
+    id: id,
+    feed: id.split(':').first,
+    hazard: h,
+    level: l,
+    title: title,
+    place: place,
+    point: GeoPoint(lat, lon),
+    at: now.subtract(Duration(minutes: minutesAgo)),
+    change: change,
+    detail: detail,
+  );
+  host.bus.publish(
+    WorldSnapshot(
+      source: 'osint',
+      at: now,
+      checkedAt: now.subtract(const Duration(minutes: 4)),
+      nextCheckAt: now.add(const Duration(minutes: 11)),
+      index: 41,
+      trend: WorldTrend.worse,
+      items: [
+        w('gdacs:EQ:1', WorldHazard.earthquake, WorldLevel.critical, 'Terremoto · Indonesia', 'Indonesia', -7.6, 110.4, 38,
+            change: WorldChange.fresh, detail: 'Magnitud 7,4 a 10 km. Alerta roja de la ONU.'),
+        w('gdacs:TC:2', WorldHazard.cyclone, WorldLevel.high, 'Ciclón tropical · Filipinas', 'Filipinas', 13.1, 125.8, 300,
+            change: WorldChange.escalated),
+        w('swpc:Gf', WorldHazard.space, WorldLevel.high, 'Prevista tormenta geomagnética G3', 'Todo el planeta', 64.0, -20.0, 90),
+        w('gdacs:FL:3', WorldHazard.flood, WorldLevel.high, 'Inundación · Mozambique', 'Mozambique', -19.8, 34.8, 2900),
+        w('usgs:a', WorldHazard.earthquake, WorldLevel.elevated, 'Terremoto M6,1', 'Costa de Chile', -31.2, -71.9, 140),
+        w('eonet:v', WorldHazard.volcano, WorldLevel.low, 'Volcán Etna', 'Italia', 37.7, 15.0, 1800),
+        w('usgs:b', WorldHazard.earthquake, WorldLevel.low, 'Terremoto M4,8', 'Islas Kuriles', 46.5, 152.1, 400),
+        w('usgs:c', WorldHazard.earthquake, WorldLevel.low, 'Terremoto M4,6', 'Tonga', -20.1, -174.3, 600),
+      ],
+      pulse: const WorldPulse(
+        ratio: 1.6,
+        level: WorldLevel.elevated,
+        bars: [1.0, 1.1, 0.9, 1.0, 1.05, 0.95, 1.0, 1.1, 1.2, 1.3, 1.45, 1.6],
+      ),
+      headlines: [
+        WorldHeadline(title: 'Evacuadas miles de personas tras el terremoto en Java', url: 'https://ejemplo.es/1', at: now.subtract(const Duration(minutes: 25)), domain: 'ejemplo.es'),
+        WorldHeadline(title: 'El tifón gana fuerza antes de tocar tierra', url: 'https://ejemplo.com/2', at: now.subtract(const Duration(minutes: 70)), domain: 'ejemplo.com'),
+        WorldHeadline(title: 'Alerta por tormenta solar: posibles fallos de GPS', url: 'https://ejemplo.mx/3', at: now.subtract(const Duration(hours: 3)), domain: 'ejemplo.mx'),
+      ],
+      feeds: const [
+        WorldFeedStatus(id: 'gdacs', name: 'GDACS · ONU y UE', ok: true, count: 3),
+        WorldFeedStatus(id: 'usgs', name: 'USGS · terremotos', ok: true, count: 14),
+        WorldFeedStatus(id: 'eonet', name: 'NASA EONET · satélite', ok: true, count: 6),
+        WorldFeedStatus(id: 'swpc', name: 'NOAA · clima espacial', ok: true, count: 1),
+        WorldFeedStatus(id: 'gdelt', name: 'GDELT · prensa mundial', ok: false, error: 'No responde'),
+      ],
+    ),
+  );
+}
+
 final _frame = GlobalKey();
 
 void main() {
@@ -226,6 +294,7 @@ void main() {
     );
     await tester.pump(); // arranque de módulos
     _feed(host, messages: messages);
+    _feedWorld(host);
     await tester.pumpAndSettle();
     if (before != null) await before(tester);
     debugDisableShadows = false; // sombras reales en las capturas
@@ -234,8 +303,10 @@ void main() {
     debugDisableShadows = true; // flutter_test exige dejarlo como estaba
   }
 
-  testWidgets('panel', (t) => shot(t, '1_panel', 0));
-  testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 0, height: 1320));
+  testWidgets('mundo', (t) => shot(t, '0_mundo', 0));
+  testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', 0, height: 1900));
+  testWidgets('panel', (t) => shot(t, '1_panel', 1));
+  testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 1, height: 1320));
 
   /// Negativo = acercar.
   Future<void> zoomOut(WidgetTester t, int times) async {
@@ -245,31 +316,31 @@ void main() {
     }
   }
 
-  testWidgets('mapa: camino de vuelta', (t) => shot(t, '5_mapa_ruta', 1, before: (t) => zoomOut(t, 1)));
-  testWidgets('mapa: detalle de la zona', (t) => shot(t, '5d_mapa_detalle', 1, before: (t) => zoomOut(t, -1)));
+  testWidgets('mapa: camino de vuelta', (t) => shot(t, '5_mapa_ruta', 2, before: (t) => zoomOut(t, 1)));
+  testWidgets('mapa: detalle de la zona', (t) => shot(t, '5d_mapa_detalle', 2, before: (t) => zoomOut(t, -1)));
   testWidgets(
     'mapa: paquetes de zona',
     (t) => shot(
       t,
       '5e_mapas_zona',
-      1,
+      2,
       before: (t) async {
         await t.tap(find.byTooltip('Mapas de zona'));
         await t.pumpAndSettle();
       },
     ),
   );
-  testWidgets('mapa: región', (t) => shot(t, '5b_mapa_region', 1, before: (t) => zoomOut(t, 8)));
-  testWidgets('mapa: mundo', (t) => shot(t, '5c_mapa_mundo', 1, before: (t) => zoomOut(t, 12)));
-  testWidgets('radar', (t) => shot(t, '2_radar', 2));
-  testWidgets('grupo vacío', (t) => shot(t, '3_grupo', 3, messages: false));
-  testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', 3));
+  testWidgets('mapa: región', (t) => shot(t, '5b_mapa_region', 2, before: (t) => zoomOut(t, 8)));
+  testWidgets('mapa: mundo', (t) => shot(t, '5c_mapa_mundo', 2, before: (t) => zoomOut(t, 12)));
+  testWidgets('radar', (t) => shot(t, '2_radar', 3));
+  testWidgets('grupo vacío', (t) => shot(t, '3_grupo', 4, messages: false));
+  testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', 4));
   testWidgets(
     'ajustes del grupo',
     (t) => shot(
       t,
       '3c_grupo_clave',
-      3,
+      4,
       before: (t) async {
         await t.tap(find.byTooltip('Ajustes del grupo'));
         await t.pumpAndSettle();
@@ -277,11 +348,12 @@ void main() {
       },
     ),
   );
-  testWidgets('módulos', (t) => shot(t, '4_modulos', 4, height: 1240));
+  testWidgets('módulos', (t) => shot(t, '4_modulos', 5, height: 1240));
 
   // Tema oscuro.
-  testWidgets('oscuro: panel', (t) => shot(t, '6_oscuro_panel', 0, dark: true));
-  testWidgets('oscuro: mapa', (t) => shot(t, '6b_oscuro_mapa', 1, dark: true, before: (t) => zoomOut(t, 1)));
-  testWidgets('oscuro: grupo', (t) => shot(t, '6c_oscuro_grupo', 3, dark: true));
-  testWidgets('oscuro: módulos', (t) => shot(t, '6d_oscuro_modulos', 4, height: 1240, dark: true));
+  testWidgets('oscuro: mundo', (t) => shot(t, '6e_oscuro_mundo', 0, dark: true));
+  testWidgets('oscuro: panel', (t) => shot(t, '6_oscuro_panel', 1, dark: true));
+  testWidgets('oscuro: mapa', (t) => shot(t, '6b_oscuro_mapa', 2, dark: true, before: (t) => zoomOut(t, 1)));
+  testWidgets('oscuro: grupo', (t) => shot(t, '6c_oscuro_grupo', 4, dark: true));
+  testWidgets('oscuro: módulos', (t) => shot(t, '6d_oscuro_modulos', 5, height: 1240, dark: true));
 }

@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.13)
+## Módulos incluidos (v0.14)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -15,11 +15,61 @@ las cruza para generar alertas.
 | `mesh` | Chat de grupo y privado, SOS con posición, ubicación del grupo, pase de lista, aviso si no respondo, confirmaciones y presencia entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos) y **lleva** los mensajes a quien aparece después. Puente LoRa opcional | Bluetooth LE + Wi-Fi Aware si lo hay (+ nodo Meshtastic opcional) |
 | `navigation` | GPS sin cobertura: posición, puntos marcados (campamento, agua, coche…) y camino recorrido. Avisa si la batería no alcanza para volver | GPS |
 | `compass` | Brújula con norte real: la flecha de vuelta dice "gira 40° a la derecha" sin tener que andar. Solo se enciende con el mapa abierto | Magnetómetro |
+| `osint` | **Vigía mundial**: desastres (ONU/UE), terremotos, ciclones y volcanes por satélite, clima espacial y pulso de la prensa mundial. Detecta lo nuevo y lo que empeora y avisa | Conexión a internet (sin ella, muestra lo último guardado) |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
 
 Límites reales: el radar mide **distancia aproximada (±50 %), no dirección**, y
 solo ve a quien lleve electrónica con Bluetooth. Un radar por ondas Wi-Fi no es
 posible: Android e iOS no dan acceso a esos datos de radio.
+
+## Vigía mundial (`osint`)
+
+Es la pestaña principal (**Mundo**). Revisa fuentes abiertas de todo el mundo cada
+15 min (cada hora en modo Ahorro) y responde a la pregunta *¿está pasando algo que
+deba saber?* antes de que llegue a las noticias.
+
+| Fuente | Qué aporta | Clave |
+|---|---|---|
+| [GDACS](https://www.gdacs.org) (ONU + Comisión Europea) | Terremotos, ciclones, inundaciones, volcanes, sequías e incendios con alerta **naranja o roja**: miden si hace falta ayuda internacional | No |
+| [USGS](https://earthquake.usgs.gov) | Terremotos de M4,5 o más del último día, en minutos, con su alerta PAGER y marca de tsunami | No |
+| [NASA EONET](https://eonet.gsfc.nasa.gov) | Tormentas severas, volcanes e inundaciones vistos por satélite; viento de ciclones | No |
+| [NOAA SWPC](https://www.swpc.noaa.gov) | Clima espacial: tormentas geomagnéticas (actuales y **previstas a 3 días**), apagones de radio y radiación solar. Afectan al GPS, la radio y la red eléctrica | No |
+| [GDELT](https://www.gdeltproject.org) | Prensa mundial en 65 idiomas cada 15 min: titulares en español y **pico de noticias de conflicto** frente a lo normal | No |
+
+**Cómo decide qué avisar** (motor de cambios adaptado de
+[Crucix](https://github.com/calesthio/Crucix)):
+- Cada suceso tiene un id estable (`gdacs:EQ:1503321`) y un nivel común: bajo, medio,
+  alto o crítico (verde, amarillo, naranja y rojo de cada fuente).
+- La primera vuelta es la **línea base**: no avisa de lo que ya estaba.
+- Avisa una sola vez cuando algo **aparece** o **supera su peor nivel visto**. Si baja y
+  vuelve a subir al mismo nivel, no repite. Se recuerda lo visto 14 días.
+- **FLASH** (notificación urgente): rojo en cualquier parte, o naranja a menos de 300 km
+  de ti. **PRIORITY** (aviso normal): naranja en el mundo, o amarillo cerca de ti.
+  **ROUTINE**: solo en la pestaña. Como mucho 3 avisos por vuelta; el resto, resumidos.
+- El mismo terremoto en GDACS y USGS (o el mismo ciclón en GDACS y EONET) cuenta una vez,
+  con el nivel más alto.
+- Los avisos lejanos no tocan la nota de calma del Panel; los cercanos sí. Los **rojos se
+  reenvían por la malla**: el grupo se entera aunque no tenga cobertura.
+
+**Índice de alerta mundial 0–100** (idea del índice de inestabilidad de
+[World Monitor](https://github.com/koala73/worldmonitor)): cada suceso activo suma según
+su nivel (1, 4, 12 o 30; la mitad si tiene más de 3 días; el doble si está cerca de ti),
+el pulso de prensa suma aparte y se satura suavemente para que muchos sucesos leves no
+parezcan una crisis. Calma < 15 ≤ Vigilancia < 35 ≤ Tensión < 60 ≤ Crisis.
+
+**Pulso de la prensa:** volumen de noticias de guerra, ataques, misiles, invasión, nuclear y
+evacuaciones (GDELT, 3 días en tramos de 15 min). Compara la media de las últimas 2 h con
+la mediana de los días anteriores: ×1,35 es medio, ×1,8 alto y ×2,5 crítico.
+
+**Sin conexión:** la última foto buena se guarda en el móvil y se muestra al abrir la app,
+marcada «Sin conexión». Si una sola fuente cae, se mantiene lo último que dio. Sin red,
+reintenta cada 5 min.
+
+**Límites honestos:** nada predice el futuro; esto **adelanta** el aviso (minutos u horas
+frente a la tele) y lo filtra. Las fuentes son oficiales o de prensa y pueden equivocarse o
+retrasarse. Sigue siempre las instrucciones de las autoridades locales. La capa regional
+(alertas oficiales de tu país vía MeteoAlarm y el servidor FOSS Public Alert de KDE) llega
+en la siguiente fase.
 
 ## Malla (`mesh`)
 
@@ -258,6 +308,14 @@ Estilo de tarjetas con chips de valor dentro del texto y una barra de navegació
 flotante, en tema claro u oscuro. Capturas en `tool/screenshots/goldens/` (las `6_*`
 son del tema oscuro).
 
+La barra tiene dos niveles: **Mundo** (vigía mundial, la pestaña principal) y **Campo**,
+que agrupa todo lo de supervivencia sobre el terreno. En Mundo, Campo es una píldora; al
+pulsarla se despliegan sus secciones (Panel, Mapa, Radar, Grupo y Módulos) y vuelve a la
+última que abriste.
+
+- **Mundo:** índice de alerta mundial, mapa con cada suceso, lo nuevo de las últimas 12 h,
+  lo activo, pulso de la prensa con titulares y estado de cada fuente. Cada suceso abre su
+  ficha con el enlace a la fuente original para comprobarlo.
 - **Panel:** el resumen en una frase, batería, dispositivos más cercanos, nota de
   calma de 0 a 10 y tendencia de presión en las últimas 3 h.
 - **Radar:** distancia por Bluetooth y aviso de lo que se acerca.
@@ -323,6 +381,9 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   `path_provider` (BSD-3).
 - Declinación: World Magnetic Model 2025 (NOAA/BGS, dominio público), calculada con `pygeomag` (MIT) al construir.
 - Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
+- Vigía mundial: datos de GDACS (CE/ONU, citar la fuente), USGS, NASA EONET y NOAA (dominio
+  público) y GDELT (uso libre con atribución). Sin dependencias nuevas: descarga con `dart:io`.
+  Ideas (no código) de Crucix y World Monitor (AGPL-3.0), reescritas en Dart.
 
 ### Fase 1B: ubicación del grupo y Wi-Fi Aware
 
@@ -385,6 +446,10 @@ posición (bandera «solo el último» en la cabecera), así que no llena el alm
 llegando la última posición de quien se ha perdido.
 
 ## Siguientes fases previstas
+
+- **Vigía regional (Europa / tu país):** alertas oficiales CAP de MeteoAlarm y del servidor
+  FOSS Public Alert (KDE, más de 100 países, con push por UnifiedPush) filtradas por tu zona,
+  y terremotos de EMSC en tiempo real por WebSocket.
 
 - **Wi-Fi Aware en iPhone (iOS 26):** Apple exige emparejar cada par de dispositivos antes
   de conectar y un permiso especial de la cuenta de desarrollador; con Android aún da

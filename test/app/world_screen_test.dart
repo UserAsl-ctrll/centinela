@@ -1,0 +1,108 @@
+import 'dart:io';
+
+import 'package:centinela/app/map/map_view.dart';
+import 'package:centinela/app/map/world_map.dart';
+import 'package:centinela/app/screens/world_screen.dart';
+import 'package:centinela/app/ui/tokens.dart';
+import 'package:centinela/core/blackboard.dart';
+import 'package:centinela/core/event_bus.dart';
+import 'package:centinela/core/events.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
+
+  testWidgets('sin datos explica qué hace; con datos, estado, novedades, cercanía y fuentes', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final now = DateTime.utc(2026, 12, 17, 8);
+    final bus = EventBus();
+    final board = Blackboard(bus);
+    addTearDown(board.dispose);
+    Widget app() => MaterialApp(
+      theme: buildTheme(),
+      home: Scaffold(
+        body: ListenableBuilder(
+          listenable: board,
+          builder: (_, _) => WorldScreen(board: board, bus: bus, now: () => now),
+        ),
+      ),
+    );
+    await tester.pumpWidget(app());
+    expect(find.text('Revisando las fuentes del mundo…'), findsOneWidget);
+
+    bus.publish(
+      WorldSnapshot(
+        source: 'osint',
+        at: now,
+        checkedAt: now.subtract(const Duration(hours: 2)),
+        fromCache: true,
+        index: 45,
+        trend: WorldTrend.worse,
+        items: [
+          WorldItem(
+            id: 'gdacs:EQ:1',
+            feed: 'gdacs',
+            hazard: WorldHazard.earthquake,
+            level: WorldLevel.critical,
+            title: 'Terremoto · Italia',
+            place: 'Italia',
+            point: const GeoPoint(42.3, 13.4),
+            distanceKm: 180,
+            at: now.subtract(const Duration(minutes: 30)),
+            change: WorldChange.fresh,
+            detail: 'Alerta roja de la ONU.',
+            url: 'https://www.gdacs.org/report.aspx?eventid=1',
+          ),
+          WorldItem(
+            id: 'usgs:x',
+            feed: 'usgs',
+            hazard: WorldHazard.earthquake,
+            level: WorldLevel.high,
+            title: 'Terremoto M7,2',
+            place: 'Chile',
+            at: now.subtract(const Duration(hours: 5)),
+          ),
+        ],
+        feeds: const [
+          WorldFeedStatus(id: 'usgs', name: 'USGS · terremotos', ok: true, count: 9),
+          WorldFeedStatus(id: 'gdelt', name: 'GDELT · prensa mundial', ok: false, error: 'No responde'),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+
+    expect(find.text('Tensión'), findsOneWidget); // 45 → banda
+    expect(find.text('Sin conexión'), findsOneWidget);
+    expect(find.textContaining('2 sucesos graves activos (1 en rojo)'), findsOneWidget);
+    expect(find.textContaining('Empeora'), findsOneWidget);
+    expect(find.text('Cerca de ti: Terremoto · Italia a 180 km'), findsOneWidget);
+    expect(find.text('Lo nuevo'), findsOneWidget);
+    expect(find.text('Nuevo'), findsOneWidget);
+
+    await tester.scrollUntilVisible(find.text('No responde'), 200);
+    expect(find.text('9'), findsOneWidget);
+
+    // La ficha de un suceso enseña el detalle y el enlace para comprobarlo.
+    await tester.scrollUntilVisible(find.text('Terremoto · Italia').last, -200);
+    await tester.tap(find.text('Terremoto · Italia').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Alerta roja de la ONU.'), findsOneWidget);
+    expect(find.text('Nivel crítico'), findsOneWidget);
+    expect(tester.widget<SelectableText>(find.byType(SelectableText)).data, 'https://www.gdacs.org/report.aspx?eventid=1');
+
+    // Actualizar publica la orden.
+    Navigator.of(tester.element(find.text('Alerta roja de la ONU.'))).pop();
+    await tester.pumpAndSettle();
+    final asked = <WorldRefresh>[];
+    bus.on<WorldRefresh>().listen(asked.add);
+    await tester.scrollUntilVisible(find.byTooltip('Actualizar'), -400);
+    await tester.tap(find.byTooltip('Actualizar'));
+    await tester.pump();
+    expect(asked, hasLength(1));
+  });
+}

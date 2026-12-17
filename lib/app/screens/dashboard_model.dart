@@ -58,7 +58,8 @@ class DashboardModel {
 
     final alerts = [
       for (final a in b.recent<Alert>(since: alertWindow, now: now))
-        AlertItem(a.level, a.title, a.body, a.at, from: null, ruleId: a.ruleId),
+        if (isLocal(a.ruleId))
+          AlertItem(a.level, a.title, a.body, a.at, from: null, ruleId: a.ruleId),
       for (final a in b.recent<PeerAlert>(since: alertWindow, now: now))
         AlertItem(a.level, a.title, a.body, a.at, from: a.fromName, ruleId: 'peer:${a.fromName}:${a.title}'),
     ]..sort((x, y) => y.at.compareTo(x.at));
@@ -95,6 +96,10 @@ class DashboardModel {
     }
     return [for (var i = 0; i < barCount; i++) counts[i] == 0 ? null : sums[i] / counts[i]];
   }
+
+  /// Los avisos del mundo van en la pestaña Mundo; al Panel (y a la nota de
+  /// calma) solo llegan los que pasan cerca de ti.
+  static bool isLocal(String ruleId) => !ruleId.startsWith('world:') || ruleId.startsWith('world:near:');
 
   /// Cercanía 0–1 en escala logarítmica (1 m → 1, 100 m → 0).
   static double closeness(double meters) => 1 - log(meters.clamp(1, 100)) / log(100);

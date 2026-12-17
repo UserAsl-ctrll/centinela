@@ -124,6 +124,8 @@ class ModuleLook {
     'radar_ble': ModuleLook(Icons.radar_rounded, Color(0xFFE5484D), Colors.white, col: 0, row: 3),
     'mesh': ModuleLook(Icons.hub_outlined, Color(0xFF5BD96B), Ui.onAccent, col: 1, row: 4),
     'background': ModuleLook(Icons.notifications_active_outlined, Ui.ink, Ui.onInk, col: 0, row: 5),
+    // Vigía mundial: sus avisos salen por notificación y, si son rojos, por la malla.
+    'osint': ModuleLook(Icons.public_rounded, Color(0xFF1E9BF0), Colors.white, col: 1, row: 5),
   };
 
   static ModuleLook of(String id) => _known[id] ?? ModuleLook(Icons.extension_outlined, Ui.track, Ui.ink);
@@ -138,6 +140,8 @@ class ModuleLook {
     ('intel', 'mesh'),
     ('intel', 'background'),
     ('mesh', 'background'),
+    ('osint', 'mesh'),
+    ('osint', 'background'),
   ];
 }
 

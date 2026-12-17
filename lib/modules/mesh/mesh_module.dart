@@ -356,7 +356,14 @@ class MeshModule implements SurvivalModule {
       ..add(
         ctx.bus
             .on<Alert>()
-            .where((a) => a.level != AlertLevel.info && !a.ruleId.startsWith('peer') && !a.ruleId.startsWith('mesh:'))
+            .where(
+              (a) =>
+                  a.level != AlertLevel.info &&
+                  !a.ruleId.startsWith('peer') &&
+                  !a.ruleId.startsWith('mesh:') &&
+                  // Del mundo, solo lo rojo: le llega al grupo aunque no tenga cobertura.
+                  (!a.ruleId.startsWith('world:') || a.level == AlertLevel.critical),
+            )
             .listen(
               (a) => unawaited(
                 _send(PacketType.alert, {'n': _name, 'l': a.level.name, 'ti': clip(a.title, 80), 'b': clip(a.body)}),

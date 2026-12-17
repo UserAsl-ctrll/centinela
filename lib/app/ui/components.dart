@@ -557,6 +557,131 @@ class FloatingNavBar extends StatelessWidget {
   }
 }
 
+/// Navegación de la app en dos niveles, en una sola barra flotante:
+///   - **Mundo** (vigía mundial), la pestaña principal;
+///   - **Campo**, que agrupa todo lo de supervivencia sobre el terreno.
+/// En Mundo, Campo es una píldora con su nombre; en Campo se despliegan sus
+/// secciones ([items] desde el índice 1) y Mundo queda como un botón redondo.
+class HomeNavBar extends StatelessWidget {
+  const HomeNavBar({
+    super.key,
+    required this.items,
+    required this.index,
+    required this.lastField,
+    required this.onSelect,
+  });
+
+  /// [0] = Mundo; el resto, las secciones de Campo.
+  final List<({IconData icon, String label})> items;
+  final int index;
+
+  /// Sección de Campo a la que vuelve la píldora "Campo".
+  final int lastField;
+  final ValueChanged<int> onSelect;
+
+  static const fieldLabel = 'Campo';
+
+  Widget _slot({
+    required String tooltip,
+    required bool active,
+    required VoidCallback onTap,
+    required Widget child,
+    double? width = 48,
+  }) => Tooltip(
+    message: tooltip,
+    child: Semantics(
+      selected: active,
+      button: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+          width: width,
+          height: 44,
+          padding: width == null ? const EdgeInsets.symmetric(horizontal: 16) : null,
+          margin: const EdgeInsets.symmetric(horizontal: 2),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active ? Ui.palette.navActive : Colors.transparent,
+            borderRadius: BorderRadius.circular(99),
+          ),
+          child: child,
+        ),
+      ),
+    ),
+  );
+
+  Widget _labelled(IconData icon, String label, bool active) {
+    final color = active ? Ui.onAccent : Ui.palette.navIcon;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 20, color: color),
+        const SizedBox(width: 7),
+        Text(label, style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final world = items.first;
+    final inWorld = index == 0;
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(
+        color: Ui.palette.navBar,
+        borderRadius: BorderRadius.circular(99),
+        boxShadow: Ui.shadowOf(0.2, 24, 10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (inWorld) ...[
+            _slot(
+              tooltip: world.label,
+              active: true,
+              width: null,
+              onTap: () => onSelect(0),
+              child: _labelled(world.icon, world.label, true),
+            ),
+            _slot(
+              tooltip: fieldLabel,
+              active: false,
+              width: null,
+              onTap: () => onSelect(lastField),
+              child: _labelled(Icons.explore_outlined, fieldLabel, false),
+            ),
+          ] else ...[
+            _slot(
+              tooltip: world.label,
+              active: false,
+              onTap: () => onSelect(0),
+              child: Icon(world.icon, size: 21, color: Ui.palette.navIcon),
+            ),
+            // Separador: lo que sigue es Campo.
+            Container(
+              width: 1,
+              height: 24,
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              color: Ui.palette.navIcon.withValues(alpha: 0.35),
+            ),
+            for (var i = 1; i < items.length; i++)
+              _slot(
+                tooltip: items[i].label,
+                active: i == index,
+                onTap: () => onSelect(i),
+                child: Icon(items[i].icon, size: 21, color: i == index ? Ui.onAccent : Ui.palette.navIcon),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 /// Selector de dos o más opciones en píldora (Patrulla / Ahorro).
 class PillToggle<T> extends StatelessWidget {
   const PillToggle({super.key, required this.options, required this.value, required this.onChanged});
