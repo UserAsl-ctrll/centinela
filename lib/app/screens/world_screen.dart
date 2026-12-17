@@ -518,6 +518,7 @@ class _ItemRow extends StatelessWidget {
       ?i.place,
       fmtAgo(i.at, now),
       if (i.affectsYou) 'en tu zona' else if (i.distanceKm case final km?) '${km.round()} km',
+      if (i.relayed) 'vía malla',
     ].join(' · ');
     return InkWell(
       onTap: () => _ItemSheet.show(context, i, now),
@@ -593,6 +594,7 @@ class _ItemSheet extends StatelessWidget {
                   const TagPill(icon: Icons.my_location_rounded, label: 'Te afecta', tone: Tone.red)
                 else if (i.isNear)
                   const TagPill(icon: Icons.near_me_rounded, label: 'Cerca de ti', tone: Tone.red),
+                if (i.relayed) const TagPill(icon: Icons.hub_rounded, label: 'Por la malla', tone: Tone.neutral),
               ],
             ),
             const SizedBox(height: 14),
@@ -611,7 +613,13 @@ class _ItemSheet extends StatelessWidget {
             ),
             if (i.detail.isNotEmpty) ...[const SizedBox(height: 12), Text(i.detail, style: Txt.prose)],
             const SizedBox(height: 12),
-            Text('Fuente: ${_feedName(i.feed)}', style: Txt.bodySoft.copyWith(fontSize: 12)),
+            Text(
+              [
+                'Fuente: ${_feedName(i.feed)}',
+                if (i.via case final via?) 'llegó por la malla, de $via (sin comprobarlo en la fuente)',
+              ].join(' · '),
+              style: Txt.bodySoft.copyWith(fontSize: 12),
+            ),
             if (i.url case final url?) ...[const SizedBox(height: 12), _LinkRow(url)],
           ],
         ),

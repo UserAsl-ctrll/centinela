@@ -22,9 +22,11 @@ import 'regional.dart';
 /// zona, terremotos cercanos y fuegos vistos por satélite): lo que te puede
 /// afectar a ti. Ver [Regional].
 ///
-/// Publica [WorldSnapshot] tras cada vuelta y [Alert] para lo importante:
-/// el módulo de segundo plano lo convierte en notificación y la malla lo
-/// reenvía al grupo si es rojo (útil si los demás no tienen cobertura).
+/// Publica [WorldSnapshot] tras cada vuelta y [Alert] para lo importante: el
+/// módulo de segundo plano lo convierte en notificación. La malla reparte al
+/// grupo los avisos oficiales de tu zona y lo grave cercano, y lo que llega
+/// de otros ([MeshWorldItem]) entra aquí como un suceso más, marcado con
+/// quién lo trajo: así quien no tiene cobertura también se entera.
 class OsintModule implements SurvivalModule {
   OsintModule({
     JsonFetcher? fetcher,
@@ -69,6 +71,10 @@ class OsintModule implements SurvivalModule {
   /// Más avisos en una sola vuelta se resumen en uno.
   static const maxAlertsPerSweep = 3;
 
+  /// Lo que llega por la malla se muestra durante este tiempo (si nadie
+  /// manda una versión nueva).
+  static const relayedKeep = Duration(hours: 24);
+
   static const feedNames = {
     'gdacs': 'GDACS · ONU y UE',
     'usgs': 'USGS · terremotos',
@@ -92,6 +98,9 @@ class OsintModule implements SurvivalModule {
   /// Avisos ya leídos (por id): solo se baja cada uno una vez. Null = no es
   /// un aviso real en vigor (prueba, cancelación).
   final _caps = <String, CapAlert?>{};
+
+  /// Avisos que trajo la malla, por id, con cuándo llegaron.
+  final _relayed = <String, ({WorldItem item, DateTime at})>{};
   String? _firesCsv;
   Uri? _firesUri;
   DateTime? _firesAt;
@@ -121,9 +130,13 @@ class OsintModule implements SurvivalModule {
     // Lo último guardado, al momento: sirve aunque no haya red.
     final cached = _mem.snapshot(ctx.now());
     if (cached != null) ctx.bus.publish(cached);
+    for (final i in _mem.items.where((i) => i.relayed)) {
+      _relayed[i.id] = (item: i, at: ctx.now());
+    }
 
     _subs
       ..add(ctx.bus.on<WorldRefresh>().listen((_) => unawaited(sweep())))
+      ..add(ctx.bus.on<MeshWorldItem>().listen((e) => unawaited(_onRelayed(ctx, e))))
       ..add(ctx.bus.on<LocationFix>().listen(_onFix));
     ctx.energyMode.addListener(_onEnergyMode);
     if (autoSchedule) _scheduleIn(Duration.zero);
@@ -221,7 +234,9 @@ class OsintModule implements SurvivalModule {
     if (_stopped) return;
 
     final prevIndex = _mem.index;
-    final firstRun = _mem.seen.isEmpty;
+    // Primera vuelta propia aunque ya haya llegado algo por la malla: lo de
+    // las fuentes se toma como punto de partida, sin avisar de todo a la vez.
+    final firstRun = _mem.seen.keys.every(_relayed.containsKey);
     var calmed = 0;
     final fast = [
       for (final id in feedNames.keys)
@@ -296,11 +311,46 @@ class OsintModule implements SurvivalModule {
     return (headlines, pulse, status);
   }
 
-  /// Lo último que se supo de una fuente (para cuando falla).
+  /// Lo último que se supo de una fuente (para cuando falla). Lo traído por
+  /// la malla va aparte ([_relayedItems]).
   List<WorldItem> _keep(String feed) => [
     for (final i in _mem.items)
-      if (i.feed == feed) i,
+      if (i.feed == feed && !i.relayed) i,
   ];
+
+  /// Lo traído por la malla que sigue vigente y que este móvil no tiene ya
+  /// de su propia fuente.
+  List<WorldItem> _relayedItems(DateTime now, Iterable<WorldItem> own) {
+    _relayed.removeWhere((_, r) => now.difference(r.at) > relayedKeep);
+    final ownIds = {for (final i in own) i.id};
+    return [
+      for (final r in _relayed.values)
+        if (!ownIds.contains(r.item.id)) r.item,
+    ];
+  }
+
+  /// Llega un aviso de otro móvil: se añade y se avisa al momento, sin
+  /// esperar a la siguiente vuelta (que sin cobertura no traería nada).
+  Future<void> _onRelayed(ModuleContext ctx, MeshWorldItem e) async {
+    final i = e.item;
+    if (_mem.items.any((m) => m.id == i.id && !m.relayed)) return; // ya lo tengo de la fuente
+    final before = _relayed[i.id];
+    if (before != null && before.item.level.index >= i.level.index) return;
+    _relayed[i.id] = (item: i, at: ctx.now());
+    if (_busy || _stopped) return; // entra en la vuelta en curso
+    await _publish(
+      ctx,
+      ctx.now(),
+      ctx.blackboard.latest<LocationFix>()?.point ?? _mem.place,
+      {for (final f in _mem.feeds) f.id: _keep(f.id)},
+      _mem.feeds,
+      _mem.headlines,
+      _mem.pulse,
+      prevIndex: _mem.index,
+      firstRun: false, // lo que llega por la malla siempre es nuevo para mí
+      checkedAt: _mem.checkedAt,
+    );
+  }
 
   /// Calcula los cambios, publica la foto, avisa y guarda. Devuelve cuántos
   /// sucesos se han calmado.
@@ -315,18 +365,21 @@ class OsintModule implements SurvivalModule {
     required int? prevIndex,
     required bool firstRun,
     int calmedBefore = 0,
+    DateTime? checkedAt,
   }) async {
     // Una fuente caída no borra lo que ya se sabía de ella.
     final all = {...byFeed};
     for (final f in feeds.where((s) => !s.ok)) {
       all[f.id] = _keep(f.id);
     }
+    final own = [for (final list in all.values) ...list];
 
-    final merged = mergeDuplicates([for (final list in all.values) ...list]);
+    final merged = mergeDuplicates([...own, ..._relayedItems(now, own)]);
     final located = [
       for (final i in merged)
-        // Los avisos oficiales ya traen su distancia a la ZONA (0 = dentro).
-        here != null && i.point != null && i.feed != 'cap'
+        // Los avisos oficiales ya traen su distancia a la ZONA (0 = dentro);
+        // los que llegan por la malla, solo su punto.
+        here != null && i.point != null && (i.feed != 'cap' || i.relayed)
             ? i.copyWith(distanceKm: Geo.distanceM(here, i.point!) / 1000)
             : i,
     ];
@@ -350,7 +403,7 @@ class OsintModule implements SurvivalModule {
         feeds: feeds,
         index: index,
         trend: WorldIndex.trend(index, prevIndex),
-        checkedAt: now,
+        checkedAt: checkedAt ?? now,
         headlines: headlines,
         pulse: pulse,
         calmed: calmed,
@@ -367,7 +420,7 @@ class OsintModule implements SurvivalModule {
       headlines: headlines,
       pulse: pulse,
       feeds: feeds,
-      checkedAt: now,
+      checkedAt: checkedAt ?? now,
       place: here,
     );
     try {
@@ -463,7 +516,11 @@ class OsintModule implements SurvivalModule {
           ruleId: 'world:${i.isNear ? 'near:' : ''}${i.id}',
           level: tier == WorldTier.flash ? AlertLevel.critical : AlertLevel.warning,
           title: alertTitle(i),
-          body: [?i.place, if (i.detail.isNotEmpty) i.detail].join(' · '),
+          body: [
+            ?i.place,
+            if (i.detail.isNotEmpty) i.detail,
+            if (i.via case final via?) 'Llegó por la malla: $via',
+          ].join(' · '),
         ),
       );
     }

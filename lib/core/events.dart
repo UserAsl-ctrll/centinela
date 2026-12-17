@@ -392,6 +392,25 @@ class MeshSosState extends AppEvent {
   final int sentCount;
 }
 
+/// Aviso oficial (o suceso grave cercano) que otro móvil del grupo descargó
+/// de su fuente y repartió por la malla. Lo recoge el Vigía.
+class MeshWorldItem extends AppEvent {
+  const MeshWorldItem({
+    required super.source,
+    required super.at,
+    required this.item,
+    required this.fromNode,
+    required this.fromName,
+    required this.hops,
+  });
+
+  /// Tal como lo publicó la fuente, sin distancia (cada móvil calcula la suya).
+  final WorldItem item;
+  final String fromNode;
+  final String fromName;
+  final int hops;
+}
+
 /// Alerta generada en el móvil de otro miembro del grupo.
 class PeerAlert extends AppEvent {
   const PeerAlert({
@@ -605,6 +624,7 @@ class WorldItem {
     this.url,
     this.change = WorldChange.none,
     this.distanceKm,
+    this.via,
   });
 
   /// Estable entre vueltas (p. ej. `gdacs:EQ:1503321`): así se sabe si es nuevo.
@@ -630,6 +650,11 @@ class WorldItem {
   /// Distancia a mi última posición conocida (null sin GPS o sin punto).
   final double? distanceKm;
 
+  /// Si no lo ha descargado este móvil sino que llegó por la malla: quién lo
+  /// repartió (p. ej. `Ana · 2 saltos`). Null = de la fuente, directo.
+  final String? via;
+  bool get relayed => via != null;
+
   /// A menos de esta distancia un suceso se considera "cerca de ti".
   static const nearKm = 300.0;
   bool get isNear => distanceKm != null && distanceKm! <= nearKm;
@@ -637,7 +662,7 @@ class WorldItem {
   /// Estás dentro de la zona del aviso (solo avisos oficiales con zona).
   bool get affectsYou => distanceKm == 0;
 
-  WorldItem copyWith({WorldLevel? level, WorldChange? change, double? distanceKm}) => WorldItem(
+  WorldItem copyWith({WorldLevel? level, WorldChange? change, double? distanceKm, String? via}) => WorldItem(
     id: id,
     feed: feed,
     hazard: hazard,
@@ -650,6 +675,7 @@ class WorldItem {
     url: url,
     change: change ?? this.change,
     distanceKm: distanceKm ?? this.distanceKm,
+    via: via ?? this.via,
   );
 }
 

@@ -32,6 +32,10 @@ enum PacketType {
   /// Respuesta a un pase de lista (dirigida a quien preguntó).
   rollCallReply(11),
 
+  /// Aviso oficial o suceso grave cercano, descargado por un móvil con
+  /// cobertura y repartido al grupo (fuente, nivel, zona, hora).
+  official(12),
+
   /// Sincronización con un vecino (filtro Bloom de lo que ya tengo). Nunca se reenvía.
   sync(9);
 

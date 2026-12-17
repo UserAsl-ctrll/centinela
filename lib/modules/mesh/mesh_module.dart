@@ -136,6 +136,7 @@ class MeshModule implements SurvivalModule {
   String _name = '';
   String _nodeId = '';
   final _rng = Random();
+  final _sharedWorld = <String>[];
 
   /// Ids de mis mensajes (para reconocer sus confirmaciones).
   final _mine = <String>{};
@@ -186,6 +187,12 @@ class MeshModule implements SurvivalModule {
   static const _packetsKey = 'mesh.packets';
   static const _shareKey = 'mesh.shareLocation';
   static const _checkInKey = 'mesh.checkIn';
+  static const _sharedWorldKey = 'mesh.sharedWorld';
+
+  /// Como mucho, cuántos avisos del Vigía se reparten por vuelta.
+  static const maxWorldPerSnapshot = 5;
+
+  /// Aviso del Vigía ya repartido (`id|nivel`): solo se vuelve a mandar si empeora.
 
   /// Recorta a [maxTextLength] caracteres y [maxTextBytes] bytes sin partir
   /// ningún carácter (emojis incluidos).
@@ -364,8 +371,9 @@ class MeshModule implements SurvivalModule {
                   a.level != AlertLevel.info &&
                   !a.ruleId.startsWith('peer') &&
                   !a.ruleId.startsWith('mesh:') &&
-                  // Del mundo, solo lo rojo: le llega al grupo aunque no tenga cobertura.
-                  (!a.ruleId.startsWith('world:') || a.level == AlertLevel.critical),
+                  // Lo del Vigía va aparte, con su fuente y su punto (ver _shareWorld):
+                  // como texto, "en tu zona" sería la zona de quien lo manda.
+                  !a.ruleId.startsWith('world:'),
             )
             .listen(
               (a) => unawaited(
@@ -373,6 +381,9 @@ class MeshModule implements SurvivalModule {
               ),
             ),
       );
+    _subs.add(
+      ctx.bus.on<WorldSnapshot>().where((s) => !s.fromCache).listen((s) => unawaited(_shareWorld(s.items))),
+    );
     final pa = transport is PeerAwareTransport ? transport : null;
     if (pa != null) _subs.add(pa.peerJoined.listen((_) => _scheduleAnnounce()));
 
@@ -836,6 +847,9 @@ class MeshModule implements SurvivalModule {
         _onSos(ctx, p, from, verified, at);
       case PacketType.ack:
         _onAck(ctx, p, from, at);
+      case PacketType.official:
+        // Un aviso "oficial" de alguien que no es quien dice no se cree.
+        if (verified) _onOfficial(ctx, p, from, at);
       case PacketType.position:
         // Con la clave cambiada podría ser un impostor: no se mueve su punto.
         if (verified) _onPosition(ctx, p, from);
@@ -970,6 +984,88 @@ class MeshModule implements SurvivalModule {
         point: on ? point : null,
       ),
     );
+  }
+
+  // ------------------------------------------------- avisos del Vigía --
+
+  /// ¿Merece la pena repartirlo al grupo? Avisos oficiales de mi zona o de al
+  /// lado, y sucesos naranjas o rojos cerca. Nunca lo que ya llegó por la malla
+  /// (lo reenvía el router, no hace falta volver a firmarlo).
+  static bool shouldShare(WorldItem i) {
+    if (i.relayed || i.level.index < WorldLevel.elevated.index) return false;
+    if (i.feed == 'cap') return i.affectsYou || i.isNear;
+    return i.level.index >= WorldLevel.high.index && i.isNear;
+  }
+
+  static Map<String, dynamic> worldBody(String name, WorldItem i) {
+    final url = i.url;
+    return {
+      'n': name,
+      'i': clip(i.id, 80),
+      'f': i.feed,
+      'h': i.hazard.name,
+      'l': i.level.name,
+      'ti': clip(i.title, 100),
+      if (i.detail.isNotEmpty) 'd': clip(i.detail, 200),
+      if (i.place case final pl?) 'pl': clip(pl, 60),
+      if (i.point case final pt?) ...{
+        'la': double.parse(pt.lat.toStringAsFixed(4)),
+        'lo': double.parse(pt.lon.toStringAsFixed(4)),
+      },
+      't': i.at.millisecondsSinceEpoch ~/ 1000,
+      if (url != null && utf8.encode(url).length <= 160) 'u': url,
+    };
+  }
+
+  /// Lo contrario de [worldBody]. Null si falta algo o no se entiende.
+  static WorldItem? worldItemOf(Map<String, dynamic> b, {required String via}) {
+    final id = b['i'], feed = b['f'], title = b['ti'], t = b['t'];
+    if (id is! String || feed is! String || title is! String || t is! int) return null;
+    final hazard = WorldHazard.values.where((h) => h.name == b['h']).firstOrNull ?? WorldHazard.other;
+    final level = WorldLevel.values.where((l) => l.name == b['l']).firstOrNull;
+    if (level == null) return null;
+    final d = b['d'], pl = b['pl'], u = b['u'];
+    return WorldItem(
+      id: id,
+      feed: feed,
+      hazard: hazard,
+      level: level,
+      title: title,
+      detail: d is String ? d : '',
+      place: pl is String ? pl : null,
+      point: pointOf(b),
+      url: u is String && u.startsWith('https://') ? u : null,
+      at: DateTime.fromMillisecondsSinceEpoch(t * 1000, isUtc: true),
+      via: via,
+    );
+  }
+
+  Future<void> _shareWorld(List<WorldItem> items) async {
+    if (_sharedWorld.isEmpty) {
+      final saved = await _storage.read(_sharedWorldKey);
+      if (saved != null) _sharedWorld.addAll(saved.split('\n').where((l) => l.isNotEmpty));
+    }
+    final fresh = [
+      for (final i in items)
+        if (shouldShare(i) && !_sharedWorld.contains('${i.id}|${i.level.index}')) i,
+    ]..sort((a, b) => b.level.index - a.level.index);
+    if (fresh.isEmpty) return;
+    for (final i in fresh.take(maxWorldPerSnapshot)) {
+      final sent = await _send(PacketType.official, worldBody(_name, i));
+      if (sent == null) return;
+      _sharedWorld.add('${i.id}|${i.level.index}');
+    }
+    while (_sharedWorld.length > 300) {
+      _sharedWorld.removeAt(0);
+    }
+    await _storage.write(_sharedWorldKey, _sharedWorld.join('\n'));
+  }
+
+  void _onOfficial(ModuleContext ctx, MeshPacket p, String from, DateTime at) {
+    final hops = p.hops;
+    final item = worldItemOf(p.body, via: '$from · $hops ${hops == 1 ? 'salto' : 'saltos'}');
+    if (item == null) return;
+    ctx.bus.publish(MeshWorldItem(source: id, at: at, item: item, fromNode: p.origin, fromName: from, hops: hops));
   }
 
   void _onPosition(ModuleContext ctx, MeshPacket p, String from) {

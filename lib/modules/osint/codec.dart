@@ -151,6 +151,7 @@ abstract final class WorldCodec {
     'at': i.at.millisecondsSinceEpoch,
     'ch': i.change.index,
     'km': i.distanceKm,
+    if (i.via != null) 'via': i.via,
   };
 
   static WorldItem _parseItem(Map<String, dynamic> j) {
@@ -169,6 +170,7 @@ abstract final class WorldCodec {
       at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int, isUtc: true),
       change: WorldChange.values[j['ch'] as int],
       distanceKm: (j['km'] as num?)?.toDouble(),
+      via: j['via'] as String?,
     );
   }
 }

@@ -1179,4 +1179,105 @@ void main() {
       await b.host.dispose();
     });
   });
+
+  group('Avisos del Vigía por la malla', () {
+    final t0 = DateTime.utc(2026, 12, 17, 12);
+    WorldItem cap({WorldLevel level = WorldLevel.high, double? km = 0, String? via}) => WorldItem(
+      id: 'cap:es:tormenta-1',
+      feed: 'cap',
+      hazard: WorldHazard.storm,
+      level: level,
+      title: 'Tormentas fuertes',
+      detail: 'Granizo y rachas de 90 km/h.',
+      place: 'Sierra de Guadarrama',
+      point: const GeoPoint(40.1234567, -4.0),
+      url: 'https://meteoalarm.org/aviso/1',
+      at: t0,
+      distanceKm: km,
+      via: via,
+    );
+
+    test('qué se reparte y qué no', () {
+      expect(MeshModule.shouldShare(cap()), isTrue); // aviso oficial de mi zona
+      expect(MeshModule.shouldShare(cap(km: 120)), isTrue); // de la comarca de al lado
+      expect(MeshModule.shouldShare(cap(km: 900)), isFalse);
+      expect(MeshModule.shouldShare(cap(level: WorldLevel.low)), isFalse);
+      expect(MeshModule.shouldShare(cap(via: 'Ana · 1 salto')), isFalse); // ya llegó por la malla
+      final quake = WorldItem(
+        id: 'usgs:x',
+        feed: 'usgs',
+        hazard: WorldHazard.earthquake,
+        level: WorldLevel.elevated,
+        title: 'Terremoto',
+        at: t0,
+        distanceKm: 40,
+      );
+      expect(MeshModule.shouldShare(quake), isFalse); // amarillo lejano o cercano: no
+      expect(MeshModule.shouldShare(quake.copyWith(level: WorldLevel.high)), isTrue);
+    });
+
+    test('ida y vuelta del contenido, sin distancia y con quién lo trajo', () {
+      final body = jsonDecode(jsonEncode(MeshModule.worldBody('Ana', cap()))) as Map<String, dynamic>;
+      final back = MeshModule.worldItemOf(body, via: 'Ana · 2 saltos')!;
+      expect(back.id, 'cap:es:tormenta-1');
+      expect(back.feed, 'cap');
+      expect(back.hazard, WorldHazard.storm);
+      expect(back.level, WorldLevel.high);
+      expect(back.title, 'Tormentas fuertes');
+      expect(back.place, 'Sierra de Guadarrama');
+      expect(back.point!.lat, closeTo(40.1235, 1e-6));
+      expect(back.url, 'https://meteoalarm.org/aviso/1');
+      expect(back.at, t0);
+      expect(back.distanceKm, isNull);
+      expect(back.via, 'Ana · 2 saltos');
+      expect(MeshModule.worldItemOf({'i': 'x'}, via: 'a'), isNull);
+      expect(MeshModule.worldItemOf({...body, 'u': 'javascript:alert(1)'}, via: 'a')!.url, isNull);
+    });
+
+    test('A tiene cobertura y B no: B recibe el aviso; solo se repite si empeora', () async {
+      final air = _Air();
+      final a = _Phone(air, 'A', 'aaaaaaaa', 'Ana');
+      final b = _Phone(air, 'B', 'bbbbbbbb', 'Beto');
+      air.link('A', 'B');
+      await a.host.startAll();
+      await b.host.startAll();
+      await a.mesh.announce();
+      await _settle();
+      final got = <MeshWorldItem>[];
+      b.host.bus.on<MeshWorldItem>().listen(got.add);
+
+      WorldSnapshot snap(WorldItem i, {bool cache = false}) => WorldSnapshot(
+        source: 'osint',
+        at: DateTime.now(),
+        items: [i],
+        feeds: const [],
+        index: 10,
+        trend: WorldTrend.steady,
+        checkedAt: DateTime.now(),
+        fromCache: cache,
+      );
+
+      a.host.bus.publish(snap(cap(), cache: true)); // lo guardado no se reparte
+      await _settle();
+      expect(got, isEmpty);
+
+      a.host.bus.publish(snap(cap()));
+      await _settle();
+      expect(got.single.item.title, 'Tormentas fuertes');
+      expect(got.single.item.via, 'Ana · 1 salto');
+      expect(got.single.fromName, 'Ana');
+
+      a.host.bus.publish(snap(cap())); // la vuelta siguiente, igual
+      await _settle();
+      expect(got, hasLength(1));
+
+      a.host.bus.publish(snap(cap(level: WorldLevel.critical))); // empeora
+      await _settle();
+      expect(got, hasLength(2));
+      expect(got.last.item.level, WorldLevel.critical);
+
+      await a.host.dispose();
+      await b.host.dispose();
+    });
+  });
 }
