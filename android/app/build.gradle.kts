@@ -15,8 +15,10 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.centinela.centinela"
+        // Identidad de la app en Android. Cambió en la 0.20.1 (antes com.centinela.centinela)
+        // para instalarse al lado de las versiones viejas, firmadas con claves que ya no
+        // existen. El código sigue en el espacio de nombres com.centinela.centinela.
+        applicationId = "com.centinela.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
