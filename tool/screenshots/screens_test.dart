@@ -447,7 +447,10 @@ void main() {
     final lib = Directory.systemTemp.createTempSync('biblioteca');
     File('test/fixtures/manual_mini.zim').copySync('${lib.path}/centinela_supervivencia.zim');
     // Fotos reales de unas pocas especies (tool/saber/build_fotos.py --solo).
-    File('test/fixtures/fotos_capturas.zim').copySync('${lib.path}/${PlantPhotos.bookId}.zim');
+    // Las fotos (tool/saber/build_fotos.py) no están en el repositorio: si faltan, las
+    // capturas de plantas salen sin foto y las demás igual.
+    final photos = File('test/fixtures/fotos_capturas.zim');
+    if (photos.existsSync()) photos.copySync('${lib.path}/${PlantPhotos.bookId}.zim');
     File('${lib.path}/wikipedia_es_medicine.zim.part').openSync(mode: FileMode.write)
       ..truncateSync(64 << 20) // disperso: no ocupa disco
       ..closeSync();
