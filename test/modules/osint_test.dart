@@ -406,9 +406,10 @@ void main() {
     test('cada tipo de suceso tiene su radio', () {
       expect(mergeWindow(WorldHazard.wildfire).$1, lessThan(mergeWindow(WorldHazard.cyclone).$1));
       expect(mergeWindow(WorldHazard.earthquake), (150, const Duration(hours: 2)));
-      for (final h in WorldHazard.values) {
+      for (final h in WorldHazard.values.where((h) => h != WorldHazard.signal)) {
         expect(mergeWindow(h).$1, greaterThan(0), reason: '$h');
       }
+      expect(mergeWindow(WorldHazard.signal).$1, 0, reason: 'los indicios no se funden entre sí');
     });
   });
 
