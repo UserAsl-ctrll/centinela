@@ -14,6 +14,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart' as hashing;
 
 import 'plants.dart' show fold;
 
@@ -140,6 +141,39 @@ class ZimArchive {
   }
 
   static Future<ZimArchive> openFile(String path) async => open(await FileZimSource.open(path));
+
+  /// Comprueba la suma MD5 que todo ZIM lleva al final (los 16 bytes en
+  /// `checksumPos` son el MD5 de todo lo anterior). Lee el archivo entero, en
+  /// un isolate aparte: tras una descarga o una copia, dice si llegó intacto.
+  static Future<bool> verifyFile(String path) => Isolate.run(() async {
+    final f = await File(path).open();
+    try {
+      final length = await f.length();
+      if (length < 80) return false;
+      final h = _Header.parse(await f.read(80));
+      if (h.magic != 72173914 || h.checksumPos <= 0 || h.checksumPos + 16 > length) return false;
+      await f.setPosition(h.checksumPos);
+      final expected = await f.read(16);
+      final sink = _DigestSink();
+      final md5 = hashing.md5.startChunkedConversion(sink);
+      await f.setPosition(0);
+      var left = h.checksumPos;
+      while (left > 0) {
+        final chunk = await f.read(left < 1 << 20 ? left : 1 << 20);
+        if (chunk.isEmpty) return false;
+        md5.add(chunk);
+        left -= chunk.length;
+      }
+      md5.close();
+      final got = sink.value!.bytes;
+      for (var i = 0; i < 16; i++) {
+        if (got[i] != expected[i]) return false;
+      }
+      return true;
+    } finally {
+      await f.close();
+    }
+  });
 
   Future<void> close() => _src.close();
 
@@ -404,6 +438,14 @@ class ZimTitleIndex {
     }
     return out;
   }
+}
+
+class _DigestSink implements Sink<hashing.Digest> {
+  hashing.Digest? value;
+  @override
+  void add(hashing.Digest data) => value = data;
+  @override
+  void close() {}
 }
 
 class _Header {

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/zim.dart';
+import 'share.dart';
 import 'zim_server.dart';
 
 /// Un libro del catálogo de Saber (`assets/saber/biblioteca.json`).
@@ -227,6 +228,16 @@ class BookLibrary extends ChangeNotifier {
       if (last != null) throw last;
       d.checking = true;
       notifyListeners();
+      if (await _describe(part) == null) {
+        await part.delete();
+        throw const FormatException('El archivo descargado no es un libro válido. Vuelve a intentarlo.');
+      }
+      // La suma MD5 del propio ZIM: si algo llegó cambiado (un corte, poca
+      // memoria, alguien en medio de la wifi), se descarta.
+      if (!await ZimArchive.verifyFile(part.path)) {
+        await part.delete();
+        throw const FormatException('El libro llegó dañado y se ha descartado. Vuelve a descargarlo.');
+      }
       final file = File('${dir.path}/${book.id}.zim');
       await forgetFile(book.id);
       await part.rename(file.path);
@@ -303,7 +314,8 @@ class BookLibrary extends ChangeNotifier {
   /// GET siguiendo las redirecciones a mano, para que el "Range" llegue a la réplica final.
   static Future<HttpClientResponse> _get(HttpClient client, Uri url, {int from = 0}) async {
     for (var i = 0; i < 6; i++) {
-      if (url.scheme != 'https' && url.host != '127.0.0.1') {
+      // Sin cifrar solo dentro de la red local (libros de otro móvil del grupo).
+      if (url.scheme != 'https' && !(url.scheme == 'http' && BookShare.isLanHost(url.host))) {
         throw const FormatException('El servidor no ofrece una conexión segura.');
       }
       final req = await client.getUrl(url)
