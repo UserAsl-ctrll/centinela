@@ -112,8 +112,15 @@ Future<void> _settle() async {
 
 /// Un móvil simulado con su malla.
 class _Phone {
-  _Phone(_Air air, String airId, this.nodeId, String name, {KeyValueStore? storage, bool intel = false})
-    : storage = storage ?? MemoryStore() {
+  _Phone(
+    _Air air,
+    String airId,
+    this.nodeId,
+    String name, {
+    KeyValueStore? storage,
+    bool intel = false,
+    DateTime Function()? clock,
+  }) : storage = storage ?? MemoryStore() {
     mesh = MeshModule(
       transport: air.node(airId),
       identity: _MemIdentity(nodeId, name),
@@ -121,7 +128,7 @@ class _Phone {
       storage: this.storage,
       deriveKey: _fastDerive,
     );
-    host = ModuleHost(modules: [if (intel) IntelModule(), mesh]);
+    host = ModuleHost(modules: [if (intel) IntelModule(), mesh], clock: clock);
   }
 
   final String nodeId;
@@ -299,6 +306,50 @@ void main() {
 
       expect(counts, {'A': 0, 'B': 1, 'C': 1, 'D': 1});
       expect(air.framesOnAir, lessThan(20)); // inundación acotada, no infinita
+    });
+
+    test('RUTA DIRECTA: lo dirigido va solo por el camino aprendido', () async {
+      // A ─ B ─ C, y D colgando de B: D no debe recibir lo que A manda a C.
+      final air = _Air();
+      final r = {for (final id in ['A', 'B', 'C', 'D']) id: MeshRouter(air.node(id), nodeId: '${id.toLowerCase()}0000000')};
+      air
+        ..link('A', 'B')
+        ..link('B', 'C')
+        ..link('B', 'D');
+      final atC = <MeshPacket>[], atD = <MeshPacket>[];
+      r['C']!.delivered.listen(atC.add);
+      r['D']!.delivered.listen(atD.add);
+      for (final x in r.values) {
+        await x.start();
+      }
+      await r['C']!.send(PacketType.text, {'t': 'aquí C'}); // todos aprenden por dónde llega C
+      await pumpEventQueue();
+      expect(r['A']!.nextHopTo('c0000000'), 'B');
+      atD.clear();
+
+      await r['A']!.sendPacket(
+        MeshPacket.create(PacketType.direct, 'a0000000', {'t': 'solo para C'}, recipient: 'c0000000'),
+      );
+      await pumpEventQueue();
+      expect(atC.last.body['t'], 'solo para C');
+      expect(atD, isEmpty);
+      expect(r['A']!.routedCount, 1);
+      expect(r['B']!.routedCount, 1);
+    });
+
+    test('sin ruta conocida, lo dirigido se inunda (como siempre)', () async {
+      final air = _Air();
+      final a = MeshRouter(air.node('A'), nodeId: 'a0000000');
+      final b = MeshRouter(air.node('B'), nodeId: 'b0000000');
+      air.link('A', 'B');
+      final atB = <MeshPacket>[];
+      b.delivered.listen(atB.add);
+      await a.start();
+      await b.start();
+      await a.sendPacket(MeshPacket.create(PacketType.direct, 'a0000000', {}, recipient: 'c0000000'));
+      await pumpEventQueue();
+      expect(atB, hasLength(1));
+      expect(a.routedCount, 0);
     });
 
     test('el TTL limita la distancia: cadena de 10 nodos llega a 7 saltos', () async {
@@ -582,6 +633,24 @@ void main() {
       expect(b.host.blackboard.latest<PeerPosition>()!.sos, isTrue);
     });
 
+    test('PASE DE LISTA: B contesta y A ve quién está bien y quién no', () async {
+      a.host.bus.publish(MeshRollCall(source: 'ui', at: DateTime.now()));
+      await _settle();
+      final state = a.host.blackboard.latest<MeshRollCallState>()!;
+      expect(state.asked.map((c) => c.name), ['Beto']);
+      final req = b.host.blackboard.latest<MeshRollCallRequest>()!;
+      expect(req.fromName, 'Ana');
+
+      b.host.bus.publish(
+        MeshRollCallAnswer(source: 'ui', at: DateTime.now(), requestId: req.requestId, toNode: req.fromNode, ok: false),
+      );
+      await _settle();
+      final reply = a.host.blackboard.latest<MeshRollCallReply>()!;
+      expect(reply.requestId, state.requestId);
+      expect(reply.byName, 'Beto');
+      expect(reply.ok, isFalse);
+    });
+
     test('un impostor que se hace pasar por Ana queda marcado', () async {
       final impostor = await PersonalKeys.fromSeed(List.filled(64, 9));
       final fake = await impostor.sign(
@@ -651,6 +720,82 @@ void main() {
       final sent = p['A']!.lastMessage!;
       expect(sent.toName, 'Beto');
       expect(p['A']!.host.blackboard.recent<MeshDelivered>().single.messageId, sent.id);
+      // El privado y su confirmación van por la ruta aprendida, sin inundar.
+      expect(p['A']!.mesh.router!.routedCount, greaterThan(0));
+      expect(p['B']!.mesh.router!.routedCount, greaterThan(0));
+    });
+  });
+
+  group('Aviso si no respondo', () {
+    test('avisa 10 min antes y, si no confirma, envía un SOS con su posición', () async {
+      final air = _Air();
+      var now = DateTime.now();
+      final a = _Phone(air, 'A', 'aaaaaaaa', 'Ana', clock: () => now);
+      final b = _Phone(air, 'B', 'bbbbbbbb', 'Beto');
+      air.link('A', 'B');
+      await a.host.startAll();
+      await b.host.startAll();
+      a.host.bus
+        ..publish(LocationFix(source: 'gps', at: now, point: const GeoPoint(42.5, 1.5), accuracyM: 5))
+        ..publish(MeshCheckIn(source: 'ui', at: now, interval: const Duration(minutes: 30)));
+      await _settle();
+      expect(a.host.blackboard.latest<MeshCheckInState>()!.armed, isTrue);
+
+      now = now.add(const Duration(minutes: 21));
+      await a.mesh.checkInTick();
+      await _settle();
+      expect(a.host.blackboard.latest<Alert>()!.title, 'Confirma que estás bien');
+      expect(b.host.blackboard.latest<PeerAlert>(), isNull); // aún no
+
+      now = now.add(const Duration(minutes: 10));
+      a.host.bus.publish(LocationFix(source: 'gps', at: now, point: const GeoPoint(42.5, 1.5), accuracyM: 5));
+      await _settle();
+      await a.mesh.checkInTick();
+      await _settle();
+      expect(a.host.blackboard.latest<MeshSosState>()!.active, isTrue);
+      expect(a.host.blackboard.latest<MeshCheckInState>()!.fired, isTrue);
+      final sos = b.host.blackboard.latest<PeerAlert>()!;
+      expect(sos.title, 'SOS');
+      expect(sos.body, contains('Aviso automático'));
+      expect(sos.point, isNotNull);
+      await a.host.dispose();
+      await b.host.dispose();
+    });
+
+    test('confirmar "Estoy bien" aplaza el plazo', () async {
+      final air = _Air();
+      var now = DateTime.now();
+      final a = _Phone(air, 'A', 'aaaaaaaa', 'Ana', clock: () => now);
+      await a.host.startAll();
+      a.host.bus.publish(MeshCheckIn(source: 'ui', at: now, interval: const Duration(hours: 1)));
+      await _settle();
+      now = now.add(const Duration(minutes: 50));
+      a.host.bus.publish(MeshCheckIn(source: 'ui', at: now, interval: const Duration(hours: 1)));
+      await _settle();
+      now = now.add(const Duration(minutes: 30)); // 80 min desde el primero, 30 desde la confirmación
+      await a.mesh.checkInTick();
+      await _settle();
+      expect(a.host.blackboard.latest<MeshSosState>(), isNull);
+      expect(a.host.blackboard.latest<MeshCheckInState>()!.deadline, now.add(const Duration(minutes: 30)));
+      await a.host.dispose();
+    });
+
+    test('si el plazo vence con la app cerrada, el SOS sale al abrirla', () async {
+      final air = _Air();
+      final storage = MemoryStore();
+      var now = DateTime.now();
+      final a = _Phone(air, 'A', 'aaaaaaaa', 'Ana', storage: storage, clock: () => now);
+      await a.host.startAll();
+      a.host.bus.publish(MeshCheckIn(source: 'ui', at: now, interval: const Duration(minutes: 30)));
+      await _settle();
+      await a.host.dispose();
+
+      now = now.add(const Duration(minutes: 40));
+      final again = _Phone(air, 'A2', 'aaaaaaaa', 'Ana', storage: storage, clock: () => now);
+      await again.host.startAll();
+      await _settle();
+      expect(again.host.blackboard.latest<MeshSosState>()!.active, isTrue);
+      await again.host.dispose();
     });
   });
 

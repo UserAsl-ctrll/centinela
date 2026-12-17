@@ -168,6 +168,85 @@ class MeshShareLocation extends AppEvent {
   final bool enabled;
 }
 
+/// Orden: pasar lista al grupo ("¿Estáis bien?").
+class MeshRollCall extends AppEvent {
+  const MeshRollCall({required super.source, required super.at});
+}
+
+/// Mi pase de lista en curso: a quién se le preguntó (vistos en las últimas 24 h).
+class MeshRollCallState extends AppEvent {
+  const MeshRollCallState({required super.source, required super.at, required this.requestId, required this.asked});
+  final String requestId;
+  final List<MeshContact> asked;
+}
+
+/// Alguien del grupo pasa lista: hay que contestar.
+class MeshRollCallRequest extends AppEvent {
+  const MeshRollCallRequest({
+    required super.source,
+    required super.at,
+    required this.requestId,
+    required this.fromNode,
+    required this.fromName,
+  });
+  final String requestId;
+  final String fromNode;
+  final String fromName;
+}
+
+/// Orden: contestar a un pase de lista.
+class MeshRollCallAnswer extends AppEvent {
+  const MeshRollCallAnswer({
+    required super.source,
+    required super.at,
+    required this.requestId,
+    required this.toNode,
+    required this.ok,
+  });
+  final String requestId;
+  final String toNode;
+
+  /// true = "Estoy bien"; false = "Necesito ayuda".
+  final bool ok;
+}
+
+/// Respuesta a MI pase de lista.
+class MeshRollCallReply extends AppEvent {
+  const MeshRollCallReply({
+    required super.source,
+    required super.at,
+    required this.requestId,
+    required this.byNode,
+    required this.byName,
+    required this.ok,
+  });
+  final String requestId;
+  final String byNode;
+  final String byName;
+  final bool ok;
+}
+
+/// Orden: "aviso si no respondo". Con [interval], (re)arma el plazo desde
+/// ahora ("Estoy bien"); con null, lo desactiva.
+class MeshCheckIn extends AppEvent {
+  const MeshCheckIn({required super.source, required super.at, this.interval});
+  final Duration? interval;
+}
+
+/// Estado del aviso si no respondo.
+class MeshCheckInState extends AppEvent {
+  const MeshCheckInState({required super.source, required super.at, this.deadline, this.interval, this.fired = false});
+
+  /// Antes de esta hora hay que confirmar; null = desactivado.
+  final DateTime? deadline;
+  final Duration? interval;
+
+  /// Se acabó el plazo y se envió el SOS automático.
+  final bool fired;
+
+  bool get armed => deadline != null;
+}
+
 /// Última posición conocida de un miembro del grupo. [at] es cuándo la tomó.
 class PeerPosition extends AppEvent {
   const PeerPosition({

@@ -154,6 +154,16 @@ class _GroupScreenState extends State<GroupScreen> {
     final sosSent = sosState?.sentCount ?? 0;
     final activeSos = _activeSos(b.recent<PeerAlert>(since: const Duration(minutes: 15)));
 
+    // Pases de lista de otros, de la última hora, que aún no he contestado.
+    final answered = {for (final a in b.recent<MeshRollCallAnswer>()) a.requestId};
+    final pending = {
+      // del más viejo al más nuevo: queda el último de cada persona
+      for (final r in b.recent<MeshRollCallRequest>(since: const Duration(hours: 1)).reversed) r.fromNode: r,
+    }.values.where((r) => !answered.contains(r.requestId)).toList();
+    // Mi último pase de lista (si es de la última hora) y sus respuestas.
+    final myCall = b.recent<MeshRollCallState>(since: const Duration(hours: 1)).firstOrNull;
+    final checkIn = b.latest<MeshCheckInState>();
+
     // Quién ha confirmado cada mensaje mío (✓✓).
     final receivedBy = <String, Set<String>>{};
     for (final d in b.recent<MeshDelivered>()) {
@@ -215,6 +225,26 @@ class _GroupScreenState extends State<GroupScreen> {
           text: '${s.fromName} pide ayuda: ${s.body} (${PeopleSheet.ago(s.at, widget.now())}, '
               '${s.hops} ${s.hops == 1 ? 'salto' : 'saltos'})',
         ),
+      for (final r in pending)
+        _Banner(
+          tone: Tone.violet,
+          icon: Icons.fact_check_outlined,
+          text: '${r.fromName} pasa lista: ¿estás bien?',
+          action: 'Estoy bien',
+          onAction: () => _answer(r, true),
+          action2: 'Ayuda',
+          onAction2: () => _answer(r, false),
+        ),
+      if (myCall != null) _rollCallBanner(myCall, b.recent<MeshRollCallReply>()),
+      if (checkIn != null && checkIn.armed)
+        _Banner(
+          tone: Tone.amber,
+          icon: Icons.timer_outlined,
+          text: 'Aviso si no respondo: confirma antes de las ${fmtClock(checkIn.deadline!)} '
+              'o se enviará un SOS con tu posición.',
+          action: 'Estoy bien',
+          onAction: () => widget.bus.publish(MeshCheckIn(source: 'ui', at: widget.now(), interval: checkIn.interval)),
+        ),
     ];
 
     final status = Padding(
@@ -233,6 +263,17 @@ class _GroupScreenState extends State<GroupScreen> {
             icon: Icons.groups_rounded,
             iconColor: peers > 0 ? Tone.green.fg : null,
             label: '$peers ${peers == 1 ? 'móvil' : 'móviles'} al alcance',
+          ),
+          SoftChip(
+            icon: Icons.fact_check_outlined,
+            label: 'Pasar lista',
+            onTap: () => widget.bus.publish(MeshRollCall(source: 'ui', at: widget.now())),
+          ),
+          SoftChip(
+            icon: Icons.timer_outlined,
+            iconColor: checkIn?.armed == true ? Tone.amber.fg : null,
+            label: checkIn?.armed == true ? 'Aviso activo' : 'Aviso si no respondo',
+            onTap: () => _checkInSheet(checkIn),
           ),
           if (wifi != null)
             SoftChip(
@@ -352,6 +393,81 @@ class _GroupScreenState extends State<GroupScreen> {
     );
   }
 
+  void _answer(MeshRollCallRequest r, bool ok) => widget.bus.publish(
+    MeshRollCallAnswer(source: 'ui', at: widget.now(), requestId: r.requestId, toNode: r.fromNode, ok: ok),
+  );
+
+  Widget _rollCallBanner(MeshRollCallState call, List<MeshRollCallReply> allReplies) {
+    final replies = {
+      for (final r in allReplies.reversed) // del más viejo al más nuevo: gana la última respuesta
+        if (r.requestId == call.requestId) r.byNode: r,
+    };
+    final ok = replies.values.where((r) => r.ok).length;
+    final help = replies.values.where((r) => !r.ok).map((r) => r.byName).toList();
+    final silent = [for (final c in call.asked) if (!replies.containsKey(c.nodeId)) c.name];
+    final parts = [
+      '$ok bien',
+      if (help.isNotEmpty) '${help.join(', ')} ${help.length == 1 ? 'necesita' : 'necesitan'} ayuda',
+      if (silent.isNotEmpty) '${silent.length} sin responder (${silent.join(', ')})',
+    ];
+    return _Banner(
+      tone: help.isNotEmpty ? Tone.red : Tone.green,
+      icon: Icons.fact_check_outlined,
+      text: 'Pase de lista (${PeopleSheet.ago(call.at, widget.now())}): ${parts.join(' · ')}',
+    );
+  }
+
+  void _checkInSheet(MeshCheckInState? state) {
+    const options = [Duration(minutes: 30), Duration(hours: 1), Duration(hours: 2), Duration(hours: 4), Duration(hours: 8)];
+    String label(Duration d) => d.inMinutes < 60 ? '${d.inMinutes} min' : '${d.inHours} h';
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Aviso si no respondo', style: Txt.title),
+            const SizedBox(height: 6),
+            Text(
+              'Si no confirmas que estás bien antes del plazo, el móvil enviará solo un SOS al grupo con tu '
+              'última posición. Te avisa 10 minutos antes. Útil si sales solo o vas a un sitio con riesgo.',
+              style: Txt.bodySoft,
+            ),
+            const SizedBox(height: 16),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final d in options)
+                  SoftChip(
+                    icon: Icons.timer_outlined,
+                    label: 'Cada ${label(d)}',
+                    onTap: () {
+                      widget.bus.publish(MeshCheckIn(source: 'ui', at: widget.now(), interval: d));
+                      Navigator.pop(ctx);
+                    },
+                  ),
+              ],
+            ),
+            if (state?.armed == true) ...[
+              const SizedBox(height: 12),
+              TextButton(
+                onPressed: () {
+                  widget.bus.publish(MeshCheckIn(source: 'ui', at: widget.now()));
+                  Navigator.pop(ctx);
+                },
+                style: TextButton.styleFrom(foregroundColor: Tone.red.fg),
+                child: const Text('Desactivar el aviso'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   /// SOS de otros aún activos: el último de cada persona, si no lo canceló.
   static List<PeerAlert> _activeSos(List<PeerAlert> recent) {
     final last = <String, PeerAlert>{};
@@ -463,12 +579,22 @@ class _Bubble extends StatelessWidget {
 }
 
 class _Banner extends StatelessWidget {
-  const _Banner({required this.tone, required this.icon, required this.text, this.action, this.onAction});
+  const _Banner({
+    required this.tone,
+    required this.icon,
+    required this.text,
+    this.action,
+    this.onAction,
+    this.action2,
+    this.onAction2,
+  });
   final Tone tone;
   final IconData icon;
   final String text;
   final String? action;
   final VoidCallback? onAction;
+  final String? action2;
+  final VoidCallback? onAction2;
 
   @override
   Widget build(BuildContext context) {
@@ -480,6 +606,12 @@ class _Banner extends StatelessWidget {
           Icon(icon, size: 20, color: tone.fg),
           const SizedBox(width: 10),
           Expanded(child: Text(text, style: Txt.body.copyWith(color: tone.fg, fontSize: 13))),
+          if (action2 != null)
+            TextButton(
+              onPressed: onAction2,
+              style: TextButton.styleFrom(foregroundColor: tone.fg),
+              child: Text(action2!),
+            ),
           if (action != null)
             TextButton(
               onPressed: onAction,

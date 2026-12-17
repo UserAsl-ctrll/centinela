@@ -73,6 +73,12 @@ class MeshRouter {
   final Random _rng;
   final DateTime Function() _now;
 
+  /// Ruta aprendida: por qué vecino me llega cada nodo (como Meshtastic 2.6).
+  final _routes = <String, _Route>{};
+
+  /// Una ruta más vieja que esto ya no se usa (la gente se mueve).
+  static const routeTtl = Duration(minutes: 10);
+
   final _seen = <String>{}; // LinkedHashSet: conserva el orden de inserción
   final _delivered = StreamController<MeshPacket>.broadcast();
   final _pending = <String, _PendingRelay>{};
@@ -87,6 +93,16 @@ class MeshRouter {
   int droppedDuplicates = 0;
   int suppressedCount = 0;
   int syncedOut = 0;
+
+  /// Paquetes dirigidos enviados por la ruta aprendida, sin inundar.
+  int routedCount = 0;
+
+  /// Vecino por el que llegar a [node], si hay ruta reciente.
+  String? nextHopTo(String node) {
+    final r = _routes[node];
+    if (r == null || _now().difference(r.at) > routeTtl) return null;
+    return r.peer;
+  }
 
   PeerAwareTransport? get _peerAware {
     final t = transport;
@@ -119,17 +135,33 @@ class MeshRouter {
   Future<MeshPacket> send(PacketType type, Map<String, dynamic> body) =>
       sendPacket(MeshPacket.create(type, nodeId, body));
 
-  /// Envía un paquete ya construido (firmado y, si toca, cifrado).
+  /// Envía un paquete ya construido (firmado y, si toca, cifrado). Si va
+  /// dirigido a alguien con ruta conocida, sale solo por ese vecino.
   Future<MeshPacket> sendPacket(MeshPacket p) async {
     _markSeen(p.id);
     final wire = p.encode();
     if (_storable(p)) store?.add(p.id, wire, _now());
-    await transport.broadcast(wire);
+    await _forward(p, wire, fromPeer: null);
     return p;
   }
 
   /// Vuelve a emitir un paquete ya enviado (reintento de un mensaje privado).
+  /// Siempre inundando: si se reintenta es que la ruta directa no funcionó.
   Future<void> resend(MeshPacket p) => transport.broadcast(p.encode());
+
+  /// Dirigido y con ruta → solo al siguiente salto; si no, a todos.
+  Future<void> _forward(MeshPacket p, Uint8List wire, {required String? fromPeer}) {
+    final to = p.recipient;
+    final pa = _peerAware;
+    if (to != null && pa != null) {
+      final hop = nextHopTo(to);
+      if (hop != null && hop != fromPeer) {
+        routedCount++;
+        return pa.sendTo(hop, wire);
+      }
+    }
+    return transport.broadcast(wire, exceptPeer: fromPeer);
+  }
 
   /// Pide a los vecinos lo que me falte. Sin [peer], a todos los vecinos
   /// conocidos (nunca por LoRa: no distingue vecinos y gastaría mucho aire).
@@ -166,19 +198,36 @@ class MeshRouter {
       return;
     }
     _markSeen(p.id);
+    _learnRoute(p.origin, peer, p.hops + 1);
     final arrived = p.relayed(); // cuenta el salto que acaba de hacer
     if (_storable(p)) store?.add(p.id, arrived.encode(), _now());
     if (p.type != null) _delivered.add(arrived);
-    if (arrived.ttl > 0) _relay(arrived, peer);
+    // Lo que va dirigido a mí no se reenvía: ya ha llegado.
+    if (arrived.ttl > 0 && p.recipient != nodeId) _relay(arrived, peer);
+  }
+
+  /// La primera copia que llega suele venir por el camino más corto; se
+  /// cambia si llega otra con menos saltos o si la ruta ha caducado.
+  void _learnRoute(String origin, String peer, int hops) {
+    final r = _routes[origin];
+    final now = _now();
+    if (r == null || hops <= r.hops || now.difference(r.at) > routeTtl) {
+      _routes[origin] = _Route(peer, hops, now);
+    } else if (r.peer == peer) {
+      _routes[origin] = _Route(peer, r.hops, now); // sigue funcionando: refrescar
+    }
+    if (_routes.length > seenCapacity) _routes.remove(_routes.keys.first);
   }
 
   /// La presencia caduca enseguida y la sincronización no se guarda.
   static bool _storable(MeshPacket p) => !p.ephemeral && p.type != PacketType.sync;
 
   void _relay(MeshPacket p, String fromPeer) {
-    if (relayJitter <= Duration.zero) {
+    // Dirigido con ruta conocida: sin esperas ni inundación.
+    final to = p.recipient;
+    if (relayJitter <= Duration.zero || (to != null && nextHopTo(to) != null)) {
       relayedCount++;
-      unawaited(transport.broadcast(p.encode(), exceptPeer: fromPeer));
+      unawaited(_forward(p, p.encode(), fromPeer: fromPeer));
       return;
     }
     final delay = Duration(microseconds: _rng.nextInt(relayJitter.inMicroseconds + 1));
@@ -240,6 +289,13 @@ class MeshRouter {
     await stop();
     await _delivered.close();
   }
+}
+
+class _Route {
+  const _Route(this.peer, this.hops, this.at);
+  final String peer;
+  final int hops;
+  final DateTime at;
 }
 
 class _PendingRelay {
