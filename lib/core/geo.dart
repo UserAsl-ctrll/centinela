@@ -44,6 +44,16 @@ abstract final class Geo {
 
   /// Giro con signo de [fromDeg] a [toDeg], en -180..180 (positivo = a la derecha).
   static double turnDeg(double fromDeg, double toDeg) => ((toDeg - fromDeg) % 360 + 540) % 360 - 180;
+  /// "850 m" / "2,4 km".
+  static String formatDistance(double m) =>
+      m < 1000 ? '${(m / 10).round() * 10} m' : '${(m / 1000).toStringAsFixed(1).replaceAll('.', ',')} km';
+
+  /// "a 850 m al NE de ti" / "a tu lado": dónde está [to] visto desde [from].
+  static String relative(GeoPoint from, GeoPoint to) {
+    final d = distanceM(from, to);
+    if (d < 15) return 'a tu lado';
+    return 'a ${formatDistance(d)} al ${compass(bearingDeg(from, to))} de ti';
+  }
 
   /// Minutos andando hasta un punto a [distanceM] en línea recta.
   static int walkMinutes(double distanceM) => (distanceM * pathFactor / (walkKmh * 1000 / 60)).round();

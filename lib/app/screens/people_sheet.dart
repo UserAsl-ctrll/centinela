@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
+import '../../core/geo.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 
@@ -14,11 +15,17 @@ class PeopleSheet extends StatelessWidget {
     required this.contacts,
     required this.bus,
     required this.onPrivate,
+    this.positions = const {},
+    this.myPoint,
     this.now = DateTime.now,
   });
 
   final MeshIdentity me;
   final List<MeshContact> contacts;
+
+  /// Última posición conocida de cada nodo.
+  final Map<String, PeerPosition> positions;
+  final GeoPoint? myPoint;
   final EventBus bus;
   final void Function(MeshContact) onPrivate;
   final DateTime Function() now;
@@ -29,11 +36,40 @@ class PeopleSheet extends StatelessWidget {
     required List<MeshContact> contacts,
     required EventBus bus,
     required void Function(MeshContact) onPrivate,
+    Map<String, PeerPosition> positions = const {},
+    GeoPoint? myPoint,
   }) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    builder: (_) => PeopleSheet(me: me, contacts: contacts, bus: bus, onPrivate: onPrivate),
+    builder: (_) => PeopleSheet(
+      me: me,
+      contacts: contacts,
+      bus: bus,
+      onPrivate: onPrivate,
+      positions: positions,
+      myPoint: myPoint,
+    ),
   );
+
+  /// La más reciente de cada nodo (la lista viene del más nuevo al más viejo
+  /// por llegada; se elige por hora de la posición).
+  static Map<String, PeerPosition> latestPositions(Iterable<PeerPosition> all) {
+    final out = <String, PeerPosition>{};
+    for (final p in all) {
+      final prev = out[p.fromNode];
+      if (prev == null || p.at.isAfter(prev.at)) out[p.fromNode] = p;
+    }
+    return out;
+  }
+
+  /// "a 850 m al NE de ti (hace 5 min)" o "posición hace 5 min".
+  String? whereIs(String nodeId, DateTime t) {
+    final p = positions[nodeId];
+    if (p == null) return null;
+    final mine = myPoint;
+    final when = ago(p.at, t);
+    return mine == null ? 'posición $when' : '${Geo.relative(mine, p.point)} ($when)';
+  }
 
   /// "ahora", "hace 5 min", "hace 2 h", "hace 1 d".
   static String ago(DateTime t, DateTime now) {
@@ -82,6 +118,7 @@ class PeopleSheet extends StatelessWidget {
             _PersonRow(
               contact: c,
               subtitle: '${ago(c.lastSeen, t)} · ${c.hops} ${c.hops == 1 ? 'salto' : 'saltos'} · ${c.code}',
+              where: whereIs(c.nodeId, t),
               onPrivate: c.canMessage && !c.keyChanged
                   ? () {
                       Navigator.pop(context);
@@ -104,9 +141,10 @@ class PeopleSheet extends StatelessWidget {
 }
 
 class _PersonRow extends StatelessWidget {
-  const _PersonRow({required this.contact, required this.subtitle, this.onPrivate, this.onTrust});
+  const _PersonRow({required this.contact, required this.subtitle, this.where, this.onPrivate, this.onTrust});
   final MeshContact contact;
   final String subtitle;
+  final String? where;
   final VoidCallback? onPrivate;
   final VoidCallback? onTrust;
 
@@ -131,6 +169,16 @@ class _PersonRow extends StatelessWidget {
                   children: [
                     Text(contact.name, style: Txt.label.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
                     Text(subtitle, style: Txt.bodySoft.copyWith(fontSize: 12)),
+                    if (where != null)
+                      Row(
+                        children: [
+                          Icon(Icons.place_outlined, size: 13, color: Tone.violet.fg),
+                          const SizedBox(width: 3),
+                          Flexible(
+                            child: Text(where!, style: Txt.bodySoft.copyWith(fontSize: 12, color: Tone.violet.fg)),
+                          ),
+                        ],
+                      ),
                   ],
                 ),
               ),

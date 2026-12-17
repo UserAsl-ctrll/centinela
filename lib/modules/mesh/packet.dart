@@ -20,8 +20,11 @@ enum PacketType {
   /// Presencia: nombre y clave para recibir mensajes privados.
   announce(6),
 
-  /// Petición de auxilio (o su cancelación).
+  /// Petición de auxilio (o su cancelación), con la posición si la hay.
   sos(7),
+
+  /// Posición GPS compartida con el grupo.
+  position(8),
 
   /// Sincronización con un vecino (filtro Bloom de lo que ya tengo). Nunca se reenvía.
   sync(9);

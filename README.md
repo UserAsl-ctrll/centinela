@@ -12,7 +12,7 @@ las cruza para generar alertas.
 | `energy` | Previsión de batería; el núcleo pasa a modo ahorro con < 20 % | Batería |
 | `environment` | Tendencia de presión a 3 h → aviso de tormenta (≥3 hPa/3 h) | Barómetro (si lo hay) |
 | `radar_ble` | Dispositivos Bluetooth cercanos, distancia aproximada y si se acercan | Bluetooth LE |
-| `mesh` | Chat de grupo y privado, SOS, confirmaciones y presencia entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos) y **lleva** los mensajes a quien aparece después. Puente LoRa opcional | Bluetooth LE (+ nodo Meshtastic opcional) |
+| `mesh` | Chat de grupo y privado, SOS con posición, ubicación del grupo, confirmaciones y presencia entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos) y **lleva** los mensajes a quien aparece después. Puente LoRa opcional | Bluetooth LE + Wi-Fi Aware si lo hay (+ nodo Meshtastic opcional) |
 | `navigation` | GPS sin cobertura: posición, puntos marcados (campamento, agua, coche…) y camino recorrido. Avisa si la batería no alcanza para volver | GPS |
 | `compass` | Brújula con norte real: la flecha de vuelta dice "gira 40° a la derecha" sin tener que andar. Solo se enciende con el mapa abierto | Magnetómetro |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
@@ -310,10 +310,26 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - Declinación: World Magnetic Model 2025 (NOAA/BGS, dominio público), calculada con `pygeomag` (MIT) al construir.
 - Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
 
+### Fase 1B: ubicación del grupo y Wi-Fi Aware
+
+- **¿Dónde está mi gente?** Con «Compartir mi ubicación» (⚙ del grupo; desactivado por
+  defecto) el móvil envía su posición GPS por la malla al moverse 25 m o cada 10 min. Se
+  ve en el **mapa** (un círculo con la inicial de cada uno) y en **Personas** («a 850 m al
+  NE de ti, hace 5 min»). Las posiciones también viajan con «guardar y llevar»: la última
+  posición de alguien perdido llega aunque ya no tenga batería.
+- **SOS con posición:** el SOS lleva siempre la última posición GPS (si tiene menos de 15
+  min), aunque no compartas ubicación. Quien lo recibe ve «Está a 1,2 km al N de ti» y un
+  marcador rojo en el mapa.
+- **Wi-Fi Aware (Android 8+ con hardware compatible), como Knit:** los móviles se
+  descubren y se escriben directamente por Wi-Fi, sin router ni internet y con más alcance
+  que el Bluetooth. Funciona a la vez que el Bluetooth y el LoRa: lo que entra por uno sale
+  por todos. Hace falta tener el Wi-Fi encendido (no conectado a ninguna red). En iOS no
+  está disponible. Código nativo en `WifiAwareMesh.kt`.
+
 ## Siguientes fases previstas
 
-- **Comunicación 1B:** Wi-Fi Aware (más alcance y velocidad que Bluetooth, como Knit),
-  compartir ubicación en el SOS y rutas directas para los privados (como Meshtastic 2.6).
+- **Comunicación 1C:** rutas directas para los privados (como Meshtastic 2.6) y
+  Wi-Fi Aware en iOS 26.
 
 ## Siguientes módulos previstos
 

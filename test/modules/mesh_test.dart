@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:centinela/core/ble_scan_hub.dart';
 import 'package:centinela/core/events.dart';
+import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/modules/intel/intel_module.dart';
 import 'package:centinela/modules/mesh/contacts.dart';
@@ -438,6 +439,15 @@ void main() {
     });
   });
 
+  group('Geo', () {
+    test('describe distancia y rumbo en palabras', () {
+      const base = GeoPoint(42.5, 1.5);
+      expect(Geo.relative(base, const GeoPoint(42.5, 1.5)), 'a tu lado');
+      expect(Geo.relative(base, const GeoPoint(42.5076, 1.5)), 'a 850 m al N de ti');
+      expect(Geo.relative(base, const GeoPoint(42.48, 1.5)), 'a 2,2 km al S de ti');
+    });
+  });
+
   group('Filtro Bloom', () {
     test('sin falsos negativos y pocos falsos positivos', () {
       final bloom = IdBloom(Uint8List.fromList([1, 2, 3, 4]));
@@ -534,6 +544,42 @@ void main() {
       await _settle();
       expect(a.host.blackboard.latest<MeshSosState>()!.active, isFalse);
       expect(b.host.blackboard.latest<PeerAlert>()!.title, 'SOS cancelado');
+    });
+
+    test('UBICACIÓN: con "compartir" activo, B ve dónde está A', () async {
+      a.host.bus
+        ..publish(MeshShareLocation(source: 'ui', at: DateTime.now(), enabled: true))
+        ..publish(LocationFix(source: 'gps', at: DateTime.now(), point: const GeoPoint(42.5, 1.5), accuracyM: 8));
+      await _settle();
+      final pos = b.host.blackboard.latest<PeerPosition>()!;
+      expect(pos.fromName, 'Ana');
+      expect(pos.point.lat, closeTo(42.5, 1e-5));
+      expect(pos.accuracyM, 8);
+      expect(a.host.blackboard.latest<MeshIdentity>()!.sharingLocation, isTrue);
+
+      // Moverse 5 m no reenvía; 100 m, sí (pasados 30 s, el mínimo entre envíos).
+      final before = b.host.blackboard.recent<PeerPosition>().length;
+      a.host.bus.publish(LocationFix(source: 'gps', at: DateTime.now(), point: const GeoPoint(42.50004, 1.5), accuracyM: 8));
+      await _settle();
+      expect(b.host.blackboard.recent<PeerPosition>().length, before);
+    });
+
+    test('UBICACIÓN: sin "compartir" no se envía nada', () async {
+      a.host.bus.publish(LocationFix(source: 'gps', at: DateTime.now(), point: const GeoPoint(42.5, 1.5), accuracyM: 8));
+      await _settle();
+      expect(b.host.blackboard.latest<PeerPosition>(), isNull);
+    });
+
+    test('el SOS lleva la posición y dice a qué distancia y rumbo está', () async {
+      b.host.bus.publish(LocationFix(source: 'gps', at: DateTime.now(), point: const GeoPoint(42.5, 1.5), accuracyM: 5));
+      a.host.bus.publish(LocationFix(source: 'gps', at: DateTime.now(), point: const GeoPoint(42.509, 1.5), accuracyM: 5));
+      await _settle();
+      a.host.bus.publish(MeshSos(source: 'ui', at: DateTime.now(), active: true));
+      await _settle();
+      final sos = b.host.blackboard.latest<PeerAlert>()!;
+      expect(sos.point, isNotNull);
+      expect(sos.body, contains('Está a 1,0 km al N de ti'));
+      expect(b.host.blackboard.latest<PeerPosition>()!.sos, isTrue);
     });
 
     test('un impostor que se hace pasar por Ana queda marcado', () async {

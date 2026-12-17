@@ -12,6 +12,7 @@ import '../map/world_map.dart';
 import '../ui/components.dart';
 import 'packs_sheet.dart';
 import '../ui/tokens.dart';
+import 'people_sheet.dart';
 
 /// Aspecto de cada tipo de punto marcado.
 abstract final class WaypointLook {
@@ -109,6 +110,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // La brújula publica al menos cada segundo: una lectura vieja ya no vale.
     final h = b.latest<HeadingChanged>();
     final heading = h != null && DateTime.now().difference(h.at) < const Duration(seconds: 3) ? h : null;
+    // Mi gente: la última posición de cada uno en las últimas 24 h.
+    final people = PeopleSheet.latestPositions(
+      b.recent<PeerPosition>().where((p) => DateTime.now().difference(p.at) < const Duration(hours: 24)),
+    ).values.toList();
     _followFix(fix);
 
     return FutureBuilder<WorldMap>(
@@ -145,6 +150,12 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           w: w,
                           at: _cam.geoToScreen(w.point, box.biggest),
                           onTap: () => _waypointSheet(w, fix),
+                        ),
+                      for (final p in people)
+                        _PeerMarker(
+                          p: p,
+                          at: _cam.geoToScreen(p.point, box.biggest),
+                          onTap: () => _peerSheet(p, fix),
                         ),
                     ],
                   ),
@@ -314,6 +325,51 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  void _peerSheet(PeerPosition p, LocationFix? fix) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                InitialsAvatar(name: p.fromName, size: 44),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(p.fromName, style: Txt.title),
+                      Text(
+                        '${p.sos ? 'SOS · ' : ''}posición ${PeopleSheet.ago(p.at, DateTime.now())} · '
+                        '±${p.accuracyM.round()} m · ${p.hops} ${p.hops == 1 ? 'salto' : 'saltos'}',
+                        style: Txt.bodySoft,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Text(
+              fix == null
+                  ? 'Sin tu posición GPS no se puede calcular la distancia.'
+                  : '${fmtDistance(Geo.distanceM(fix.point, p.point))} en línea recta, rumbo '
+                        '${Geo.compass(Geo.bearingDeg(fix.point, p.point))} · unos '
+                        '${Geo.walkMinutes(Geo.distanceM(fix.point, p.point))} min andando.',
+              style: Txt.body,
+            ),
+            const SizedBox(height: 6),
+            Text('${p.point}', style: Txt.bodySoft),
+          ],
         ),
       ),
     );
@@ -612,6 +668,46 @@ class _BeamPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_BeamPainter old) => old.wide != wide;
+}
+
+/// Un miembro del grupo en el mapa (rojo si es un SOS).
+class _PeerMarker extends StatelessWidget {
+  const _PeerMarker({required this.p, required this.at, required this.onTap});
+  final PeerPosition p;
+  final Offset at;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = p.sos ? const Color(0xFFE5484D) : Tone.violet.fg;
+    return Positioned(
+      left: at.dx - 18,
+      top: at.dy - 18,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Tooltip(
+          message: p.fromName,
+          child: Container(
+            width: 36,
+            height: 36,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: color,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2.5),
+              boxShadow: Ui.shadow,
+            ),
+            child: p.sos
+                ? const Icon(Icons.sos_rounded, size: 18, color: Colors.white)
+                : Text(
+                    p.fromName.characters.first.toUpperCase(),
+                    style: Txt.label.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
+                  ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _WaypointMarker extends StatelessWidget {

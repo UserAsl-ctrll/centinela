@@ -70,7 +70,7 @@ class DashboardModel {
       nearest: near.take(4).toList(),
       nearbyCount: near.length,
       groupPeers: b.latest<MeshPeers>()?.count ?? 0,
-      loraConnected: b.latest<MeshLink>()?.connected ?? false,
+      loraConnected: b.recent<MeshLink>().where((l) => l.transport == 'lora').firstOrNull?.connected ?? false,
       situation: Situation.assess(alerts),
       alerts: alerts,
     );

@@ -145,6 +145,7 @@ class MeshIdentity extends AppEvent {
     required this.name,
     this.keyFingerprint,
     this.personalCode,
+    this.sharingLocation = false,
   });
   final String nodeId;
   final String name;
@@ -156,6 +157,37 @@ class MeshIdentity extends AppEvent {
   /// Código de MI identidad ("A1B2-C3D4-E5F6"): los demás lo comprueban en
   /// persona para saber que mis mensajes son míos.
   final String? personalCode;
+
+  /// Envío mi posición al grupo cada poco (opcional; el SOS la lleva siempre).
+  final bool sharingLocation;
+}
+
+/// Orden: compartir (o dejar de compartir) mi posición con el grupo.
+class MeshShareLocation extends AppEvent {
+  const MeshShareLocation({required super.source, required super.at, required this.enabled});
+  final bool enabled;
+}
+
+/// Última posición conocida de un miembro del grupo. [at] es cuándo la tomó.
+class PeerPosition extends AppEvent {
+  const PeerPosition({
+    required super.source,
+    required super.at,
+    required this.fromNode,
+    required this.fromName,
+    required this.point,
+    required this.accuracyM,
+    required this.hops,
+    this.sos = false,
+  });
+  final String fromNode;
+  final String fromName;
+  final GeoPoint point;
+  final double accuracyM;
+  final int hops;
+
+  /// Posición enviada con un SOS.
+  final bool sos;
 }
 
 /// Orden: poner (o quitar, con null) la clave del grupo.
@@ -291,6 +323,7 @@ class PeerAlert extends AppEvent {
     required this.hops,
     this.fromNode,
     this.sos = false,
+    this.point,
   });
   final String fromName;
   final AlertLevel level;
@@ -298,6 +331,9 @@ class PeerAlert extends AppEvent {
   final String body;
   final int hops;
   final String? fromNode;
+
+  /// Dónde estaba (si lo envió).
+  final GeoPoint? point;
 
   /// Petición de auxilio (o su cancelación).
   final bool sos;
