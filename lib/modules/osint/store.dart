@@ -55,7 +55,7 @@ class MemoryIntelStore implements IntelStore {
   @override
   Future<void> prune(DateTime before) async {
     final cut = IntelFiles.month(before);
-    itemLog.removeWhere((i) => IntelFiles.monthi.at.compareTo(cut) < 0);
+    itemLog.removeWhere((i) => IntelFiles.month(i.at).compareTo(cut) < 0);
     pointLog.removeWhere((p) => IntelFiles.month(p.at).compareTo(cut) < 0);
   }
 
@@ -138,7 +138,7 @@ class FileIntelStore implements IntelStore {
   Future<void> addItems(List<WorldItem> items) async {
     final byMonth = <String, List<String>>{};
     for (final i in items) {
-      byMonth.putIfAbsent(IntelFiles.monthi.at, () => []).add(jsonEncode(WorldCodec.itemToJson(i)));
+      byMonth.putIfAbsent(IntelFiles.month(i.at), () => []).add(jsonEncode(WorldCodec.itemToJson(i)));
     }
     await _append('items', byMonth);
   }
