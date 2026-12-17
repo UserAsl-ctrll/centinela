@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.16)
+## Módulos incluidos (v0.17)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -70,7 +70,7 @@ la mediana de los días anteriores: ×1,35 es medio, ×1,8 alto y ×2,5 crítico
 marcada «Sin conexión». Si una sola fuente cae, se mantiene lo último que dio. Sin red,
 reintenta cada 5 min.
 
-### Motor de inteligencia: cimientos (v0.16)
+### Motor de inteligencia: cimientos (v0.17)
 
 Primer incremento del *Centinela Intelligence Engine* (ver la auditoría de la Fase 1). No
 añade fuentes: prepara las piezas de las que dependen los motores siguientes.
@@ -100,7 +100,49 @@ añade fuentes: prepara las piezas de las que dependen los motores siguientes.
 | `gdacs.alerts_active` | GDACS | desastres naranja o rojo activos |
 | `usgs.quakes_m45_24h` | USGS | terremotos M4,5+ en 24 h |
 | `swpc.g_scale` | NOAA | escala G (0–5) |
-| `gdelt.conflict_pulse` | GDELT | × sobre lo normal |
+| `gdelt.conflict_pulse` | GDELT | × sobre lo normal (no se vigila: GDELT ya lo compara) |
+| `meteoalarm.yellow.<país>` | MeteoAlarm | avisos amarillos en tu país |
+| `meteoalarm.severe.<país>` | MeteoAlarm | avisos naranja o rojo en tu país |
+| `emsc.quakes_near_72h` | EMSC | sismos M2,5+ a menos de 670 km en 3 días |
+
+### Capa regional: tu país y alrededores (v0.17)
+
+Se activa sola: el país lo da el módulo de emergencias (fronteras dentro de la app) y la
+posición, el GPS. Sin ellos, estas fuentes no preguntan.
+
+| Fuente | Qué aporta | Ritmo | Licencia |
+|---|---|---|---|
+| [MeteoAlarm](https://www.meteoalarm.org) | Avisos oficiales del servicio meteorológico de tu país (AEMET en España): los **naranjas y rojos** salen como sucesos; los amarillos se cuentan | 1 h | Citar la fuente |
+| [EMSC](https://www.emsc-csem.org) | Sismos M2,5+ a menos de 670 km, en minutos. Un M4 a menos de 100 km sube a nivel medio | 15 min | CC-BY 4.0 |
+
+- **MeteoAlarm cubre todo el país**, no solo tu zona (para eso hace falta asociar la posición a
+  la zona del aviso, que viene en la siguiente fase). Por eso un **naranja** del país sale en
+  la lista sin notificar; un **rojo** sí notifica. Un aviso que empieza más tarde sale como
+  «Previsión».
+- El mismo aviso actualizado (nueva versión) no cuenta como nuevo: su id es país, zona, tipo y
+  día. Si sube de nivel, avisa «Empeora».
+- El feed de España pesa unos 2 MB sin comprimir; se pide comprimido y una vez por hora (cada
+  4 en Ahorro).
+- Países con MeteoAlarm configurados: España, Portugal, Francia, Bélgica, Países Bajos,
+  Luxemburgo, Alemania, Austria, Suiza, Italia, Irlanda, Dinamarca, Suecia, Noruega,
+  Finlandia, Polonia y Grecia (comprobado el de España; el resto sigue el mismo patrón).
+
+### Anomalías y señales débiles (v0.17)
+
+Cada indicador vigilado se compara con sus últimos 60 días (`osint/anomaly.dart`):
+
+- **Línea base robusta:** mediana y desviación absoluta mediana (MAD), sin las últimas 6 h para
+  que un pico no se esconda a sí mismo. Hacen falta 48 medidas y 3 días.
+- **Puntuación z modificada** (Iglewicz y Hoaglin): (valor − mediana) / (1,4826 · MAD). Desde
+  3,5 es atípico (bajo), desde 5 medio, desde 8 alto. Solo cuenta la dirección en que el
+  indicador empeora. Un indicador casi fijo no salta por una unidad: la escala no baja de la
+  mitad de su cambio mínimo.
+- El resultado es un **indicio**, nunca un hecho: sale en la lista con su explicación y solo
+  notificaría si fuera crítico (un indicio solo no pasa de alto).
+- **Convergencia:** dos indicios de nivel medio, o tres de cualquier nivel, en la misma capa a la
+  vez forman una **hipótesis** («varias señales a la vez»), un nivel por encima del mayor.
+- Tarjeta **Lo normal**: cada indicador, aprendiendo (medidas que lleva) o su valor frente a su
+  franja habitual.
 
 **Límites honestos:** nada predice el futuro; esto **adelanta** el aviso (minutos u horas
 frente a la tele) y lo filtra. Las fuentes son oficiales o de prensa y pueden equivocarse o

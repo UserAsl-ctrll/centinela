@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../../core/module.dart';
+import 'anomaly.dart';
 import 'codec.dart';
 import 'delta.dart';
 import 'fetcher.dart';
@@ -70,6 +71,10 @@ class OsintModule implements SurvivalModule {
   WorldMemory _mem = const WorldMemory();
   final _lastOk = <String, DateTime>{};
   final _status = <String, WorldFeedStatus>{};
+
+  /// Línea base de cada indicador vigilado y su indicio, si se sale de lo normal.
+  final _baselines = <String, WorldBaseline>{};
+  final _signals = <String, WorldItem>{};
   final _subs = <StreamSubscription<dynamic>>[];
 
   @override
@@ -174,14 +179,20 @@ class OsintModule implements SurvivalModule {
   Future<void> _sweep(ModuleContext ctx, bool force) async {
     final now = ctx.now();
     final saver = _saver(ctx);
-    final due = [for (final s in sources) if (force || _due(s, now, saver)) s];
+    final here = ctx.blackboard.latest<LocationFix>()?.point;
+    final country = ctx.blackboard.latest<EmergencyInfo>()?.contact.countryCode;
+    final sc = SourceContext(now: now, countryCode: country == null || country.isEmpty ? null : country, here: here);
+    final due = [
+      for (final s in sources)
+        if (s.appliesTo(sc) && (force || _due(s, now, saver))) s,
+    ];
     if (due.isEmpty) return;
 
     final results = <String, SourceResult>{};
     Future<void> run(IntelSource s) async {
       final id = s.info.id;
       try {
-        final r = await s.fetch(_fetcher, now);
+        final r = await s.fetch(_fetcher, sc);
         results[id] = r;
         _lastOk[id] = now;
         _status[id] = WorldFeedStatus(
@@ -231,7 +242,28 @@ class OsintModule implements SurvivalModule {
       if (r.hasPulse) pulse = r.pulse;
     }
 
-    final here = ctx.blackboard.latest<LocationFix>()?.point;
+    // Indicadores: primero a la historia, después cada uno frente a su línea
+    // base. Un indicador fuera de lo normal es un indicio, no un hecho.
+    await _quietly(() => _history.addPoints([for (final r in results.values) ...r.points]));
+    for (final s in sources) {
+      for (final p in results[s.info.id]?.points ?? const <IndicatorPoint>[]) {
+        final ind = s.describe(p.indicatorId);
+        if (ind == null || !ind.watch) continue;
+        var past = const <IndicatorPoint>[];
+        await _quietly(() async => past = await _history.points(ind.id, since: now.subtract(Anomaly.window)));
+        final b = Anomaly.evaluate(ind, past, p);
+        _baselines[ind.id] = b;
+        final signal = Anomaly.signal(ind, b, now);
+        if (signal == null) {
+          _signals.remove(ind.id);
+        } else {
+          _signals[ind.id] = signal;
+        }
+      }
+    }
+    all.addAll(_signals.values);
+    all.addAll(Anomaly.convergence([for (final i in all) if (i.claim == Claim.signal) i], now));
+
     final located = [
       for (final i in mergeDuplicates(all))
         here != null && i.point != null ? i.copyWith(distanceKm: Geo.distanceM(here, i.point!) / 1000) : i,
@@ -254,6 +286,7 @@ class OsintModule implements SurvivalModule {
         pulse: pulse,
         calmed: delta.calmed,
         nextCheckAt: now.add(_interval(ctx)),
+        baselines: _baselines.values.toList(),
       ),
     );
     _alert(ctx, items.where((i) => delta.alerting.contains(i.id)), now);
@@ -274,18 +307,22 @@ class OsintModule implements SurvivalModule {
       /* sin poder guardar, sigue funcionando en memoria */
     }
 
-    // Historia: cada suceso cuando aparece o cambia de nivel, y cada valor
-    // de cada indicador. Un fallo aquí no afecta a los avisos.
+    // Historia de sucesos: cada uno cuando aparece o cambia de nivel.
+    await _quietly(() => _history.addItems([for (final i in items) if (previous[i.id] != i.level) i]));
+    final pruned = _lastPrune;
+    if (pruned == null || now.difference(pruned) > const Duration(days: 1)) {
+      await _quietly(() => _history.prune(now.subtract(keepHistory)));
+      _lastPrune = now;
+    }
+  }
+
+  /// La historia ayuda pero no es imprescindible: sin disco o sin permiso,
+  /// el vigía sigue funcionando (y avisando) sin ella.
+  static Future<void> _quietly(Future<void> Function() f) async {
     try {
-      await _history.addItems([for (final i in items) if (previous[i.id] != i.level) i]);
-      await _history.addPoints([for (final r in results.values) ...r.points]);
-      final pruned = _lastPrune;
-      if (pruned == null || now.difference(pruned) > const Duration(days: 1)) {
-        await _history.prune(now.subtract(keepHistory));
-        _lastPrune = now;
-      }
+      await f();
     } catch (_) {
-      /* sin disco o sin permiso: el vigía sigue sin historia */
+      /* sin historia */
     }
   }
 
@@ -302,6 +339,8 @@ class OsintModule implements SurvivalModule {
     _mem = const WorldMemory();
     _lastOk.clear();
     _status.clear();
+    _baselines.clear();
+    _signals.clear();
     try {
       await _store.write(WorldCodec.encode(_mem));
     } catch (_) {

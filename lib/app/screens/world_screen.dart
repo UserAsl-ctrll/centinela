@@ -85,6 +85,10 @@ class WorldScreen extends StatelessWidget {
               const SizedBox(height: Ui.gap),
               _PulseCard(snap, t),
             ],
+            if (snap.baselines.isNotEmpty) ...[
+              const SizedBox(height: Ui.gap),
+              _BaselinesCard(snap.baselines),
+            ],
             const SizedBox(height: Ui.gap),
             _FeedsCard(snap, onClear: () => _confirmClear(context)),
           ],
@@ -119,8 +123,10 @@ IconData hazardIcon(WorldHazard h) => switch (h) {
   WorldHazard.wildfire => Icons.local_fire_department_rounded,
   WorldHazard.drought => Icons.wb_sunny_rounded,
   WorldHazard.storm => Icons.bolt_rounded,
+  WorldHazard.heat => Icons.thermostat_rounded,
   WorldHazard.space => Icons.satellite_alt_rounded,
   WorldHazard.unrest => Icons.campaign_rounded,
+  WorldHazard.signal => Icons.insights_rounded,
 };
 
 /// "hace 5 min", "hace 3 h", "hace 2 d".
@@ -722,6 +728,14 @@ class _FeedsCard extends StatelessWidget {
                 ],
               ),
             ),
+          if (!s.feeds.any((f) => f.layer == IntelLayer.local))
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Text(
+                'La capa de tu país (avisos oficiales y sismos cercanos) se activa cuando el GPS sabe dónde estás.',
+                style: Txt.bodySoft.copyWith(fontSize: 12),
+              ),
+            ),
           const SizedBox(height: 12),
           Text(
             'Gratis y sin cuenta. Si una fuente falla, se mantiene lo último que dio. La historia se guarda '
@@ -735,6 +749,54 @@ class _FeedsCard extends StatelessWidget {
               icon: const Icon(Icons.delete_outline_rounded, size: 18),
               label: const Text('Borrar historial'),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// «Lo normal»: cada indicador vigilado frente a su línea base. Mientras
+/// aprende, dice cuántas medidas lleva; después, el valor y su franja habitual.
+class _BaselinesCard extends StatelessWidget {
+  const _BaselinesCard(this.baselines);
+  final List<WorldBaseline> baselines;
+
+  static String _n(double v) =>
+      (v - v.roundToDouble()).abs() < 0.05 ? v.round().toString() : v.toStringAsFixed(1).replaceAll('.', ',');
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const TagPill(icon: Icons.insights_rounded, label: 'Lo normal', tone: Tone.blue),
+          for (final b in baselines)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: Text(b.name, style: Txt.label.copyWith(fontSize: 14))),
+                  const SizedBox(width: 12),
+                  Text(
+                    !b.ready
+                        ? 'Aprendiendo · ${b.points} de ${b.needed}'
+                        : '${_n(b.latest ?? 0)} · normal ${_n(max(b.low!, 0))}–${_n(b.high!)}',
+                    style: Txt.bodySoft.copyWith(
+                      fontSize: 12,
+                      color: (b.score ?? 0).abs() >= 3.5 ? Tone.amber.fg : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            'Cada indicador se compara con sus últimos 60 días. Hacen falta 3 días de datos para saber qué es '
+            'normal; lo que se sale mucho aparece arriba como indicio, nunca como hecho.',
+            style: Txt.bodySoft.copyWith(fontSize: 12, color: Ui.inkFaint),
           ),
         ],
       ),

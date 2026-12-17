@@ -77,6 +77,8 @@ class Indicator {
     required this.unit,
     this.region,
     this.higherIsWorse = true,
+    this.minChange = 1,
+    this.watch = true,
   });
 
   /// Estable: `fuente.medida[.región]`, p. ej. `usgs.quakes_m45_24h`.
@@ -90,6 +92,13 @@ class Indicator {
 
   /// Hacia dónde empeora (para detectar deterioros, no solo cambios).
   final bool higherIsWorse;
+
+  /// El cambio más pequeño que importa, en su unidad: evita que un indicador
+  /// casi siempre igual (p. ej. 1 desastre activo) salte por una unidad.
+  final double minChange;
+
+  /// false = la fuente ya lo compara con lo normal (no se vigila dos veces).
+  final bool watch;
 }
 
 /// Un valor de un indicador en un momento, con su procedencia.

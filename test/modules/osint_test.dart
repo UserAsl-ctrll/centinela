@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
+import 'package:centinela/modules/osint/anomaly.dart';
 import 'package:centinela/modules/osint/codec.dart';
 import 'package:centinela/modules/osint/delta.dart';
 import 'package:centinela/modules/osint/feeds.dart';
@@ -128,6 +129,45 @@ final headlines = {
       'domain': 'b.example',
     },
     {'url': 'https://c.example/3', 'title': 'Otro asunto', 'seendate': '20261217T070000Z'},
+  ],
+};
+
+Map<String, Object?> meteo(List<Map<String, Object?>> ws) => {
+  'warnings': [
+    for (final w in ws)
+      {
+        'uuid': 'u',
+        'alert': {
+          'identifier': w['idf'] ?? 'x',
+          'msgType': w['msg'] ?? 'Alert',
+          'status': 'Actual',
+          'sent': '2026-12-17T06:00:00+00:00',
+          'info': [
+            {'language': 'en-GB', 'event': 'Moderate rain warning'},
+            {
+              'language': 'es-ES',
+              'event': w['event'] ?? 'Aviso de lluvias',
+              'onset': w['onset'] ?? '2026-12-17T07:00:00+00:00',
+              'expires': w['expires'] ?? '2026-12-18T00:00:00+00:00',
+              'instruction': 'Evite zonas inundables.',
+              'description': 'Acumulados de 60 mm.',
+              'web': 'https://www.aemet.es',
+              'parameter': [
+                {'valueName': 'awareness_level', 'value': w['level'] ?? '3; orange; Severe'},
+                {'valueName': 'awareness_type', 'value': w['type'] ?? '10; Rain'},
+              ],
+              'area': [
+                {
+                  'areaDesc': w['area'] ?? 'Litoral de Huelva',
+                  'geocode': [
+                    {'valueName': 'EMMA_ID', 'value': w['emma'] ?? 'ES087'},
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      },
   ],
 };
 
@@ -547,6 +587,75 @@ void main() {
       await host.dispose();
     });
 
+    test('con país y posición se activa la capa regional; el naranja del país no notifica, el rojo sí', () async {
+      final (host, m, snaps, alerts) = await boot();
+      host.bus
+        ..publish(LocationFix(source: 't', at: now, point: const GeoPoint(37.18, -3.6), accuracyM: 10))
+        ..publish(
+          EmergencyInfo(
+            source: 't',
+            at: now,
+            contact: const EmergencyContact(countryCode: 'es', country: 'España', number: '112', reaches: 'todo'),
+          ),
+        );
+      await pumpEventQueue();
+      net.responses['feeds.meteoalarm.org'] = meteo([
+        {'level': '3; orange; Severe'},
+      ]);
+      net.responses['www.seismicportal.eu'] = null; // HTTP 204: ningún sismo cerca
+      await m.sweep();
+      expect(snaps.last.feeds.map((f) => f.id), ['meteoalarm', 'emsc', 'gdacs', 'usgs', 'eonet', 'swpc', 'gdelt']);
+      expect(snaps.last.feeds.firstWhere((f) => f.id == 'emsc').ok, isTrue);
+      expect(snaps.last.items.map((i) => i.id), contains('meteoalarm:es:ES087:10:2026-12-17'));
+      expect(net.calls.firstWhere((u) => u.host == 'feeds.meteoalarm.org').path, endsWith('feeds-spain'));
+
+      clock = now.add(const Duration(hours: 1));
+      net.responses['feeds.meteoalarm.org'] = meteo([
+        {'level': '3; orange; Severe'},
+        {'level': '3; orange; Severe', 'emma': 'ES614', 'type': '1; Wind'},
+        {'level': '4; red; Extreme', 'emma': 'ES700', 'type': '12; Flooding'},
+      ]);
+      await m.sweep();
+      expect(alerts.map((a) => (a.ruleId, a.level)), [('world:meteoalarm:es:ES700:12:2026-12-17', AlertLevel.critical)]);
+      expect(
+        snaps.last.baselines.map((b) => b.indicatorId),
+        containsAll(['meteoalarm.yellow.es', 'meteoalarm.severe.es', 'emsc.quakes_near_72h', 'usgs.quakes_m45_24h']),
+      );
+      expect(snaps.last.baselines.map((b) => b.indicatorId), isNot(contains('gdelt.conflict_pulse')));
+      expect(snaps.last.baselines.every((b) => !b.ready), isTrue, reason: 'aún aprendiendo');
+      await host.dispose();
+    });
+
+    test('un indicador fuera de lo normal sale como indicio, sin notificar', () async {
+      // Cinco días de historia: un terremoto M4,5+ en 24 h, medido cada hora.
+      await history.addPoints([
+        for (var h = 120; h > 6; h--)
+          IndicatorPoint(
+            indicatorId: UsgsSource.quakes.id,
+            at: now.subtract(Duration(hours: h)),
+            value: 1,
+            sourceId: 'usgs',
+            collectedAt: now,
+          ),
+      ]);
+      final (host, m, snaps, alerts) = await boot();
+      await m.sweep(); // línea base
+      expect(snaps.last.items.where((i) => i.hazard == WorldHazard.signal), isEmpty);
+
+      clock = now.add(const Duration(minutes: 15));
+      net.responses['earthquake.usgs.gov'] = usgs([
+        for (var i = 0; i < 6; i++) {'id': 'q$i', 'mag': 4.6, 'lat': -30.0 + i * 5, 'lon': -71.0},
+      ]);
+      await m.sweep();
+      final signal = snaps.last.items.firstWhere((i) => i.id == 'signal:usgs.quakes_m45_24h');
+      expect([signal.claim, signal.change, signal.level], [Claim.signal, WorldChange.fresh, WorldLevel.high]);
+      expect(alerts, isEmpty, reason: 'un indicio alto no notifica');
+      final b = snaps.last.baselines.firstWhere((b) => b.indicatorId == UsgsSource.quakes.id);
+      expect([b.ready, b.median, b.latest], [true, 1, 6]);
+      expect(b.score, closeTo(10, 1e-9), reason: '(6 − 1) / 0,5');
+      await host.dispose();
+    });
+
     test('guarda la historia: cada suceso al aparecer o cambiar de nivel, y los indicadores', () async {
       final (host, m, _, _) = await boot();
       await m.sweep();
@@ -588,9 +697,9 @@ void main() {
   });
 
   group('registro de fuentes', () {
-    test('cinco fuentes con capa, licencia, atribución, ritmo e indicadores únicos', () {
+    test('siete fuentes (regionales primero) con capa, licencia, atribución, ritmo e indicadores únicos', () {
       final s = defaultSources();
-      expect(s.map((x) => x.info.id), ['gdacs', 'usgs', 'eonet', 'swpc', 'gdelt']);
+      expect(s.map((x) => x.info.id), ['meteoalarm', 'emsc', 'gdacs', 'usgs', 'eonet', 'swpc', 'gdelt']);
       expect(s.every((x) => x.info.attribution.isNotEmpty && x.info.license.isNotEmpty), isTrue);
       expect(s.firstWhere((x) => x.info.id == 'gdelt').info.layer, IntelLayer.geopolitics);
       expect(s.firstWhere((x) => x.info.id == 'eonet').info.every, const Duration(hours: 1));
@@ -601,7 +710,7 @@ void main() {
 
     test('GDELT a medias: avisa y conserva lo que falta; sin nada, falla', () async {
       final half = FakeFetcher()..responses['api.gdeltproject.orgArtList'] = headlines;
-      final r = await GdeltSource(gap: Duration.zero).fetch(half, now);
+      final r = await GdeltSource(gap: Duration.zero).fetch(half, SourceContext(now: now));
       expect(r.headlines, hasLength(2));
       expect(r.hasPulse, isFalse);
       expect(r.keepPreviousItems, isTrue);
@@ -612,7 +721,7 @@ void main() {
           ...List<double>.filled(279, 1.0),
           ...List<double>.filled(9, 3.0),
         ]);
-      final r2 = await GdeltSource(gap: Duration.zero).fetch(spike, now);
+      final r2 = await GdeltSource(gap: Duration.zero).fetch(spike, SourceContext(now: now));
       expect(r2.headlines, isNull);
       final pulseItem = r2.items.single;
       expect([pulseItem.claim, pulseItem.layer, pulseItem.verification], [
@@ -623,12 +732,12 @@ void main() {
       expect(r2.points.single.value, closeTo(3, 1e-9));
       expect(OsintModule.alertTitle(pulseItem.copyWith(change: WorldChange.fresh)), startsWith('Indicio: Pico'));
 
-      await expectLater(GdeltSource(gap: Duration.zero).fetch(FakeFetcher(), now), throwsA(isA<FeedError>()));
+      await expectLater(GdeltSource(gap: Duration.zero).fetch(FakeFetcher(), SourceContext(now: now)), throwsA(isA<FeedError>()));
     });
 
     test('NOAA: la escala se lee del JSON y la previsión se avisa como previsión', () async {
       final net = FakeFetcher()..responses['services.swpc.noaa.gov'] = swpc(g: '2', gForecast: '4');
-      final r = await SwpcSource().fetch(net, now);
+      final r = await SwpcSource().fetch(net, SourceContext(now: now));
       expect(r.points.single.value, 2);
       final forecast = r.items.firstWhere((i) => i.id == 'swpc:Gf');
       expect(forecast.collectedAt, now);
@@ -666,6 +775,225 @@ void main() {
       Claim.fact,
       null,
     ]);
+  });
+
+  group('capa regional', () {
+    test('MeteoAlarm: naranja y rojo como sucesos, amarillos contados, versiones unidas', () {
+      final r = Feeds.parseMeteoalarm(
+        meteo([
+          {'level': '3; orange; Severe'},
+          {'level': '4; red; Extreme', 'idf': 'v2'}, // nueva versión, más grave, del mismo aviso
+          {
+            'level': '3; orange; Severe',
+            'type': '5; high-temperature',
+            'emma': 'ES614',
+            'area': 'Vega del Guadalquivir',
+            'onset': '2026-12-18T10:00:00+00:00',
+          },
+          {'level': '2; yellow; Moderate', 'emma': 'ES150'},
+          {'level': '2; yellow; Moderate', 'emma': 'ES150', 'idf': 'dup'},
+          {'level': '2; yellow; Moderate', 'emma': 'ES151'},
+          {'level': '3; orange; Severe', 'emma': 'ES999', 'expires': '2026-12-17T01:00:00+00:00'},
+          {'level': '4; red; Extreme', 'emma': 'ES998', 'msg': 'Cancel'},
+        ]),
+        'ES',
+        now,
+      );
+      expect(r.yellow, 2);
+      expect(r.items.map((i) => i.id), ['meteoalarm:es:ES087:10:2026-12-17', 'meteoalarm:es:ES614:5:2026-12-18']);
+      final rain = r.items.first;
+      expect([rain.level, rain.hazard, rain.layer, rain.claim], [
+        WorldLevel.critical,
+        WorldHazard.flood,
+        IntelLayer.local,
+        Claim.fact,
+      ]);
+      expect(rain.title, 'Aviso rojo · Aviso de lluvias');
+      expect(rain.place, 'Litoral de Huelva');
+      expect(rain.detail, 'Evite zonas inundables. Acumulados de 60 mm.');
+      expect(rain.point, isNull);
+      final heat = r.items.last;
+      expect([heat.hazard, heat.claim, heat.level], [WorldHazard.heat, Claim.forecast, WorldLevel.high]);
+      expect(Feeds.meteoalarmUri('ES').toString(), 'https://feeds.meteoalarm.org/api/v1/warnings/feeds-spain');
+      expect(Feeds.meteoalarmUri('us'), isNull);
+      expect(Feeds.parseMeteoalarm(null, 'es', now).items, isEmpty);
+    });
+
+    test('EMSC: sismos cercanos, campos con o sin mayúscula; un M4 cercano sube a medio', () {
+      final json = {
+        'type': 'FeatureCollection',
+        'features': [
+          {
+            'type': 'Feature',
+            'properties': {
+              'unid': '20261217_0000001',
+              'time': '2026-12-17T07:30:00.0Z',
+              'lat': 37.2,
+              'lon': -3.6,
+              'depth': 10.0,
+              'mag': 4.1,
+              'magtype': 'ml',
+              'flynn_region': 'SOUTHERN SPAIN',
+              'auth': 'IGN',
+            },
+          },
+          {
+            'type': 'Feature',
+            'properties': {
+              'Source_id': '2',
+              'Time': '2026-12-17T06:00:00Z',
+              'Lat': 36.0,
+              'Lon': -10.0,
+              'Mag': 5.2,
+              'Flynn_region': 'AZORES-CAPE ST. VINCENT RIDGE',
+            },
+          },
+          {
+            'type': 'Feature',
+            'properties': {'unid': '3', 'time': '2026-12-17T05:00:00Z', 'lat': 40.0, 'lon': 0.0, 'mag': 3.0},
+          },
+        ],
+      };
+      const here = GeoPoint(37.18, -3.6); // Granada
+      final items = Feeds.parseEmsc(json, here);
+      expect(items.map((i) => i.id), ['emsc:20261217_0000001', 'emsc:2', 'emsc:3']);
+      expect(items[0].level, WorldLevel.elevated, reason: 'M4,1 a 2 km');
+      expect(items[0].place, 'Southern Spain');
+      expect(items[0].at, DateTime.utc(2026, 12, 17, 7, 30));
+      expect([items[0].verification, items[0].layer], [Verification.provisional, IntelLayer.local]);
+      expect(items[1].level, WorldLevel.elevated);
+      expect(items[1].place, 'Azores-cape St. Vincent Ridge');
+      expect(items[2].level, WorldLevel.low);
+      expect(Feeds.parseEmsc(null, here), isEmpty, reason: 'HTTP 204: ningún sismo');
+      final uri = Feeds.emscUri(here, now);
+      expect(uri.queryParameters, containsPair('latitude', '37.180'));
+      expect(uri.queryParameters, containsPair('maxradius', '6.0'));
+      expect(uri.queryParameters, containsPair('starttime', '2026-12-14T08:00:00'));
+    });
+
+    test('las fuentes regionales solo preguntan si saben dónde estás', () {
+      final m = MeteoAlarmSource();
+      final e = EmscSource();
+      expect(m.appliesTo(SourceContext(now: now)), isFalse);
+      expect(m.appliesTo(SourceContext(now: now, countryCode: 'es')), isTrue);
+      expect(m.appliesTo(SourceContext(now: now, countryCode: 'us')), isFalse);
+      expect(e.appliesTo(SourceContext(now: now)), isFalse);
+      expect(e.appliesTo(SourceContext(now: now, here: const GeoPoint(40, -3))), isTrue);
+      final ind = m.describe('meteoalarm.yellow.es')!;
+      expect([ind.region, ind.minChange, ind.layer], ['es', 3, IntelLayer.local]);
+      expect(m.describe('usgs.quakes_m45_24h'), isNull);
+    });
+
+    test('prioridad: indicios casi nunca notifican; un naranja del país sin zona, tampoco', () {
+      WorldItem fresh(WorldItem i) => i.copyWith(change: WorldChange.fresh);
+      WorldItem sig(WorldLevel l) =>
+          WorldItem(id: 's', feed: 'centinela', hazard: WorldHazard.signal, level: l, title: 's', at: now, claim: Claim.signal);
+      expect(WorldTier.of(fresh(sig(WorldLevel.critical))), WorldTier.priority);
+      expect(WorldTier.of(fresh(sig(WorldLevel.high))), WorldTier.routine);
+      WorldItem warn(WorldLevel l) => WorldItem(
+        id: 'w',
+        feed: 'meteoalarm',
+        hazard: WorldHazard.storm,
+        level: l,
+        title: 'w',
+        at: now,
+        layer: IntelLayer.local,
+      );
+      expect(WorldTier.of(fresh(warn(WorldLevel.high))), WorldTier.routine);
+      expect(WorldTier.of(fresh(warn(WorldLevel.critical))), WorldTier.flash);
+    });
+  });
+
+  group('anomalías', () {
+    const ind = Indicator(
+      id: 'usgs.quakes_m45_24h',
+      name: 'Terremotos',
+      layer: IntelLayer.environment,
+      unit: 'terremotos',
+    );
+    List<IndicatorPoint> series(List<double> values) => [
+      for (var i = 0; i < values.length; i++)
+        IndicatorPoint(
+          indicatorId: ind.id,
+          at: now.subtract(Duration(hours: 2 * (values.length - i))),
+          value: values[i],
+          sourceId: 'usgs',
+          collectedAt: now,
+        ),
+    ];
+    IndicatorPoint latest(double v) =>
+        IndicatorPoint(indicatorId: ind.id, at: now, value: v, sourceId: 'usgs', collectedAt: now);
+
+    test('sin historia suficiente aprende y no opina', () {
+      final b = Anomaly.evaluate(ind, series(List.filled(20, 10.0)), latest(50));
+      expect(b.ready, isFalse);
+      expect(b.needed, Anomaly.minPoints);
+      expect(Anomaly.signal(ind, b, now), isNull);
+    });
+
+    test('mediana y MAD: lo normal no salta; un pico sale como indicio', () {
+      // 60 medidas cada 2 h (5 días) entre 8 y 12.
+      final values = [for (var i = 0; i < 60; i++) 8.0 + (i % 5)];
+      final normal = Anomaly.evaluate(ind, series(values), latest(12));
+      expect(normal.ready, isTrue);
+      expect(normal.median, 10);
+      expect(Anomaly.signal(ind, normal, now), isNull);
+
+      final spike = Anomaly.evaluate(ind, series(values), latest(30));
+      expect(spike.score, closeTo(20 / Anomaly.madToSigma, 1e-9));
+      final s = Anomaly.signal(ind, spike, now)!;
+      expect([s.claim, s.verification, s.hazard, s.layer, s.level], [
+        Claim.signal,
+        Verification.provisional,
+        WorldHazard.signal,
+        IntelLayer.environment,
+        WorldLevel.high,
+      ]);
+      expect(s.title, 'Terremotos: 30 terremotos');
+      expect(s.detail, contains('Lo habitual es 10 terremotos'));
+    });
+
+    test('un recuento casi fijo no salta por una unidad; si bajar es lo malo, solo cuenta bajar', () {
+      final flat = series(List.filled(60, 1.0));
+      expect(Anomaly.evaluate(ind, flat, latest(2)).score, 2, reason: 'escala mínima = minChange / 2');
+      expect(Anomaly.signal(ind, Anomaly.evaluate(ind, flat, latest(2)), now), isNull);
+      expect(Anomaly.signal(ind, Anomaly.evaluate(ind, flat, latest(4)), now)!.level, WorldLevel.elevated);
+      const reserves = Indicator(id: 'x', name: 'Reservas', layer: IntelLayer.energy, unit: '%', higherIsWorse: false);
+      expect(Anomaly.levelOf(reserves, -6), WorldLevel.elevated);
+      expect(Anomaly.levelOf(reserves, 6), isNull);
+      expect(Anomaly.levelOf(ind, 3.4), isNull);
+      expect(Anomaly.levelOf(ind, 3.6), WorldLevel.low);
+    });
+
+    test('varias señales en la misma capa forman una hipótesis', () {
+      WorldItem sig(String id, WorldLevel l, IntelLayer layer) => WorldItem(
+        id: id,
+        feed: 'centinela',
+        hazard: WorldHazard.signal,
+        level: l,
+        title: id,
+        at: now,
+        layer: layer,
+        claim: Claim.signal,
+      );
+      expect(Anomaly.convergence([sig('a', WorldLevel.elevated, IntelLayer.energy)], now), isEmpty);
+      final c = Anomaly.convergence([
+        sig('a', WorldLevel.elevated, IntelLayer.energy),
+        sig('b', WorldLevel.high, IntelLayer.energy),
+        sig('c', WorldLevel.high, IntelLayer.economy),
+      ], now).single;
+      expect([c.id, c.claim, c.level, c.layer], [
+        'signal:convergence:energy',
+        Claim.hypothesis,
+        WorldLevel.high,
+        IntelLayer.energy,
+      ]);
+      expect(c.detail, contains('a; b'));
+      final three = Anomaly.convergence([for (final id in ['x', 'y', 'z']) sig(id, WorldLevel.low, IntelLayer.local)], now);
+      expect(three.single.level, WorldLevel.elevated);
+      expect(Anomaly.fmt(14), '14');
+      expect(Anomaly.fmt(2.26), '2,3');
+    });
   });
 
   group('almacén de historia en archivos', () {

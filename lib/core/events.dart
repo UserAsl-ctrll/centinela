@@ -564,7 +564,22 @@ class CompassWanted extends AppEvent {
 // ----------------------------------------------------------- mundo (OSINT) --
 
 /// Tipo de amenaza de un suceso del mundo.
-enum WorldHazard { earthquake, tsunami, cyclone, flood, volcano, wildfire, drought, storm, space, unrest }
+enum WorldHazard {
+  earthquake,
+  tsunami,
+  cyclone,
+  flood,
+  volcano,
+  wildfire,
+  drought,
+  storm,
+  heat,
+  space,
+  unrest,
+
+  /// Un indicador que se sale de lo normal (lo detecta Centinela).
+  signal,
+}
 
 /// Gravedad común a todas las fuentes: verde, amarillo, naranja y rojo.
 enum WorldLevel { low, elevated, high, critical }
@@ -682,6 +697,40 @@ class WorldPulse {
   final List<double?> bars;
 }
 
+/// Cómo va un indicador frente a su línea base («lo normal»).
+class WorldBaseline {
+  const WorldBaseline({
+    required this.indicatorId,
+    required this.name,
+    required this.unit,
+    required this.points,
+    required this.needed,
+    this.latest,
+    this.median,
+    this.low,
+    this.high,
+    this.score,
+  });
+  final String indicatorId;
+  final String name;
+  final String unit;
+
+  /// Medidas guardadas y las que hacen falta para fiarse de la línea base.
+  final int points;
+  final int needed;
+  bool get ready => median != null;
+
+  final double? latest;
+  final double? median;
+
+  /// Franja habitual (mediana ± 2 desviaciones robustas).
+  final double? low;
+  final double? high;
+
+  /// Puntuación robusta del último valor (|z| ≥ 3,5 = fuera de lo normal).
+  final double? score;
+}
+
 /// Estado de una fuente en la última vuelta.
 class WorldFeedStatus {
   const WorldFeedStatus({
@@ -734,6 +783,7 @@ class WorldSnapshot extends AppEvent {
     this.calmed = 0,
     this.fromCache = false,
     this.nextCheckAt,
+    this.baselines = const [],
   });
 
   /// De más a menos grave y, a igual gravedad, del más reciente al más viejo.
@@ -755,6 +805,9 @@ class WorldSnapshot extends AppEvent {
   /// true = datos guardados de una vuelta anterior (sin conexión).
   final bool fromCache;
   final DateTime? nextCheckAt;
+
+  /// Líneas base de los indicadores vigilados.
+  final List<WorldBaseline> baselines;
 
   Iterable<WorldItem> get changed => items.where((i) => i.change != WorldChange.none);
 

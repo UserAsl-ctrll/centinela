@@ -112,6 +112,14 @@ enum WorldTier {
 
   static WorldTier of(WorldItem i) {
     if (i.change == WorldChange.none) return routine;
+    // Indicios e hipótesis no son hechos: nunca urgentes, y solo avisan si
+    // son críticos.
+    if (i.claim == Claim.signal || i.claim == Claim.hypothesis) {
+      return i.level == WorldLevel.critical ? priority : routine;
+    }
+    // Avisos de todo tu país sin zona exacta: un naranja puede estar a 800 km.
+    // El rojo sí avisa.
+    if (i.layer == IntelLayer.local && i.point == null && i.level == WorldLevel.high) return routine;
     final near = i.isNear;
     if (i.level == WorldLevel.critical || (near && i.level == WorldLevel.high)) return flash;
     if (i.level == WorldLevel.high || (near && i.level == WorldLevel.elevated)) return priority;
@@ -134,7 +142,9 @@ abstract final class WorldIndex {
   static int score(List<WorldItem> items, WorldPulse? pulse, DateTime now) {
     var s = 0.0;
     for (final i in items) {
-      if (i.id == 'gdelt:pulse') continue; // va por su lado
+      // Los indicios (pulso de prensa, anomalías) no son sucesos: el pulso
+      // suma aparte y las anomalías ya se reflejan en sus sucesos.
+      if (i.claim == Claim.signal || i.claim == Claim.hypothesis) continue;
       var w = _weight[i.level]!;
       if (now.difference(i.at) > const Duration(days: 3)) w /= 2;
       if (i.isNear) w *= 2;
@@ -165,7 +175,7 @@ abstract final class WorldIndex {
 /// USGS, un ciclón en GDACS y en EONET): se queda el de más nivel y, a
 /// igualdad, el de la fuente preferida.
 List<WorldItem> mergeDuplicates(List<WorldItem> items) {
-  const preference = ['gdacs', 'usgs', 'swpc', 'eonet', 'gdelt'];
+  const preference = ['gdacs', 'usgs', 'emsc', 'meteoalarm', 'swpc', 'eonet', 'gdelt', 'centinela'];
   int rank(WorldItem i) {
     final p = preference.indexOf(i.feed);
     return p < 0 ? preference.length : p;

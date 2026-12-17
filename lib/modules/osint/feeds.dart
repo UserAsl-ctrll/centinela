@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../core/events.dart';
+import '../../core/geo.dart';
 
 /// Fuentes abiertas del mundo: dirección y lectura de cada una.
 ///
@@ -398,6 +399,172 @@ abstract final class Feeds {
     );
   }
 
+  // -------------------------------------------------------- MeteoAlarm --
+  // Avisos meteorológicos oficiales de cada país europeo (AEMET en España),
+  // en formato CAP. Nivel de aviso: 2 amarillo, 3 naranja, 4 rojo.
+
+  /// Nombre del feed de cada país (código ISO → `feeds-<nombre>`). Comprobado:
+  /// `spain`; el resto sigue el mismo patrón de MeteoAlarm.
+  static const meteoalarmFeeds = {
+    'es': 'spain',
+    'pt': 'portugal',
+    'fr': 'france',
+    'be': 'belgium',
+    'nl': 'netherlands',
+    'lu': 'luxembourg',
+    'de': 'germany',
+    'at': 'austria',
+    'ch': 'switzerland',
+    'it': 'italy',
+    'ie': 'ireland',
+    'dk': 'denmark',
+    'se': 'sweden',
+    'no': 'norway',
+    'fi': 'finland',
+    'pl': 'poland',
+    'gr': 'greece',
+  };
+
+  static Uri? meteoalarmUri(String countryCode) {
+    final slug = meteoalarmFeeds[countryCode.toLowerCase()];
+    return slug == null ? null : Uri.parse('https://feeds.meteoalarm.org/api/v1/warnings/feeds-$slug');
+  }
+
+  /// Avisos en vigor. Los naranjas y rojos salen como sucesos; los amarillos
+  /// solo se cuentan (son decenas por país). El id es estable entre
+  /// actualizaciones del mismo aviso: país, zona, tipo y día de inicio.
+  static ({List<WorldItem> items, int yellow}) parseMeteoalarm(Object? json, String countryCode, DateTime now) {
+    final cc = countryCode.toLowerCase();
+    final items = <String, WorldItem>{};
+    var yellow = 0;
+    final yellowKeys = <String>{};
+    for (final w in _list(_map(json)?['warnings'])) {
+      final alert = _map(_map(w)?['alert']);
+      if (alert == null) continue;
+      if (_str(alert['msgType']) == 'Cancel' || (_str(alert['status']) ?? 'Actual') != 'Actual') continue;
+      final infos = [for (final i in _list(alert['info'])) ?_map(i)];
+      if (infos.isEmpty) continue;
+      final info = infos.firstWhere((i) => (_str(i['language']) ?? '').startsWith('es'), orElse: () => infos.first);
+      final expires = _date(info['expires']);
+      if (expires != null && expires.isBefore(now)) continue;
+      final onset = _date(info['onset']) ?? _date(info['effective']) ?? _date(alert['sent']);
+      if (onset == null) continue;
+
+      int? param(String name) {
+        for (final p in _list(info['parameter'])) {
+          final m = _map(p);
+          if (_str(m?['valueName']) == name) return int.tryParse((_str(m?['value']) ?? '').split(';').first.trim());
+        }
+        return null;
+      }
+
+      final awareness = param('awareness_level');
+      final type = param('awareness_type') ?? 0;
+      if (awareness == null || awareness < 2) continue;
+      final area = _map(_list(info['area']).firstOrNull);
+      final areaName = _str(area?['areaDesc']);
+      String? emma;
+      for (final g in _list(area?['geocode'])) {
+        if (_str(_map(g)?['valueName']) == 'EMMA_ID') emma = _str(_map(g)?['value']);
+      }
+      final key = '$cc:${emma ?? areaName ?? '?'}:$type:${onset.toIso8601String().substring(0, 10)}';
+      if (awareness == 2) {
+        if (yellowKeys.add(key)) yellow++;
+        continue;
+      }
+      final level = awareness >= 4 ? WorldLevel.critical : WorldLevel.high;
+      final hazard = switch (type) {
+        5 => WorldHazard.heat,
+        7 || 10 || 12 || 13 => WorldHazard.flood,
+        8 => WorldHazard.wildfire,
+        _ => WorldHazard.storm,
+      };
+      final color = awareness >= 4 ? 'rojo' : 'naranja';
+      final item = WorldItem(
+        id: 'meteoalarm:$key',
+        feed: 'meteoalarm',
+        hazard: hazard,
+        level: level,
+        title: 'Aviso $color · ${_short(_str(info['event']) ?? hazardName(hazard), 60)}',
+        detail: _short(
+          [?_str(info['instruction']), ?_str(info['description'])].join(' ').replaceAll(RegExp(r'\s+'), ' ').trim(),
+          280,
+        ),
+        place: areaName,
+        url: _str(info['web']),
+        at: onset,
+        layer: IntelLayer.local,
+        claim: onset.isAfter(now) ? Claim.forecast : Claim.fact,
+      );
+      // El mismo aviso puede venir varias veces (versiones): manda el más grave.
+      final prev = items[item.id];
+      if (prev == null || prev.level.index < item.level.index) items[item.id] = item;
+    }
+    return (items: items.values.toList(), yellow: yellow);
+  }
+
+  // -------------------------------------------------------------- EMSC --
+  // Centro Sismológico Euromediterráneo: sismos en minutos, también los
+  // pequeños, alrededor de tu posición. Licencia CC-BY 4.0.
+
+  static Uri emscUri(GeoPoint here, DateTime now, {double radiusDeg = 6}) {
+    final start = now.subtract(const Duration(days: 3)).toUtc().toIso8601String().substring(0, 19);
+    return Uri.parse(
+      'https://www.seismicportal.eu/fdsnws/event/1/query?format=json'
+      '&latitude=${here.lat.toStringAsFixed(3)}&longitude=${here.lon.toStringAsFixed(3)}'
+      '&maxradius=$radiusDeg&minmagnitude=2.5&starttime=$start&orderby=time&limit=60',
+    );
+  }
+
+  /// Sismos cercanos. Un M4 a menos de 100 km se nota: sube a medio.
+  static List<WorldItem> parseEmsc(Object? json, GeoPoint? here) {
+    final out = <WorldItem>[];
+    for (final f in _list(_map(json)?['features'])) {
+      final raw = _map(_map(f)?['properties']);
+      if (raw == null) continue;
+      // La especificación escribe algunos campos con mayúscula (Lat, Mag…).
+      final p = {for (final e in raw.entries) e.key.toLowerCase(): e.value};
+      final id = _str(p['unid']) ?? _str(p['source_id']);
+      final mag = _num(p['mag']);
+      final lat = _num(p['lat']);
+      final lon = _num(p['lon']);
+      final at = _date(p['time']);
+      if (id == null || mag == null || lat == null || lon == null || at == null) continue;
+      final point = GeoPoint(lat, lon);
+      final km = here == null ? null : Geo.distanceM(here, point) / 1000;
+      var level = mag >= 6
+          ? WorldLevel.high
+          : mag >= 5
+          ? WorldLevel.elevated
+          : WorldLevel.low;
+      if (level == WorldLevel.low && mag >= 4 && km != null && km < 100) level = WorldLevel.elevated;
+      out.add(
+        WorldItem(
+          id: 'emsc:$id',
+          feed: 'emsc',
+          hazard: WorldHazard.earthquake,
+          level: level,
+          title: 'Terremoto M${mag.toStringAsFixed(1).replaceAll('.', ',')}',
+          detail: 'Datos de las primeras horas: la magnitud y el lugar pueden revisarse.',
+          place: _titleCase(_str(p['flynn_region'])),
+          point: point,
+          url: 'https://www.emsc-csem.org/Earthquake_information/earthquake.php?id=$id',
+          at: at,
+          layer: IntelLayer.local,
+          verification: Verification.provisional,
+        ),
+      );
+    }
+    return out;
+  }
+
+  /// "SOUTHERN SPAIN" → "Southern Spain".
+  static String? _titleCase(String? s) => s
+      ?.toLowerCase()
+      .split(' ')
+      .map((w) => w.isEmpty ? w : '${w[0].toUpperCase()}${w.substring(1)}')
+      .join(' ');
+
   // ----------------------------------------------------------- comunes --
 
   static String hazardName(WorldHazard h) => switch (h) {
@@ -409,8 +576,10 @@ abstract final class Feeds {
     WorldHazard.wildfire => 'Incendio forestal',
     WorldHazard.drought => 'Sequía',
     WorldHazard.storm => 'Temporal',
+    WorldHazard.heat => 'Calor extremo',
     WorldHazard.space => 'Clima espacial',
     WorldHazard.unrest => 'Tensión',
+    WorldHazard.signal => 'Fuera de lo normal',
   };
 
   static Map<String, Object?>? _map(Object? v) => v is Map ? v.cast<String, Object?>() : null;

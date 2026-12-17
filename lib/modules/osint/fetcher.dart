@@ -36,6 +36,8 @@ class HttpJsonFetcher implements JsonFetcher {
       req.headers.set(HttpHeaders.acceptHeader, 'application/json');
       final res = await req.close().timeout(timeout);
       final body = await res.transform(utf8.decoder).join().timeout(timeout);
+      // 204: la consulta es válida pero no hay nada (p. ej. ningún sismo cerca).
+      if (res.statusCode == 204 || (res.statusCode == 200 && body.trim().isEmpty)) return null;
       if (res.statusCode != 200) throw FeedError('Error ${res.statusCode}');
       return jsonDecode(body);
     } on SocketException {

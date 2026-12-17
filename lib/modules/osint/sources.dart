@@ -73,6 +73,18 @@ class SourceResult {
   final bool keepPreviousItems;
 }
 
+/// Lo que una fuente necesita saber de la situación para preguntar.
+class SourceContext {
+  const SourceContext({required this.now, this.countryCode, this.here});
+  final DateTime now;
+
+  /// País donde está el móvil (ISO en minúsculas), del módulo de emergencias.
+  final String? countryCode;
+
+  /// Última posición conocida.
+  final GeoPoint? here;
+}
+
 /// Una fuente del vigía. Añadir una fuente = una clase nueva y una línea en
 /// [defaultSources]; el módulo no la conoce por su nombre.
 abstract class IntelSource {
@@ -81,7 +93,13 @@ abstract class IntelSource {
   /// Indicadores que mide (para la historia y la detección de anomalías).
   List<Indicator> get indicators => const [];
 
-  Future<SourceResult> fetch(JsonFetcher net, DateTime now);
+  /// Ficha de un indicador por su id (las fuentes regionales los crean por país).
+  Indicator? describe(String indicatorId) => indicators.where((i) => i.id == indicatorId).firstOrNull;
+
+  /// false = no tiene sentido preguntar ahora (p. ej. sin país o sin posición).
+  bool appliesTo(SourceContext c) => true;
+
+  Future<SourceResult> fetch(JsonFetcher net, SourceContext c);
 
   /// Ayuda: un punto de un indicador de esta fuente, recogido ahora.
   IndicatorPoint point(String indicatorId, double value, DateTime now, {DateTime? at}) =>
@@ -90,8 +108,11 @@ abstract class IntelSource {
   List<WorldItem> stamp(List<WorldItem> items, DateTime now) => [for (final i in items) i.copyWith(collectedAt: now)];
 }
 
-/// Fuentes de la capa mundial, en el orden en que se enseñan.
+/// Fuentes en el orden en que se enseñan: primero la capa regional (tu
+/// país y alrededores), después la mundial.
 List<IntelSource> defaultSources({Duration gdeltGap = const Duration(seconds: 6)}) => [
+  MeteoAlarmSource(),
+  EmscSource(),
   GdacsSource(),
   UsgsSource(),
   EonetSource(),
@@ -123,7 +144,8 @@ class GdacsSource extends IntelSource {
   List<Indicator> get indicators => const [alerts];
 
   @override
-  Future<SourceResult> fetch(JsonFetcher net, DateTime now) async {
+  Future<SourceResult> fetch(JsonFetcher net, SourceContext c) async {
+    final now = c.now;
     final items = Feeds.parseGdacs(await net.get(Feeds.gdacsUri(now)));
     return SourceResult(items: stamp(items, now), points: [point(alerts.id, items.length.toDouble(), now)]);
   }
@@ -153,7 +175,8 @@ class UsgsSource extends IntelSource {
   List<Indicator> get indicators => const [quakes];
 
   @override
-  Future<SourceResult> fetch(JsonFetcher net, DateTime now) async {
+  Future<SourceResult> fetch(JsonFetcher net, SourceContext c) async {
+    final now = c.now;
     final items = Feeds.parseUsgs(await net.get(Feeds.usgsUri));
     return SourceResult(items: stamp(items, now), points: [point(quakes.id, items.length.toDouble(), now)]);
   }
@@ -174,8 +197,8 @@ class EonetSource extends IntelSource {
   );
 
   @override
-  Future<SourceResult> fetch(JsonFetcher net, DateTime now) async =>
-      SourceResult(items: stamp(Feeds.parseEonet(await net.get(Feeds.eonetUri)), now));
+  Future<SourceResult> fetch(JsonFetcher net, SourceContext c) async =>
+      SourceResult(items: stamp(Feeds.parseEonet(await net.get(Feeds.eonetUri)), c.now));
 }
 
 class SwpcSource extends IntelSource {
@@ -203,7 +226,8 @@ class SwpcSource extends IntelSource {
   List<Indicator> get indicators => const [geomagnetic];
 
   @override
-  Future<SourceResult> fetch(JsonFetcher net, DateTime now) async {
+  Future<SourceResult> fetch(JsonFetcher net, SourceContext c) async {
+    final now = c.now;
     final json = await net.get(Feeds.swpcUri);
     final items = Feeds.parseSwpc(json, now);
     final scale = Feeds.swpcScale(json, 'G').toDouble();
@@ -222,6 +246,9 @@ class GdeltSource extends IntelSource {
     name: 'Noticias de conflicto frente a lo normal',
     layer: IntelLayer.geopolitics,
     unit: '×',
+    minChange: 0.3,
+    // GDELT ya lo compara con sus 3 días: no se vigila dos veces.
+    watch: false,
   );
 
   @override
@@ -240,7 +267,8 @@ class GdeltSource extends IntelSource {
   List<Indicator> get indicators => const [pulse];
 
   @override
-  Future<SourceResult> fetch(JsonFetcher net, DateTime now) async {
+  Future<SourceResult> fetch(JsonFetcher net, SourceContext c) async {
+    final now = c.now;
     List<WorldHeadline>? headlines;
     String? error;
     try {
@@ -268,5 +296,88 @@ class GdeltSource extends IntelSource {
       warning: error,
       keepPreviousItems: !hasPulse,
     );
+  }
+}
+
+class MeteoAlarmSource extends IntelSource {
+  @override
+  final info = const SourceInfo(
+    id: 'meteoalarm',
+    name: 'MeteoAlarm · avisos de tu país',
+    layer: IntelLayer.local,
+    kind: SourceKind.official,
+    license: 'Datos de los servicios meteorológicos nacionales; uso libre citando la fuente',
+    attribution: 'MeteoAlarm (EUMETNET) y el servicio meteorológico nacional',
+    home: 'https://www.meteoalarm.org',
+    every: Duration(hours: 1),
+    limits: 'Todo el país, no solo tu zona: los naranjas lejanos no notifican. Solo países europeos.',
+  );
+
+  static String yellowId(String cc) => 'meteoalarm.yellow.$cc';
+  static String severeId(String cc) => 'meteoalarm.severe.$cc';
+
+  @override
+  Indicator? describe(String indicatorId) {
+    final parts = indicatorId.split('.');
+    if (parts.length != 3 || parts.first != 'meteoalarm') return null;
+    final yellow = parts[1] == 'yellow';
+    return Indicator(
+      id: indicatorId,
+      name: yellow ? 'Avisos amarillos en tu país' : 'Avisos naranja o rojo en tu país',
+      layer: IntelLayer.local,
+      unit: 'avisos',
+      region: parts[2],
+      minChange: yellow ? 3 : 1,
+    );
+  }
+
+  @override
+  bool appliesTo(SourceContext c) => c.countryCode != null && Feeds.meteoalarmUri(c.countryCode!) != null;
+
+  @override
+  Future<SourceResult> fetch(JsonFetcher net, SourceContext c) async {
+    final cc = c.countryCode!.toLowerCase();
+    final parsed = Feeds.parseMeteoalarm(await net.get(Feeds.meteoalarmUri(cc)!), cc, c.now);
+    return SourceResult(
+      items: stamp(parsed.items, c.now),
+      points: [
+        point(yellowId(cc), parsed.yellow.toDouble(), c.now),
+        point(severeId(cc), parsed.items.length.toDouble(), c.now),
+      ],
+    );
+  }
+}
+
+class EmscSource extends IntelSource {
+  static const near = Indicator(
+    id: 'emsc.quakes_near_72h',
+    name: 'Sismos M2,5+ a menos de 670 km en 3 días',
+    layer: IntelLayer.local,
+    unit: 'sismos',
+    minChange: 3,
+  );
+
+  @override
+  final info = const SourceInfo(
+    id: 'emsc',
+    name: 'EMSC · sismos cerca de ti',
+    layer: IntelLayer.local,
+    kind: SourceKind.scientific,
+    license: 'CC-BY 4.0',
+    attribution: 'Centro Sismológico Euromediterráneo (EMSC-CSEM)',
+    home: 'https://www.emsc-csem.org',
+    limits: 'Primeras estimaciones automáticas; magnitud y lugar se revisan en horas.',
+  );
+
+  @override
+  List<Indicator> get indicators => const [near];
+
+  @override
+  bool appliesTo(SourceContext c) => c.here != null;
+
+  @override
+  Future<SourceResult> fetch(JsonFetcher net, SourceContext c) async {
+    final items = Feeds.parseEmsc(await net.get(Feeds.emscUri(c.here!, c.now)), c.here);
+    return SourceResult(items: stamp(items, c.now), points: [point(near.id, items.length.toDouble(), c.now)]);
   }
 }
