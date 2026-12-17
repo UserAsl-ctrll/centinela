@@ -460,7 +460,8 @@ class MeshModule implements SurvivalModule {
       now: ctx.now(),
       recipient: to,
       ttl: ttl,
-      ephemeral: ephemeral ?? _liveOnly(type),
+      ephemeral: ephemeral ?? type == PacketType.announce,
+      latestOnly: type == PacketType.position, // solo la última de cada uno se lleva a otros
     );
     if (toKey != null) {
       p = p.withPayload(await PersonalKeys.sealFor(toKey, p.payload, p.addressedHeader()));
@@ -474,12 +475,6 @@ class MeshModule implements SurvivalModule {
     }
     return p;
   }
-
-  /// Lo que solo vale al momento no se guarda ni se lleva a otros grupos: si
-  /// no, la presencia y las posiciones (cada pocos segundos y de cada persona)
-  /// llenarían el almacén de 300 paquetes y echarían los mensajes de verdad.
-  /// El SOS sí se guarda: lleva su propia posición.
-  static bool _liveOnly(PacketType type) => type == PacketType.announce || type == PacketType.position;
 
   Future<void> _sendText(String raw) async {
     final ctx = _ctx;

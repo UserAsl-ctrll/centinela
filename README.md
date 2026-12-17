@@ -4,11 +4,11 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.11)
+## Módulos incluidos (v0.13)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
-| `intel` | Reglas que convierten eventos en alertas (tormenta, batería, acercamientos) | — |
+| `intel` | Reglas que convierten eventos en alertas (tormenta, batería, acercamientos, **que no te pille la noche**) | — |
 | `energy` | Previsión de batería; el núcleo pasa a modo ahorro con < 20 % | Batería |
 | `environment` | Tendencia de presión a 3 h → aviso de tormenta (≥3 hPa/3 h) | Barómetro (si lo hay) |
 | `radar_ble` | Dispositivos Bluetooth cercanos, distancia aproximada y si se acercan | Bluetooth LE |
@@ -355,6 +355,35 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
 
+### Fase 2: inteligencia preventiva — que no te pille la noche
+
+Quedarse sin luz lejos del campamento es una de las causas más habituales de rescate en
+montaña. Centinela calcula en el móvil, sin internet, a qué hora sale y se pone el sol y
+**hasta qué hora se ve sin linterna** (fin del crepúsculo civil, sol a −6°). Usa el
+algoritmo de la NOAA (`lib/core/sun.dart`): error de 1–2 minutos, comprobado con `astral`.
+Sirve en cualquier latitud, incluidos el sol de medianoche y la noche polar.
+
+Con el GPS y el campamento (o el coche) marcado, cruza la distancia, el tiempo andando y
+la hora de oscuridad (`lib/core/daylight.dart`):
+
+| Cuándo | Aviso |
+|---|---|
+| 45 min antes de la hora límite | ⚠ «Sal antes de las 17:30 hacia Campamento» (con km y rumbo) |
+| Pasada la hora límite | 🔴 «No llegas con luz a Campamento: llegarías hacia las 19:05, de noche. Saca el frontal…» |
+| Sin nada marcado, 1 h antes de la puesta | ℹ «Anochece a las 18:12», con cuánta luz queda |
+
+- **Panel:** tarjeta **Luz** con la luz que queda, la hora a la que se pone el sol y la
+  hora límite para salir.
+- **Notificación y grupo:** los avisos y críticos salen como notificación y llegan al
+  grupo por la malla, como el resto de alertas.
+- **Límites honestos:** el tiempo andando es una estimación en línea recta con un factor
+  de rodeo (4 km/h). No conoce el desnivel ni el camino real. Bajo un bosque cerrado o en
+  un valle profundo oscurece antes de lo calculado.
+
+**Ubicación del grupo en «guardar y llevar»:** de cada persona se guarda solo su última
+posición (bandera «solo el último» en la cabecera), así que no llena el almacén y sigue
+llegando la última posición de quien se ha perdido.
+
 ## Siguientes fases previstas
 
 - **Wi-Fi Aware en iPhone (iOS 26):** Apple exige emparejar cada par de dispositivos antes
@@ -365,5 +394,4 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 
 - `sonar`: detección de movimiento a 1–5 m por ultrasonidos (código nativo).
 - `audio_watch`: clasificación de sonidos en el dispositivo (motores, pasos, perros).
-- Catálogo de paquetes de zona publicado (hoy se comparten como archivo o enlace).
 - Notificaciones locales en iOS.

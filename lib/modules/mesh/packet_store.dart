@@ -38,12 +38,30 @@ class PacketStore {
 
   void add(String id, Uint8List wire, DateTime at) {
     if (_items.containsKey(id)) return;
+    final latest = latestKeyOf(wire);
+    if (latest != null) {
+      // Solo el último de este autor: fuera el anterior (si este es más nuevo).
+      final older = _items.values.where((p) => latestKeyOf(p.wire) == latest).toList();
+      if (older.any((p) => _sentAt(p.wire) > _sentAt(wire))) return;
+      for (final p in older) {
+        _items.remove(p.id);
+      }
+    }
     _items[id] = StoredPacket(id, wire, at);
     while (_items.length > capacity) {
       _items.remove(_items.keys.first);
     }
     dirty = true;
   }
+
+  /// Autor de un paquete marcado "solo el último" (null si no lo está).
+  /// Se lee de la cabecera, que va a la vista aunque el contenido vaya cifrado.
+  static String? latestKeyOf(Uint8List wire) {
+    if (wire.length < MeshPacket.headerSize || wire[4] & MeshPacket.flagLatestOnly == 0) return null;
+    return MeshPacket.bytesToHex(wire.sublist(13, 17));
+  }
+
+  static int _sentAt(Uint8List wire) => ByteData.sublistView(wire, 17, 21).getUint32(0);
 
   void prune(DateTime now) {
     final before = _items.length;

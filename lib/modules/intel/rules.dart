@@ -1,4 +1,5 @@
 import '../../core/blackboard.dart';
+import '../../core/daylight.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
 
@@ -171,4 +172,91 @@ class ReturnRule implements Rule {
   }
 }
 
-List<Rule> defaultRules() => [StormRule(), BatteryRule(), ApproachRule(), PeerAlertRule(), ReturnRule()];
+/// Que no te pille la noche: cruza GPS + campamento (o coche) + la hora a la
+/// que deja de verse (calculada en el móvil) y dice **a qué hora salir**.
+///
+/// - Aviso 45 min antes de la hora límite: "Sal antes de las 17:30".
+/// - Crítico si ya no llegas con luz: "Llegarías hacia las 19:05, de noche".
+/// - Sin campamento marcado: una hora antes de la puesta, cuánta luz queda.
+class DarknessRule implements Rule {
+  @override
+  Duration get cooldown => const Duration(minutes: 40);
+
+  /// Margen para avisar antes de la hora límite de salida.
+  static const warnAhead = Duration(minutes: 45);
+
+  /// Sin destino, se avisa esto antes de la puesta.
+  static const infoAhead = Duration(hours: 1);
+
+  @override
+  Alert? evaluate(AppEvent e, Blackboard board, DateTime now) {
+    if (e is! LocationFix) return null;
+    final plan = DaylightPlan.read(board, now);
+    final dark = plan?.darkAt;
+    if (plan == null || dark == null) return null;
+    final sunset = plan.today.sunset;
+    final light = sunset == null || sunset.isBefore(now)
+        ? 'Ya se ha puesto el sol y a las ${_hhmm(dark)} no se verá sin linterna'
+        : 'Anochece a las ${_hhmm(sunset)} y a las ${_hhmm(dark)} ya no se ve';
+    final target = plan.target, leaveBy = plan.leaveBy;
+    if (target != null && leaveBy != null) {
+      final km = (plan.distanceM! / 1000).toStringAsFixed(1).replaceAll('.', ',');
+      final dir = Geo.compass(Geo.bearingDeg(plan.here, target.point));
+      final walk = 'Volver son ≈ ${_hm(plan.walkMinutes!)} ($km km al $dir)';
+      if (!now.isBefore(leaveBy)) {
+        return Alert(
+          source: _src,
+          at: now,
+          ruleId: 'dark_critical',
+          level: AlertLevel.critical,
+          title: 'No llegas con luz a ${target.name}',
+          body:
+              '$light. $walk: llegarías hacia las ${_hhmm(plan.arrival!)}, de noche. '
+              'Saca el frontal y abrígate ahora; si no conoces el camino, para en un sitio seguro mientras haya luz.',
+          confidence: e.accuracyM <= 50 ? 0.8 : 0.6,
+        );
+      }
+      if (!now.isBefore(leaveBy.subtract(warnAhead))) {
+        return Alert(
+          source: _src,
+          at: now,
+          ruleId: 'dark_warning',
+          level: AlertLevel.warning,
+          title: 'Sal antes de las ${_hhmm(leaveBy)} hacia ${target.name}',
+          body: '$light. $walk.',
+          confidence: e.accuracyM <= 50 ? 0.8 : 0.6,
+        );
+      }
+      return null;
+    }
+    // Sin sitio al que volver (o ya estás en él): solo si te alejaste o no hay nada marcado.
+    final hasPoints = board.latest<WaypointsChanged>()?.waypoints.isNotEmpty ?? false;
+    if (hasPoints || sunset == null || now.isBefore(sunset.subtract(infoAhead)) || now.isAfter(sunset)) return null;
+    return Alert(
+      source: _src,
+      at: now,
+      ruleId: 'dark_info',
+      level: AlertLevel.info,
+      title: 'Anochece a las ${_hhmm(sunset)}',
+      body:
+          'Queda ≈ ${_hm(dark.difference(now).inMinutes)} de luz para andar. '
+          'Marca el campamento o el coche en el mapa y te diré a qué hora salir para volver con luz.',
+    );
+  }
+
+  static String _hhmm(DateTime t) {
+    final l = t.toLocal();
+    return '${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
+  }
+
+  static String _hm(int m) => m >= 60 ? '${m ~/ 60} h ${(m % 60).toString().padLeft(2, '0')} min' : '$m min';
+}
+
+List<Rule> defaultRules() => [
+  StormRule(),
+  BatteryRule(),
+  ApproachRule(),
+  PeerAlertRule(),
+  ReturnRule(),
+  DarknessRule(),
+];

@@ -62,6 +62,7 @@ class MeshPacket {
     this.signature,
     this.replayed = false,
     this.ephemeral = false,
+    this.latestOnly = false,
   }) : payload = payload ?? Uint8List.fromList(utf8.encode(jsonEncode(body ?? const <String, dynamic>{})));
 
   static const version = 2;
@@ -69,6 +70,7 @@ class MeshPacket {
   static const flagSigned = 1;
   static const flagAddressed = 2;
   static const flagEphemeral = 4;
+  static const flagLatestOnly = 8;
   static const signerKeyLength = 32;
   static const signatureLength = 64;
 
@@ -106,6 +108,11 @@ class MeshPacket {
   /// No va firmado: cambiarlo solo hace que un paquete no se guarde.
   final bool ephemeral;
 
+  /// Solo vale el último de este autor (su posición): al guardarlo para
+  /// llevarlo, sustituye al anterior. Así viaja la última posición de cada
+  /// persona sin llenar el almacén. Tampoco va firmado (como [ephemeral]).
+  final bool latestOnly;
+
   PacketType? get type => PacketType.fromCode(typeCode);
   bool get isSigned => signerKey != null && signature != null;
 
@@ -124,7 +131,8 @@ class MeshPacket {
   }
 
   int get _flags =>
-      (isSigned ? flagSigned : 0) | (recipient != null ? flagAddressed : 0) | (ephemeral ? flagEphemeral : 0);
+      (isSigned ? flagSigned : 0) | (recipient != null ? flagAddressed : 0) | (ephemeral ? flagEphemeral : 0) |
+      (latestOnly ? flagLatestOnly : 0);
 
   /// Campos que no cambian al reenviar (versión, id, origen, hora). Lo que el
   /// cifrado del grupo autentica para que nadie los altere ni reutilice.
@@ -163,6 +171,7 @@ class MeshPacket {
     String? recipient,
     int ttl = defaultTtl,
     bool ephemeral = false,
+    bool latestOnly = false,
   }) => MeshPacket(
     typeCode: type.code,
     ttl: ttl,
@@ -173,6 +182,7 @@ class MeshPacket {
     body: body,
     recipient: recipient,
     ephemeral: ephemeral,
+    latestOnly: latestOnly,
   );
 
   factory MeshPacket.raw(
@@ -206,6 +216,7 @@ class MeshPacket {
     signature: signature,
     replayed: replayed ?? this.replayed,
     ephemeral: ephemeral,
+    latestOnly: latestOnly,
   );
 
   /// Misma cabecera con otra carga (p. ej. ya cifrada). Quita la firma.
@@ -220,6 +231,7 @@ class MeshPacket {
     recipient: recipient,
     replayed: replayed,
     ephemeral: ephemeral,
+    latestOnly: latestOnly,
   );
 
   MeshPacket withSignature(Uint8List key, Uint8List sig) => MeshPacket(
@@ -235,6 +247,7 @@ class MeshPacket {
     signature: sig,
     replayed: replayed,
     ephemeral: ephemeral,
+    latestOnly: latestOnly,
   );
 
   /// Copia para reenviar: un salto más, un ttl menos. El TTL nunca supera
@@ -295,6 +308,7 @@ class MeshPacket {
         signerKey: key,
         signature: sig,
         ephemeral: flags & flagEphemeral != 0,
+        latestOnly: flags & flagLatestOnly != 0,
       );
     } catch (_) {
       return null;

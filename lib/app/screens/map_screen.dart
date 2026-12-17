@@ -36,7 +36,16 @@ String fmtDistance(double m) => m < 1000
 
 /// Mapa sin conexión: mundo cuantizado + GPS + puntos + camino de vuelta.
 class MapScreen extends StatefulWidget {
-  const MapScreen({super.key, required this.board, required this.bus, required this.packs, this.pick, this.download});
+  const MapScreen({
+    super.key,
+    required this.board,
+    required this.bus,
+    required this.packs,
+    this.pick,
+    this.download,
+    this.now = DateTime.now,
+  });
+  final DateTime Function() now;
   final Blackboard board;
   final EventBus bus;
   final PackLibrary packs;
@@ -77,7 +86,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   void _compass(bool on) {
     if (on == _wantsCompass) return;
     _wantsCompass = on;
-    widget.bus.publish(CompassWanted(source: 'ui', at: DateTime.now(), on: on));
+    widget.bus.publish(CompassWanted(source: 'ui', at: widget.now(), on: on));
   }
 
   @override
@@ -109,10 +118,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final waypoints = b.latest<WaypointsChanged>()?.waypoints ?? const <Waypoint>[];
     // La brújula publica al menos cada segundo: una lectura vieja ya no vale.
     final h = b.latest<HeadingChanged>();
-    final heading = h != null && DateTime.now().difference(h.at) < const Duration(seconds: 3) ? h : null;
+    final heading = h != null && widget.now().difference(h.at) < const Duration(seconds: 3) ? h : null;
     // Mi gente: la última posición de cada uno en las últimas 24 h.
     final people = PeopleSheet.latestPositions(
-      b.recent<PeerPosition>().where((p) => DateTime.now().difference(p.at) < const Duration(hours: 24)),
+      b.recent<PeerPosition>().where((p) => widget.now().difference(p.at) < const Duration(hours: 24)),
     ).values.toList();
     _followFix(fix);
 
@@ -313,7 +322,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: () {
-                    widget.bus.publish(MarkWaypoint(source: 'ui', at: DateTime.now(), kind: kind, name: name.text));
+                    widget.bus.publish(MarkWaypoint(source: 'ui', at: widget.now(), kind: kind, name: name.text));
                     Navigator.pop(ctx);
                   },
                   style: FilledButton.styleFrom(
@@ -349,7 +358,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     children: [
                       Text(p.fromName, style: Txt.title),
                       Text(
-                        '${p.sos ? 'SOS · ' : ''}posición ${PeopleSheet.ago(p.at, DateTime.now())} · '
+                        '${p.sos ? 'SOS · ' : ''}posición ${PeopleSheet.ago(p.at, widget.now())} · '
                         '±${p.accuracyM.round()} m · ${p.hops} ${p.hops == 1 ? 'salto' : 'saltos'}',
                         style: Txt.bodySoft,
                       ),
@@ -414,7 +423,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               children: [
                 TextButton(
                   onPressed: () {
-                    widget.bus.publish(RemoveWaypoint(source: 'ui', at: DateTime.now(), id: w.id));
+                    widget.bus.publish(RemoveWaypoint(source: 'ui', at: widget.now(), id: w.id));
                     Navigator.pop(ctx);
                   },
                   style: TextButton.styleFrom(foregroundColor: Tone.red.fg),
@@ -459,7 +468,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               width: double.infinity,
               child: OutlinedButton(
                 onPressed: () {
-                  widget.bus.publish(ClearTrack(source: 'ui', at: DateTime.now()));
+                  widget.bus.publish(ClearTrack(source: 'ui', at: widget.now()));
                   Navigator.pop(ctx);
                 },
                 style: OutlinedButton.styleFrom(

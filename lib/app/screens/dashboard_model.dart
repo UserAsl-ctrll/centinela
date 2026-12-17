@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../../core/blackboard.dart';
+import '../../core/daylight.dart';
 import '../../core/events.dart';
 
 /// Datos del Panel ya calculados. Puro (sin widgets): se prueba sin pantalla.
@@ -18,6 +19,7 @@ class DashboardModel {
     required this.loraConnected,
     required this.situation,
     required this.alerts,
+    this.daylight,
   });
 
   final double? pressureHPa;
@@ -38,6 +40,9 @@ class DashboardModel {
 
   /// Alertas propias y del grupo de la última hora, de la más nueva a la más vieja.
   final List<AlertItem> alerts;
+
+  /// Luz que queda y hora de salida para volver con luz (null sin GPS).
+  final DaylightPlan? daylight;
 
   static const nearbyWindow = Duration(seconds: 30);
   static const alertWindow = Duration(hours: 1);
@@ -73,6 +78,7 @@ class DashboardModel {
       loraConnected: b.recent<MeshLink>().where((l) => l.transport == 'lora').firstOrNull?.connected ?? false,
       situation: Situation.assess(alerts),
       alerts: alerts,
+      daylight: DaylightPlan.read(b, now),
     );
   }
 

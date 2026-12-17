@@ -630,9 +630,38 @@ void main() {
       await _settle();
       expect(b.host.blackboard.latest<PeerPosition>(), isNotNull);
       expect(a.host.blackboard.recent<MeshDelivered>(), isNotEmpty);
-      // Solo el texto se guarda para llevarlo a otros: ni la posición ni la confirmación.
-      expect(a.mesh.router!.store!.length, 1);
-      expect(b.mesh.router!.store!.length, 1);
+      // Se guardan el texto y la posición, pero no la confirmación.
+      expect(a.mesh.router!.store!.length, 2);
+      expect(b.mesh.router!.store!.length, 2);
+    });
+
+    test('de cada persona solo se lleva su última posición', () async {
+      final store = PacketStore();
+      for (var i = 0; i < 5; i++) {
+        final p = MeshPacket.create(
+          PacketType.position,
+          'aaaaaaaa',
+          {'la': 42.0 + i / 100, 'lo': 1.5},
+          now: DateTime(2026, 12, 17, 10, i),
+          latestOnly: true,
+        );
+        store.add(p.id, p.encode(), DateTime(2026, 12, 17, 10, i));
+      }
+      final other = MeshPacket.create(PacketType.position, 'bbbbbbbb', {'la': 1, 'lo': 1}, latestOnly: true);
+      store.add(other.id, other.encode(), DateTime(2026, 12, 17, 10));
+      // Una copia vieja que llega tarde (sincronización) no sustituye a la nueva.
+      final stale = MeshPacket.create(
+        PacketType.position,
+        'aaaaaaaa',
+        {'la': 40, 'lo': 1.5},
+        now: DateTime(2026, 12, 17, 9),
+        latestOnly: true,
+      );
+      store.add(stale.id, stale.encode(), DateTime(2026, 12, 17, 11));
+      expect(store.length, 2);
+      final mine = store.oldestFirst.map((s) => MeshPacket.decode(s.wire)!).firstWhere((p) => p.origin == 'aaaaaaaa');
+      expect(mine.body['la'], closeTo(42.04, 1e-9));
+      expect(mine.latestOnly, isTrue);
     });
 
     test('una alerta local con un texto enorme se recorta y llega igual', () async {

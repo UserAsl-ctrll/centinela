@@ -12,9 +12,12 @@ import 'ui/components.dart';
 import 'ui/tokens.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.host, this.initialTab = 0, this.packs});
+  const HomePage({super.key, required this.host, this.initialTab = 0, this.packs, this.now = DateTime.now});
   final ModuleHost host;
   final int initialTab;
+
+  /// Reloj de la interfaz (fijo en las capturas, para que salgan siempre igual).
+  final DateTime Function() now;
 
   /// Paquetes de mapa de zona. Si no se da, se usa la carpeta de la app.
   final PackLibrary? packs;
@@ -62,10 +65,10 @@ class _HomePageState extends State<HomePage> {
               child: ListenableBuilder(
                 listenable: host.blackboard,
                 builder: (context, _) => switch (_tab) {
-                  0 => DashboardScreen(host: host),
-                  1 => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs),
+                  0 => DashboardScreen(host: host, now: widget.now),
+                  1 => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
                   2 => RadarScreen(board: host.blackboard),
-                  3 => GroupScreen(board: host.blackboard, bus: host.bus),
+                  3 => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),
                   _ => ModulesScreen(host: host),
                 },
               ),

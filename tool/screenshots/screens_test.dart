@@ -64,8 +64,12 @@ ModuleHost _host() => ModuleHost(
   ],
 );
 
+/// Hora fija de las capturas: salen iguales cada vez. A esta hora de la
+/// tarde, el Panel ya avisa de a qué hora salir para volver con luz.
+final _now = DateTime.utc(2026, 12, 17, 16, 5);
+
 void _feed(ModuleHost host, {bool messages = true}) {
-  final now = DateTime.now();
+  final now = _now;
   final bus = host.bus;
   for (var m = 175; m >= 0; m -= 5) {
     final hPa = 1016.2 - (175 - m) * 0.019 + (m % 20 == 0 ? 0.15 : 0);
@@ -215,7 +219,7 @@ void main() {
           builder: (_) => MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: buildTheme(),
-            home: HomePage(host: host, initialTab: tab, packs: packs),
+            home: HomePage(host: host, initialTab: tab, packs: packs, now: () => _now),
           ),
         ),
       ),

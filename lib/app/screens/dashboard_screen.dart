@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/daylight.dart';
 import '../../core/events.dart';
+import '../../core/geo.dart';
 import '../../core/module_host.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
@@ -8,12 +10,13 @@ import 'dashboard_model.dart';
 
 /// Panel: un resumen en una frase y las cifras que importan.
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key, required this.host});
+  const DashboardScreen({super.key, required this.host, this.now = DateTime.now});
   final ModuleHost host;
+  final DateTime Function() now;
 
   @override
   Widget build(BuildContext context) {
-    final m = DashboardModel.read(host.blackboard, DateTime.now());
+    final m = DashboardModel.read(host.blackboard, now());
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -33,6 +36,7 @@ class DashboardScreen extends StatelessWidget {
               ],
             ),
           ),
+          if (m.daylight case final d?) ...[const SizedBox(height: Ui.gap), _DaylightCard(d)],
           const SizedBox(height: Ui.gap),
           _SituationCard(m),
           if (m.alerts.isNotEmpty) ...[const SizedBox(height: Ui.gap), _AlertsCard(m.alerts)],
@@ -206,6 +210,88 @@ class _NearbyCard extends StatelessWidget {
                 tone: tone,
                 highlighted: i == 0,
               ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Cuánta luz queda para andar y, con campamento o coche marcado, a qué hora
+/// salir para llegar con luz.
+class _DaylightCard extends StatelessWidget {
+  const _DaylightCard(this.d);
+  final DaylightPlan d;
+
+  static String _clock(DateTime? t) => t == null ? '—' : fmtClock(t.toLocal());
+
+  @override
+  Widget build(BuildContext context) {
+    final left = d.lightLeft;
+    final leaveBy = d.leaveBy;
+    final late = leaveBy != null && !d.now.isBefore(leaveBy);
+    final soon = leaveBy != null && !late && leaveBy.difference(d.now) < const Duration(minutes: 45);
+    final tone = !d.isLight || late
+        ? Tone.red
+        : soon || (left != null && left < const Duration(hours: 1))
+        ? Tone.amber
+        : Tone.green;
+
+    final (String big, String? unit) = !d.isLight
+        ? ('Noche', null)
+        : left == null
+        ? ('Todo el día', null)
+        : left.inMinutes >= 60
+        ? ('${left.inHours} h ${(left.inMinutes % 60).toString().padLeft(2, '0')}', 'min')
+        : ('${left.inMinutes}', 'min');
+
+    final sunset = d.today.sunset;
+    final detail = !d.isLight
+        ? 'Habrá luz para andar a las ${_clock(d.nextLight)}.'
+        : left == null
+        ? 'Sol de medianoche: hoy no oscurece.'
+        : '${sunset != null && sunset.isAfter(d.now) ? 'Se pone el sol a las ${_clock(sunset)}. ' : ''}'
+              'Sin linterna, hasta las ${_clock(d.darkAt)}.';
+
+    final target = d.target;
+    final plan = target == null || leaveBy == null
+        ? null
+        : late
+        ? 'No llegas con luz a ${target.name} (${fmtDuration(d.walkMinutes!)}): '
+              'llegarías a las ${_clock(d.arrival)}. Prepara el frontal.'
+        : 'Para llegar con luz a ${target.name} '
+              '(${Geo.formatDistance(d.distanceM!)}, ${fmtDuration(d.walkMinutes!)}), sal antes de las ${_clock(leaveBy)}.';
+
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TagPill(icon: Icons.wb_twilight_rounded, label: 'Luz', tone: tone),
+          const SizedBox(height: 14),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              BigNumber(value: big, unit: unit),
+              const SizedBox(width: 8),
+              if (left != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Text('de luz', style: Txt.bodySoft),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ToneBar(value: d.fractionLeft, tone: tone),
+          const SizedBox(height: 10),
+          Text(detail, style: Txt.bodySoft.copyWith(fontSize: 13)),
+          if (plan != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: tone.bg, borderRadius: BorderRadius.circular(Ui.rInner)),
+              child: Text(plan, style: Txt.label.copyWith(fontSize: 13, color: tone.fg)),
+            ),
+          ],
         ],
       ),
     );
