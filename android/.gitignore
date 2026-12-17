@@ -12,3 +12,6 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# Caché del compilador de Kotlin (se genera al compilar)
+.kotlin/
