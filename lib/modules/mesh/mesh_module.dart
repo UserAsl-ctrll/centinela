@@ -371,6 +371,8 @@ class MeshModule implements SurvivalModule {
                   a.level != AlertLevel.info &&
                   !a.ruleId.startsWith('peer') &&
                   !a.ruleId.startsWith('mesh:') &&
+                  // El nivel familiar sale de hipótesis de este móvil: no se reparte.
+                  !a.ruleId.startsWith('family:') &&
                   // Lo del Vigía va aparte, con su fuente y su punto (ver _shareWorld):
                   // como texto, "en tu zona" sería la zona de quien lo manda.
                   !a.ruleId.startsWith('world:'),

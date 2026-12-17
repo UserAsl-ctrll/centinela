@@ -633,6 +633,7 @@ class WorldItem {
     this.layer = IntelLayer.environment,
     this.verification = Verification.confirmed,
     this.claim = Claim.fact,
+    this.country,
   });
 
   /// Estable entre vueltas (p. ej. `gdacs:EQ:1503321`): así se sabe si es nuevo.
@@ -673,6 +674,10 @@ class WorldItem {
   /// posibilidad como si fuera un hecho.
   final Claim claim;
 
+  /// País al que se refiere (ISO 3166, "IR"), si la fuente lo dice. Sirve para
+  /// juntar señales de un mismo país en hipótesis.
+  final String? country;
+
   /// A menos de esta distancia un suceso se considera "cerca de ti".
   static const nearKm = 300.0;
   bool get isNear => distanceKm != null && distanceKm! <= nearKm;
@@ -704,6 +709,7 @@ class WorldItem {
     layer: layer ?? this.layer,
     verification: verification ?? this.verification,
     claim: claim,
+    country: country,
   );
 }
 
@@ -750,6 +756,106 @@ class WorldBaseline {
 
   /// Puntuación robusta del último valor (|z| ≥ 3,5 = fuera de lo normal).
   final double? score;
+}
+
+/// Qué tipo de señal es, para pesar los hechos más que las palabras.
+enum SignalKind {
+  /// Un gobierno saca a su personal (evacuación de embajada).
+  evacuation('Evacuación de embajada', 3, true),
+
+  /// Espacio aéreo declarado zona de conflicto.
+  airspace('Espacio aéreo en conflicto', 2.5, true),
+
+  /// Aviso de viaje en el nivel máximo.
+  travelBan('No viajar (nivel 4)', 1.5, true),
+
+  /// La moneda del país se hunde.
+  currency('Caída de la moneda', 1.5, true),
+
+  /// Desastre natural o suceso físico grave.
+  disaster('Desastre o suceso grave', 2, true),
+
+  /// Lo que apuesta la gente con dinero (mercados de predicción).
+  forecast('Previsión de los mercados', 1, false),
+
+  /// Lo que se dice: prensa, declaraciones.
+  words('Prensa y declaraciones', 0.5, false);
+
+  const SignalKind(this.label, this.weight, this.isAction);
+  final String label;
+
+  /// Peso en las hipótesis: lo que se hace pesa más que lo que se dice.
+  final double weight;
+  final bool isAction;
+}
+
+/// Grado de confianza en palabras (escala ICD 203), nunca un porcentaje inventado.
+enum Likelihood {
+  veryUnlikely('Muy improbable'),
+  unlikely('Improbable'),
+  evenChance('Posible'),
+  likely('Probable'),
+  veryLikely('Muy probable');
+
+  const Likelihood(this.label);
+  final String label;
+}
+
+/// Una explicación posible, con lo que la apoya, lo que la contradice y lo
+/// que falta para confirmarla.
+class WorldHypothesis {
+  const WorldHypothesis({
+    required this.id,
+    required this.title,
+    required this.mechanism,
+    required this.likelihood,
+    this.forIt = const [],
+    this.against = const [],
+    this.missing = const [],
+  });
+  final String id;
+  final String title;
+
+  /// Por qué pasaría: "escalada militar", "crisis económica", "precaución".
+  final String mechanism;
+  final Likelihood likelihood;
+  final List<String> forIt;
+  final List<String> against;
+  final List<String> missing;
+}
+
+/// Las hipótesis competitivas de un país, de la más a la menos sólida.
+class WorldHypothesisSet {
+  const WorldHypothesisSet({
+    required this.country,
+    required this.countryName,
+    required this.signals,
+    required this.hypotheses,
+    this.distanceKm,
+  });
+  final String country;
+  final String countryName;
+
+  /// Tipos de señal distintos que hay (al menos dos para que haya hipótesis).
+  final Set<SignalKind> signals;
+  final List<WorldHypothesis> hypotheses;
+
+  /// Distancia del centro del país a tu posición.
+  final double? distanceKm;
+
+  WorldHypothesis get top => hypotheses.first;
+}
+
+/// Nivel de alerta para tu familia: 1 normal … 4 actuar.
+class FamilyAlert {
+  const FamilyAlert({required this.level, required this.reasons, required this.actions});
+
+  /// 1 Normal, 2 Atención, 3 Preparación, 4 Actuar.
+  final int level;
+  final List<String> reasons;
+  final List<String> actions;
+
+  String get label => const ['Normal', 'Atención', 'Preparación', 'Actuar'][level - 1];
 }
 
 /// Orden: borrar el historial de inteligencia guardado en el móvil.
@@ -800,6 +906,8 @@ class WorldSnapshot extends AppEvent {
     this.nextCheckAt,
     this.here,
     this.baselines = const [],
+    this.hypotheses = const [],
+    this.family,
   });
 
   /// De más a menos grave y, a igual gravedad, del más reciente al más viejo.
@@ -827,6 +935,13 @@ class WorldSnapshot extends AppEvent {
 
   /// Cómo van los indicadores vigilados frente a lo normal.
   final List<WorldBaseline> baselines;
+
+  /// Explicaciones posibles de lo que está pasando en cada país con varias
+  /// señales a la vez (las calcula el Vigía).
+  final List<WorldHypothesisSet> hypotheses;
+
+  /// Nivel de alerta para tu familia, con qué hacer. Null = sin datos.
+  final FamilyAlert? family;
 
   /// Lo que puede afectarte: dentro de un aviso oficial o a menos de
   /// [WorldItem.nearKm]. Primero lo que te afecta, luego lo más grave.

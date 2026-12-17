@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import '../../core/events.dart';
 import 'delta.dart';
+import 'foresight.dart';
 
 /// Lo que el módulo recuerda entre vueltas (y entre reinicios de la app):
 /// la última foto buena y todo lo ya visto.
@@ -34,6 +35,7 @@ class WorldMemory {
   WorldSnapshot? snapshot(DateTime now, {List<WorldFeedStatus>? feeds, DateTime? nextCheckAt}) {
     final checked = checkedAt;
     if (checked == null) return null;
+    final sets = Foresight.evaluate(items, now, here: place);
     return WorldSnapshot(
       source: 'osint',
       at: now,
@@ -47,6 +49,8 @@ class WorldMemory {
       fromCache: true,
       nextCheckAt: nextCheckAt,
       here: place,
+      hypotheses: sets,
+      family: Foresight.family(items, sets),
     );
   }
 }
@@ -163,6 +167,7 @@ abstract final class WorldCodec {
     if (i.layer != IntelLayer.environment) 'ly': i.layer.name,
     if (i.verification != Verification.confirmed) 'vf': i.verification.name,
     if (i.claim != Claim.fact) 'cl': i.claim.name,
+    if (i.country != null) 'cc': i.country,
   };
 
   /// Lee un suceso; lo que falta (memorias de versiones viejas) toma su valor por defecto.
@@ -186,6 +191,7 @@ abstract final class WorldCodec {
       layer: _byName(IntelLayer.values, j['ly']) ?? IntelLayer.environment,
       verification: _byName(Verification.values, j['vf']) ?? Verification.confirmed,
       claim: _byName(Claim.values, j['cl']) ?? Claim.fact,
+      country: j['cc'] as String?,
     );
   }
 }

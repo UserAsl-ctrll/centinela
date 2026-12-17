@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.20)
+## Módulos incluidos (v0.21)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -569,6 +569,36 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.21: alerta temprana — lo que se hace pesa más que lo que se dice
+
+Señales públicas y **agregadas** (grupos y países, nunca personas) que suelen ir por delante
+de las noticias, en `lib/modules/osint/early.dart`. Cada una se baja a su ritmo:
+
+| Fuente | Señal | Cada |
+|---|---|---|
+| Departamento de Estado de EE. UU. (API pública) | Evacuación de personal de una embajada («ordered departure»), nivel 4 «no viajar» | 6 h |
+| EASA (feed RSS de la UE) | Espacio aéreo declarado zona de conflicto para las aerolíneas | 6 h |
+| CISA, catálogo KEV | Semana con más fallos informáticos explotados de lo normal (indicio) | 12 h |
+| Wikipedia (API de Wikimedia) | Más gente de lo normal leyendo sobre refugios, yodo, guerra nuclear (indicio) | 12 h |
+| BCE vía Frankfurter | Moneda que pierde un 5 % o más frente al euro | 12 h |
+| Polymarket (API pública) | Mercados sobre conflictos con más de 1 M$ en juego: previsión, nunca hecho | 1 h |
+
+- **Motor de hipótesis** (`foresight.dart`): por país, con al menos dos tipos de señal distintos
+  en 21 días, compiten «escalada armada», «crisis interna», «catástrofe natural» y siempre
+  «precaución o coincidencia». Cada una lleva lo que la apoya, lo que la contradice y lo que
+  falta; la confianza va en palabras (de «muy improbable» a «muy probable», nunca «seguro»).
+  Lo que se hace (evacuar, cerrar el cielo) pesa más que lo que se dice o se apuesta.
+- **Nivel de alerta familiar** (1 Normal, 2 Atención, 3 Preparación, 4 Actuar), con qué hacer
+  en cada uno: de revisar la mochila a seguir las instrucciones oficiales. Sale de lo que te
+  afecta a ti y de las hipótesis de los países cercanos. Si sube, avisa; no se reparte por la
+  malla.
+- **Países** (`lib/core/countries.dart`): 238 países con nombre y centro, generados desde el
+  mapa de fronteras de la app (`tool/countries/build_countries.py`).
+- **Límites:** ninguna fuente sigue a personas ni da posiciones militares. Los avisos de
+  EE. UU. reflejan su política exterior; los mercados de predicción con poco dinero se
+  equivocan mucho; Wikipedia sube también con una película. Por eso nada de esto suena solo:
+  hacen falta señales de tipos distintos.
 
 ### v0.20: avisos por la malla, preguntar a la biblioteca y motor de inteligencia
 

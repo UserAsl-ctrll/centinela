@@ -47,9 +47,17 @@ abstract final class Indicators {
     'gdelt' => Verification.unverified,
     // Un punto caliente del satélite puede ser una quema agrícola o una fábrica.
     'firms' => Verification.provisional,
+    // Lo que se apuesta no es lo que pasa.
+    'poly' => Verification.unverified,
+    // Medidas de Centinela sobre datos públicos: indicios.
+    'kev' || 'wiki' => Verification.provisional,
     _ => Verification.confirmed,
   };
 
-  static IntelLayer layerOf(WorldItem i) =>
-      i.feed == 'gdelt' || i.hazard == WorldHazard.unrest ? IntelLayer.social : i.layer;
+  static IntelLayer layerOf(WorldItem i) => switch (i.feed) {
+    'state' || 'poly' => IntelLayer.geopolitics,
+    'easa' => IntelLayer.security,
+    'gdelt' => IntelLayer.social,
+    _ => i.hazard == WorldHazard.unrest ? IntelLayer.social : i.layer,
+  };
 }

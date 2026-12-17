@@ -132,6 +132,8 @@ enum WorldTier {
 
   static WorldTier of(WorldItem i) {
     if (i.change == WorldChange.none) return routine;
+    // Una apuesta lejana no es motivo para sonar.
+    if (i.claim == Claim.forecast && !i.isNear) return routine;
     // Un aviso oficial solo es "tuyo" si estás dentro de su zona: los de la
     // comarca de al lado se ven en la lista, sin notificar.
     final near = i.feed != 'cap'
@@ -199,7 +201,9 @@ List<WorldItem> mergeDuplicates(List<WorldItem> items) {
   const preference = ['gdacs', 'usgs', 'emsc', 'swpc', 'eonet', 'gdelt'];
   // Los avisos oficiales y los focos del satélite son locales: no se mezclan
   // con los grandes sucesos (una sequía de la ONU no tapa el aviso de tu zona).
-  const local = {'cap', 'firms'};
+  // Las de alerta temprana son señales distintas aunque coincidan en país y día
+  // (una evacuación y un cierre del cielo no son "el mismo suceso").
+  const local = {'cap', 'firms', 'state', 'easa', 'kev', 'wiki', 'fx', 'poly'};
   int rank(WorldItem i) {
     final p = preference.indexOf(i.feed);
     return p < 0 ? preference.length : p;

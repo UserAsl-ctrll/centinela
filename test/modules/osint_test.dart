@@ -463,6 +463,7 @@ void main() {
     Future<(ModuleHost, OsintModule, List<WorldSnapshot>, List<Alert>)> boot() async {
       final m = OsintModule(
         fetcher: net,
+        earlyWarning: false,
         store: store,
         gdeltGap: Duration.zero,
         retryWait: Duration.zero,
@@ -694,6 +695,7 @@ void main() {
         regional();
         final m = OsintModule(
           fetcher: net,
+          earlyWarning: false,
           store: store,
           gdeltGap: Duration.zero,
           retryWait: Duration.zero,

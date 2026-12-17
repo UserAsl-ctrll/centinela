@@ -6,7 +6,9 @@ import '../../core/module.dart';
 import 'anomaly.dart';
 import 'codec.dart';
 import 'delta.dart';
+import 'early.dart';
 import 'feeds.dart';
+import 'foresight.dart';
 import 'fetcher.dart';
 import 'indicators.dart';
 import 'regional.dart';
@@ -38,6 +40,7 @@ class OsintModule implements SurvivalModule {
     this.retryWait = const Duration(seconds: 8),
     this.moveDelay = const Duration(seconds: 3),
     this.autoSchedule = true,
+    this.earlyWarning = true,
     IntelStore? history,
   }) : _fetcher = fetcher ?? HttpJsonFetcher(),
        _store = store ?? PrefsWorldStore(),
@@ -72,6 +75,20 @@ class OsintModule implements SurvivalModule {
   /// false en tests: las vueltas se lanzan a mano con [sweep].
   final bool autoSchedule;
 
+  /// Fuentes de alerta temprana ([Early]): embajadas, espacio aéreo,
+  /// ciberataques, Wikipedia, monedas y mercados de predicción.
+  final bool earlyWarning;
+
+  /// Cada cuánto se baja cada fuente lenta (sus datos cambian poco).
+  static const earlyEvery = {
+    'state': Duration(hours: 6),
+    'easa': Duration(hours: 6),
+    'kev': Duration(hours: 12),
+    'wiki': Duration(hours: 12),
+    'fx': Duration(hours: 12),
+    'poly': Duration(hours: 1),
+  };
+
   static const patrolEvery = Duration(minutes: 15);
   static const saverEvery = Duration(hours: 1);
   static const retryEvery = Duration(minutes: 5);
@@ -101,7 +118,17 @@ class OsintModule implements SurvivalModule {
     'cap': 'Avisos oficiales de tu zona',
     'emsc': 'EMSC · terremotos cerca',
     'firms': 'NASA FIRMS · fuegos cerca',
+    'state': 'EE. UU. · embajadas y avisos de viaje',
+    'easa': 'EASA · espacio aéreo en conflicto',
+    'kev': 'CISA · ciberataques en curso',
+    'wiki': 'Wikipedia · lo que preocupa a la gente',
+    'fx': 'BCE · monedas que se hunden',
+    'poly': 'Polymarket · lo que se apuesta',
   };
+
+  /// Lo último de cada fuente lenta: cuándo se bajó, qué dio y su línea base.
+  final _early = <String, ({DateTime at, List<WorldItem> items, List<WorldBaseline> baselines})>{};
+  int? _lastFamily;
 
   ModuleContext? _ctx;
   Timer? _timer;
@@ -253,6 +280,7 @@ class OsintModule implements SurvivalModule {
       run('eonet', Feeds.eonetUri, Feeds.parseEonet, retry: true),
       run('swpc', Feeds.swpcUri, (j) => Feeds.parseSwpc(j, now)),
       if (here != null) _regional(here, now, status, byFeed, run),
+      if (earlyWarning) _earlyWarning(now, status, byFeed),
     ]);
     if (_stopped) return;
 
@@ -389,7 +417,7 @@ class OsintModule implements SurvivalModule {
   /// la malla va aparte ([_relayedItems]).
   List<WorldItem> _keep(String feed) => [
     for (final i in _mem.items)
-      if (i.feed == feed && !i.relayed && i.claim == Claim.fact) i,
+      if (i.feed == feed && !i.relayed) i,
   ];
 
   /// Lo traído por la malla que sigue vigente y que este móvil no tiene ya
@@ -474,6 +502,8 @@ class OsintModule implements SurvivalModule {
     );
     final items = [...delta.items]..sort(compareItems);
     final index = WorldIndex.score(items, pulse, now);
+    final sets = Foresight.evaluate(items, now, here: here);
+    final family = Foresight.family(items, sets);
     final calmed = calmedBefore + delta.calmed;
 
     ctx.bus.publish(
@@ -490,9 +520,12 @@ class OsintModule implements SurvivalModule {
         calmed: calmed,
         nextCheckAt: now.add(_interval(ctx)),
         here: here,
-        baselines: _baselines,
+        baselines: [..._baselines, for (final e in _early.values) ...e.baselines],
+        hypotheses: sets,
+        family: family,
       ),
     );
+    _familyAlert(ctx, family, now);
     _alert(ctx, items.where((i) => delta.alerting.contains(i.id)), now);
 
     _mem = WorldMemory(
@@ -511,6 +544,63 @@ class OsintModule implements SurvivalModule {
       /* sin poder guardar, sigue funcionando en memoria */
     }
     return calmed;
+  }
+
+  /// Fuentes lentas de alerta temprana: cada una a su ritmo ([earlyEvery]); entre
+  /// medias se reutiliza lo último. Una que falla no frena a las demás.
+  Future<void> _earlyWarning(
+    DateTime now,
+    Map<String, WorldFeedStatus> status,
+    Map<String, List<WorldItem>> byFeed,
+  ) async {
+    Future<void> one(String id, Future<({List<WorldItem> items, List<WorldBaseline> baselines})> Function() load) async {
+      final cached = _early[id];
+      if (cached != null && now.difference(cached.at) < earlyEvery[id]!) {
+        byFeed[id] = cached.items;
+        status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: true, count: cached.items.length);
+        return;
+      }
+      try {
+        final r = await load();
+        _early[id] = (at: now, items: r.items, baselines: r.baselines);
+        byFeed[id] = r.items;
+        status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: true, count: r.items.length);
+      } catch (e) {
+        status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: false, error: _errorText(e));
+      }
+    }
+
+    await Future.wait([
+      one('state', () async => (items: Early.parseState(await _fetcher.text(Early.stateUri), now), baselines: const <WorldBaseline>[])),
+      one('easa', () async => (items: Early.parseEasa(await _fetcher.text(Early.easaUri), now), baselines: const <WorldBaseline>[])),
+      one('kev', () async {
+        final r = Early.parseKev(await _fetcher.get(Early.kevUri), now);
+        return (items: [?r.signal], baselines: [r.baseline]);
+      }),
+      one('wiki', () async {
+        final items = <WorldItem>[];
+        final baselines = <WorldBaseline>[];
+        for (final MapEntry(key: lang, value: articles) in Early.fearArticles.entries) {
+          final byDay = <DateTime, int>{};
+          for (final a in articles) {
+            try {
+              for (final e in Early.parseWikiViews(await _fetcher.get(Early.wikiUri(lang, a, now))).entries) {
+                byDay[e.key] = (byDay[e.key] ?? 0) + e.value;
+              }
+            } on FeedError {
+              // Un artículo renombrado no deja sin el resto.
+            }
+          }
+          if (byDay.isEmpty) throw const FeedError('Sin datos');
+          final r = Early.fearSignal(lang, byDay, now);
+          baselines.add(r.baseline);
+          items.addAll([?r.signal]);
+        }
+        return (items: items, baselines: baselines);
+      }),
+      one('fx', () async => (items: Early.parseFx(await _fetcher.get(Early.fxUri(now)), now), baselines: const <WorldBaseline>[])),
+      one('poly', () async => (items: Early.parsePolymarket(await _fetcher.get(Early.polymarketUri), now), baselines: const <WorldBaseline>[])),
+    ]);
   }
 
   /// Avisos oficiales, terremotos cercanos y fuegos alrededor de [here].
@@ -572,6 +662,27 @@ class OsintModule implements SurvivalModule {
   }
 
   /// Un segundo intento tras [retryWait] para fuentes que fallan a ratos.
+  /// Avisa cuando el nivel de alerta familiar sube (no cada vez que se calcula).
+  void _familyAlert(ModuleContext ctx, FamilyAlert f, DateTime now) {
+    final before = _lastFamily;
+    _lastFamily = f.level;
+    if (before == null || f.level <= before || f.level < 2) return;
+    ctx.bus.publish(
+      Alert(
+        source: id,
+        at: now,
+        ruleId: 'family:${f.level}',
+        level: f.level >= 4
+            ? AlertLevel.critical
+            : f.level == 3
+            ? AlertLevel.warning
+            : AlertLevel.info,
+        title: 'Nivel de alerta ${f.level}: ${f.label}',
+        body: '${f.reasons.first} Qué hacer: ${f.actions.first}',
+      ),
+    );
+  }
+
   Future<Object?> _getRetry(Uri uri) async {
     try {
       return await _fetcher.get(uri);
