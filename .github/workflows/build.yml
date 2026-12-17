@@ -47,7 +47,8 @@ jobs:
       - name: Versión
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         id: v
-        run: echo "tag=v$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "tag=v$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_OUTPUT"
       - name: Publicar el APK
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         env:
