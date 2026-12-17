@@ -772,6 +772,9 @@ enum SignalKind {
   /// La moneda del país se hunde.
   currency('Caída de la moneda', 1.5, true),
 
+  /// Se cae internet en buena parte del país (apagón, cable cortado o corte ordenado).
+  blackout('Corte de internet', 2, true),
+
   /// Desastre natural o suceso físico grave.
   disaster('Desastre o suceso grave', 2, true),
 

@@ -697,6 +697,7 @@ class _ItemSheet extends StatelessWidget {
     'kev' => 'CISA (catálogo de fallos explotados); la medida es de Centinela',
     'wiki' => 'Wikimedia (lecturas de Wikipedia); la medida es de Centinela',
     'fx' => 'Banco Central Europeo (tipos de referencia, vía Frankfurter)',
+    'ioda' => 'IODA, Georgia Tech (cortes de internet medidos desde fuera)',
     'poly' => 'Polymarket (mercado de predicción): lo que se apuesta, no lo que pasa',
     _ => id,
   };

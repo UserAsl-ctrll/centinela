@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.21)
+## Módulos incluidos (v0.22)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -569,6 +569,27 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.22: «Lo que puede venir» arriba del todo y cortes de internet
+
+- **Pestaña Mundo rediseñada.** Lo primero ya no es lo que ha pasado sino lo que se está
+  fraguando: un bloque destacado con la hipótesis más sólida (país, distancia, confianza en
+  palabras y en una barra de cinco tramos), **la cadena de señales que se cruzan** hasta la
+  conclusión (evacuación → cielo cerrado → apuestas → «escalada»), qué la confirmaría y qué
+  otras explicaciones compiten. Debajo, los demás países con señales cruzadas, los indicios y
+  previsiones que se vigilan, el nivel de tu familia y, después, el estado del mundo, lo que
+  te afecta, el mapa, lo nuevo, la prensa y las fuentes. «Ver el razonamiento completo» abre
+  cada hipótesis con lo que la apoya, lo que la contradice y lo que falta.
+- **Fase 2 de la alerta temprana: cortes de internet por país** (IODA, Georgia Tech, sin
+  clave; cada hora). Un corte grande cuenta como señal de tipo «corte de internet» y refuerza
+  tanto la escalada como la crisis interna; IODA no sabe la causa (apagón, cable o corte
+  ordenado) y la app lo dice. Sus datos son «todos los derechos reservados»: antes de repartir
+  la app a mucha gente hay que confirmar sus condiciones de uso.
+- **Capturas en la CI:** cada PR genera las capturas de `tool/screenshots` y las publica en la
+  Release «capturas», para revisar el diseño antes de fusionar.
+- **Pendiente de la fase 2 (piden registro o clave):** Cloudflare Radar, ENTSO-E (red eléctrica
+  europea) y ACLED (conflictos). Para repartirlas a muchos móviles hace falta un servidor propio
+  que guarde las claves; ninguna clave personal va dentro de la app.
 
 ### v0.21: alerta temprana — lo que se hace pesa más que lo que se dice
 

@@ -86,6 +86,7 @@ class OsintModule implements SurvivalModule {
     'kev': Duration(hours: 12),
     'wiki': Duration(hours: 12),
     'fx': Duration(hours: 12),
+    'ioda': Duration(hours: 1),
     'poly': Duration(hours: 1),
   };
 
@@ -123,6 +124,7 @@ class OsintModule implements SurvivalModule {
     'kev': 'CISA · ciberataques en curso',
     'wiki': 'Wikipedia · lo que preocupa a la gente',
     'fx': 'BCE · monedas que se hunden',
+    'ioda': 'IODA · cortes de internet',
     'poly': 'Polymarket · lo que se apuesta',
   };
 
@@ -599,6 +601,7 @@ class OsintModule implements SurvivalModule {
         return (items: items, baselines: baselines);
       }),
       one('fx', () async => (items: Early.parseFx(await _fetcher.get(Early.fxUri(now)), now), baselines: const <WorldBaseline>[])),
+      one('ioda', () async => (items: Early.parseIoda(await _fetcher.get(Early.iodaUri(now)), now), baselines: const <WorldBaseline>[])),
       one('poly', () async => (items: Early.parsePolymarket(await _fetcher.get(Early.polymarketUri), now), baselines: const <WorldBaseline>[])),
     ]);
   }

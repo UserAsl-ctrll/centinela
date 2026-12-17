@@ -205,4 +205,95 @@ void main() {
     await tester.pump();
     expect(find.textContaining('Activa la ubicación'), findsOneWidget);
   });
+
+  testWidgets('arriba, lo que puede venir: señales cruzadas, conclusión y razonamiento', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final now = DateTime.utc(2026, 12, 17, 8);
+    final bus = EventBus();
+    final board = Blackboard(bus);
+    addTearDown(board.dispose);
+    WorldItem it(String id, String feed, String title, {Claim claim = Claim.fact}) => WorldItem(
+      id: id,
+      feed: feed,
+      hazard: WorldHazard.unrest,
+      level: WorldLevel.high,
+      title: title,
+      at: now.subtract(const Duration(hours: 3)),
+      country: 'BY',
+      claim: claim,
+    );
+    final evac = it('state:BY:od', 'state', 'EE. UU. evacúa a su personal de Bielorrusia');
+    final air = it('easa:1', 'easa', 'Espacio aéreo de riesgo: Bielorrusia');
+    final cyber = WorldItem(
+      id: 'kev:week',
+      feed: 'kev',
+      hazard: WorldHazard.signal,
+      level: WorldLevel.elevated,
+      title: 'Más ciberataques de lo normal',
+      at: now,
+      claim: Claim.signal,
+    );
+    bus.publish(
+      WorldSnapshot(
+        source: 'osint',
+        at: now,
+        checkedAt: now,
+        items: [evac, air, cyber],
+        feeds: const [],
+        index: 30,
+        trend: WorldTrend.worse,
+        hypotheses: [
+          WorldHypothesisSet(
+            country: 'BY',
+            countryName: 'Bielorrusia',
+            signals: const {SignalKind.evacuation, SignalKind.airspace},
+            evidence: [evac, air],
+            distanceKm: 2780,
+            hypotheses: const [
+              WorldHypothesis(
+                id: 'escalation',
+                title: 'Escalada armada o de seguridad en las próximas semanas',
+                mechanism: 'Escalada: quien tiene información se protege antes de que pase.',
+                likelihood: Likelihood.likely,
+                missing: ['Más gobiernos evacuando a su personal.'],
+              ),
+              WorldHypothesis(
+                id: 'routine',
+                title: 'Precaución rutinaria o coincidencia',
+                mechanism: 'Precaución.',
+                likelihood: Likelihood.unlikely,
+              ),
+            ],
+          ),
+        ],
+        family: const FamilyAlert(level: 1, reasons: ['Nada cerca.'], actions: ['Ten la mochila lista.']),
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: Scaffold(body: WorldScreen(board: board, bus: bus, now: () => now)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('LO QUE PUEDE VENIR'), findsOneWidget);
+    expect(find.text('Bielorrusia · a 2780 km de ti'), findsOneWidget);
+    expect(find.text('Escalada armada o de seguridad en las próximas semanas'), findsOneWidget);
+    expect(find.text('POR QUÉ: SE CRUZAN 2 SEÑALES'), findsOneWidget);
+    expect(find.text('Probable'), findsOneWidget);
+    expect(find.text('Más gobiernos evacuando a su personal.'), findsOneWidget);
+    expect(find.text('Precaución rutinaria o coincidencia · improbable'), findsOneWidget);
+
+    await tester.tap(find.text('Ver el razonamiento completo'));
+    await tester.pumpAndSettle();
+    expect(find.text('FALTA PARA CONFIRMARLO'), findsOneWidget);
+    expect(find.text('Las señales'.toUpperCase()), findsOneWidget);
+    Navigator.of(tester.element(find.text('FALTA PARA CONFIRMARLO'))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(find.text('Más ciberataques de lo normal').first, 200);
+    expect(find.text('SE VIGILA'), findsOneWidget);
+  });
 }
