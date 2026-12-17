@@ -48,3 +48,8 @@ app.*.map.json
 .widget_preview/
 tool/emergency/.cache/
 tool/saber/.cache/
+
+# Clave de firma (la escribe la CI desde un secreto)
+android/app/centinela.p12
+*.p12
+*.jks

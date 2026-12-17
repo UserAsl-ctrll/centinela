@@ -15,8 +15,10 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.centinela.centinela"
+        // Identidad de la app en Android. Cambió en la 0.20.1 (antes com.centinela.centinela)
+        // para instalarse al lado de las versiones viejas, firmadas con claves que ya no
+        // existen. El código sigue en el espacio de nombres com.centinela.centinela.
+        applicationId = "com.centinela.app"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -29,11 +31,26 @@ android {
         versionName = flutter.versionName
     }
 
+    // Clave de firma fija: con ella cada versión se instala encima de la anterior
+    // sin perder datos. La CI la escribe desde el secreto CENTINELA_KEYSTORE
+    // (android/app/centinela.p12, nunca se sube al repositorio). Sin ella (en un
+    // ordenador sin la clave) se firma con la de pruebas, como antes.
+    val fixedKey = file("centinela.p12")
+    signingConfigs {
+        if (fixedKey.exists()) {
+            create("fixed") {
+                storeFile = fixedKey
+                storeType = "PKCS12"
+                storePassword = System.getenv("CENTINELA_KEY_PASSWORD") ?: "centinela-firma"
+                keyAlias = "centinela"
+                keyPassword = System.getenv("CENTINELA_KEY_PASSWORD") ?: "centinela-firma"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.findByName("fixed") ?: signingConfigs.getByName("debug")
         }
     }
 }
