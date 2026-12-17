@@ -20,6 +20,8 @@ class Palette {
     required this.navBar,
     required this.navActive,
     required this.navIcon,
+    required this.navOnActive,
+    required this.accent,
     required this.shadowAlpha,
     required this.tones,
     required this.map,
@@ -38,9 +40,13 @@ class Palette {
   /// Fondos suaves (chips, pistas de barras) y bordes/puntos del lienzo.
   final Color track, outline;
 
-  /// Barra de navegación flotante: fondo, círculo del activo e iconos inactivos.
-  /// En la oscura no se invierte: una barra blanca deslumbraría de noche.
-  final Color navBar, navActive, navIcon;
+  /// Barra de navegación flotante (abajo): fondo, círculo del activo, iconos
+  /// inactivos e icono del activo. En la oscura no se invierte: una barra
+  /// blanca deslumbraría de noche.
+  final Color navBar, navActive, navIcon, navOnActive;
+
+  /// Dato destacado en la cabecera de una tarjeta (a la derecha, en mayúsculas).
+  final Color accent;
   final double shadowAlpha;
 
   /// Por cada [Tone]: (texto/icono, fondo suave).
@@ -51,18 +57,21 @@ class Palette {
 
   static const light = Palette(
     brightness: Brightness.light,
-    bg: Color(0xFFF3F2EF),
+    // Gris cálido algo más oscuro que antes: las tarjetas blancas destacan solas.
+    bg: Color(0xFFE9E8E5),
     card: Color(0xFFFFFFFF),
-    line: Color(0xFFE9E7E3),
+    line: Color(0xFFEDECE9),
     ink: Color(0xFF111111),
     onInk: Color(0xFFFFFFFF),
     inkSoft: Color(0xFF6E6E6A),
     inkFaint: Color(0xFFA5A49F),
-    track: Color(0xFFEDECE8),
+    track: Color(0xFFEFEEEB),
     outline: Color(0xFFD5D3CE),
-    navBar: Color(0xFF111111),
-    navActive: Color(0xFFFFFFFF),
-    navIcon: Color(0xFF9C9C98),
+    navBar: Color(0xFFFFFFFF),
+    navActive: Color(0xFF111111),
+    navIcon: Color(0xFF1C1C1B),
+    navOnActive: Color(0xFFFFFFFF),
+    accent: Color(0xFFF2551F),
     shadowAlpha: 1,
     tones: {
       Tone.violet: (Color(0xFF6B5BD6), Color(0xFFEEEBFC)),
@@ -107,6 +116,8 @@ class Palette {
     navBar: Color(0xFF1F1F1D),
     navActive: Color(0xFFF2F1EE),
     navIcon: Color(0xFF8A8984),
+    navOnActive: Color(0xFF111111),
+    accent: Color(0xFFFF7A45),
     shadowAlpha: 0,
     tones: {
       Tone.violet: (Color(0xFFA99CF5), Color(0xFF26213F)),
@@ -187,6 +198,7 @@ abstract final class Ui {
   static Color get inkFaint => _p.inkFaint;
   static Color get track => _p.track;
   static Color get outline => _p.outline;
+  static Color get accent => _p.accent;
 
   // Acentos sólidos (iconos de módulos, lienzo): iguales en las dos paletas.
   static const lime = Color(0xFFE4F84A);
@@ -198,7 +210,7 @@ abstract final class Ui {
   static const onAccent = Color(0xFF111111);
 
   // Radios y espacios.
-  static const rCard = 28.0;
+  static const rCard = 30.0;
   static const rInner = 14.0;
   static const pad = 20.0;
   static const gap = 12.0;
@@ -214,7 +226,8 @@ abstract final class Ui {
       ? const []
       : [BoxShadow(color: Color.fromRGBO(0, 0, 0, alpha), blurRadius: blur, offset: Offset(0, dy))];
 
-  static List<BoxShadow> get shadow => shadowOf(0.06, 24, 8);
+  // Casi invisible: sobre el fondo gris, la tarjeta blanca ya se separa sola.
+  static List<BoxShadow> get shadow => shadowOf(0.035, 14, 2);
 }
 
 /// Tonos de etiqueta: color de texto/icono + fondo suave.
@@ -251,8 +264,9 @@ class _TxtSet {
         fontFamily: Ui.font,
         fontSize: 64,
         height: 1,
-        fontWeight: FontWeight.w500,
-        letterSpacing: -2.5,
+        // Cifras grandes y finas, muy juntas: se leen de un vistazo sin gritar.
+        fontWeight: FontWeight.w400,
+        letterSpacing: -3.2,
         color: p.ink,
       ),
       headline = TextStyle(
@@ -290,11 +304,11 @@ class _TxtSet {
       label = TextStyle(fontFamily: Ui.font, fontSize: 13, height: 1.2, fontWeight: FontWeight.w500, color: p.ink),
       caption = TextStyle(
         fontFamily: Ui.font,
-        fontSize: 11,
+        fontSize: 11.5,
         height: 1.2,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.6,
-        color: p.inkFaint,
+        fontWeight: FontWeight.w500,
+        letterSpacing: 0.7,
+        color: p.inkSoft,
       );
 
   final TextStyle display, headline, title, prose, body, bodySoft, label, caption;

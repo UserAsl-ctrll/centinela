@@ -77,11 +77,11 @@ void main() {
     await tester.pump();
 
     expect(find.text('Tensión'), findsOneWidget); // 45 → banda
-    expect(find.text('Sin conexión'), findsOneWidget);
+    expect(find.text('SIN CONEXIÓN'), findsOneWidget);
     expect(find.textContaining('2 sucesos graves activos (1 en rojo)'), findsOneWidget);
     expect(find.textContaining('Empeora'), findsOneWidget);
     expect(find.text('Cerca de ti: Terremoto · Italia a 180 km'), findsOneWidget);
-    expect(find.text('Lo nuevo'), findsOneWidget);
+    expect(find.text('LO NUEVO'), findsOneWidget);
     expect(find.text('Nuevo'), findsOneWidget);
 
     await tester.scrollUntilVisible(find.text('No responde'), 200);
@@ -92,7 +92,7 @@ void main() {
     await tester.tap(find.text('Terremoto · Italia').last);
     await tester.pumpAndSettle();
     expect(find.text('Alerta roja de la ONU.'), findsOneWidget);
-    expect(find.text('Nivel crítico'), findsOneWidget);
+    expect(find.text('NIVEL CRÍTICO'), findsOneWidget);
     expect(tester.widget<SelectableText>(find.byType(SelectableText)).data, 'https://www.gdacs.org/report.aspx?eventid=1');
 
     // Actualizar publica la orden.
@@ -101,6 +101,9 @@ void main() {
     final asked = <WorldRefresh>[];
     bus.on<WorldRefresh>().listen(asked.add);
     await tester.scrollUntilVisible(find.byTooltip('Actualizar'), -400);
+    // Hasta arriba del todo: a medio desplazar, el botón puede quedar tapado.
+    await tester.fling(find.byType(Scrollable).first, const Offset(0, 2000), 3000);
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Actualizar'));
     await tester.pump();
     expect(asked, hasLength(1));

@@ -88,7 +88,7 @@ void main() {
     expect(find.text('1008 hPa'), findsOneWidget); // valor dentro de la frase
     expect(find.text('64'), findsOneWidget); // cifra grande de batería
     expect(find.text('Atento'), findsOneWidget); // un aviso: 10 − 2,5 = 7,5
-    await tester.scrollUntilVisible(find.text('Alertas'), 200);
+    await tester.scrollUntilVisible(find.text('ALERTAS'), 200);
     expect(find.text('El tiempo va a empeorar'), findsNWidgets(2)); // motivo + lista de alertas
     await tester.scrollUntilVisible(find.text('Ahorro'), -200);
 
@@ -155,7 +155,7 @@ void main() {
     await tester.pump();
     expect(compass.last, isFalse, reason: 'fuera del mapa la brújula se apaga');
     expect(find.text('Dispositivo abcd1234'), findsOneWidget);
-    expect(find.text('1 se acerca'), findsOneWidget);
+    expect(find.text('1 SE ACERCA'), findsOneWidget);
 
     // Grupo: sugerencia rápida → campo → envío al bus.
     final sent = <MeshSendText>[];

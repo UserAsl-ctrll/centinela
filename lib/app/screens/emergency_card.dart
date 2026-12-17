@@ -50,14 +50,9 @@ class EmergencyCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const TagPill(icon: Icons.emergency_outlined, label: 'Emergencia', tone: Tone.red),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(where, style: Txt.bodySoft, maxLines: 1, overflow: TextOverflow.ellipsis),
-              ),
-            ],
+          CardHeader(
+            tag: const TagPill(icon: Icons.emergency_outlined, label: 'Emergencia', tone: Tone.red),
+            trailing: where,
           ),
           const SizedBox(height: 14),
           Row(

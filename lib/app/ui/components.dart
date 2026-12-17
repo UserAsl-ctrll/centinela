@@ -31,7 +31,8 @@ class SurfaceCard extends StatelessWidget {
   }
 }
 
-/// Etiqueta de sección con icono ("Resumen", "Batería"…).
+/// Cabecera de tarjeta: icono en el color del estado y texto en mayúsculas,
+/// gris ("BATERÍA", "LUZ"…). Para un dato a la derecha, usar [CardHeader].
 class TagPill extends StatelessWidget {
   const TagPill({super.key, required this.icon, required this.label, required this.tone});
   final IconData icon;
@@ -40,15 +41,55 @@ class TagPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(8, 5, 10, 5),
-      decoration: BoxDecoration(color: tone.bg, borderRadius: BorderRadius.circular(99)),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 14, color: tone.fg),
+        const SizedBox(width: 6),
+        Flexible(
+          child: Text(
+            label.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Txt.caption.copyWith(color: Ui.inkSoft),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Cabecera de tarjeta completa: [tag] a la izquierda y un dato breve a la
+/// derecha en el color de acento ("ESPAÑA", "≈ 9 H 20 MIN").
+class CardHeader extends StatelessWidget {
+  const CardHeader({super.key, required this.tag, this.trailing, this.trailingColor});
+  final TagPill tag;
+  final String? trailing;
+  final Color? trailingColor;
+
+  @override
+  Widget build(BuildContext context) {
+    // La etiqueta, como mucho al 60 %; el dato ocupa el resto, pegado a la derecha.
+    // (Con Flexible + Expanded, el hueco que no usa la etiqueta quedaba sin repartir.)
+    return LayoutBuilder(
+      builder: (context, box) => Row(
         children: [
-          Icon(icon, size: 14, color: tone.fg),
-          const SizedBox(width: 5),
-          Text(label, style: Txt.label.copyWith(color: tone.fg)),
+          ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: box.maxWidth * 0.6),
+            child: tag,
+          ),
+          if (trailing != null) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                trailing!.toUpperCase(),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.right,
+                style: Txt.caption.copyWith(color: trailingColor ?? Ui.accent),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -522,7 +563,7 @@ class FloatingNavBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: Ui.palette.navBar,
         borderRadius: BorderRadius.circular(99),
-        boxShadow: Ui.shadowOf(0.2, 24, 10),
+        boxShadow: Ui.shadowOf(0.12, 24, 8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -546,7 +587,11 @@ class FloatingNavBar extends StatelessWidget {
                       color: i == index ? Ui.palette.navActive : Colors.transparent,
                       borderRadius: BorderRadius.circular(99),
                     ),
-                    child: Icon(items[i].icon, size: 21, color: i == index ? Ui.onAccent : Ui.palette.navIcon),
+                    child: Icon(
+                      items[i].icon,
+                      size: 21,
+                      color: i == index ? Ui.palette.navOnActive : Ui.palette.navIcon,
+                    ),
                   ),
                 ),
               ),
@@ -617,13 +662,16 @@ class HomeNavBar extends StatelessWidget {
   );
 
   Widget _labelled(IconData icon, String label, bool active) {
-    final color = active ? Ui.onAccent : Ui.palette.navIcon;
+    final color = active ? Ui.palette.navOnActive : Ui.palette.navIcon;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 20, color: color),
         const SizedBox(width: 7),
-        Text(label, style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: color)),
+        Text(
+          label,
+          style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: color),
+        ),
       ],
     );
   }
@@ -637,7 +685,7 @@ class HomeNavBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: Ui.palette.navBar,
         borderRadius: BorderRadius.circular(99),
-        boxShadow: Ui.shadowOf(0.2, 24, 10),
+        boxShadow: Ui.shadowOf(0.12, 24, 8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -676,7 +724,7 @@ class HomeNavBar extends StatelessWidget {
                 tooltip: items[i].label,
                 active: i == index,
                 onTap: () => onSelect(i),
-                child: Icon(items[i].icon, size: 21, color: i == index ? Ui.onAccent : Ui.palette.navIcon),
+                child: Icon(items[i].icon, size: 21, color: i == index ? Ui.palette.navOnActive : Ui.palette.navIcon),
               ),
           ],
         ],
@@ -695,8 +743,8 @@ class PillToggle<T> extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: Ui.line, borderRadius: BorderRadius.circular(99)),
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: Ui.card, borderRadius: BorderRadius.circular(99)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -705,13 +753,15 @@ class PillToggle<T> extends StatelessWidget {
               onTap: () => onChanged(v),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 180),
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
                 decoration: BoxDecoration(
-                  color: v == value ? (Ui.isDark ? Ui.outline : Ui.card) : Colors.transparent,
+                  color: v == value ? Ui.palette.navActive : Colors.transparent,
                   borderRadius: BorderRadius.circular(99),
-                  boxShadow: v == value ? Ui.shadowOf(0.08, 6, 2) : null,
                 ),
-                child: Text(label, style: Txt.label.copyWith(fontSize: 12, color: v == value ? Ui.ink : Ui.inkSoft)),
+                child: Text(
+                  label,
+                  style: Txt.label.copyWith(fontSize: 13, color: v == value ? Ui.palette.navOnActive : Ui.ink),
+                ),
               ),
             ),
         ],

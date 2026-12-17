@@ -284,7 +284,10 @@ class _DaylightCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TagPill(icon: Icons.wb_twilight_rounded, label: 'Luz', tone: tone),
+          CardHeader(
+            tag: TagPill(icon: Icons.wb_twilight_rounded, label: 'Luz', tone: tone),
+            trailing: sunset == null ? null : 'Puesta ${_clock(sunset)}',
+          ),
           const SizedBox(height: 14),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,

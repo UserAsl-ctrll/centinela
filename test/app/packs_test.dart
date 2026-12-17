@@ -216,7 +216,7 @@ void main() {
     await tester.tap(find.text('Importar archivo'));
     await settleIo(() => lib.packs.isNotEmpty);
     expect(find.textContaining('Instalado: Cabo de Gata'), findsOneWidget);
-    expect(find.text('Estás aquí'), findsOneWidget);
+    expect(find.text('ESTÁS AQUÍ'), findsOneWidget);
 
     // Tocar la zona cierra la hoja y la muestra; aparece la atribución de OSM.
     await tester.tap(find.text('Cabo de Gata'));
@@ -250,7 +250,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(downloads.last, PackCatalog.defaultUrl);
     expect(find.text('Sierra de Guadarrama'), findsOneWidget);
-    expect(find.text('Instalado'), findsOneWidget);
+    expect(find.text('INSTALADO'), findsOneWidget);
     await tester.ensureVisible(find.byTooltip('Descargar Sierra de Guadarrama'));
     await tester.tap(find.byTooltip('Descargar Sierra de Guadarrama'));
     await settleIo(() => find.textContaining('Instalado: ').evaluate().isNotEmpty);

@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.14)
+## Módulos incluidos (v0.15)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -309,9 +309,14 @@ Reglas (las hace cumplir `test/architecture_test.dart`):
 
 ## Interfaz
 
-Estilo de tarjetas con chips de valor dentro del texto y una barra de navegación
-flotante, en tema claro u oscuro. Capturas en `tool/screenshots/goldens/` (las `6_*`
-son del tema oscuro).
+Fondo gris claro y tarjetas blancas muy redondeadas. Cada tarjeta lleva una cabecera
+corta en mayúsculas: a la izquierda, qué es (LUZ, EMERGENCIA…); a la derecha, en naranja,
+el dato que importa ahora (PUESTA 16:53, 4,2 KM AL NE). Las cifras grandes van en trazo
+fino. Abajo, una barra de navegación flotante con el elemento activo en negro. Tema claro
+u oscuro. Capturas en `tool/screenshots/goldens/` (las `6_*` son del tema oscuro).
+
+La cabecera es `CardHeader` (en `lib/app/ui/components.dart`), y el color de acento,
+`Ui.accent`.
 
 La barra tiene dos niveles: **Mundo** (vigía mundial, la pestaña principal) y **Campo**,
 que agrupa todo lo de supervivencia sobre el terreno. En Mundo, Campo es una píldora; al

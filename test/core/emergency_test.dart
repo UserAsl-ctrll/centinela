@@ -197,7 +197,7 @@ void main() {
     testWidgets('muestra el número del país y llama al pulsar', (tester) async {
       final info = EmergencyInfo(source: 't', at: DateTime(2026), contact: directory.forCountry('jp'));
       final calls = await pump(tester, info);
-      expect(find.text('Japón'), findsOneWidget);
+      expect(find.text('JAPÓN'), findsOneWidget);
       expect(find.text('119'), findsOneWidget);
       await tester.tap(find.text('Llamar al 119'));
       await tester.tap(find.text('Policía 110'));
@@ -207,7 +207,7 @@ void main() {
 
     testWidgets('sin país conocido ofrece el 112', (tester) async {
       await pump(tester, null);
-      expect(find.text('País sin identificar'), findsOneWidget);
+      expect(find.text('PAÍS SIN IDENTIFICAR'), findsOneWidget);
       expect(find.text('Llamar al 112'), findsOneWidget);
     });
   });

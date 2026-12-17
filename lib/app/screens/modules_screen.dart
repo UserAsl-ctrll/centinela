@@ -221,8 +221,10 @@ class _ModuleNode extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   IconSquare(icon: look.icon, color: look.color, iconColor: look.iconColor, size: 34),
-                  const Spacer(),
-                  _StatusTag(status),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Align(alignment: Alignment.topRight, child: _StatusTag(status)),
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -264,9 +266,13 @@ class _StatusTag extends StatelessWidget {
         children: [
           Icon(icon, size: 13, color: fg),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: Txt.label.copyWith(fontSize: 11, color: fg, fontWeight: FontWeight.w600),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: Txt.label.copyWith(fontSize: 11, color: fg, fontWeight: FontWeight.w600),
+            ),
           ),
         ],
       ),
