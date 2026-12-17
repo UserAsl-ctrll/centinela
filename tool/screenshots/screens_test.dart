@@ -8,12 +8,15 @@ import 'package:centinela/app/home_page.dart';
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/packs.dart';
 import 'package:centinela/app/map/world_map.dart';
+import 'package:centinela/app/screens/plant_screen.dart';
+import 'package:centinela/app/screens/saber_screen.dart';
 import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
+import 'package:centinela/core/plants.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -270,6 +273,7 @@ final _frame = GlobalKey();
 void main() {
   late PackLibrary packs;
   late WorldMap world;
+  late PlantBook plants;
   setUpAll(() async {
     await _loadFonts();
     world = WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync());
@@ -279,6 +283,8 @@ void main() {
     File('test/fixtures/cabo_de_gata.cwp').copySync('${dir.path}/cabo_de_gata.cwp');
     packs = PackLibrary(directory: () async => dir);
     await packs.load();
+    plants = PlantBook.parse(File('assets/saber/plantas.json').readAsStringSync());
+    SaberScreen.preload(plants);
   });
 
   Future<void> shot(
@@ -387,6 +393,25 @@ void main() {
     ),
   );
   testWidgets('módulos', (t) => shot(t, '4_modulos', 5, height: 1240));
+  testWidgets('saber', (t) => shot(t, '7_saber', HomePage.saber));
+  testWidgets('saber: ficha de la cicuta', (t) async {
+    t.view.physicalSize = const Size(390 * 2, 1500 * 2);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    Ui.use(Palette.light);
+    final cicuta = plants.plants.firstWhere((p) => p.scientific.startsWith('Conium'));
+    await t.pumpWidget(
+      RepaintBoundary(
+        key: _frame,
+        child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: PlantScreen(plant: cicuta)),
+      ),
+    );
+    await t.pumpAndSettle();
+    debugDisableShadows = false;
+    await t.pumpAndSettle();
+    await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/7b_saber_cicuta.png'));
+    debugDisableShadows = true;
+  });
 
   // Tema oscuro.
   testWidgets('oscuro: mundo', (t) => shot(t, '6e_oscuro_mundo', 0, dark: true));
@@ -394,4 +419,5 @@ void main() {
   testWidgets('oscuro: mapa', (t) => shot(t, '6b_oscuro_mapa', 2, dark: true, before: (t) => zoomOut(t, 1)));
   testWidgets('oscuro: grupo', (t) => shot(t, '6c_oscuro_grupo', 4, dark: true));
   testWidgets('oscuro: módulos', (t) => shot(t, '6d_oscuro_modulos', 5, height: 1240, dark: true));
+  testWidgets('oscuro: saber', (t) => shot(t, '6f_oscuro_saber', HomePage.saber, dark: true));
 }

@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.15)
+## Módulos incluidos (v0.16)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -18,6 +18,10 @@ las cruza para generar alertas.
 | `compass` | Brújula con norte real: la flecha de vuelta dice "gira 40° a la derecha" sin tener que andar. Solo se enciende con el mapa abierto | Magnetómetro |
 | `osint` | **Vigía mundial**: desastres (ONU/UE), terremotos, ciclones y volcanes por satélite, clima espacial y pulso de la prensa mundial. Detecta lo nuevo y lo que empeora y avisa | Conexión a internet (sin ella, muestra lo último guardado) |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
+
+Además de los módulos, el área **Saber** (en la barra, junto a Mundo y Campo) lleva
+dentro, sin conexión, **335 plantas silvestres de España**: qué se come y cómo, qué es
+tóxico, con qué se confunde y sus usos (ver [Saber](#saber-plantas-silvestres)).
 
 Límites reales: el radar mide **distancia aproximada (±50 %), no dirección**, y
 solo ve a quien lleve electrónica con Bluetooth. Un radar por ondas Wi-Fi no es
@@ -279,6 +283,37 @@ Para regenerar el mapa: `pip install shapely` y luego
 el nivel de detalle. La tabla de declinación se regenera con `pip install pygeomag` y
 `python3 tool/declination/build_declination.py`.
 
+## Saber: plantas silvestres
+
+Una base de **335 especies** (332 plantas, 2 hongos y 1 liquen) que va dentro de la app
+(`assets/saber/plantas.json`, 2,4 MB) y funciona sin conexión. Cada ficha dice:
+
+- **Cómo reconocerla** y **dónde y cuándo** sale.
+- **Qué se come y cómo:** verdura, fruto, condimento, bebida… 164 especies.
+- **Si es tóxica:** 159 especies, 29 de ellas descritas como muy tóxicas o mortales. Se cita
+  la frase exacta de la ficha, para que se vea si el peligro es para las personas o para el
+  ganado, y con qué se confunde (la berra con el berro, por ejemplo).
+- **Medicina popular**, plegada y marcada como tal: es lo que la gente usaba, no un tratamiento
+  comprobado. Una planta muy tóxica nunca sale como medicinal.
+- **Otros usos:** fibras y cuerdas, cestos, útiles, leña y encendido.
+- **Fuente:** obra, página y autores.
+
+Se busca sin tildes, por nombre ("sauco", "cicuta", "Taxus") o por lo que dice la ficha
+("mermelada", "cuerdas"). Hay filtros (se comen, tóxicas, medicinales) y, arriba, qué hacer si
+alguien se intoxica: botones para llamar al 112 y al Servicio de Información Toxicológica
+(91 562 04 20, 24 h).
+
+**De dónde sale:** del *Inventario Español de los Conocimientos Tradicionales relativos a la
+Biodiversidad* (MITECO y CSIC), fases I (2014) y II (2018). La obra permite reutilizar su
+contenido citando la fuente. El texto de cada ficha se guarda tal cual; solo se quitan las
+llamadas a la bibliografía y las abreviaturas de comunidad. Lo genera
+`tool/saber/build_plantas.py`, que descarga los PDF y separa los apartados por su posición en la
+página (`pdftotext -bbox-layout`).
+
+**Lo que falta:** el inventario recoge plantas con usos tradicionales; no trae el ricino, el nabo
+del diablo (*Oenanthe crocata*), el cólquico ni setas venenosas como la *Amanita phalloides*.
+Tampoco trae fotos.
+
 ## Segundo plano
 
 - **Android:** servicio en primer plano tipo `connectedDevice` + motor de Flutter en
@@ -389,6 +424,9 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - Paquetes de zona: datos © OpenStreetMap (ODbL) vía Overture Maps. Generador con `pyarrow` (Apache-2.0),
   `requests` (Apache-2.0) y `numpy` (BSD-3), que solo se usan al construir. En la app, `file_picker` (MIT) y
   `path_provider` (BSD-3).
+- Plantas: Inventario Español de los Conocimientos Tradicionales relativos a la Biodiversidad (MITECO/CSIC,
+  2014 y 2018); reutilización permitida citando la fuente. Se extrae con `pdftotext` (poppler, GPL), que solo se
+  usa al construir.
 - Emergencias: fronteras de Natural Earth 1:10m (dominio público); números de la lista de Wikipedia
   "List of emergency telephone numbers" (CC BY-SA 4.0), contrastados con libphonenumber (Apache-2.0).
   `url_launcher` (BSD-3) abre el marcador del teléfono.
@@ -501,11 +539,11 @@ círculo azul (policía) y ámbar (bomberos).
   FOSS Public Alert (KDE, más de 100 países, con push por UnifiedPush) filtradas por tu zona,
   y terremotos de EMSC en tiempo real por WebSocket. El móvil con cobertura las reparte al
   grupo por Bluetooth, Wi-Fi Aware o LoRa.
-- **Fase 3C — biblioteca sin conexión:** archivos Kiwix (Wikipedia, supervivencia),
-  compartibles entre móviles del grupo.
-- **Fase 3D — IA en el móvil** que responde con la biblioteca. Ojo: Google Play no deja
-  publicar funciones de salud con una cuenta personal; los primeros auxilios irían solo
-  en iOS o con cuenta de organización.
+- **Fase 3C — biblioteca sin conexión (en marcha):** hecho, las plantas silvestres. Falta el
+  lector de archivos Kiwix (ZIM): Wikipedia médica, primeros auxilios, cultivo hidropónico y
+  vertical, agua y manuales de supervivencia del ejército de EE. UU. (dominio público). Se podrán
+  compartir entre móviles del grupo.
+- **Fase 3D — IA en el móvil** que responde con la biblioteca.
 
 - **Wi-Fi Aware en iPhone (iOS 26):** Apple exige emparejar cada par de dispositivos antes
   de conectar y un permiso especial de la cuenta de desarrollador; con Android aún da

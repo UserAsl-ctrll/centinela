@@ -614,11 +614,17 @@ class HomeNavBar extends StatelessWidget {
     required this.index,
     required this.lastField,
     required this.onSelect,
+    this.areas = const [0],
   });
 
-  /// [0] = Mundo; el resto, las secciones de Campo.
+  /// [0] = Mundo; el resto, las secciones de Campo, menos las de [areas].
   final List<({IconData icon, String label})> items;
   final int index;
+
+  /// Áreas propias, como Mundo, fuera de Campo (Mundo y Saber). Con una abierta, la barra
+  /// muestra esa área y Campo como píldoras con texto, y las demás áreas como iconos; en
+  /// Campo, los iconos de las áreas y luego sus secciones.
+  final List<int> areas;
 
   /// Sección de Campo a la que vuelve la píldora "Campo".
   final int lastField;
@@ -678,8 +684,13 @@ class HomeNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final world = items.first;
-    final inWorld = index == 0;
+    final inArea = areas.contains(index);
+    final fieldSlots = [
+      for (var i = 0; i < items.length; i++)
+        if (!areas.contains(i)) i,
+    ];
+    // Con muchas secciones, los huecos se estrechan para que quepa en un móvil de 360 dp.
+    final slot = areas.length + fieldSlots.length > 6 ? 44.0 : 48.0;
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
@@ -690,28 +701,36 @@ class HomeNavBar extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (inWorld) ...[
-            _slot(
-              tooltip: world.label,
-              active: true,
-              width: null,
-              onTap: () => onSelect(0),
-              child: _labelled(world.icon, world.label, true),
-            ),
-            _slot(
-              tooltip: fieldLabel,
-              active: false,
-              width: null,
-              onTap: () => onSelect(lastField),
-              child: _labelled(Icons.explore_outlined, fieldLabel, false),
-            ),
+          if (inArea) ...[
+            for (final (k, a) in areas.indexed) ...[
+              // Con texto solo el área abierta: tres píldoras con texto no caben en un móvil pequeño.
+              _slot(
+                tooltip: items[a].label,
+                active: a == index,
+                width: a == index ? null : 48,
+                onTap: () => onSelect(a),
+                child: a == index
+                    ? _labelled(items[a].icon, items[a].label, true)
+                    : Icon(items[a].icon, size: 21, color: Ui.palette.navIcon),
+              ),
+              if (k == 0)
+                _slot(
+                  tooltip: fieldLabel,
+                  active: false,
+                  width: null,
+                  onTap: () => onSelect(lastField),
+                  child: _labelled(Icons.explore_outlined, fieldLabel, false),
+                ),
+            ],
           ] else ...[
-            _slot(
-              tooltip: world.label,
-              active: false,
-              onTap: () => onSelect(0),
-              child: Icon(world.icon, size: 21, color: Ui.palette.navIcon),
-            ),
+            for (final a in areas)
+              _slot(
+                tooltip: items[a].label,
+                active: false,
+                width: slot,
+                onTap: () => onSelect(a),
+                child: Icon(items[a].icon, size: 21, color: Ui.palette.navIcon),
+              ),
             // Separador: lo que sigue es Campo.
             Container(
               width: 1,
@@ -719,10 +738,11 @@ class HomeNavBar extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 4),
               color: Ui.palette.navIcon.withValues(alpha: 0.35),
             ),
-            for (var i = 1; i < items.length; i++)
+            for (final i in fieldSlots)
               _slot(
                 tooltip: items[i].label,
                 active: i == index,
+                width: slot,
                 onTap: () => onSelect(i),
                 child: Icon(items[i].icon, size: 21, color: i == index ? Ui.palette.navOnActive : Ui.palette.navIcon),
               ),

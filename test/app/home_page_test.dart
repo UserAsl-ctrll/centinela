@@ -3,15 +3,18 @@ import 'dart:io';
 import 'package:centinela/app/home_page.dart';
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/world_map.dart';
+import 'package:centinela/app/screens/saber_screen.dart';
 import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
+import 'package:centinela/core/plants.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  setUpAll(() => SaberScreen.preload(PlantBook.parse(File('assets/saber/plantas.json').readAsStringSync())));
   setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
   _themeTests();
 
@@ -39,6 +42,15 @@ void main() {
     await tester.tap(find.byTooltip('Campo'));
     await tester.pump();
     expect(find.text('Vigía mundial'), findsNothing);
+    expect(find.byTooltip('Mapa'), findsOneWidget);
+
+    // Saber es un área aparte: se abre desde Campo y desde Mundo, y Campo sigue donde estaba.
+    await tester.tap(find.byTooltip('Saber'));
+    await tester.pumpAndSettle();
+    expect(find.text('SI ALGUIEN SE INTOXICA'), findsOneWidget);
+    expect(find.byTooltip('Mapa'), findsNothing);
+    await tester.tap(find.byTooltip('Campo'));
+    await tester.pump();
     expect(find.byTooltip('Mapa'), findsOneWidget);
 
     // El botón Actualizar pide una vuelta al módulo OSINT.

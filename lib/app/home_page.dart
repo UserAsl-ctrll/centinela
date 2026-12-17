@@ -8,6 +8,7 @@ import 'screens/group_screen.dart';
 import 'screens/map_screen.dart';
 import 'screens/modules_screen.dart';
 import 'screens/radar_screen.dart';
+import 'screens/saber_screen.dart';
 import 'screens/world_screen.dart';
 import 'ui/components.dart';
 import 'ui/tokens.dart';
@@ -23,8 +24,8 @@ class HomePage extends StatefulWidget {
   /// Paquetes de mapa de zona. Si no se da, se usa la carpeta de la app.
   final PackLibrary? packs;
 
-  /// [0] = Mundo (vigía mundial, la pestaña principal). El resto son las
-  /// secciones de Campo: todo lo de supervivencia sobre el terreno.
+  /// [0] = Mundo (vigía mundial, la pestaña principal); [saber], la biblioteca. El resto
+  /// son las secciones de Campo: todo lo de supervivencia sobre el terreno.
   static const tabs = [
     (icon: Icons.public_rounded, label: 'Mundo'),
     (icon: Icons.space_dashboard_outlined, label: 'Panel'),
@@ -32,7 +33,12 @@ class HomePage extends StatefulWidget {
     (icon: Icons.radar_rounded, label: 'Radar'),
     (icon: Icons.forum_outlined, label: 'Grupo'),
     (icon: Icons.account_tree_outlined, label: 'Módulos'),
+    (icon: Icons.local_library_outlined, label: 'Saber'),
   ];
+
+  /// Áreas propias, fuera de Campo: Mundo y Saber (plantas, primeros auxilios…).
+  static const areas = [0, saber];
+  static const saber = 6;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -42,7 +48,7 @@ class _HomePageState extends State<HomePage> {
   late int _tab = widget.initialTab;
 
   /// Última sección de Campo abierta: la píldora "Campo" vuelve a ella.
-  late int _field = widget.initialTab == 0 ? 1 : widget.initialTab;
+  late int _field = HomePage.areas.contains(widget.initialTab) ? 1 : widget.initialTab;
   late final PackLibrary _packs = widget.packs ?? PackLibrary();
 
   @override
@@ -80,6 +86,7 @@ class _HomePageState extends State<HomePage> {
                   2 => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
                   3 => RadarScreen(board: host.blackboard),
                   4 => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),
+                  HomePage.saber => const SaberScreen(),
                   _ => ModulesScreen(host: host),
                 },
               ),
@@ -95,9 +102,10 @@ class _HomePageState extends State<HomePage> {
                     items: HomePage.tabs,
                     index: _tab,
                     lastField: _field,
+                    areas: HomePage.areas,
                     onSelect: (i) => setState(() {
                       _tab = i;
-                      if (i > 0) _field = i;
+                      if (!HomePage.areas.contains(i)) _field = i;
                     }),
                   ),
                 ),
