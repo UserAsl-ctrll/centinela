@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/module_host.dart';
+import 'library/library.dart';
 import 'map/packs.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/group_screen.dart';
@@ -14,7 +15,14 @@ import 'ui/components.dart';
 import 'ui/tokens.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, required this.host, this.initialTab = 0, this.packs, this.now = DateTime.now});
+  const HomePage({
+    super.key,
+    required this.host,
+    this.initialTab = 0,
+    this.packs,
+    this.books,
+    this.now = DateTime.now,
+  });
   final ModuleHost host;
   final int initialTab;
 
@@ -23,6 +31,9 @@ class HomePage extends StatefulWidget {
 
   /// Paquetes de mapa de zona. Si no se da, se usa la carpeta de la app.
   final PackLibrary? packs;
+
+  /// Libros de Saber (ZIM). Si no se da, se usa la carpeta de la app.
+  final BookLibrary? books;
 
   /// [0] = Mundo (vigía mundial, la pestaña principal); [saber], la biblioteca. El resto
   /// son las secciones de Campo: todo lo de supervivencia sobre el terreno.
@@ -51,6 +62,9 @@ class _HomePageState extends State<HomePage> {
   late int _field = HomePage.areas.contains(widget.initialTab) ? 1 : widget.initialTab;
   late final PackLibrary _packs = widget.packs ?? PackLibrary();
 
+  /// Vive aquí y no en Saber: una descarga sigue aunque se cambie de pestaña.
+  late final BookLibrary _books = widget.books ?? BookLibrary();
+
   @override
   void initState() {
     super.initState();
@@ -58,12 +72,14 @@ class _HomePageState extends State<HomePage> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.host.startAll();
       _packs.load(); // el Panel también los usa (hospital, farmacia… más cercanos)
+      _books.load();
     });
   }
 
   @override
   void dispose() {
     if (widget.packs == null) _packs.dispose();
+    if (widget.books == null) _books.dispose();
     widget.host.dispose();
     super.dispose();
   }
@@ -86,7 +102,7 @@ class _HomePageState extends State<HomePage> {
                   2 => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
                   3 => RadarScreen(board: host.blackboard),
                   4 => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),
-                  HomePage.saber => const SaberScreen(),
+                  HomePage.saber => SaberScreen(library: _books),
                   _ => ModulesScreen(host: host),
                 },
               ),

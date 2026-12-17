@@ -54,7 +54,8 @@ def main(src: Path, out: Path) -> None:
     # Los paquetes no cambian de nombre al actualizarse: caché corta para el catálogo.
     (out / "_headers").write_text(
         "/catalogo.json\n  Cache-Control: public, max-age=300\n"
-        "/packs/*\n  Cache-Control: public, max-age=86400\n",
+        "/packs/*\n  Cache-Control: public, max-age=86400\n"
+        "/saber/*\n  Cache-Control: public, max-age=86400\n",
         encoding="utf-8",
     )
     # Portada para quien abra la web en el navegador.

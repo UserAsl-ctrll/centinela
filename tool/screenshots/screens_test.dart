@@ -5,6 +5,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:centinela/app/home_page.dart';
+import 'package:centinela/app/library/library.dart';
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/packs.dart';
 import 'package:centinela/app/map/world_map.dart';
@@ -236,11 +237,39 @@ void _feedWorld(ModuleHost host) {
       index: 41,
       trend: WorldTrend.worse,
       items: [
-        w('gdacs:EQ:1', WorldHazard.earthquake, WorldLevel.critical, 'Terremoto · Indonesia', 'Indonesia', -7.6, 110.4, 38,
-            change: WorldChange.fresh, detail: 'Magnitud 7,4 a 10 km. Alerta roja de la ONU.'),
-        w('gdacs:TC:2', WorldHazard.cyclone, WorldLevel.high, 'Ciclón tropical · Filipinas', 'Filipinas', 13.1, 125.8, 300,
-            change: WorldChange.escalated),
-        w('swpc:Gf', WorldHazard.space, WorldLevel.high, 'Prevista tormenta geomagnética G3', 'Todo el planeta', 64.0, -20.0, 90),
+        w(
+          'gdacs:EQ:1',
+          WorldHazard.earthquake,
+          WorldLevel.critical,
+          'Terremoto · Indonesia',
+          'Indonesia',
+          -7.6,
+          110.4,
+          38,
+          change: WorldChange.fresh,
+          detail: 'Magnitud 7,4 a 10 km. Alerta roja de la ONU.',
+        ),
+        w(
+          'gdacs:TC:2',
+          WorldHazard.cyclone,
+          WorldLevel.high,
+          'Ciclón tropical · Filipinas',
+          'Filipinas',
+          13.1,
+          125.8,
+          300,
+          change: WorldChange.escalated,
+        ),
+        w(
+          'swpc:Gf',
+          WorldHazard.space,
+          WorldLevel.high,
+          'Prevista tormenta geomagnética G3',
+          'Todo el planeta',
+          64.0,
+          -20.0,
+          90,
+        ),
         w('gdacs:FL:3', WorldHazard.flood, WorldLevel.high, 'Inundación · Mozambique', 'Mozambique', -19.8, 34.8, 2900),
         w('usgs:a', WorldHazard.earthquake, WorldLevel.elevated, 'Terremoto M6,1', 'Costa de Chile', -31.2, -71.9, 140),
         w('eonet:v', WorldHazard.volcano, WorldLevel.low, 'Volcán Etna', 'Italia', 37.7, 15.0, 1800),
@@ -253,9 +282,24 @@ void _feedWorld(ModuleHost host) {
         bars: [1.0, 1.1, 0.9, 1.0, 1.05, 0.95, 1.0, 1.1, 1.2, 1.3, 1.45, 1.6],
       ),
       headlines: [
-        WorldHeadline(title: 'Evacuadas miles de personas tras el terremoto en Java', url: 'https://ejemplo.es/1', at: now.subtract(const Duration(minutes: 25)), domain: 'ejemplo.es'),
-        WorldHeadline(title: 'El tifón gana fuerza antes de tocar tierra', url: 'https://ejemplo.com/2', at: now.subtract(const Duration(minutes: 70)), domain: 'ejemplo.com'),
-        WorldHeadline(title: 'Alerta por tormenta solar: posibles fallos de GPS', url: 'https://ejemplo.mx/3', at: now.subtract(const Duration(hours: 3)), domain: 'ejemplo.mx'),
+        WorldHeadline(
+          title: 'Evacuadas miles de personas tras el terremoto en Java',
+          url: 'https://ejemplo.es/1',
+          at: now.subtract(const Duration(minutes: 25)),
+          domain: 'ejemplo.es',
+        ),
+        WorldHeadline(
+          title: 'El tifón gana fuerza antes de tocar tierra',
+          url: 'https://ejemplo.com/2',
+          at: now.subtract(const Duration(minutes: 70)),
+          domain: 'ejemplo.com',
+        ),
+        WorldHeadline(
+          title: 'Alerta por tormenta solar: posibles fallos de GPS',
+          url: 'https://ejemplo.mx/3',
+          at: now.subtract(const Duration(hours: 3)),
+          domain: 'ejemplo.mx',
+        ),
       ],
       feeds: const [
         WorldFeedStatus(id: 'gdacs', name: 'GDACS · ONU y UE', ok: true, count: 3),
@@ -274,6 +318,7 @@ void main() {
   late PackLibrary packs;
   late WorldMap world;
   late PlantBook plants;
+  late BookLibrary books;
   setUpAll(() async {
     await _loadFonts();
     world = WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync());
@@ -285,6 +330,14 @@ void main() {
     await packs.load();
     plants = PlantBook.parse(File('assets/saber/plantas.json').readAsStringSync());
     SaberScreen.preload(plants);
+    // Biblioteca: el manual instalado y la Wikipedia médica descargada a medias.
+    final lib = Directory.systemTemp.createTempSync('biblioteca');
+    File('test/fixtures/manual_mini.zim').copySync('${lib.path}/centinela_supervivencia.zim');
+    File('${lib.path}/wikipedia_es_medicine.zim.part').openSync(mode: FileMode.write)
+      ..truncateSync(64 << 20) // disperso: no ocupa disco
+      ..closeSync();
+    books = BookLibrary(directory: () async => lib);
+    await books.load();
   });
 
   Future<void> shot(
@@ -311,7 +364,7 @@ void main() {
           builder: (_) => MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: buildTheme(),
-            home: HomePage(host: host, initialTab: tab, packs: packs, now: () => _now),
+            home: HomePage(host: host, initialTab: tab, packs: packs, books: books, now: () => _now),
           ),
         ),
       ),
@@ -394,6 +447,19 @@ void main() {
   );
   testWidgets('módulos', (t) => shot(t, '4_modulos', 5, height: 1240));
   testWidgets('saber', (t) => shot(t, '7_saber', HomePage.saber));
+  testWidgets(
+    'saber: biblioteca',
+    (t) => shot(
+      t,
+      '7c_biblioteca',
+      HomePage.saber,
+      height: 2400,
+      before: (t) async {
+        await t.tap(find.text('Abrir biblioteca'));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
   testWidgets('saber: ficha de la cicuta', (t) async {
     t.view.physicalSize = const Size(390 * 2, 1500 * 2);
     t.view.devicePixelRatio = 2;
@@ -403,7 +469,11 @@ void main() {
     await t.pumpWidget(
       RepaintBoundary(
         key: _frame,
-        child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: PlantScreen(plant: cicuta)),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: buildTheme(),
+          home: PlantScreen(plant: cicuta),
+        ),
       ),
     );
     await t.pumpAndSettle();

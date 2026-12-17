@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El lector de Saber sirve los libros desde el propio móvil (http://127.0.0.1).
+     Solo esa dirección puede ir sin cifrar: todo lo que sale a internet sigue siendo https. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

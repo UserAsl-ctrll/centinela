@@ -4,15 +4,20 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/plants.dart';
+import '../library/library.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'library_screen.dart';
 import 'plant_screen.dart';
 
-/// Saber: lo que conviene tener a mano sin conexión. Hoy, las plantas silvestres de
-/// España (qué se come, qué es tóxico y con qué se confunde), con el aviso de qué
-/// hacer si alguien se intoxica.
+/// Saber: lo que conviene tener a mano sin conexión. La biblioteca de libros (medicina,
+/// agua, cultivo, supervivencia) y las plantas silvestres de España (qué se come, qué es
+/// tóxico y con qué se confunde), con el aviso de qué hacer si alguien se intoxica.
 class SaberScreen extends StatefulWidget {
-  const SaberScreen({super.key, this.book, this.dial});
+  const SaberScreen({super.key, this.book, this.dial, this.library});
+
+  /// Libros ZIM; sin ella (en algunos tests) no se muestra la tarjeta de la biblioteca.
+  final BookLibrary? library;
 
   /// Para tests y capturas; si no, se lee de assets/saber/plantas.json.
   final Future<PlantBook>? book;
@@ -84,6 +89,12 @@ class _SaberScreenState extends State<SaberScreen> {
                     const SizedBox(height: 16),
                     _PoisonCard(dial: _dial),
                     const SizedBox(height: Ui.gap),
+                    if (widget.library case final library?) ...[
+                      _LibraryCard(library: library),
+                      const SizedBox(height: 22),
+                      const Caption('Plantas silvestres de España'),
+                      const SizedBox(height: 10),
+                    ],
                     _SearchField(controller: _query, onChanged: () => setState(() {})),
                     const SizedBox(height: Ui.gap),
                     SingleChildScrollView(
@@ -183,6 +194,65 @@ class _PoisonCard extends StatelessWidget {
           Text('No comas nada que no hayas identificado con seguridad, y ninguna seta silvestre.', style: Txt.bodySoft),
         ],
       ),
+    );
+  }
+}
+
+/// Acceso a la biblioteca: cuántos libros hay y si se está descargando alguno.
+class _LibraryCard extends StatelessWidget {
+  const _LibraryCard({required this.library});
+  final BookLibrary library;
+
+  @override
+  Widget build(BuildContext context) {
+    void open() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LibraryScreen(library: library)));
+    return ListenableBuilder(
+      listenable: library,
+      builder: (context, _) {
+        final n = library.books.length;
+        final downloading = library.downloads.where((d) => d.running).toList();
+        return SurfaceCard(
+          onTap: open,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CardHeader(
+                tag: const TagPill(icon: Icons.local_library_outlined, label: 'Biblioteca', tone: Tone.blue),
+                trailing: n == 0 ? null : '$n ${n == 1 ? 'libro' : 'libros'}',
+              ),
+              const SizedBox(height: 12),
+              Text(
+                n == 0
+                    ? 'Medicina, agua, cultivo y supervivencia: descarga los libros con internet y léelos sin conexión.'
+                    : library.books.map((b) => b.title).join(' · '),
+                style: Txt.body,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (downloading.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(99),
+                  child: LinearProgressIndicator(
+                    value: downloading.first.progress,
+                    minHeight: 6,
+                    backgroundColor: Ui.track,
+                    color: Ui.accent,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text('Descargando ${downloading.first.book.title}…', style: Txt.bodySoft),
+              ],
+              const SizedBox(height: 14),
+              FilledButton.icon(
+                onPressed: open,
+                icon: const Icon(Icons.menu_book_rounded, size: 18),
+                label: Text(n == 0 ? 'Ver libros' : 'Abrir biblioteca'),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

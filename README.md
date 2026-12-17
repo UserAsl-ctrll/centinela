@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.16)
+## Módulos incluidos (v0.17)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -21,7 +21,9 @@ las cruza para generar alertas.
 
 Además de los módulos, el área **Saber** (en la barra, junto a Mundo y Campo) lleva
 dentro, sin conexión, **335 plantas silvestres de España**: qué se come y cómo, qué es
-tóxico, con qué se confunde y sus usos (ver [Saber](#saber-plantas-silvestres)).
+tóxico, con qué se confunde y sus usos (ver [Saber](#saber-plantas-silvestres)), y una
+**biblioteca de libros Kiwix** (medicina, agua, cultivo y supervivencia) con un manual de
+supervivencia en español (ver [Biblioteca](#saber-biblioteca-sin-conexión)).
 
 Límites reales: el radar mide **distancia aproximada (±50 %), no dirección**, y
 solo ve a quien lleve electrónica con Bluetooth. Un radar por ondas Wi-Fi no es
@@ -314,6 +316,46 @@ página (`pdftotext -bbox-layout`).
 del diablo (*Oenanthe crocata*), el cólquico ni setas venenosas como la *Amanita phalloides*.
 Tampoco trae fotos.
 
+## Saber: biblioteca sin conexión
+
+Libros completos que se descargan una vez (con internet) y se leen sin conexión. Usan el
+formato **ZIM** de Kiwix, el mismo de la Wikipedia sin conexión: un solo archivo comprimido con
+las páginas, las imágenes, los PDF y un índice.
+
+| Tema | Libros del catálogo |
+|---|---|
+| Supervivencia | **Manual de supervivencia** (propio, 23 MB), Nudos (27 MB), Después de un desastre (615 MB) |
+| Medicina | **Wikipedia médica en español** (≈57 000 artículos, 163 MB), Medicina militar (Special Forces Medical Handbook y otros, 62 MB), Primeros auxilios y medicina de campo (67 MB), **MedlinePlus en español** (1,6 GB) |
+| Agua y comida | Potabilizar agua (20 MB), Conservar y preparar alimentos (93 MB) |
+| Cultivo | Gardenology (≈44 000 plantas de huerto, 107 MB), Appropedia (hidroponía, cultivo vertical, compost; 555 MB) |
+
+- **Descargas que se reanudan:** lo bajado se guarda en `<libro>.zim.part` y, si se corta (sin
+  cobertura, app cerrada), sigue donde lo dejó (cabecera `Range`). Al terminar se abre el libro
+  para comprobarlo antes de darlo por bueno. Los de más de 300 MB piden confirmación (mejor con wifi).
+- **Siempre la última edición:** el catálogo de la app (`assets/saber/biblioteca.json`) solo dice
+  qué libro y qué variante; la dirección se pide al catálogo oficial de Kiwix (OPDS) al descargar.
+  Si la réplica asignada falla, se prueba la de Kiwix.
+- **Importar:** un `.zim` pasado de otro móvil, de un ordenador o de un pendrive se añade con
+  «Importar .zim». Vale cualquier libro de [library.kiwix.org](https://library.kiwix.org).
+- **Lector:** el móvil sirve el libro en `http://127.0.0.1` (solo para sí mismo) y lo muestra en
+  un navegador integrado, así funcionan los enlaces, las imágenes y los estilos de cada libro. Busca
+  por título sin tildes. Los PDF (muchos manuales lo son) se abren en un visor con zoom; los enlaces
+  a internet piden permiso y se abren fuera.
+- **Lector ZIM propio** (`lib/core/zim.dart`, Dart puro): cabecera, entradas, redirecciones,
+  clústeres zstd y xz (`package:archive`), los dos esquemas de nombres (antiguo y nuevo) e índice de
+  títulos en segundo plano. Comprobado contra libzim, la biblioteca de referencia de openZIM.
+
+**Manual de supervivencia** (`tool/saber/build_manual.py`): el ATP 3-50.21 *Survival* del Ejército de
+EE. UU. (2018, «Approved for public release; distribution is unlimited»), el equivalente público de
+los manuales de fuerzas especiales, que no se publican. Trae una **guía rápida en español** (agua y
+dosis para potabilizar, plantas y prueba de comestibilidad, fuego, refugio, orientación sin brújula,
+hemorragias e hipotermia, cuerdas y utensilios) con el número de párrafo de cada dato, y el **PDF
+completo** en inglés. Las notas «de Centinela» marcan lo que cambia en España: no provocar el vómito
+(Toxicología, 91 562 04 20), no aflojar el torniquete con el 112 en camino, la hora solar para
+orientarse con el reloj (13 h en invierno, 14 h en verano) y las prohibiciones de hacer fuego.
+Deja fuera las armas improvisadas. Se sirve desde el mismo Worker de Cloudflare que los mapas
+(`/saber/centinela_supervivencia.zim`).
+
 ## Segundo plano
 
 - **Android:** servicio en primer plano tipo `connectedDevice` + motor de Flutter en
@@ -427,6 +469,10 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - Plantas: Inventario Español de los Conocimientos Tradicionales relativos a la Biodiversidad (MITECO/CSIC,
   2014 y 2018); reutilización permitida citando la fuente. Se extrae con `pdftotext` (poppler, GPL), que solo se
   usa al construir.
+- Biblioteca: `archive` (MIT) para descomprimir zstd y xz, `webview_flutter` (BSD-3) para el lector y `pdfx`
+  (MIT) para los PDF. Los libros son de sus autores, con su licencia (la de cada uno va en el propio
+  libro; Wikipedia, CC BY-SA). El ATP 3-50.21 es una obra del Gobierno de EE. UU. de difusión pública.
+  Para generar los libros de prueba y el manual, `libzim` (GPL-2.0) y Pillow, que solo se usan al construir.
 - Emergencias: fronteras de Natural Earth 1:10m (dominio público); números de la lista de Wikipedia
   "List of emergency telephone numbers" (CC BY-SA 4.0), contrastados con libphonenumber (Apache-2.0).
   `url_launcher` (BSD-3) abre el marcador del teléfono.
@@ -539,10 +585,10 @@ círculo azul (policía) y ámbar (bomberos).
   FOSS Public Alert (KDE, más de 100 países, con push por UnifiedPush) filtradas por tu zona,
   y terremotos de EMSC en tiempo real por WebSocket. El móvil con cobertura las reparte al
   grupo por Bluetooth, Wi-Fi Aware o LoRa.
-- **Fase 3C — biblioteca sin conexión (en marcha):** hecho, las plantas silvestres. Falta el
-  lector de archivos Kiwix (ZIM): Wikipedia médica, primeros auxilios, cultivo hidropónico y
-  vertical, agua y manuales de supervivencia del ejército de EE. UU. (dominio público). Se podrán
-  compartir entre móviles del grupo.
+- **Fase 3C — biblioteca sin conexión (en marcha):** hecho, las plantas silvestres, el lector de
+  libros Kiwix (ZIM) con su catálogo y el manual de supervivencia en español. Falta pasar libros de
+  un móvil a otro del grupo sin internet, y añadir a las plantas las tóxicas que no trae el
+  inventario y fotos.
 - **Fase 3D — IA en el móvil** que responde con la biblioteca.
 
 - **Wi-Fi Aware en iPhone (iOS 26):** Apple exige emparejar cada par de dispositivos antes
