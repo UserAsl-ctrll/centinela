@@ -37,6 +37,18 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
+      # Clave de firma fija (secreto del repositorio). En los PR de otros no hay
+      # secretos: se firma con la de pruebas y la compilación sigue valiendo.
+      - name: Clave de firma
+        env:
+          KEYSTORE: ${{ secrets.CENTINELA_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            echo "$KEYSTORE" | base64 -d > android/app/centinela.p12
+            echo "Firmando con la clave fija de Centinela"
+          else
+            echo "::warning::Sin el secreto CENTINELA_KEYSTORE: se firma con la clave de pruebas"
+          fi
       - run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
