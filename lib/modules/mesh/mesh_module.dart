@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/ble_scan_hub.dart';
 import '../../core/events.dart';
+import '../../core/geo.dart';
 import '../../core/module.dart';
 import 'ble_transport.dart';
 import 'composite_transport.dart';
@@ -20,6 +21,7 @@ import 'packet_store.dart';
 import 'personal_keys.dart';
 import 'router.dart';
 import 'storage.dart';
+import 'wifi_aware_transport.dart';
 
 /// Identidad persistente (id de nodo + nombre visible).
 abstract class IdentityStore {
@@ -144,6 +146,21 @@ class MeshModule implements SurvivalModule {
   bool _sosActive = false;
   String? _sosNote;
 
+  /// Última posición propia (del módulo de navegación) y lo último enviado.
+  LocationFix? _fix;
+  bool _shareLocation = false;
+  GeoPoint? _lastSentPoint;
+  DateTime? _lastSentAt;
+
+  /// Compartiendo ubicación: se envía si me he movido [moveToSend] o cada
+  /// [positionHeartbeat], y nunca más de una vez cada [positionMinGap].
+  static const moveToSend = 25.0;
+  static const positionHeartbeat = Duration(minutes: 10);
+  static const positionMinGap = Duration(seconds: 30);
+
+  /// Una posición más vieja que esto no se comparte (el GPS se ha perdido).
+  static const maxFixAge = Duration(minutes: 15);
+
   static const maxTextLength = 280;
 
   /// Tope en bytes (UTF-8): 280 emojis ocuparían 1120 bytes y no cabrían.
@@ -155,6 +172,7 @@ class MeshModule implements SurvivalModule {
   static const _seedKey = 'mesh.identitySeed';
   static const _contactsKey = 'mesh.contacts';
   static const _packetsKey = 'mesh.packets';
+  static const _shareKey = 'mesh.shareLocation';
 
   /// Recorta a [maxTextLength] caracteres y [maxTextBytes] bytes sin partir
   /// ningún carácter (emojis incluidos).
@@ -207,11 +225,18 @@ class MeshModule implements SurvivalModule {
     _store = PacketStore.fromJson(await _storage.read(_packetsKey), ctx.now());
     final stored = await _keys.load();
     _cipher = stored == null ? null : GroupCipher.fromKey(stored);
+    _shareLocation = await _storage.read(_shareKey) == '1';
+    _fix = ctx.blackboard.latest<LocationFix>();
 
-    // Bluetooth directo + puente LoRa opcional (nodo Meshtastic emparejado).
-    final lora = _loraOverride ?? (_transportOverride == null ? LoraTransport(BleRadioConnector(_hub)) : null);
+    // Bluetooth directo + Wi-Fi Aware si el móvil lo tiene + puente LoRa
+    // opcional (nodo Meshtastic emparejado). Lo que llega por uno sale por todos.
+    final real = _transportOverride == null;
+    final lora = _loraOverride ?? (real ? LoraTransport(BleRadioConnector(_hub)) : null);
+    final aware = real && await WifiAwareTransport.isSupported() ? WifiAwareTransport() : null;
     final direct = _transportOverride ?? BleMeshTransport(_hub);
-    final transport = lora == null ? direct : CompositeTransport({'ble': direct, 'lora': lora});
+    final transport = lora == null && aware == null
+        ? direct
+        : CompositeTransport({'ble': direct, if (aware != null) 'wifi': aware, if (lora != null) 'lora': lora});
     final router = MeshRouter(
       transport,
       nodeId: _nodeId,
@@ -234,6 +259,15 @@ class MeshModule implements SurvivalModule {
                 _ => s.detail,
               },
             ),
+          ),
+        ),
+      );
+    }
+    if (aware != null) {
+      _subs.add(
+        aware.status.listen(
+          (detail) => ctx.bus.publish(
+            MeshLink(source: id, at: ctx.now(), transport: 'wifi', connected: aware.active, detail: detail),
           ),
         ),
       );
@@ -274,6 +308,22 @@ class MeshModule implements SurvivalModule {
       )
       ..add(ctx.bus.on<MeshSos>().listen((c) => unawaited(_setSos(c.active, c.note))))
       ..add(
+        ctx.bus.on<LocationFix>().listen((f) {
+          _fix = f;
+          unawaited(_maybeSendPosition());
+        }),
+      )
+      ..add(
+        ctx.bus.on<MeshShareLocation>().listen((c) async {
+          _shareLocation = c.enabled;
+          _lastSentAt = null; // al activarlo, enviar ya
+          _lastSentPoint = null;
+          await _storage.write(_shareKey, c.enabled ? '1' : null);
+          _publishIdentity();
+          await _maybeSendPosition();
+        }),
+      )
+      ..add(
         ctx.bus.on<MeshTrustContact>().listen((c) {
           _book.acceptNewKey(c.nodeId);
           _publishContacts();
@@ -297,7 +347,8 @@ class MeshModule implements SurvivalModule {
       ..add(Timer.periodic(announceEvery, (_) => unawaited(announce())))
       ..add(Timer.periodic(syncEvery, (_) => unawaited(router.requestSync())))
       ..add(Timer.periodic(retryEvery, (_) => _retryOutbox()))
-      ..add(Timer.periodic(saveEvery, (_) => unawaited(_persist())));
+      ..add(Timer.periodic(saveEvery, (_) => unawaited(_persist())))
+      ..add(Timer.periodic(const Duration(minutes: 1), (_) => unawaited(_maybeSendPosition())));
   }
 
   Future<PersonalKeys> _loadPersonalKeys() async {
@@ -326,6 +377,7 @@ class MeshModule implements SurvivalModule {
         name: _name,
         keyFingerprint: _cipher?.fingerprint,
         personalCode: _me?.code,
+        sharingLocation: _shareLocation,
       ),
     );
   }
@@ -475,9 +527,45 @@ class MeshModule implements SurvivalModule {
   Future<void> _emitSos() async {
     final ctx = _ctx;
     if (ctx == null || !_sosActive) return;
-    await _send(PacketType.sos, {'n': _name, 'on': true, if (_sosNote != null) 'm': _sosNote});
+    await _send(PacketType.sos, {'n': _name, 'on': true, if (_sosNote != null) 'm': _sosNote, ..._freshPosition()});
     _sosSent++;
     ctx.bus.publish(MeshSosState(source: id, at: ctx.now(), active: true, sentCount: _sosSent));
+  }
+
+  /// Mi posición para un paquete (`la`, `lo`, `ac`), si es reciente.
+  Map<String, dynamic> _freshPosition() {
+    final f = _fix;
+    final now = _ctx?.now();
+    if (f == null || now == null || now.difference(f.at) > maxFixAge) return const {};
+    return {
+      'la': double.parse(f.point.lat.toStringAsFixed(5)), // ≈ 1 m: de sobra y ahorra bytes
+      'lo': double.parse(f.point.lon.toStringAsFixed(5)),
+      'ac': f.accuracyM.round(),
+    };
+  }
+
+  Future<void> _maybeSendPosition() async {
+    final ctx = _ctx, f = _fix;
+    if (ctx == null || f == null || !_shareLocation) return;
+    final pos = _freshPosition();
+    if (pos.isEmpty) return;
+    final now = ctx.now();
+    final last = _lastSentAt, lastPoint = _lastSentPoint;
+    if (last != null && now.difference(last) < positionMinGap) return;
+    final moved = lastPoint == null || Geo.distanceM(lastPoint, f.point) >= moveToSend;
+    final stale = last == null || now.difference(last) >= positionHeartbeat;
+    if (!moved && !stale) return;
+    _lastSentAt = now;
+    _lastSentPoint = f.point;
+    await _send(PacketType.position, {'n': _name, ...pos});
+  }
+
+  /// Punto de un paquete recibido; null si no trae o es absurdo.
+  static GeoPoint? pointOf(Map<String, dynamic> body) {
+    final la = body['la'], lo = body['lo'];
+    if (la is! num || lo is! num) return null;
+    if (la.abs() > 90 || lo.abs() > 180) return null;
+    return GeoPoint(la.toDouble(), lo.toDouble());
   }
 
   void _retryOutbox() {
@@ -598,6 +686,8 @@ class MeshModule implements SurvivalModule {
         _onSos(ctx, p, from, at);
       case PacketType.ack:
         _onAck(ctx, p, from, at);
+      case PacketType.position:
+        _onPosition(ctx, p, from);
       case PacketType.announce || PacketType.sealed || PacketType.sync || null:
         return; // la presencia ya está en la libreta de contactos
     }
@@ -678,9 +768,15 @@ class MeshModule implements SurvivalModule {
   }
 
   void _onSos(ModuleContext ctx, MeshPacket p, String from, DateTime at) {
-    if (p.replayed) return;
     final on = p.body['on'] != false;
+    final point = pointOf(p.body);
+    if (on && point != null) _publishPosition(ctx, p, from, point, sos: true);
+    if (p.replayed) return;
     final note = p.body['m'];
+    final mine = _fix?.point;
+    final where = point == null
+        ? ' Sin posición GPS.'
+        : (mine == null ? ' Posición: $point.' : ' Está ${Geo.relative(mine, point)}.');
     ctx.bus.publish(
       PeerAlert(
         source: id,
@@ -689,9 +785,33 @@ class MeshModule implements SurvivalModule {
         fromNode: p.origin,
         level: on ? AlertLevel.critical : AlertLevel.info,
         title: on ? 'SOS' : 'SOS cancelado',
-        body: on ? (note is String && note.isNotEmpty ? note : 'Necesita ayuda urgente.') : 'Ya no necesita ayuda.',
+        body: on
+            ? '${note is String && note.isNotEmpty ? note : 'Necesita ayuda urgente.'}$where'
+            : 'Ya no necesita ayuda.',
         hops: p.hops,
         sos: true,
+        point: on ? point : null,
+      ),
+    );
+  }
+
+  void _onPosition(ModuleContext ctx, MeshPacket p, String from) {
+    final point = pointOf(p.body);
+    if (point != null) _publishPosition(ctx, p, from, point);
+  }
+
+  void _publishPosition(ModuleContext ctx, MeshPacket p, String from, GeoPoint point, {bool sos = false}) {
+    final ac = p.body['ac'];
+    ctx.bus.publish(
+      PeerPosition(
+        source: id,
+        at: p.sentAt, // cuándo estaba ahí, no cuándo llegó
+        fromNode: p.origin,
+        fromName: from,
+        point: point,
+        accuracyM: ac is num ? ac.toDouble() : 50,
+        hops: p.hops,
+        sos: sos,
       ),
     );
   }

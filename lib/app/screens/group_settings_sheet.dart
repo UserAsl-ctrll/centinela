@@ -38,6 +38,7 @@ class _GroupSettingsSheetState extends State<GroupSettingsSheet> {
   late final _name = TextEditingController(text: widget.me.name);
   final _key = TextEditingController();
   String? _error;
+  late bool _share = widget.me.sharingLocation;
 
   @override
   void dispose() {
@@ -105,6 +106,25 @@ class _GroupSettingsSheetState extends State<GroupSettingsSheet> {
                 style: Txt.bodySoft,
               ),
             ],
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                const Expanded(child: Caption('Compartir mi ubicación')),
+                Switch(
+                  value: _share,
+                  onChanged: (v) {
+                    setState(() => _share = v);
+                    widget.bus.publish(MeshShareLocation(source: 'ui', at: DateTime.now(), enabled: v));
+                  },
+                ),
+              ],
+            ),
+            Text(
+              _share
+                  ? 'Tu grupo te ve en el mapa (cada 10 min, o al moverte 25 m). Sin cobertura: va por la malla.'
+                  : 'Solo se envía con un SOS. Actívalo para que tu grupo te vea en el mapa.',
+              style: Txt.bodySoft,
+            ),
             const SizedBox(height: 20),
             Row(
               children: [

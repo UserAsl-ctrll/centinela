@@ -49,6 +49,8 @@ class _GroupScreenState extends State<GroupScreen> {
     context,
     me: me,
     contacts: widget.board.latest<MeshContacts>()?.contacts ?? const [],
+    positions: PeopleSheet.latestPositions(widget.board.recent<PeerPosition>()),
+    myPoint: widget.board.latest<LocationFix>()?.point,
     bus: widget.bus,
     onPrivate: (c) {
       setState(() => _to = c);
@@ -67,8 +69,8 @@ class _GroupScreenState extends State<GroupScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Llegará como alerta crítica a todos los móviles del grupo y se repetirá cada 2 minutos '
-              'hasta que lo canceles.',
+              'Llegará como alerta crítica a todos los móviles del grupo, con tu última posición GPS, '
+              'y se repetirá cada 2 minutos hasta que lo canceles.',
               style: Txt.bodySoft,
             ),
             const SizedBox(height: 12),
@@ -143,7 +145,9 @@ class _GroupScreenState extends State<GroupScreen> {
     }
 
     final peers = b.latest<MeshPeers>()?.count ?? 0;
-    final lora = b.latest<MeshLink>();
+    final links = b.recent<MeshLink>();
+    final lora = links.where((l) => l.transport == 'lora').firstOrNull;
+    final wifi = links.where((l) => l.transport == 'wifi').firstOrNull;
     final messages = b.recent<MeshMessage>(); // del más nuevo al más viejo
     final sosState = b.latest<MeshSosState>();
     final mySos = sosState?.active == true;
@@ -230,6 +234,12 @@ class _GroupScreenState extends State<GroupScreen> {
             iconColor: peers > 0 ? Tone.green.fg : null,
             label: '$peers ${peers == 1 ? 'móvil' : 'móviles'} al alcance',
           ),
+          if (wifi != null)
+            SoftChip(
+              icon: wifi.connected ? Icons.wifi_rounded : Icons.wifi_off_rounded,
+              iconColor: wifi.connected ? Tone.green.fg : null,
+              label: wifi.connected ? 'Wi-Fi Aware activo' : 'Wi-Fi Aware: ${wifi.detail}',
+            ),
           SoftChip(
             icon: Icons.cell_tower_rounded,
             iconColor: lora?.connected == true ? Tone.green.fg : null,

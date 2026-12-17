@@ -16,10 +16,13 @@ import io.flutter.plugin.common.MethodChannel
  * mientras el servicio en primer plano mantenga el proceso.
  */
 class CentinelaApplication : Application() {
+    private var aware: WifiAwareMesh? = null
+
     override fun onCreate() {
         super.onCreate()
         val engine = FlutterEngine(this)
         registerKeepAliveChannel(engine)
+        aware = WifiAwareMesh(this, engine.dartExecutor.binaryMessenger)
         engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
         FlutterEngineCache.getInstance().put(ENGINE_ID, engine)
     }
