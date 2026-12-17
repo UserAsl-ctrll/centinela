@@ -57,15 +57,15 @@ if os.path.exists('/root/.ccr/ca-bundle.crt'):
     _ctx = ssl.create_default_context(cafile='/root/.ccr/ca-bundle.crt')
 
 
-def fetch(url, binary=False, text=False):
-    for i in range(8):
+def fetch(url, binary=False, text=False, tries=8, wait=30):
+    for i in range(tries):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60, context=_ctx) as r:
                 data = r.read()
             return data if binary else data.decode('utf-8') if text else json.loads(data)
         except urllib.error.HTTPError as e:
             if e.code in (429, 503):  # Wikimedia limita mucho a las IP compartidas: paciencia
-                time.sleep(30 * (i + 1))
+                time.sleep(wait * (i + 1) if wait >= 30 else wait)
                 continue
             raise
     raise RuntimeError(f'Demasiadas peticiones: {url}')
@@ -170,7 +170,7 @@ def download(chosen):
             raw = None
             for u in thumb_urls(c['archivo']):
                 try:
-                    raw = fetch(u, binary=True)
+                    raw = fetch(u, binary=True, tries=40, wait=15)  # el límite va a rachas
                     break
                 except urllib.error.HTTPError as e:
                     if e.code not in (400, 404):  # 400/404: no hay miniatura de ese tamaño
@@ -181,7 +181,7 @@ def download(chosen):
             if im.width > WIDTH:
                 im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
             im.save(dst, 'WEBP', quality=60, method=6)
-            time.sleep(1.5)
+            time.sleep(3)
         out[k] = open(dst, 'rb').read()
     return out
 
