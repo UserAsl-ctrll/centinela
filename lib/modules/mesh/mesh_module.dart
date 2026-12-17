@@ -992,7 +992,8 @@ class MeshModule implements SurvivalModule {
   /// lado, y sucesos naranjas o rojos cerca. Nunca lo que ya llegó por la malla
   /// (lo reenvía el router, no hace falta volver a firmarlo).
   static bool shouldShare(WorldItem i) {
-    if (i.relayed || i.level.index < WorldLevel.elevated.index) return false;
+    // Solo hechos: un indicio de este móvil no se presenta a otros como aviso.
+    if (i.relayed || i.claim != Claim.fact || i.level.index < WorldLevel.elevated.index) return false;
     if (i.feed == 'cap') return i.affectsYou || i.isNear;
     return i.level.index >= WorldLevel.high.index && i.isNear;
   }

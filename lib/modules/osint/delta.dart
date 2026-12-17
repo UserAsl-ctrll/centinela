@@ -238,6 +238,7 @@ List<WorldItem> mergeDuplicates(List<WorldItem> items) {
   WorldHazard.storm || WorldHazard.wind || WorldHazard.snow => (150, const Duration(days: 1)),
   WorldHazard.heat || WorldHazard.cold => (300, const Duration(days: 2)),
   WorldHazard.unrest || WorldHazard.other => (50, const Duration(days: 1)),
+  WorldHazard.signal => (0, Duration.zero), // cada indicio va por su lado
 };
 
 /// Orden de la lista: de más a menos grave, cerca antes que lejos y, a

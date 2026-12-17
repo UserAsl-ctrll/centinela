@@ -70,7 +70,7 @@ class WorldScreen extends StatelessWidget {
               _PulseCard(snap, t),
             ],
             const SizedBox(height: Ui.gap),
-            _FeedsCard(snap),
+            _FeedsCard(snap, onClear: () => bus.publish(WorldClearHistory(source: 'ui', at: now()))),
           ],
         ],
       ),
@@ -110,6 +110,7 @@ IconData hazardIcon(WorldHazard h) => switch (h) {
   WorldHazard.snow => Icons.cloudy_snowing,
   WorldHazard.wind => Icons.air_rounded,
   WorldHazard.other => Icons.info_rounded,
+  WorldHazard.signal => Icons.insights_rounded,
 };
 
 /// "hace 5 min", "hace 3 h", "hace 2 d"; si aún no ha empezado (avisos
@@ -519,6 +520,7 @@ class _ItemRow extends StatelessWidget {
       fmtAgo(i.at, now),
       if (i.affectsYou) 'en tu zona' else if (i.distanceKm case final km?) '${km.round()} km',
       if (i.relayed) 'vía malla',
+      if (i.claim != Claim.fact) i.claim.label.toLowerCase(),
     ].join(' · ');
     return InkWell(
       onTap: () => _ItemSheet.show(context, i, now),
@@ -595,6 +597,7 @@ class _ItemSheet extends StatelessWidget {
                 else if (i.isNear)
                   const TagPill(icon: Icons.near_me_rounded, label: 'Cerca de ti', tone: Tone.red),
                 if (i.relayed) const TagPill(icon: Icons.hub_rounded, label: 'Por la malla', tone: Tone.neutral),
+                if (i.claim != Claim.fact) TagPill(icon: Icons.insights_rounded, label: i.claim.label, tone: Tone.violet),
               ],
             ),
             const SizedBox(height: 14),
@@ -616,6 +619,7 @@ class _ItemSheet extends StatelessWidget {
             Text(
               [
                 'Fuente: ${_feedName(i.feed)}',
+                'verificación ${i.verification.letter}: ${i.verification.label.toLowerCase()}',
                 if (i.via case final via?) 'llegó por la malla, de $via (sin comprobarlo en la fuente)',
               ].join(' · '),
               style: Txt.bodySoft.copyWith(fontSize: 12),
@@ -636,6 +640,7 @@ class _ItemSheet extends StatelessWidget {
     'cap' => 'Aviso oficial (CAP) vía el servidor público de alertas de KDE',
     'emsc' => 'EMSC (Centro Sismológico Euromediterráneo)',
     'firms' => 'NASA FIRMS (satélite NOAA-20)',
+    'centinela' => 'Centinela: medido en este móvil con el historial de las fuentes',
     _ => id,
   };
 }
@@ -755,9 +760,30 @@ class _PulseCard extends StatelessWidget {
   }
 }
 
+String _n(double? v) => v == null ? '–' : (v - v.roundToDouble()).abs() < 0.05 ? '${v.round()}' : v.toStringAsFixed(1).replaceAll('.', ',');
+
 class _FeedsCard extends StatelessWidget {
-  const _FeedsCard(this.s);
+  const _FeedsCard(this.s, {required this.onClear});
   final WorldSnapshot s;
+  final VoidCallback onClear;
+
+  Future<void> _confirmClear(BuildContext context) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('¿Borrar el historial?'),
+        content: const Text(
+          'Se borra todo lo que el Vigía ha guardado en este móvil: lo visto, las medidas y lo que ha '
+          'aprendido como "normal". Lo siguiente se aprende de cero.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancelar')),
+          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('Borrar')),
+        ],
+      ),
+    );
+    if (ok ?? false) onClear();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -786,6 +812,35 @@ class _FeedsCard extends StatelessWidget {
           Text(
             'Gratis y sin cuenta. Si una fuente falla, se mantiene lo último que dio.',
             style: Txt.bodySoft.copyWith(fontSize: 12, color: Ui.inkFaint),
+          ),
+          if (s.baselines.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            const TagPill(icon: Icons.insights_rounded, label: 'Lo normal', tone: Tone.violet),
+            for (final b in s.baselines)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(b.name, style: Txt.label.copyWith(fontSize: 14))),
+                    Text(
+                      b.ready
+                          ? '${_n(b.latest)} (normal ${_n(b.median)})'
+                          : 'aprendiendo ${b.points}/${b.needed}',
+                      style: Txt.bodySoft.copyWith(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 10),
+            Text(
+              'Lo que se sale de lo normal aparece como «Indicio»: puede anticipar algo, o no. Nunca como un hecho.',
+              style: Txt.bodySoft.copyWith(fontSize: 12, color: Ui.inkFaint),
+            ),
+          ],
+          const SizedBox(height: 6),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(onPressed: () => _confirmClear(context), child: const Text('Borrar historial')),
           ),
         ],
       ),

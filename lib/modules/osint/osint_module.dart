@@ -3,11 +3,14 @@ import 'dart:async';
 import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../../core/module.dart';
+import 'anomaly.dart';
 import 'codec.dart';
 import 'delta.dart';
 import 'feeds.dart';
 import 'fetcher.dart';
+import 'indicators.dart';
 import 'regional.dart';
+import 'store.dart';
 
 /// Vigía mundial (OSINT): revisa fuentes abiertas de todo el mundo cada
 /// poco, detecta lo que cambia y avisa antes de que llegue a las noticias.
@@ -35,11 +38,25 @@ class OsintModule implements SurvivalModule {
     this.retryWait = const Duration(seconds: 8),
     this.moveDelay = const Duration(seconds: 3),
     this.autoSchedule = true,
+    IntelStore? history,
   }) : _fetcher = fetcher ?? HttpJsonFetcher(),
-       _store = store ?? PrefsWorldStore();
+       _store = store ?? PrefsWorldStore(),
+       _history = history ?? FileIntelStore.app();
 
   final JsonFetcher _fetcher;
   final WorldStore _store;
+
+  /// Historial de indicadores (y de sucesos) en el móvil: con él se sabe qué
+  /// es lo normal. Se puede borrar entero ([WorldClearHistory]).
+  final IntelStore _history;
+
+  /// El historial se guarda este tiempo.
+  static const historyKeep = Duration(days: 90);
+
+  /// Indicios de la última medida y cómo va cada indicador.
+  List<WorldItem> _signals = const [];
+  List<WorldBaseline> _baselines = const [];
+  DateTime? _measuredAt;
 
   /// GDELT pide 5 s entre llamadas.
   final Duration gdeltGap;
@@ -133,10 +150,16 @@ class OsintModule implements SurvivalModule {
     for (final i in _mem.items.where((i) => i.relayed)) {
       _relayed[i.id] = (item: i, at: ctx.now());
     }
+    _signals = [
+      for (final i in _mem.items)
+        if (i.claim != Claim.fact) i,
+    ];
+    unawaited(_quietly(() => _history.prune(ctx.now().subtract(historyKeep))));
 
     _subs
       ..add(ctx.bus.on<WorldRefresh>().listen((_) => unawaited(sweep())))
       ..add(ctx.bus.on<MeshWorldItem>().listen((e) => unawaited(_onRelayed(ctx, e))))
+      ..add(ctx.bus.on<WorldClearHistory>().listen((_) => unawaited(_clearHistory(ctx))))
       ..add(ctx.bus.on<LocationFix>().listen(_onFix));
     ctx.energyMode.addListener(_onEnergyMode);
     if (autoSchedule) _scheduleIn(Duration.zero);
@@ -311,11 +334,62 @@ class OsintModule implements SurvivalModule {
     return (headlines, pulse, status);
   }
 
+  /// Mide los indicadores, los guarda y compara con lo normal. Sin poder
+  /// guardar (sin disco), simplemente no hay indicios.
+  Future<void> _measure(DateTime now, List<WorldItem> items, Set<String> okFeeds) async {
+    if (_measuredAt == now) return; // una medida por vuelta (se publica dos veces)
+    _measuredAt = now;
+    final points = [
+      for (final ind in Indicators.all)
+        if (okFeeds.contains(Indicators.feedOf(ind)))
+          IndicatorPoint(
+            indicatorId: ind.id,
+            at: now,
+            value: Indicators.measure(ind, items),
+            sourceId: Indicators.feedOf(ind),
+            collectedAt: now,
+          ),
+    ];
+    if (points.isEmpty) return;
+    await _quietly(() => _history.addPoints(points));
+    final baselines = <WorldBaseline>[];
+    final signals = <WorldItem>[];
+    for (final p in points) {
+      final ind = Indicators.all.firstWhere((i) => i.id == p.indicatorId);
+      final history = await _quietly(() => _history.points(ind.id, since: now.subtract(Anomaly.window)));
+      final b = Anomaly.evaluate(ind, history ?? [p], p);
+      baselines.add(b);
+      if (Anomaly.signal(ind, b, now) case final s?) signals.add(s);
+    }
+    _baselines = baselines;
+    _signals = [...signals, ...Anomaly.convergence(signals, now)];
+  }
+
+  Future<T?> _quietly<T>(Future<T> Function() f) async {
+    try {
+      return await f();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Borra el historial de inteligencia: indicadores, sucesos vistos y la
+  /// última foto. Lo siguiente se aprende de cero.
+  Future<void> _clearHistory(ModuleContext ctx) async {
+    await _quietly(_history.clear);
+    _mem = const WorldMemory();
+    _signals = const [];
+    _baselines = const [];
+    _relayed.clear();
+    await _quietly(() => _store.write(WorldCodec.encode(_mem)));
+    ctx.bus.publish(WorldHistoryCleared(source: id, at: ctx.now()));
+  }
+
   /// Lo último que se supo de una fuente (para cuando falla). Lo traído por
   /// la malla va aparte ([_relayedItems]).
   List<WorldItem> _keep(String feed) => [
     for (final i in _mem.items)
-      if (i.feed == feed && !i.relayed) i,
+      if (i.feed == feed && !i.relayed && i.claim == Claim.fact) i,
   ];
 
   /// Lo traído por la malla que sigue vigente y que este móvil no tiene ya
@@ -325,7 +399,7 @@ class OsintModule implements SurvivalModule {
     final ownIds = {for (final i in own) i.id};
     return [
       for (final r in _relayed.values)
-        if (!ownIds.contains(r.item.id)) r.item,
+        if (!ownIds.contains(r.item.id)) r.item.copyWith(verification: Indicators.verificationOf(r.item.feed)),
     ];
   }
 
@@ -372,9 +446,16 @@ class OsintModule implements SurvivalModule {
     for (final f in feeds.where((s) => !s.ok)) {
       all[f.id] = _keep(f.id);
     }
-    final own = [for (final list in all.values) ...list];
+    final own = [
+      for (final list in all.values)
+        for (final i in list)
+          i.copyWith(verification: Indicators.verificationOf(i.feed), layer: Indicators.layerOf(i)),
+    ];
+    // Lo que se sale de lo normal, con las fuentes que respondieron esta vez
+    // (al llegar algo por la malla no se mide: no hay vuelta nueva).
+    if (checkedAt == null) await _measure(now, own, {for (final f in feeds) if (f.ok) f.id});
 
-    final merged = mergeDuplicates([...own, ..._relayedItems(now, own)]);
+    final merged = [...mergeDuplicates([...own, ..._relayedItems(now, own)]), ..._signals];
     final located = [
       for (final i in merged)
         // Los avisos oficiales ya traen su distancia a la ZONA (0 = dentro);
@@ -409,6 +490,7 @@ class OsintModule implements SurvivalModule {
         calmed: calmed,
         nextCheckAt: now.add(_interval(ctx)),
         here: here,
+        baselines: _baselines,
       ),
     );
     _alert(ctx, items.where((i) => delta.alerting.contains(i.id)), now);
@@ -540,7 +622,10 @@ class OsintModule implements SurvivalModule {
   }
 
   static String alertTitle(WorldItem i) {
-    final prefix = i.change == WorldChange.escalated ? 'Empeora: ' : '';
+    final prefix = [
+      if (i.claim != Claim.fact) '${i.claim.label}: ',
+      if (i.change == WorldChange.escalated) 'Empeora: ',
+    ].join();
     final near = i.affectsYou
         ? ' en tu zona'
         : i.isNear

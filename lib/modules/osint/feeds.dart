@@ -401,6 +401,7 @@ abstract final class Feeds {
     WorldHazard.snow => 'Nieve y hielo',
     WorldHazard.wind => 'Viento',
     WorldHazard.other => 'Aviso',
+    WorldHazard.signal => 'Indicio',
   };
 
   static Map<String, Object?>? _map(Object? v) => v is Map ? v.cast<String, Object?>() : null;
