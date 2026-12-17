@@ -46,7 +46,9 @@ enum PacketType {
 /// | [destinatario 4 B si flags&2] | [clave pública 32 B + firma 64 B si flags&1] | carga… |
 ///
 /// La firma (Ed25519) cubre todo salvo `ttl` y `saltos`, que cambian al
-/// reenviar: así un nodo intermedio no puede alterar nada más.
+/// reenviar: así un nodo intermedio no puede alterar nada más. Incluidos los
+/// indicadores `ephemeral` y `latestOnly`, que deciden qué se guarda y qué se
+/// borra del almacén.
 class MeshPacket {
   MeshPacket({
     required this.typeCode,
@@ -105,12 +107,13 @@ class MeshPacket {
   final bool replayed;
 
   /// Caduca enseguida (presencia): no se guarda ni se lleva a otros grupos.
-  /// No va firmado: cambiarlo solo hace que un paquete no se guarde.
+  /// Va firmado: cambiarlo invalida el paquete.
   final bool ephemeral;
 
   /// Solo vale el último de este autor (su posición): al guardarlo para
   /// llevarlo, sustituye al anterior. Así viaja la última posición de cada
-  /// persona sin llenar el almacén. Tampoco va firmado (como [ephemeral]).
+  /// persona sin llenar el almacén. Va firmado: si no, un intermediario
+  /// podría marcar un mensaje ajeno y borrar los anteriores de esa persona.
   final bool latestOnly;
 
   PacketType? get type => PacketType.fromCode(typeCode);
@@ -152,7 +155,14 @@ class MeshPacket {
   /// Bytes que firma el autor: todo salvo ttl y saltos (y la propia firma).
   Uint8List signedPortion(List<int> signerKey) {
     final b = BytesBuilder()
-      ..add([version, typeCode, flagSigned | (recipient != null ? flagAddressed : 0)])
+      ..add([
+        version,
+        typeCode,
+        flagSigned |
+            (recipient != null ? flagAddressed : 0) |
+            (ephemeral ? flagEphemeral : 0) |
+            (latestOnly ? flagLatestOnly : 0),
+      ])
       ..add(_hexToBytes(id, 8))
       ..add(_hexToBytes(origin, 4))
       ..add(_u32(sentAt));

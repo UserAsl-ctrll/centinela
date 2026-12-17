@@ -31,9 +31,17 @@ class Fragments {
 
 /// Recompone tramas a partir de trozos que pueden llegar de varios emisores.
 class Reassembler {
-  Reassembler({this.timeout = const Duration(seconds: 30)});
+  Reassembler({this.timeout = const Duration(seconds: 30), this.maxPartial = 64, this.maxPerSender = 8});
   final Duration timeout;
-  final _partial = <String, _Partial>{};
+
+  /// Tramas a medias que se guardan como mucho, en total y por emisor: sin
+  /// tope, un emisor que manda primeros trozos sin terminar llenaría la
+  /// memoria. Al pasarse, se descarta la más vieja (de ese emisor, o de todas).
+  final int maxPartial;
+  final int maxPerSender;
+  final _partial = <String, _Partial>{}; // del más viejo al más nuevo
+
+  int get pending => _partial.length;
 
   /// Devuelve la trama completa cuando llega su último trozo.
   Uint8List? add(String sender, Uint8List chunk, DateTime now) {
@@ -42,6 +50,11 @@ class Reassembler {
     final index = chunk[4], count = chunk[5];
     if (count == 0 || index >= count) return null;
     final key = '$sender:${chunk[0]}.${chunk[1]}.${chunk[2]}.${chunk[3]}';
+    if (!_partial.containsKey(key)) {
+      final own = [for (final k in _partial.keys) if (k.startsWith('$sender:')) k];
+      if (own.length >= maxPerSender) _partial.remove(own.first);
+      if (_partial.length >= maxPartial) _partial.remove(_partial.keys.first);
+    }
     final p = _partial.putIfAbsent(key, () => _Partial(count, now));
     if (p.count != count) return null;
     p.parts[index] = chunk.sublist(Fragments.headerSize);

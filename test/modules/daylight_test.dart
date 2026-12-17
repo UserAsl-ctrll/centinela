@@ -89,9 +89,23 @@ void main() {
     expect(a.ruleId, 'dark_critical');
   });
 
-  test('ya en el campamento, o de noche: nada', () async {
+  test('ya en el campamento: nada, ni de día ni de noche', () async {
     expect(await at(DateTime.utc(2026, 12, 21, 16, 40), campM: 100), isNull);
-    expect(await at(DateTime.utc(2026, 12, 21, 21), campM: 4000), isNull);
+    expect(await at(DateTime.utc(2026, 12, 21, 21), campM: 100), isNull);
+  });
+
+  test('ya de noche y lejos del campamento: avisa (antes callaba)', () async {
+    final a = (await at(DateTime.utc(2026, 12, 21, 21), campM: 4000))!;
+    expect(a.ruleId, 'dark_night');
+    expect(a.level, AlertLevel.warning);
+    expect(a.title, 'Es de noche y estás a 4,0 km de Campamento');
+    expect(a.body, contains('al N'));
+    expect(a.body, contains('frontal'));
+    expect(a.body, contains('hasta que haya luz (hacia las '));
+  });
+
+  test('de noche sin nada marcado: no se inventa un destino', () async {
+    expect(await at(DateTime.utc(2026, 12, 21, 21)), isNull);
   });
 
   test('sin nada marcado: una hora antes, cuánta luz queda', () async {

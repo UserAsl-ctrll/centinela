@@ -47,6 +47,20 @@ void main() {
     expect(await c.open(MeshPacket.decode(wire)!, now), isNotNull); // el original sí
   });
 
+  test('cambiar fuera del sobre "efímero" o "solo el último" lo invalida', () async {
+    final c = GroupCipher.fromKey(keyA);
+    final wire = (await c.seal(plain())).encode();
+    for (final flag in [MeshPacket.flagEphemeral, MeshPacket.flagLatestOnly]) {
+      final forged = MeshPacket.decode(Uint8List.fromList(wire)..[4] |= flag)!;
+      expect(await c.open(forged, now), isNull, reason: 'flag $flag');
+    }
+    // Uno sellado con "solo el último" de verdad se abre bien.
+    final pos = MeshPacket.create(PacketType.position, 'a1b2c3d4', {'la': 1, 'lo': 2}, now: now, latestOnly: true);
+    final sealed = MeshPacket.decode((await c.seal(pos)).encode())!;
+    expect(sealed.latestOnly, isTrue);
+    expect(await c.open(sealed, now), isNotNull);
+  });
+
   test('rechaza capturas de hace más de 24 h', () async {
     final c = GroupCipher.fromKey(keyA);
     final s = await c.seal(plain());

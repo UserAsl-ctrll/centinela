@@ -192,8 +192,9 @@ class DarknessRule implements Rule {
   Alert? evaluate(AppEvent e, Blackboard board, DateTime now) {
     if (e is! LocationFix) return null;
     final plan = DaylightPlan.read(board, now);
-    final dark = plan?.darkAt;
-    if (plan == null || dark == null) return null;
+    if (plan == null) return null;
+    final dark = plan.darkAt;
+    if (dark == null) return _atNight(plan, e, now);
     final sunset = plan.today.sunset;
     final light = sunset == null || sunset.isBefore(now)
         ? 'Ya se ha puesto el sol y a las ${_hhmm(dark)} no se verá sin linterna'
@@ -241,6 +242,28 @@ class DarknessRule implements Rule {
       body:
           'Queda ≈ ${_hm(dark.difference(now).inMinutes)} de luz para andar. '
           'Marca el campamento o el coche en el mapa y te diré a qué hora salir para volver con luz.',
+    );
+  }
+
+  /// Ya es de noche y estás lejos de tu sitio: antes la regla callaba justo
+  /// cuando más falta hacía.
+  Alert? _atNight(DaylightPlan plan, LocationFix e, DateTime now) {
+    final target = plan.target, walk = plan.walkMinutes;
+    if (plan.isLight || target == null || walk == null) return null;
+    final km = (plan.distanceM! / 1000).toStringAsFixed(1).replaceAll('.', ',');
+    final dir = Geo.compass(Geo.bearingDeg(plan.here, target.point));
+    final dawn = plan.nextLight;
+    return Alert(
+      source: _src,
+      at: now,
+      ruleId: 'dark_night',
+      level: AlertLevel.warning,
+      title: 'Es de noche y estás a $km km de ${target.name}',
+      body:
+          'Volver son ≈ ${_hm(walk)} ($km km al $dir), a oscuras. '
+          'Usa el frontal y ve despacio; si no conoces el camino, abrígate y espera en un sitio seguro'
+          '${dawn == null ? '' : ' hasta que haya luz (hacia las ${_hhmm(dawn)})'}.',
+      confidence: e.accuracyM <= 50 ? 0.8 : 0.6,
     );
   }
 
