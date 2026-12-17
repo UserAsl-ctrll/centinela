@@ -14,9 +14,9 @@ class SurfaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: Ui.card,
-        borderRadius: BorderRadius.all(Radius.circular(Ui.rCard)),
+        borderRadius: const BorderRadius.all(Radius.circular(Ui.rCard)),
         boxShadow: Ui.shadow,
       ),
       child: Material(
@@ -192,7 +192,7 @@ class MiniBarRow extends StatelessWidget {
                     FractionallySizedBox(
                       alignment: Alignment.centerLeft,
                       widthFactor: value.clamp(0.04, 1).toDouble(),
-                      child: ColoredBox(color: highlighted ? tone.fg : const Color(0xFFD5D4CF)),
+                      child: ColoredBox(color: highlighted ? tone.fg : Ui.outline),
                     ),
                   ],
                 ),
@@ -297,7 +297,7 @@ class MiniBarChart extends StatelessWidget {
                       alignment: Alignment.bottomCenter,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: i == values.length - 1 ? tone.fg : const Color(0xFFD9D8D3),
+                          color: i == values.length - 1 ? tone.fg : Ui.outline,
                           borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
                         ),
                       ),
@@ -349,7 +349,7 @@ class SoftChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: const Color(0xFFF0EFEC),
+      color: Ui.track,
       shape: const StadiumBorder(),
       child: InkWell(
         customBorder: const StadiumBorder(),
@@ -395,7 +395,7 @@ class PromptBar extends StatelessWidget {
       decoration: BoxDecoration(
         color: Ui.card,
         borderRadius: BorderRadius.circular(99),
-        boxShadow: const [BoxShadow(color: Color(0x1A000000), blurRadius: 20, offset: Offset(0, 6))],
+        boxShadow: Ui.shadowOf(0.1, 20, 6),
       ),
       child: Row(
         children: [
@@ -420,7 +420,7 @@ class PromptBar extends StatelessWidget {
           IconButton(
             tooltip: 'Enviar',
             onPressed: onSend,
-            style: IconButton.styleFrom(backgroundColor: Ui.ink, foregroundColor: Colors.white),
+            style: IconButton.styleFrom(backgroundColor: Ui.ink, foregroundColor: Ui.onInk),
             icon: const Icon(Icons.arrow_upward_rounded, size: 20),
           ),
         ],
@@ -449,10 +449,10 @@ class InitialsAvatar extends StatelessWidget {
       width: size,
       height: size,
       alignment: Alignment.center,
-      decoration: const BoxDecoration(color: Ui.ink, shape: BoxShape.circle),
+      decoration: BoxDecoration(color: Ui.ink, shape: BoxShape.circle),
       child: Text(
         initials(name),
-        style: Txt.label.copyWith(color: Colors.white, fontSize: size * 0.32),
+        style: Txt.label.copyWith(color: Ui.onInk, fontSize: size * 0.32),
       ),
     );
   }
@@ -472,7 +472,7 @@ class RoundOutlineButton extends StatelessWidget {
       onPressed: onPressed,
       style: IconButton.styleFrom(
         backgroundColor: Ui.card,
-        side: const BorderSide(color: Ui.line),
+        side: BorderSide(color: Ui.line),
         foregroundColor: Ui.ink,
       ),
       icon: Icon(icon, size: 20),
@@ -486,13 +486,16 @@ class DottedBackground extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) => CustomPaint(painter: _DotsPainter(), child: child);
+  Widget build(BuildContext context) => CustomPaint(painter: _DotsPainter(Ui.outline), child: child);
 }
 
 class _DotsPainter extends CustomPainter {
+  _DotsPainter(this.color);
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
-    final p = Paint()..color = const Color(0xFFCFCDC8);
+    final p = Paint()..color = color;
     const step = 18.0;
     for (var y = step / 2; y < size.height; y += step) {
       for (var x = step / 2; x < size.width; x += step) {
@@ -502,10 +505,10 @@ class _DotsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DotsPainter old) => false;
+  bool shouldRepaint(_DotsPainter old) => old.color != color;
 }
 
-/// Barra de navegación flotante: píldora negra, el activo en círculo blanco.
+/// Barra de navegación flotante: píldora oscura, el activo en un círculo claro.
 class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({super.key, required this.items, required this.index, required this.onSelect});
   final List<({IconData icon, String label})> items;
@@ -517,9 +520,9 @@ class FloatingNavBar extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
-        color: Ui.ink,
+        color: Ui.palette.navBar,
         borderRadius: BorderRadius.circular(99),
-        boxShadow: const [BoxShadow(color: Color(0x33000000), blurRadius: 24, offset: Offset(0, 10))],
+        boxShadow: Ui.shadowOf(0.2, 24, 10),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -540,10 +543,10 @@ class FloatingNavBar extends StatelessWidget {
                     height: 44,
                     margin: const EdgeInsets.symmetric(horizontal: 2),
                     decoration: BoxDecoration(
-                      color: i == index ? Colors.white : Colors.transparent,
+                      color: i == index ? Ui.palette.navActive : Colors.transparent,
                       borderRadius: BorderRadius.circular(99),
                     ),
-                    child: Icon(items[i].icon, size: 21, color: i == index ? Ui.ink : const Color(0xFF9C9C98)),
+                    child: Icon(items[i].icon, size: 21, color: i == index ? Ui.onAccent : Ui.palette.navIcon),
                   ),
                 ),
               ),
@@ -565,7 +568,7 @@ class PillToggle<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(3),
-      decoration: BoxDecoration(color: const Color(0xFFE7E6E2), borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(color: Ui.line, borderRadius: BorderRadius.circular(99)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -576,11 +579,9 @@ class PillToggle<T> extends StatelessWidget {
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                 decoration: BoxDecoration(
-                  color: v == value ? Ui.card : Colors.transparent,
+                  color: v == value ? (Ui.isDark ? Ui.outline : Ui.card) : Colors.transparent,
                   borderRadius: BorderRadius.circular(99),
-                  boxShadow: v == value
-                      ? const [BoxShadow(color: Color(0x14000000), blurRadius: 6, offset: Offset(0, 2))]
-                      : null,
+                  boxShadow: v == value ? Ui.shadowOf(0.08, 6, 2) : null,
                 ),
                 child: Text(label, style: Txt.label.copyWith(fontSize: 12, color: v == value ? Ui.ink : Ui.inkSoft)),
               ),

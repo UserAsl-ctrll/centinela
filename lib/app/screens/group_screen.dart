@@ -69,7 +69,7 @@ class _GroupScreenState extends State<GroupScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const IconSquare(icon: Icons.hub_outlined, color: Ui.card, iconColor: Ui.inkSoft, size: 56),
+              IconSquare(icon: Icons.hub_outlined, color: Ui.card, iconColor: Ui.inkSoft, size: 56),
               const SizedBox(height: 16),
               Text('La malla no está activa', style: Txt.title),
               const SizedBox(height: 6),
@@ -272,7 +272,7 @@ class _Bubble extends StatelessWidget {
                 m.fromName,
                 style: Txt.label.copyWith(fontSize: 12, color: Tone.violet.fg, fontWeight: FontWeight.w600),
               ),
-            Text(m.text, style: Txt.body.copyWith(color: mine ? Colors.white : Ui.ink)),
+            Text(m.text, style: Txt.body.copyWith(color: mine ? Ui.onInk : Ui.ink)),
             const SizedBox(height: 3),
             Text(
               mine
@@ -281,7 +281,7 @@ class _Bubble extends StatelessWidget {
               style: Txt.caption.copyWith(
                 letterSpacing: 0,
                 fontWeight: FontWeight.w500,
-                color: mine ? const Color(0xFF8A8A86) : Ui.inkFaint,
+                color: mine ? Ui.onInk.withValues(alpha: 0.55) : Ui.inkFaint,
               ),
             ),
           ],

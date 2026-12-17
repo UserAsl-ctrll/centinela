@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.8)
+## Módulos incluidos (v0.9)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -211,8 +211,9 @@ Reglas (las hace cumplir `test/architecture_test.dart`):
 
 ## Interfaz
 
-Estilo claro de tarjetas, con chips de valor dentro del texto y una barra de
-navegación flotante. Capturas en `tool/screenshots/goldens/`.
+Estilo de tarjetas con chips de valor dentro del texto y una barra de navegación
+flotante, en tema claro u oscuro. Capturas en `tool/screenshots/goldens/` (las `6_*`
+son del tema oscuro).
 
 - **Panel:** el resumen en una frase, batería, dispositivos más cercanos, nota de
   calma de 0 a 10 y tendencia de presión en las últimas 3 h.
@@ -225,8 +226,22 @@ hora: aviso −2,5, crítica −6, informativa −0,5; las que llegan del grupo 
 la mitad. De 8 a 10 es *Tranquilo*, de 5 a 8 *Atento* y por debajo de 5 *Peligro*.
 Está en `lib/app/screens/dashboard_model.dart`, con sus tests.
 
-Para cambiar el aspecto, toca solo `lib/app/ui/tokens.dart`. Para regenerar las
-capturas: `flutter test tool/screenshots --update-goldens`.
+**Tema oscuro (Módulos → Tema: Auto · Claro · Oscuro):**
+- **Auto** sigue al sistema, y muchos móviles ya pasan a oscuro al anochecer.
+- **Fondo negro puro:** en pantallas OLED los píxeles negros no gastan batería, y de noche
+  la pantalla no deslumbra ni delata tu posición.
+- **Sin sombras:** separan los bordes.
+- **Mapa propio:** mar azul oscuro, caminos de tierra en ocre. Tu camino de vuelta lleva un
+  borde claro para que no se confunda con los senderos.
+- **Persistencia:** la elección se guarda en el móvil.
+- **Sin perder estado:** el cambio es en caliente; se reconstruye toda la interfaz sin
+  cerrar la pestaña, perder lo escrito ni mover el mapa.
+
+Para cambiar el aspecto, toca solo `lib/app/ui/tokens.dart`: allí están las dos paletas
+(`Palette.light` y `Palette.dark`), incluidos los colores del mapa. Lo que va encima de
+un relleno `Ui.ink` usa `Ui.onInk`, y lo que va encima de un acento (lima, naranja),
+`Ui.onAccent`; así se lee bien en los dos temas. Para regenerar las capturas:
+`flutter test tool/screenshots --update-goldens`.
 
 ## Añadir un módulo
 

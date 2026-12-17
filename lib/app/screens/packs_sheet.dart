@@ -237,7 +237,7 @@ class _PackRow extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            const IconSquare(icon: Icons.terrain_rounded, color: Ui.lime, iconColor: Ui.ink, size: 40),
+            const IconSquare(icon: Icons.terrain_rounded, color: Ui.lime, iconColor: Ui.onAccent, size: 40),
             const SizedBox(width: 12),
             Expanded(
               child: Column(
@@ -268,7 +268,7 @@ class _PackRow extends StatelessWidget {
             IconButton(
               tooltip: 'Borrar ${info.name}',
               onPressed: () => library.remove(pack),
-              icon: const Icon(Icons.delete_outline_rounded, color: Ui.inkSoft),
+              icon: Icon(Icons.delete_outline_rounded, color: Ui.inkSoft),
             ),
           ],
         ),

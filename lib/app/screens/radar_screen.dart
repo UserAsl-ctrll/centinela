@@ -93,7 +93,7 @@ class RadarScreen extends StatelessWidget {
               child: Column(
                 children: [
                   for (var i = 0; i < contacts.length; i++) ...[
-                    if (i > 0) const Divider(height: 1, color: Ui.line),
+                    if (i > 0) Divider(height: 1, color: Ui.line),
                     _ContactRow(contacts[i]),
                   ],
                 ],
@@ -157,8 +157,8 @@ class _RadarPainter extends CustomPainter {
     final r = size.shortestSide / 2 - 4;
 
     // Fondo: disco suave y punteado interior.
-    canvas.drawCircle(c, r, Paint()..color = const Color(0xFFF7F6F3));
-    final dot = Paint()..color = const Color(0xFFD9D7D2);
+    canvas.drawCircle(c, r, Paint()..color = Color.lerp(Ui.card, Ui.bg, 0.6)!);
+    final dot = Paint()..color = Ui.outline;
     for (var y = c.dy - r; y < c.dy + r; y += 14) {
       for (var x = c.dx - r; x < c.dx + r; x += 14) {
         if ((Offset(x, y) - c).distance < r - 6) canvas.drawCircle(Offset(x, y), 0.8, dot);
@@ -168,7 +168,7 @@ class _RadarPainter extends CustomPainter {
     final ring = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
-      ..color = const Color(0xFFDEDCD7);
+      ..color = Ui.outline;
     for (final m in [10.0, 30.0, 100.0]) {
       final rr = _radius(m, r);
       canvas.drawCircle(c, rr, ring);
@@ -189,7 +189,7 @@ class _RadarPainter extends CustomPainter {
       final at = c + Offset(cos(angle) * d, sin(angle) * d);
       final color = p.approaching ? Tone.red.fg : Ui.ink;
       if (p.approaching) canvas.drawCircle(at, 13, Paint()..color = Tone.red.fg.withValues(alpha: 0.18));
-      canvas.drawCircle(at, 7.5, Paint()..color = Colors.white); // anillo de separación
+      canvas.drawCircle(at, 7.5, Paint()..color = Ui.card); // anillo de separación
       canvas.drawCircle(at, 5.5, Paint()..color = color);
     }
   }

@@ -52,7 +52,7 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [
-          const Icon(Icons.shield_rounded, size: 22, color: Ui.ink),
+          Icon(Icons.shield_rounded, size: 22, color: Ui.ink),
           const SizedBox(width: 6),
           Expanded(
             child: Text('Centinela', style: Txt.title.copyWith(fontSize: 19), overflow: TextOverflow.ellipsis),
@@ -246,7 +246,7 @@ class _SituationCard extends StatelessWidget {
           const TagPill(icon: Icons.verified_user_outlined, label: 'Estado', tone: Tone.green),
           const SizedBox(height: 14),
           Text('Centinela cruza todas tus señales y te avisa antes de que pase.', style: Txt.label),
-          const Divider(height: 28, color: Ui.line),
+          Divider(height: 28, color: Ui.line),
           Row(
             children: [
               Expanded(
@@ -265,7 +265,7 @@ class _SituationCard extends StatelessWidget {
               ScoreRing(score: s.score, tone: tone, icon: icon),
             ],
           ),
-          const Divider(height: 28, color: Ui.line),
+          Divider(height: 28, color: Ui.line),
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [

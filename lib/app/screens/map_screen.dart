@@ -15,10 +15,10 @@ import '../ui/tokens.dart';
 
 /// Aspecto de cada tipo de punto marcado.
 abstract final class WaypointLook {
-  static const _looks = {
-    WaypointKind.camp: (Icons.home_rounded, Ui.ink, Colors.white, 'Campamento'),
+  static Map<WaypointKind, (IconData, Color, Color, String)> get _looks => {
+    WaypointKind.camp: (Icons.home_rounded, Ui.ink, Ui.onInk, 'Campamento'),
     WaypointKind.water: (Icons.water_drop_rounded, Ui.cobalt, Colors.white, 'Agua'),
-    WaypointKind.vehicle: (Icons.directions_car_rounded, Ui.lime, Ui.ink, 'Vehículo'),
+    WaypointKind.vehicle: (Icons.directions_car_rounded, Ui.lime, Ui.onAccent, 'Vehículo'),
     WaypointKind.shelter: (Icons.night_shelter_rounded, Color(0xFF22A851), Colors.white, 'Refugio'),
     WaypointKind.danger: (Icons.warning_rounded, Color(0xFFE5484D), Colors.white, 'Peligro'),
     WaypointKind.other: (Icons.place_rounded, Ui.magenta, Colors.white, 'Punto'),
@@ -119,7 +119,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
           return Center(
             child: snap.hasError
                 ? Text('No se pudo abrir el mapa: ${snap.error}', style: Txt.bodySoft)
-                : const CircularProgressIndicator(color: Ui.ink),
+                : CircularProgressIndicator(color: Ui.ink),
           );
         }
         return Stack(
@@ -435,7 +435,7 @@ class _InfoCard extends StatelessWidget {
     final Widget body;
     if (f == null) {
       body = _row(
-        const IconSquare(icon: Icons.satellite_alt_rounded, color: Ui.track, iconColor: Ui.inkSoft, size: 40),
+        IconSquare(icon: Icons.satellite_alt_rounded, color: Ui.track, iconColor: Ui.inkSoft, size: 40),
         'Buscando GPS…',
         'Al aire libre tarda menos de un minuto. No necesita cobertura.',
       );
@@ -453,7 +453,7 @@ class _InfoCard extends StatelessWidget {
           decoration: BoxDecoration(color: aligned ? Ui.lime : Ui.ink, borderRadius: BorderRadius.circular(12)),
           child: Transform.rotate(
             angle: (turn ?? brg) * pi / 180,
-            child: Icon(Icons.navigation_rounded, size: 22, color: aligned ? Ui.ink : Colors.white),
+            child: Icon(Icons.navigation_rounded, size: 22, color: aligned ? Ui.onAccent : Ui.onInk),
           ),
         ),
         'Vuelta a ${camp.name}',
@@ -674,7 +674,7 @@ class _KindChip extends StatelessWidget {
             children: [
               IconSquare(icon: icon, color: bg, iconColor: fg, size: 26),
               const SizedBox(width: 8),
-              Text(label, style: Txt.label.copyWith(color: selected ? Colors.white : Ui.ink)),
+              Text(label, style: Txt.label.copyWith(color: selected ? Ui.onInk : Ui.ink)),
             ],
           ),
         ),
@@ -697,7 +697,7 @@ class _MapButton extends StatelessWidget {
       onPressed: onTap,
       style: IconButton.styleFrom(
         backgroundColor: dark ? Ui.ink : Ui.card,
-        foregroundColor: dark ? Colors.white : Ui.ink,
+        foregroundColor: dark ? Ui.onInk : Ui.ink,
         disabledBackgroundColor: Ui.card.withValues(alpha: 0.7),
         fixedSize: const Size.square(48),
         elevation: 3,
@@ -732,7 +732,7 @@ class _ScaleBar extends StatelessWidget {
         Container(
           width: px,
           height: 6,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             border: Border(
               left: BorderSide(color: Ui.inkSoft, width: 1.5),
               right: BorderSide(color: Ui.inkSoft, width: 1.5),

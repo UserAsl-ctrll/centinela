@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/module.dart';
 import '../../core/module_host.dart';
+import '../ui/appearance.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 
@@ -30,6 +31,17 @@ class ModulesScreen extends StatelessWidget {
                     Text('Módulos', style: Txt.headline),
                     const SizedBox(height: 4),
                     Text('Cada módulo trabaja solo; se ayudan enviándose señales (líneas rojas).', style: Txt.bodySoft),
+                    if (_hasAppearance(context)) ...[
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          Icon(Icons.dark_mode_outlined, size: 18, color: Ui.inkSoft),
+                          const SizedBox(width: 8),
+                          Expanded(child: Text('Tema', style: Txt.label)),
+                          const AppearanceToggle(),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -48,6 +60,9 @@ class ModulesScreen extends StatelessWidget {
       ),
     );
   }
+
+  /// En tests que montan la pantalla sin AppearanceScope no se muestra el selector.
+  static bool _hasAppearance(BuildContext context) => AppearanceScope.maybeOf(context) != null;
 
   void _details(BuildContext context, SurvivalModule m, ModuleStatus? s) {
     final look = ModuleLook.of(m.id);
@@ -100,18 +115,18 @@ class ModuleLook {
 
   // Columna izquierda: sensores que alimentan a Inteligencia de lado a lado.
   // Columna derecha: navegación arriba, Inteligencia y lo que sale de ella.
-  static const _known = {
+  static Map<String, ModuleLook> get _known => {
     'compass': ModuleLook(Icons.explore_outlined, Color(0xFF8E6CEF), Colors.white, col: 0, row: 0),
-    'navigation': ModuleLook(Icons.map_outlined, Color(0xFFF5A524), Ui.ink, col: 1, row: 0),
+    'navigation': ModuleLook(Icons.map_outlined, Color(0xFFF5A524), Ui.onAccent, col: 1, row: 0),
     'environment': ModuleLook(Icons.cloud_outlined, Ui.cobalt, Colors.white, col: 0, row: 1),
-    'energy': ModuleLook(Icons.battery_charging_full_rounded, Ui.lime, Ui.ink, col: 0, row: 2),
+    'energy': ModuleLook(Icons.battery_charging_full_rounded, Ui.lime, Ui.onAccent, col: 0, row: 2),
     'intel': ModuleLook(Icons.psychology_outlined, Ui.magenta, Colors.white, col: 1, row: 2),
     'radar_ble': ModuleLook(Icons.radar_rounded, Color(0xFFE5484D), Colors.white, col: 0, row: 3),
-    'mesh': ModuleLook(Icons.hub_outlined, Color(0xFF5BD96B), Ui.ink, col: 1, row: 4),
-    'background': ModuleLook(Icons.notifications_active_outlined, Ui.ink, Colors.white, col: 0, row: 5),
+    'mesh': ModuleLook(Icons.hub_outlined, Color(0xFF5BD96B), Ui.onAccent, col: 1, row: 4),
+    'background': ModuleLook(Icons.notifications_active_outlined, Ui.ink, Ui.onInk, col: 0, row: 5),
   };
 
-  static ModuleLook of(String id) => _known[id] ?? const ModuleLook(Icons.extension_outlined, Ui.track, Ui.ink);
+  static ModuleLook of(String id) => _known[id] ?? ModuleLook(Icons.extension_outlined, Ui.track, Ui.ink);
 
   /// Flujo de eventos (de → a). Solo se pintan las de módulos presentes.
   static const edges = [
@@ -188,7 +203,7 @@ class _ModuleNode extends StatelessWidget {
       color: Ui.card,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: Color(0xFFDAD8D3), width: 1.2),
+        side: BorderSide(color: Ui.outline, width: 1.2),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
@@ -232,7 +247,7 @@ class _StatusTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (bg, fg, icon, label) = switch (status?.state) {
-      ModuleState.running => (Ui.lime, Ui.ink, Icons.check_box_rounded, 'Activo'),
+      ModuleState.running => (Ui.lime, Ui.onAccent, Icons.check_box_rounded, 'Activo'),
       ModuleState.unavailable => (Ui.track, Ui.inkSoft, Icons.block_rounded, 'No disp.'),
       ModuleState.error => (Tone.red.bg, Tone.red.fg, Icons.error_rounded, 'Error'),
       _ => (Ui.track, Ui.inkSoft, Icons.hourglass_empty_rounded, 'Arranca'),
@@ -266,7 +281,7 @@ class _EdgePainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2
       ..color = Ui.connector;
-    final cap = Paint()..color = Colors.white;
+    final cap = Paint()..color = Ui.card;
     final capRing = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2

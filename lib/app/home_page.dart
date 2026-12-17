@@ -9,6 +9,7 @@ import 'screens/map_screen.dart';
 import 'screens/modules_screen.dart';
 import 'screens/radar_screen.dart';
 import 'ui/components.dart';
+import 'ui/tokens.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key, required this.host, this.initialTab = 0, this.packs});
@@ -52,7 +53,7 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final host = widget.host;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: Ui.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
         resizeToAvoidBottomInset: true,
         body: Stack(

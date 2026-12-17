@@ -2,26 +2,32 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/home_page.dart';
 import 'app/registry.dart';
+import 'app/ui/appearance.dart';
 import 'app/ui/tokens.dart';
 import 'core/module_host.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final host = ModuleHost(modules: buildModules());
-  runApp(CentinelaApp(host: host));
+  final appearance = Appearance()..load();
+  runApp(CentinelaApp(host: host, appearance: appearance));
 }
 
 class CentinelaApp extends StatelessWidget {
-  const CentinelaApp({super.key, required this.host});
+  const CentinelaApp({super.key, required this.host, required this.appearance});
   final ModuleHost host;
+  final Appearance appearance;
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Centinela',
-      debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
-      home: HomePage(host: host),
+    return AppearanceScope(
+      appearance: appearance,
+      builder: (context) => MaterialApp(
+        title: 'Centinela',
+        debugShowCheckedModeBanner: false,
+        theme: buildTheme(),
+        home: HomePage(host: host),
+      ),
     );
   }
 }

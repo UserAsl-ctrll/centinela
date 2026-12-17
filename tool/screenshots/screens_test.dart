@@ -8,6 +8,7 @@ import 'package:centinela/app/home_page.dart';
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/packs.dart';
 import 'package:centinela/app/map/world_map.dart';
+import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/geo.dart';
@@ -196,19 +197,26 @@ void main() {
     int tab, {
     double height = 844,
     bool messages = true,
+    bool dark = false,
     Future<void> Function(WidgetTester)? before,
   }) async {
     tester.view.physicalSize = Size(390 * 2, height * 2);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
+    addTearDown(() => Ui.use(Palette.light));
+    final appearance = Appearance(persist: false);
+    await appearance.set(dark ? AppearanceMode.dark : AppearanceMode.light);
     final host = _host();
     await tester.pumpWidget(
       RepaintBoundary(
         key: _frame, // incluye hojas y diálogos, que van encima de la página
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: buildTheme(),
-          home: HomePage(host: host, initialTab: tab, packs: packs),
+        child: AppearanceScope(
+          appearance: appearance,
+          builder: (_) => MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: buildTheme(),
+            home: HomePage(host: host, initialTab: tab, packs: packs),
+          ),
         ),
       ),
     );
@@ -265,5 +273,11 @@ void main() {
       },
     ),
   );
-  testWidgets('módulos', (t) => shot(t, '4_modulos', 4, height: 1180));
+  testWidgets('módulos', (t) => shot(t, '4_modulos', 4, height: 1240));
+
+  // Tema oscuro.
+  testWidgets('oscuro: panel', (t) => shot(t, '6_oscuro_panel', 0, dark: true));
+  testWidgets('oscuro: mapa', (t) => shot(t, '6b_oscuro_mapa', 1, dark: true, before: (t) => zoomOut(t, 1)));
+  testWidgets('oscuro: grupo', (t) => shot(t, '6c_oscuro_grupo', 3, dark: true));
+  testWidgets('oscuro: módulos', (t) => shot(t, '6d_oscuro_modulos', 4, height: 1240, dark: true));
 }

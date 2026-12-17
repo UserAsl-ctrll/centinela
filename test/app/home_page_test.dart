@@ -3,14 +3,17 @@ import 'dart:io';
 import 'package:centinela/app/home_page.dart';
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/world_map.dart';
+import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
   setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
+  _themeTests();
 
   testWidgets('las cuatro pantallas pintan datos reales del bus', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
@@ -156,5 +159,61 @@ void main() {
     await tester.tap(find.byTooltip('Módulos'));
     await tester.pump();
     expect(find.text('Módulos'), findsWidgets);
+  });
+}
+
+void _themeTests() {
+  testWidgets('el tema cambia en caliente sin perder la pestaña y se recuerda', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    addTearDown(() => Ui.use(Palette.light));
+    SharedPreferences.setMockInitialValues({});
+
+    final appearance = Appearance();
+    final host = ModuleHost(modules: []);
+    await tester.pumpWidget(
+      AppearanceScope(
+        appearance: appearance,
+        builder: (_) => MaterialApp(
+          theme: buildTheme(),
+          home: HomePage(host: host, initialTab: 4),
+        ),
+      ),
+    );
+    await tester.pump();
+    Color scaffoldBg() => Theme.of(tester.element(find.text('Módulos'))).scaffoldBackgroundColor;
+    Color titleColor() => tester.widget<Text>(find.text('Módulos')).style!.color!;
+
+    expect(Ui.isDark, isFalse);
+    expect(scaffoldBg(), Palette.light.bg);
+
+    await tester.tap(find.text('Oscuro'));
+    await tester.pumpAndSettle();
+    expect(Ui.isDark, isTrue);
+    expect(scaffoldBg(), Palette.dark.bg);
+    expect(titleColor(), Palette.dark.ink, reason: 'los textos se reconstruyen con la paleta nueva');
+    expect(find.text('Módulos'), findsOneWidget, reason: 'sigue en la misma pestaña');
+    expect((await SharedPreferences.getInstance()).getString('ui.appearance'), 'dark');
+
+    // Auto sigue al sistema.
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.light;
+    addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    await tester.tap(find.text('Auto'));
+    await tester.pumpAndSettle();
+    expect(Ui.isDark, isFalse);
+    tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+    await tester.pumpAndSettle();
+    expect(Ui.isDark, isTrue);
+    expect(titleColor(), Palette.dark.ink);
+
+    // Una app nueva arranca con lo guardado.
+    final again = Appearance();
+    await again.load();
+    expect(again.mode, AppearanceMode.system);
+    await again.set(AppearanceMode.light);
+    final third = Appearance();
+    await third.load();
+    expect(third.mode, AppearanceMode.light);
   });
 }

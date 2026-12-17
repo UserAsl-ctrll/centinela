@@ -19,28 +19,32 @@ abstract final class WorldMapAsset {
   static void preload(WorldMap map) => _future = SynchronousFuture(map);
 }
 
-/// Colores del mapa (en la misma línea clara que el resto de la app).
+/// Colores del mapa: los de la paleta vigente (clara u oscura), ver tokens.dart.
 abstract final class MapColors {
-  static const ocean = Color(0xFFDCE7EB);
-  static const land = Color(0xFFF8F7F3);
-  static const river = Color(0xFFA8CADB);
-  static const border = Color(0xFFC9C2B6);
+  static MapPalette get _m => Ui.palette.map;
+  static Color get ocean => _m.ocean;
+  static Color get land => _m.land;
+  static Color get river => _m.river;
+  static Color get border => _m.border;
+  static Color get road => _m.road;
+  static Color get roadCasing => _m.roadCasing;
+  static Color get minor => _m.minor;
+  static Color get minorCasing => _m.minorCasing;
+  static Color get dirtTrack => _m.dirtTrack;
+  static Color get footpath => _m.footpath;
+  static Color get cliff => _m.cliff;
+  static Color get peak => _m.peak;
+  static Color get water => _m.water;
+  static Color get halo => _m.halo;
+  static Color get trackHalo => _m.trackHalo;
+  // Iguales en las dos paletas.
   static const track = Ui.connector;
   static const me = Color(0xFF1E7BF0);
-  // Paquetes de zona, con los colores habituales de los mapas de montaña.
-  static const road = Color(0xFFFFE3A0);
-  static const roadCasing = Color(0xFFDDB35C);
-  static const minorCasing = Color(0xFFD5CFC3);
-  static const dirtTrack = Color(0xFF9C7448);
-  static const footpath = Color(0xFFC2452D);
-  static const cliff = Color(0xFF6E6259);
-  static const peak = Color(0xFF7A5230);
-  static const water = Color(0xFF2C8DD6);
 }
 
 /// Cómo se pinta un tipo de capa. [width] en píxeles a zoom 15; null = relleno.
 class _Style {
-  const _Style(this.kind, this.color, [this.width, this.scaled = false]);
+  _Style(this.kind, this.color, [this.width, this.scaled = false]);
   final int kind;
   final Color color;
   final double? width;
@@ -161,7 +165,8 @@ class _WorldMapViewState extends State<WorldMapView> {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.maps, this.cam, this.track, this.cache, this.labels) : super(repaint: cam);
+  _MapPainter(this.maps, this.cam, this.track, this.cache, this.labels) : palette = Ui.palette, super(repaint: cam);
+  final Palette palette;
   final List<WorldMap> maps;
   final MapController cam;
   final List<GeoPoint> track;
@@ -169,7 +174,7 @@ class _MapPainter extends CustomPainter {
   final _LabelCache labels;
 
   // De abajo arriba. Las carreteras van en dos pasadas: borde y relleno.
-  static const _layers = [
+  static List<_Style> get _layers => [
     _Style(MapKind.land, MapColors.land),
     _Style(MapKind.lake, MapColors.ocean),
     _Style(MapKind.river, MapColors.river, 1.0),
@@ -180,12 +185,13 @@ class _MapPainter extends CustomPainter {
     _Style(MapKind.path, MapColors.footpath, 1.6, true),
     _Style(MapKind.minor, MapColors.minorCasing, 4.2, true),
     _Style(MapKind.road, MapColors.roadCasing, 6.5, true),
-    _Style(MapKind.minor, Colors.white, 2.8, true),
+    _Style(MapKind.minor, MapColors.minor, 2.8, true),
     _Style(MapKind.road, MapColors.road, 4.5, true),
   ];
 
   @override
   void paint(Canvas canvas, Size size) {
+    labels.palette = palette; // los textos cacheados llevan el color de la paleta
     canvas.drawRect(Offset.zero & size, Paint()..color = MapColors.ocean);
     final (left, top) = cam.toMercator(Offset.zero, size);
     final (right, bottom) = cam.toMercator(Offset(size.width, size.height), size);
@@ -267,7 +273,7 @@ class _MapPainter extends CustomPainter {
           ..strokeWidth = 6
           ..strokeCap = StrokeCap.round
           ..strokeJoin = StrokeJoin.round
-          ..color = Colors.white,
+          ..color = MapColors.trackHalo,
       )
       ..drawPath(
         path,
@@ -280,7 +286,7 @@ class _MapPainter extends CustomPainter {
       );
     final start = cam.geoToScreen(track.first, size);
     canvas
-      ..drawCircle(start, 5, Paint()..color = Colors.white)
+      ..drawCircle(start, 5, Paint()..color = MapColors.trackHalo)
       ..drawCircle(
         start,
         5,
@@ -324,10 +330,8 @@ class _MapPainter extends CustomPainter {
     }
   }
 
-  static final _dot = Paint()..color = Ui.inkSoft;
-  static final _white = Paint()..color = Colors.white;
-
   static void _marker(Canvas canvas, Offset s, int kind) {
+    final halo = Paint()..color = MapColors.halo;
     switch (kind) {
       case MapKind.peak:
         final tri = Path()
@@ -338,20 +342,20 @@ class _MapPainter extends CustomPainter {
         canvas.drawPath(tri, Paint()..color = MapColors.peak);
       case MapKind.water:
         canvas
-          ..drawCircle(s, 5, _white)
+          ..drawCircle(s, 5, halo)
           ..drawCircle(s, 3.6, Paint()..color = MapColors.water);
       case MapKind.shelter:
         final r = Rect.fromCenter(center: s, width: 9, height: 9);
         canvas
-          ..drawRect(r.inflate(1.5), _white)
+          ..drawRect(r.inflate(1.5), halo)
           ..drawRect(r, Paint()..color = Ui.ink);
       default:
-        canvas.drawCircle(s, 2.5, _dot);
+        canvas.drawCircle(s, 2.5, Paint()..color = Ui.inkSoft);
     }
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) => old.track != track || !listEquals(old.maps, maps);
+  bool shouldRepaint(_MapPainter old) => old.track != track || old.palette != palette || !listEquals(old.maps, maps);
 }
 
 /// Paths por tesela y tipo, construidos una vez y reutilizados (LRU).
@@ -400,6 +404,13 @@ Path _dashed(Path source, double on, double off) {
 class _LabelCache {
   static const capacity = 300;
   final _items = <String, TextPainter>{};
+  Palette? _palette;
+
+  set palette(Palette p) {
+    if (identical(p, _palette)) return;
+    _palette = p;
+    _items.clear();
+  }
 
   static Color _color(int kind) => switch (kind) {
     MapKind.peak => MapColors.peak,
@@ -419,7 +430,7 @@ class _LabelCache {
           fontSize: 11,
           color: _color(kind),
           fontWeight: kind == MapKind.place ? null : FontWeight.w500,
-          shadows: const [Shadow(color: Colors.white, blurRadius: 3)],
+          shadows: [Shadow(color: MapColors.halo, blurRadius: 3)],
         ),
       ),
       textDirection: TextDirection.ltr,
