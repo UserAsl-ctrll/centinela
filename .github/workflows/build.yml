@@ -21,6 +21,9 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write # para publicar el APK como Release en master
+
 jobs:
   test-and-apk:
     runs-on: ubuntu-latest
@@ -39,6 +42,25 @@ jobs:
         with:
           name: centinela-apk
           path: build/app/outputs/flutter-apk/app-release.apk
+      # En master, cada versión (la de pubspec.yaml) queda como Release con su
+      # APK: un enlace fijo para descargarla desde el móvil, sin cuenta.
+      - name: Versión
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        id: v
+        run: echo "tag=v$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')" >> "$GITHUB_OUTPUT"
+      - name: Publicar el APK
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.v.outputs.tag }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk "Centinela-$TAG.apk"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "Centinela-$TAG.apk" --clobber
+          else
+            gh release create "$TAG" "Centinela-$TAG.apk" --target "$GITHUB_SHA" --title "Centinela $TAG" \
+              --notes "APK de prueba (firmado con la clave de depuración). Novedades: ver el README."
+          fi
 
   ios:
     if: github.event_name == 'workflow_dispatch' && inputs.ios
