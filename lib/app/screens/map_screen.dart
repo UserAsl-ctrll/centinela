@@ -679,7 +679,7 @@ class _PeerMarker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = p.sos ? const Color(0xFFE5484D) : Tone.violet.fg;
+    final color = p.sos ? Tone.red.fg : Tone.violet.fg;
     return Positioned(
       left: at.dx - 18,
       top: at.dy - 18,
