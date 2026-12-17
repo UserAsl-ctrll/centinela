@@ -121,7 +121,13 @@ class _FutureHero extends StatelessWidget {
     final h = set.top;
     final fg = Ui.onInk;
     final soft = fg.withValues(alpha: 0.65);
-    final hot = likelihoodTone(h.likelihood) == Tone.red ? Ui.lime : fg;
+    // El bloque va en el color de la tinta (oscuro en claro, claro en oscuro): el
+    // acento lima solo se lee sobre oscuro.
+    final hot = likelihoodTone(h.likelihood) != Tone.red
+        ? fg
+        : Ui.isDark
+        ? Tone.red.fg
+        : Ui.lime;
     final others = set.hypotheses.skip(1).toList();
     return Container(
       padding: const EdgeInsets.all(Ui.pad),
@@ -133,16 +139,15 @@ class _FutureHero extends StatelessWidget {
             children: [
               Icon(Icons.radar_rounded, size: 16, color: hot),
               const SizedBox(width: 6),
-              Expanded(
-                child: Text('LO QUE PUEDE VENIR', style: Txt.caption.copyWith(color: hot, letterSpacing: 1.2)),
-              ),
-              Text(
-                [set.countryName.toUpperCase(), if (set.distanceKm case final km?) '${km.round()} KM'].join(' · '),
-                style: Txt.caption.copyWith(color: soft),
-              ),
+              Text('LO QUE PUEDE VENIR', style: Txt.caption.copyWith(color: hot, letterSpacing: 1.2)),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
+          Text(
+            [set.countryName, if (set.distanceKm case final km?) 'a ${km.round()} km de ti'].join(' · '),
+            style: Txt.label.copyWith(color: soft),
+          ),
+          const SizedBox(height: 4),
           Text(h.title, style: Txt.title.copyWith(color: fg, fontSize: 22, height: 1.2)),
           const SizedBox(height: 12),
           Row(
@@ -260,7 +265,7 @@ class _Chain extends StatelessWidget {
                         Text(e.title, style: Txt.body.copyWith(color: fg), maxLines: 2, overflow: TextOverflow.ellipsis),
                         const SizedBox(height: 2),
                         Text(
-                          [k?.label ?? 'Hecho', if (e.claim != Claim.fact) e.claim.label.toLowerCase(), fmtAgo(e.at, now)].join(' · '),
+                          [k?.label ?? e.claim.label, fmtAgo(e.at, now)].join(' · '),
                           style: Txt.bodySoft.copyWith(color: soft, fontSize: 12),
                         ),
                       ],
