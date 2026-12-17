@@ -24,8 +24,9 @@ class HttpJsonFetcher implements JsonFetcher {
   HttpJsonFetcher({this.timeout = const Duration(seconds: 25)});
   final Duration timeout;
 
-  /// Más que esto no es una respuesta normal de ninguna fuente.
-  static const maxBytes = 3 << 20;
+  /// Más que esto no es una respuesta normal de ninguna fuente (el catálogo de
+  /// CISA y los avisos de viaje rondan 1,5–2 MB).
+  static const maxBytes = 4 << 20;
 
   @override
   Future<Object?> get(Uri uri) async {

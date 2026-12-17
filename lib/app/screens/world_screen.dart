@@ -50,8 +50,10 @@ class WorldScreen extends StatelessWidget {
             _StatusCard(snap, t),
             const SizedBox(height: Ui.gap),
             _NearCard(snap, near, t),
+            if (snap.family case final f?) ...[const SizedBox(height: Ui.gap), _FamilyCard(f)],
             const SizedBox(height: Ui.gap),
             _MapCard(items: snap.items),
+            if (snap.hypotheses.isNotEmpty) ...[const SizedBox(height: Ui.gap), _HypothesesCard(snap.hypotheses)],
             if (changed.isNotEmpty) ...[
               const SizedBox(height: Ui.gap),
               _ItemsCard(icon: Icons.fiber_new_rounded, label: 'Lo nuevo', tone: Tone.violet, items: changed, now: t),
@@ -72,6 +74,162 @@ class WorldScreen extends StatelessWidget {
             const SizedBox(height: Ui.gap),
             _FeedsCard(snap, onClear: () => bus.publish(WorldClearHistory(source: 'ui', at: now()))),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------- nivel familiar e hipótesis --
+
+/// Tu nivel de alerta (1–4), por qué y qué hacer.
+class _FamilyCard extends StatelessWidget {
+  const _FamilyCard(this.f);
+  final FamilyAlert f;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = switch (f.level) {
+      1 => Tone.green,
+      2 => Tone.amber,
+      _ => Tone.red,
+    };
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CardHeader(
+            tag: TagPill(icon: Icons.family_restroom_rounded, label: 'Tu familia', tone: tone),
+            trailing: 'Nivel ${f.level} · ${f.label}',
+            trailingColor: tone.fg,
+          ),
+          const SizedBox(height: 12),
+          for (final r in f.reasons) Padding(padding: const EdgeInsets.only(bottom: 4), child: Text(r, style: Txt.body)),
+          const SizedBox(height: 8),
+          Text('Qué hacer', style: Txt.label),
+          const SizedBox(height: 6),
+          for (final a in f.actions)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 6),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.check_circle_outline_rounded, size: 18, color: tone.fg),
+                  const SizedBox(width: 8),
+                  Expanded(child: Text(a, style: Txt.body)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Lo que podría estar pasando en los países con varias señales a la vez.
+class _HypothesesCard extends StatelessWidget {
+  const _HypothesesCard(this.sets);
+  final List<WorldHypothesisSet> sets;
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CardHeader(
+            tag: const TagPill(icon: Icons.psychology_alt_outlined, label: 'Qué podría estar pasando', tone: Tone.violet),
+            trailing: '${sets.length} ${sets.length == 1 ? 'país' : 'países'}',
+          ),
+          const SizedBox(height: 6),
+          Text(
+            'Hipótesis, no hechos: varias explicaciones compiten, con lo que las apoya y lo que falta.',
+            style: Txt.bodySoft.copyWith(fontSize: 12),
+          ),
+          for (final s in sets.take(6))
+            InkWell(
+              onTap: () => _HypothesisSheet.show(context, s),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${s.countryName}${s.distanceKm == null ? '' : ' · ${s.distanceKm!.round()} km'}',
+                            style: Txt.label.copyWith(fontSize: 14),
+                          ),
+                          Text(
+                            '${s.top.likelihood.label}: ${s.top.title.toLowerCase()}',
+                            style: Txt.bodySoft,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: Ui.inkSoft),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HypothesisSheet extends StatelessWidget {
+  const _HypothesisSheet(this.s);
+  final WorldHypothesisSet s;
+
+  static Future<void> show(BuildContext context, WorldHypothesisSet s) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Ui.bg,
+    builder: (_) => _HypothesisSheet(s),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    Widget list(String title, List<String> items) => items.isEmpty
+        ? const SizedBox.shrink()
+        : Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: Txt.label.copyWith(fontSize: 13)),
+                for (final i in items) Text('· $i', style: Txt.bodySoft),
+              ],
+            ),
+          );
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.8,
+      builder: (context, scroll) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        children: [
+          Text(s.countryName, style: Txt.headline.copyWith(fontSize: 21)),
+          const SizedBox(height: 6),
+          Text('Señales: ${s.signals.map((k) => k.label.toLowerCase()).join(', ')}.', style: Txt.bodySoft),
+          for (final h in s.hypotheses) ...[
+            const SizedBox(height: 16),
+            Text('${h.likelihood.label} · ${h.title}', style: Txt.label),
+            Text(h.mechanism, style: Txt.bodySoft.copyWith(fontSize: 12)),
+            list('A favor', h.forIt),
+            list('En contra', h.against),
+            list('Falta para confirmarlo', h.missing),
+          ],
+          const SizedBox(height: 16),
+          Text(
+            'La confianza va en palabras, nunca en "seguro": lo que se hace (evacuar, cerrar el cielo) pesa '
+            'más que lo que se dice o se apuesta.',
+            style: Txt.bodySoft.copyWith(fontSize: 12),
+          ),
         ],
       ),
     );
@@ -641,6 +799,12 @@ class _ItemSheet extends StatelessWidget {
     'emsc' => 'EMSC (Centro Sismológico Euromediterráneo)',
     'firms' => 'NASA FIRMS (satélite NOAA-20)',
     'centinela' => 'Centinela: medido en este móvil con el historial de las fuentes',
+    'state' => 'Departamento de Estado de EE. UU. (avisos de viaje)',
+    'easa' => 'EASA, Agencia de la Unión Europea para la Seguridad Aérea',
+    'kev' => 'CISA (catálogo de fallos explotados); la medida es de Centinela',
+    'wiki' => 'Wikimedia (lecturas de Wikipedia); la medida es de Centinela',
+    'fx' => 'Banco Central Europeo (tipos de referencia, vía Frankfurter)',
+    'poly' => 'Polymarket (mercado de predicción): lo que se apuesta, no lo que pasa',
     _ => id,
   };
 }

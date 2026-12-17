@@ -199,6 +199,7 @@ void main() {
     test('un pico sale como «Indicio», avisa como tal y no se reparte por la malla', () async {
       final m = OsintModule(
         fetcher: net,
+        earlyWarning: false,
         store: MemoryWorldStore(),
         history: history,
         gdeltGap: Duration.zero,
