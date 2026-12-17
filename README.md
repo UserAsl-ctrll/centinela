@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.19.1)
+## Módulos incluidos (v0.20)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -570,6 +570,34 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
 
+### v0.20: avisos por la malla, preguntar a la biblioteca y motor de inteligencia
+
+- **Avisos oficiales por la malla (fase 3B).** El móvil con cobertura reparte al grupo los
+  avisos oficiales de su zona y de al lado, y lo naranja o rojo que pase cerca. Van con
+  su fuente, nivel, punto, hora y enlace (paquete `official`, firmado y, con clave, cifrado).
+  Quien no tiene cobertura los ve en Mundo marcados «Por la malla · de Ana, 1 salto», y le
+  avisa si está a menos de 50 km. Cada aviso se manda una vez y otra solo si empeora; los
+  de alguien con la identidad cambiada no se creen; los indicios nunca se reparten.
+- **Pregunta a la biblioteca (fase 3D).** En Saber. Responde con párrafos de las plantas y
+  de los libros ZIM descargados, cada uno con su libro y artículo (se abre en el lector). Es
+  un buscador de respuestas (BM25 sobre párrafos), no un modelo de lenguaje: no inventa, y
+  si la biblioteca no lo dice, lo dice. Si la pregunta suena a urgencia, lo primero es llamar
+  al 112; si sale una planta tóxica, su aviso va arriba. Un modelo generativo en el móvil
+  (llama.cpp, 1–2 GB) queda como paso siguiente.
+- **Pasar libros a otro móvil (fase 3C).** Saber → Biblioteca → «Pasar libros a otro móvil»:
+  por la wifi o el punto de acceso de uno de los dos, sin internet, con dirección y código de
+  6 cifras. Reanuda si se corta. Toda descarga (de Kiwix o de otro móvil) comprueba la suma
+  MD5 que lleva el propio ZIM.
+- **Motor de inteligencia (del PR #4, unido a la capa regional).** Cada suceso dice si es un
+  **hecho**, un **indicio** o una **hipótesis**, y su verificación (A confirmado … E
+  contradictorio): prensa = sin verificar, satélite FIRMS = provisional. El Vigía mide en cada
+  vuelta recuentos de fuentes oficiales (terremotos M4,5+, desastres naranja/rojo, incendios
+  por satélite), aprende lo normal (mediana y MAD de 60 días; hace falta un mínimo de 3 días)
+  y avisa como «Indicio:» cuando algo se sale. Varios indicios en la misma capa forman una
+  «Hipótesis». El historial vive en el móvil (90 días) y se borra con «Borrar historial».
+- **CI:** una ejecución por cambio; iOS (Mac) solo a mano. El lint «vital» de Android, que se
+  colgaba con el plugin del navegador, se desactiva.
+
 ### v0.19.1: arreglos de seguridad de la malla
 
 Tras una auditoría externa del código, comprobada punto por punto:
@@ -669,15 +697,11 @@ círculo azul (policía) y ámbar (bomberos).
 
 ## Siguientes fases previstas
 
-- **Fase 3B — vigía regional y alertas por la malla:** alertas oficiales CAP de MeteoAlarm y del servidor
-  FOSS Public Alert (KDE, más de 100 países, con push por UnifiedPush) filtradas por tu zona,
-  y terremotos de EMSC en tiempo real por WebSocket. El móvil con cobertura las reparte al
-  grupo por Bluetooth, Wi-Fi Aware o LoRa.
-- **Fase 3C — biblioteca sin conexión (en marcha):** hecho, las plantas silvestres, el lector de
-  libros Kiwix (ZIM) con su catálogo y el manual de supervivencia en español. Falta pasar libros de
-  un móvil a otro del grupo sin internet, y añadir a las plantas las tóxicas que no trae el
-  inventario y fotos.
-- **Fase 3D — IA en el móvil** que responde con la biblioteca.
+- **Fase 3B — hecho en v0.20:** los avisos oficiales se reparten por la malla. Falta:
+  terremotos de EMSC en tiempo real por WebSocket y push de FOSS Public Alert (UnifiedPush).
+- **Fase 3C — hecho en v0.20:** pasar libros entre móviles sin internet, con comprobación MD5.
+- **Fase 3D — en marcha:** «Pregunta a la biblioteca» ya responde citando las fuentes. Falta un
+  modelo generativo en el móvil (llama.cpp) que redacte la respuesta a partir de esos párrafos.
 
 - **Wi-Fi Aware en iPhone (iOS 26):** Apple exige emparejar cada par de dispositivos antes
   de conectar y un permiso especial de la cuenta de desarrollador; con Android aún da

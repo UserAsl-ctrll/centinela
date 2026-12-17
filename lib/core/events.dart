@@ -7,9 +7,11 @@ library;
 
 import 'emergency.dart';
 import 'geo.dart';
+import 'intel.dart';
 
 export 'emergency.dart' show EmergencyContact;
 export 'geo.dart' show GeoPoint;
+export 'intel.dart';
 
 /// Base de todo evento. Inmutable, con origen y marca de tiempo.
 abstract class AppEvent {
@@ -392,6 +394,25 @@ class MeshSosState extends AppEvent {
   final int sentCount;
 }
 
+/// Aviso oficial (o suceso grave cercano) que otro móvil del grupo descargó
+/// de su fuente y repartió por la malla. Lo recoge el Vigía.
+class MeshWorldItem extends AppEvent {
+  const MeshWorldItem({
+    required super.source,
+    required super.at,
+    required this.item,
+    required this.fromNode,
+    required this.fromName,
+    required this.hops,
+  });
+
+  /// Tal como lo publicó la fuente, sin distancia (cada móvil calcula la suya).
+  final WorldItem item;
+  final String fromNode;
+  final String fromName;
+  final int hops;
+}
+
 /// Alerta generada en el móvil de otro miembro del grupo.
 class PeerAlert extends AppEvent {
   const PeerAlert({
@@ -579,6 +600,9 @@ enum WorldHazard {
   snow,
   wind,
   other,
+
+  /// Un indicador que se sale de lo normal (lo detecta Centinela, no una fuente).
+  signal,
 }
 
 /// Gravedad común a todas las fuentes: verde, amarillo, naranja y rojo.
@@ -605,6 +629,10 @@ class WorldItem {
     this.url,
     this.change = WorldChange.none,
     this.distanceKm,
+    this.via,
+    this.layer = IntelLayer.environment,
+    this.verification = Verification.confirmed,
+    this.claim = Claim.fact,
   });
 
   /// Estable entre vueltas (p. ej. `gdacs:EQ:1503321`): así se sabe si es nuevo.
@@ -630,6 +658,21 @@ class WorldItem {
   /// Distancia a mi última posición conocida (null sin GPS o sin punto).
   final double? distanceKm;
 
+  /// Si no lo ha descargado este móvil sino que llegó por la malla: quién lo
+  /// repartió (p. ej. `Ana · 2 saltos`). Null = de la fuente, directo.
+  final String? via;
+  bool get relayed => via != null;
+
+  /// Capa de inteligencia a la que pertenece.
+  final IntelLayer layer;
+
+  /// Grado de verificación (A–E).
+  final Verification verification;
+
+  /// Hecho, indicio, hipótesis o previsión: la interfaz nunca presenta una
+  /// posibilidad como si fuera un hecho.
+  final Claim claim;
+
   /// A menos de esta distancia un suceso se considera "cerca de ti".
   static const nearKm = 300.0;
   bool get isNear => distanceKm != null && distanceKm! <= nearKm;
@@ -637,7 +680,14 @@ class WorldItem {
   /// Estás dentro de la zona del aviso (solo avisos oficiales con zona).
   bool get affectsYou => distanceKm == 0;
 
-  WorldItem copyWith({WorldLevel? level, WorldChange? change, double? distanceKm}) => WorldItem(
+  WorldItem copyWith({
+    WorldLevel? level,
+    WorldChange? change,
+    double? distanceKm,
+    String? via,
+    Verification? verification,
+    IntelLayer? layer,
+  }) => WorldItem(
     id: id,
     feed: feed,
     hazard: hazard,
@@ -650,6 +700,10 @@ class WorldItem {
     url: url,
     change: change ?? this.change,
     distanceKm: distanceKm ?? this.distanceKm,
+    via: via ?? this.via,
+    layer: layer ?? this.layer,
+    verification: verification ?? this.verification,
+    claim: claim,
   );
 }
 
@@ -664,6 +718,50 @@ class WorldHeadline {
 }
 
 /// Pulso de las noticias de conflicto: cuánto se habla ahora frente a lo normal.
+/// Cómo va un indicador frente a su línea base («lo normal»).
+class WorldBaseline {
+  const WorldBaseline({
+    required this.indicatorId,
+    required this.name,
+    required this.unit,
+    required this.points,
+    required this.needed,
+    this.latest,
+    this.median,
+    this.low,
+    this.high,
+    this.score,
+  });
+  final String indicatorId;
+  final String name;
+  final String unit;
+
+  /// Medidas guardadas y las que hacen falta para fiarse de la línea base.
+  final int points;
+  final int needed;
+  bool get ready => median != null;
+
+  final double? latest;
+  final double? median;
+
+  /// Franja habitual (mediana ± 2 desviaciones robustas).
+  final double? low;
+  final double? high;
+
+  /// Puntuación robusta del último valor (|z| ≥ 3,5 = fuera de lo normal).
+  final double? score;
+}
+
+/// Orden: borrar el historial de inteligencia guardado en el móvil.
+class WorldClearHistory extends AppEvent {
+  const WorldClearHistory({required super.source, required super.at});
+}
+
+/// Hecho el borrado.
+class WorldHistoryCleared extends AppEvent {
+  const WorldHistoryCleared({required super.source, required super.at});
+}
+
 class WorldPulse {
   const WorldPulse({required this.ratio, required this.level, required this.bars});
 
@@ -701,6 +799,7 @@ class WorldSnapshot extends AppEvent {
     this.fromCache = false,
     this.nextCheckAt,
     this.here,
+    this.baselines = const [],
   });
 
   /// De más a menos grave y, a igual gravedad, del más reciente al más viejo.
@@ -725,6 +824,9 @@ class WorldSnapshot extends AppEvent {
 
   /// Posición usada para lo regional (null = sin ubicación todavía).
   final GeoPoint? here;
+
+  /// Cómo van los indicadores vigilados frente a lo normal.
+  final List<WorldBaseline> baselines;
 
   /// Lo que puede afectarte: dentro de un aviso oficial o a menos de
   /// [WorldItem.nearKm]. Primero lo que te afecta, luego lo más grave.

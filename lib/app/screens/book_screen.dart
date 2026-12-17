@@ -15,9 +15,12 @@ import '../ui/tokens.dart';
 /// Lector de un libro ZIM: sus páginas en un navegador integrado servidas desde el propio
 /// móvil (127.0.0.1), búsqueda por título y los PDF en un visor aparte.
 class BookScreen extends StatefulWidget {
-  const BookScreen({super.key, required this.library, required this.book});
+  const BookScreen({super.key, required this.library, required this.book, this.path});
   final BookLibrary library;
   final InstalledBook book;
+
+  /// Artículo con el que se abre (ruta del índice de títulos); null = portada.
+  final String? path;
 
   @override
   State<BookScreen> createState() => _BookScreenState();
@@ -41,7 +44,9 @@ class _BookScreenState extends State<BookScreen> {
   Future<void> _start() async {
     try {
       final server = await widget.library.server();
-      final home = server.page(_id);
+      final start = widget.path;
+      final zim = start == null ? null : await server.book(_id);
+      final home = start == null || zim == null ? server.page(_id) : server.page(_id, ZimServer.articlePath(zim, start));
       final web = WebViewController()
         ..setJavaScriptMode(JavaScriptMode.unrestricted)
         ..setBackgroundColor(Colors.white)

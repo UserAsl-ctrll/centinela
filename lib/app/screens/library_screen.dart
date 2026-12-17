@@ -6,6 +6,7 @@ import '../library/library.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'book_screen.dart';
+import 'share_books_screen.dart';
 
 /// Elige un .zim del móvil y devuelve su ruta (null = cancelado).
 typedef PickZim = Future<String?> Function();
@@ -129,6 +130,24 @@ class LibraryScreen extends StatelessWidget {
             const SizedBox(height: 10),
           ],
         ],
+        const SizedBox(height: 22),
+        const Caption('SIN INTERNET'),
+        const SizedBox(height: 10),
+        SurfaceCard(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => ShareBooksScreen(library: library)),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.swap_horiz_rounded, color: Tone.blue.fg),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text('Pasar libros a otro móvil del grupo, por wifi y sin internet', style: Txt.body),
+              ),
+              Icon(Icons.chevron_right_rounded, color: Ui.inkSoft),
+            ],
+          ),
+        ),
         const SizedBox(height: 12),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),

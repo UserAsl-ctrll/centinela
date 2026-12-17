@@ -60,7 +60,7 @@ abstract final class WorldCodec {
     'checkedAt': m.checkedAt?.millisecondsSinceEpoch,
     'index': m.index,
     if (m.place case final p?) 'here': [p.lat, p.lon],
-    'items': [for (final i in m.items) _item(i)],
+    'items': [for (final i in m.items) itemToJson(i)],
     'seen': {
       for (final e in m.seen.entries)
         e.key: [
@@ -92,7 +92,7 @@ abstract final class WorldCodec {
         place: here == null ? null : GeoPoint((here[0] as num).toDouble(), (here[1] as num).toDouble()),
         checkedAt: _time(j['checkedAt']),
         index: j['index'] as int?,
-        items: [for (final i in j['items'] as List) _parseItem(i as Map<String, dynamic>)],
+        items: [for (final i in j['items'] as List) itemFromJson(i as Map<String, dynamic>)],
         seen: {for (final e in (j['seen'] as Map<String, dynamic>).entries) e.key: _seen(e.value as List)},
         headlines: [
           for (final h in j['headlines'] as List)
@@ -127,6 +127,13 @@ abstract final class WorldCodec {
     }
   }
 
+  static T? _byName<T extends Enum>(List<T> values, Object? name) {
+    for (final v in values) {
+      if (v.name == name) return v;
+    }
+    return null;
+  }
+
   static DateTime? _time(Object? ms) => ms is int ? DateTime.fromMillisecondsSinceEpoch(ms, isUtc: true) : null;
 
   static SeenItem _seen(List v) => SeenItem(
@@ -137,7 +144,8 @@ abstract final class WorldCodec {
     escalatedAt: _time(v[4]),
   );
 
-  static Map<String, Object?> _item(WorldItem i) => {
+  /// Un suceso a JSON (también lo usa el historial).
+  static Map<String, Object?> itemToJson(WorldItem i) => {
     'id': i.id,
     'feed': i.feed,
     'hz': i.hazard.name,
@@ -151,9 +159,14 @@ abstract final class WorldCodec {
     'at': i.at.millisecondsSinceEpoch,
     'ch': i.change.index,
     'km': i.distanceKm,
+    if (i.via != null) 'via': i.via,
+    if (i.layer != IntelLayer.environment) 'ly': i.layer.name,
+    if (i.verification != Verification.confirmed) 'vf': i.verification.name,
+    if (i.claim != Claim.fact) 'cl': i.claim.name,
   };
 
-  static WorldItem _parseItem(Map<String, dynamic> j) {
+  /// Lee un suceso; lo que falta (memorias de versiones viejas) toma su valor por defecto.
+  static WorldItem itemFromJson(Map<String, dynamic> j) {
     final lat = (j['lat'] as num?)?.toDouble();
     final lon = (j['lon'] as num?)?.toDouble();
     return WorldItem(
@@ -169,6 +182,10 @@ abstract final class WorldCodec {
       at: DateTime.fromMillisecondsSinceEpoch(j['at'] as int, isUtc: true),
       change: WorldChange.values[j['ch'] as int],
       distanceKm: (j['km'] as num?)?.toDouble(),
+      via: j['via'] as String?,
+      layer: _byName(IntelLayer.values, j['ly']) ?? IntelLayer.environment,
+      verification: _byName(Verification.values, j['vf']) ?? Verification.confirmed,
+      claim: _byName(Claim.values, j['cl']) ?? Claim.fact,
     );
   }
 }

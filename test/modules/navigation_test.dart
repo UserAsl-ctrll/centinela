@@ -184,7 +184,9 @@ void main() {
 
       gps.fix(north(madrid, 5000)); // 5 km: ≈ 98 min > 80 % de 90 min
       await pumpEventQueue();
-      final a = host.blackboard.latest<Alert>()!;
+      // Usa la hora real: al atardecer también salta el aviso de luz. Aquí
+      // solo importa el de la batería.
+      final a = host.blackboard.recent<Alert>().lastWhere((a) => a.ruleId.startsWith('return'));
       expect(a.ruleId, 'return_critical');
       expect(a.title, 'Vuelve ya a Campamento');
       expect(a.body, contains('rumbo S'));

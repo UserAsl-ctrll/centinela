@@ -128,11 +128,19 @@ enum WorldTier {
   /// Solo se ve en la pestaña Mundo.
   routine;
 
+  static const relayedZoneKm = 50.0;
+
   static WorldTier of(WorldItem i) {
     if (i.change == WorldChange.none) return routine;
     // Un aviso oficial solo es "tuyo" si estás dentro de su zona: los de la
     // comarca de al lado se ven en la lista, sin notificar.
-    final near = i.feed == 'cap' ? i.affectsYou : i.isNear;
+    final near = i.feed != 'cap'
+        ? i.isNear
+        // Uno que llega por la malla trae su punto, no su zona: cuenta como
+        // tuyo si estás a menos de [relayedZoneKm].
+        : i.relayed
+        ? (i.distanceKm ?? double.infinity) <= relayedZoneKm
+        : i.affectsYou;
     if (i.level == WorldLevel.critical || (near && i.level == WorldLevel.high)) return flash;
     if (i.level == WorldLevel.high || (near && i.level == WorldLevel.elevated)) return priority;
     return routine;
@@ -230,6 +238,7 @@ List<WorldItem> mergeDuplicates(List<WorldItem> items) {
   WorldHazard.storm || WorldHazard.wind || WorldHazard.snow => (150, const Duration(days: 1)),
   WorldHazard.heat || WorldHazard.cold => (300, const Duration(days: 2)),
   WorldHazard.unrest || WorldHazard.other => (50, const Duration(days: 1)),
+  WorldHazard.signal => (0, Duration.zero), // cada indicio va por su lado
 };
 
 /// Orden de la lista: de más a menos grave, cerca antes que lejos y, a

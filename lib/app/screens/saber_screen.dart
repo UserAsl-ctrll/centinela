@@ -8,6 +8,7 @@ import '../library/library.dart';
 import '../library/plant_photos.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'ask_screen.dart';
 import 'library_screen.dart';
 import 'plant_photo.dart';
 import 'plant_screen.dart';
@@ -99,6 +100,14 @@ class _SaberScreenState extends State<SaberScreen> {
                     _PoisonCard(dial: _dial),
                     const SizedBox(height: Ui.gap),
                     if (widget.library case final library?) ...[
+                      _AskCard(
+                        onAsk: (q) => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => AskScreen(plants: _book, library: library, dial: widget.dial, initial: q),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: Ui.gap),
                       _LibraryCard(library: library),
                       const SizedBox(height: 22),
                       const Caption('Plantas silvestres de España'),
@@ -209,6 +218,33 @@ class _PoisonCard extends StatelessWidget {
 }
 
 /// Acceso a la biblioteca: cuántos libros hay y si se está descargando alguno.
+/// Pregunta a la biblioteca (plantas y libros), sin conexión.
+class _AskCard extends StatelessWidget {
+  const _AskCard({required this.onAsk});
+  final void Function(String? question) onAsk;
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      onTap: () => onAsk(null),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CardHeader(tag: TagPill(icon: Icons.question_answer_outlined, label: 'Preguntar', tone: Tone.violet)),
+          const SizedBox(height: 12),
+          Text('Pregunta y te responde con los libros y las plantas del móvil, citando de dónde sale.', style: Txt.body),
+          const SizedBox(height: 14),
+          OutlinedButton.icon(
+            onPressed: () => onAsk(null),
+            icon: const Icon(Icons.search_rounded, size: 18),
+            label: const Text('Pregunta a la biblioteca'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _LibraryCard extends StatelessWidget {
   const _LibraryCard({required this.library});
   final BookLibrary library;

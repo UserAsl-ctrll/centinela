@@ -406,9 +406,10 @@ void main() {
     test('cada tipo de suceso tiene su radio', () {
       expect(mergeWindow(WorldHazard.wildfire).$1, lessThan(mergeWindow(WorldHazard.cyclone).$1));
       expect(mergeWindow(WorldHazard.earthquake), (150, const Duration(hours: 2)));
-      for (final h in WorldHazard.values) {
+      for (final h in WorldHazard.values.where((h) => h != WorldHazard.signal)) {
         expect(mergeWindow(h).$1, greaterThan(0), reason: '$h');
       }
+      expect(mergeWindow(WorldHazard.signal).$1, 0, reason: 'los indicios no se funden entre sí');
     });
   });
 
@@ -740,6 +741,75 @@ void main() {
         expect(snaps2.last.here, toledo);
         expect(snaps2.last.nearby.first.affectsYou, isTrue);
         await host2.dispose();
+      });
+    });
+
+    group('avisos que llegan por la malla', () {
+      const here = GeoPoint(40.0, -4.0);
+      WorldItem storm({WorldLevel level = WorldLevel.high, String id = 'cap:es:tormenta-1'}) => WorldItem(
+        id: id,
+        feed: 'cap',
+        hazard: WorldHazard.storm,
+        level: level,
+        title: 'Tormentas fuertes',
+        detail: 'Granizo y rachas de 90 km/h.',
+        place: 'Sierra de Guadarrama',
+        point: const GeoPoint(40.1, -4.0), // ≈ 11 km
+        at: now,
+        via: 'Ana · 1 salto',
+      );
+      MeshWorldItem relayed(WorldItem i) =>
+          MeshWorldItem(source: 'mesh', at: clock, item: i, fromNode: 'aaaaaaaa', fromName: 'Ana', hops: 1);
+
+      test('sin cobertura: entra en la foto y avisa al momento, diciendo quién lo trajo', () async {
+        net.offline = true;
+        final (host, _, snaps, alerts) = await boot();
+        host.bus.publish(LocationFix(source: 't', at: now, point: here, accuracyM: 10));
+        host.bus.publish(relayed(storm()));
+        await pumpEventQueue();
+
+        final item = snaps.last.items.single;
+        expect(item.via, 'Ana · 1 salto');
+        expect(item.distanceKm, closeTo(11, 1));
+        final a = alerts.single;
+        expect(a.level, AlertLevel.critical); // naranja a menos de 50 km = FLASH
+        expect(a.body, contains('Llegó por la malla: Ana · 1 salto'));
+
+        // El mismo aviso otra vez (otro móvil lo reenvía): nada nuevo.
+        host.bus.publish(relayed(storm()));
+        await pumpEventQueue();
+        expect(alerts, hasLength(1));
+        await host.dispose();
+      });
+
+      test('se guarda, y con cobertura lo de la fuente propia manda', () async {
+        final (host, m, snaps, _) = await boot();
+        host.bus.publish(LocationFix(source: 't', at: now, point: here, accuracyM: 10));
+        host.bus.publish(relayed(storm()));
+        await pumpEventQueue();
+        await m.sweep();
+        await pumpEventQueue();
+        expect(snaps.last.items.where((i) => i.relayed).single.id, 'cap:es:tormenta-1', reason: 'sigue tras la vuelta');
+        await host.dispose();
+
+        final (host2, _, snaps2, _) = await boot();
+        expect(snaps2.single.items.where((i) => i.relayed), hasLength(1), reason: 'sobrevive a reabrir');
+        await host2.dispose();
+
+        expect(WorldCodec.decode(WorldCodec.encode(WorldMemory(items: [storm()])))!.items.single.via, 'Ana · 1 salto');
+      });
+
+      test('pasado un día sin noticias, desaparece', () async {
+        net.offline = true;
+        final (host, m, snaps, _) = await boot();
+        host.bus.publish(relayed(storm()));
+        await pumpEventQueue();
+        expect(snaps.last.items, hasLength(1));
+        clock = now.add(OsintModule.relayedKeep + const Duration(minutes: 1));
+        host.bus.publish(relayed(storm(id: 'cap:es:otro')));
+        await pumpEventQueue();
+        expect(snaps.last.items.map((i) => i.id), ['cap:es:otro']);
+        await host.dispose();
       });
     });
   });
