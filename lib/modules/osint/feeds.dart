@@ -1,0 +1,441 @@
+import 'dart:math';
+
+import '../../core/events.dart';
+
+/// Fuentes abiertas del mundo: dirección y lectura de cada una.
+///
+/// Todas son gratuitas y sin clave. Las lecturas son funciones puras
+/// (JSON → [WorldItem]) para probarlas con respuestas guardadas.
+/// Cualquier campo inesperado se ignora: una fuente que cambia de formato
+/// no debe tumbar al resto.
+abstract final class Feeds {
+  // ------------------------------------------------------------- GDACS --
+  // ONU + Comisión Europea. Mide si un desastre necesita ayuda
+  // internacional: terremotos, ciclones, inundaciones, volcanes, sequías e
+  // incendios con nivel verde, naranja o rojo. La variante MAP de la API ya
+  // contesta 400; SEARCH es la que usa la propia web.
+
+  static Uri gdacsUri(DateTime now) {
+    String day(DateTime d) => d.toUtc().toIso8601String().substring(0, 10);
+    return Uri.parse(
+      'https://www.gdacs.org/gdacsapi/api/events/geteventlist/SEARCH'
+      '?eventlist=EQ;TC;FL;VO;DR;WF&alertlevel=orange;red'
+      '&fromdate=${day(now.subtract(const Duration(days: 10)))}&todate=${day(now)}',
+    );
+  }
+
+  static List<WorldItem> parseGdacs(Object? json) {
+    final out = <WorldItem>[];
+    for (final f in _list(_map(json)?['features'])) {
+      final p = _map(_map(f)?['properties']);
+      if (p == null) continue;
+      final current = p['iscurrent'];
+      if (current == false || current == 'false') continue;
+      final type = _str(p['eventtype'])?.toUpperCase();
+      final id = p['eventid'];
+      final at = _date(p['fromdate']);
+      if (type == null || id == null || at == null) continue;
+      final hazard = switch (type) {
+        'EQ' => WorldHazard.earthquake,
+        'TC' => WorldHazard.cyclone,
+        'FL' => WorldHazard.flood,
+        'VO' => WorldHazard.volcano,
+        'DR' => WorldHazard.drought,
+        'WF' => WorldHazard.wildfire,
+        _ => null,
+      };
+      if (hazard == null) continue;
+      final level = switch (_str(p['alertlevel'])?.toLowerCase()) {
+        'red' => WorldLevel.critical,
+        'orange' => WorldLevel.high,
+        'green' => WorldLevel.low,
+        _ => WorldLevel.low,
+      };
+      final country = _str(p['country']);
+      final severity = _str(_map(p['severitydata'])?['severitytext']);
+      out.add(
+        WorldItem(
+          id: 'gdacs:$type:$id',
+          feed: 'gdacs',
+          hazard: hazard,
+          level: level,
+          title: country == null ? hazardName(hazard) : '${hazardName(hazard)} · ${_short(country, 40)}',
+          detail: [
+            if (severity != null) severity,
+            switch (level) {
+              WorldLevel.critical => 'Alerta roja de la ONU: probable necesidad de ayuda internacional.',
+              WorldLevel.high => 'Alerta naranja de la ONU: impacto humanitario posible.',
+              _ => 'Alerta verde de la ONU: impacto local.',
+            },
+          ].join(' '),
+          place: country,
+          point: _point(_map(f)?['geometry']),
+          url: _str(_map(p['url'])?['report']),
+          at: at,
+        ),
+      );
+    }
+    return out;
+  }
+
+  // -------------------------------------------------------------- USGS --
+  // Servicio Geológico de EE. UU.: terremotos de magnitud 4,5 o más del
+  // último día en todo el mundo, en minutos. Trae su propia alerta PAGER
+  // (verde, amarilla, naranja, roja) y la marca de posible tsunami.
+
+  static final usgsUri = Uri.parse('https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson');
+
+  static List<WorldItem> parseUsgs(Object? json) {
+    final out = <WorldItem>[];
+    for (final f in _list(_map(json)?['features'])) {
+      final fm = _map(f);
+      final p = _map(fm?['properties']);
+      final id = _str(fm?['id']);
+      final mag = _num(p?['mag']);
+      final ms = _num(p?['time']);
+      if (p == null || id == null || mag == null || ms == null) continue;
+      final tsunami = _num(p['tsunami']) == 1;
+      var level = switch (_str(p['alert'])) {
+        'red' => WorldLevel.critical,
+        'orange' => WorldLevel.high,
+        'yellow' => WorldLevel.elevated,
+        _ =>
+          mag >= 7
+              ? WorldLevel.high
+              : mag >= 6
+              ? WorldLevel.elevated
+              : WorldLevel.low,
+      };
+      if (tsunami && level.index < WorldLevel.elevated.index) level = WorldLevel.elevated;
+      final magText = mag.toStringAsFixed(1).replaceAll('.', ',');
+      out.add(
+        WorldItem(
+          id: 'usgs:$id',
+          feed: 'usgs',
+          hazard: tsunami ? WorldHazard.tsunami : WorldHazard.earthquake,
+          level: level,
+          title: 'Terremoto M$magText',
+          detail: [
+            if (tsunami) 'Zona marina: posible tsunami. Si estás en la costa, sigue a las autoridades locales.',
+            if (mag >= 7) 'Muy fuerte: réplicas probables durante días.',
+          ].join(' '),
+          place: _str(p['place']),
+          point: _point(fm?['geometry']),
+          url: _str(p['url']),
+          at: DateTime.fromMillisecondsSinceEpoch(ms.toInt(), isUtc: true),
+        ),
+      );
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------- EONET --
+  // NASA: fenómenos naturales abiertos vistos desde satélite. Se piden
+  // tormentas severas, volcanes e inundaciones (los incendios de EONET son
+  // demasiados y pequeños; los grandes ya llegan por GDACS).
+
+  static final eonetUri = Uri.parse(
+    'https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=10&category=severeStorms,volcanoes,floods',
+  );
+
+  static List<WorldItem> parseEonet(Object? json) {
+    final out = <WorldItem>[];
+    for (final e in _list(_map(json)?['events'])) {
+      final m = _map(e);
+      final id = _str(m?['id']);
+      final title = _str(m?['title']);
+      final geos = _list(m?['geometry']);
+      if (m == null || id == null || title == null || geos.isEmpty) continue;
+      final last = _map(geos.last);
+      final at = _date(last?['date']);
+      if (at == null) continue;
+      final cat = _str(_map(_list(m['categories']).firstOrNull)?['id']);
+      final hazard = switch (cat) {
+        'severeStorms' => WorldHazard.cyclone,
+        'volcanoes' => WorldHazard.volcano,
+        'floods' => WorldHazard.flood,
+        _ => null,
+      };
+      if (hazard == null) continue;
+      final kts = _num(last?['magnitudeValue']);
+      final unit = _str(last?['magnitudeUnit']);
+      final wind = unit == 'kts' ? kts : null;
+      final level = wind == null
+          ? WorldLevel.low
+          : wind >= 96
+          ? WorldLevel.high // huracán mayor (categoría 3 o más)
+          : wind >= 64
+          ? WorldLevel.elevated // huracán o tifón
+          : WorldLevel.low;
+      out.add(
+        WorldItem(
+          id: 'eonet:$id',
+          feed: 'eonet',
+          hazard: hazard,
+          level: level,
+          title: title,
+          detail: wind == null ? 'Visto por satélite (NASA).' : 'Viento sostenido de ${(wind * 1.852).round()} km/h.',
+          point: _point(last),
+          url: _str(_map(_list(m['sources']).firstOrNull)?['url']) ?? _str(m['link']),
+          at: at,
+        ),
+      );
+    }
+    return out;
+  }
+
+  // -------------------------------------------------------------- SWPC --
+  // NOAA: clima espacial. Una tormenta geomagnética degrada el GPS, la radio
+  // HF y puede tumbar redes eléctricas: justo lo que usa Centinela.
+
+  static final swpcUri = Uri.parse('https://services.swpc.noaa.gov/products/noaa-scales.json');
+
+  static List<WorldItem> parseSwpc(Object? json, DateTime now) {
+    final root = _map(json);
+    if (root == null) return const [];
+    int scale(Object? entry, String key) => _num(_map(_map(entry)?[key])?['Scale'])?.toInt() ?? 0;
+    final out = <WorldItem>[];
+    final current = root['0'];
+
+    final g = scale(current, 'G');
+    if (g >= 1) {
+      out.add(
+        WorldItem(
+          id: 'swpc:G',
+          feed: 'swpc',
+          hazard: WorldHazard.space,
+          level: _levelOf(g, elevatedFrom: 2),
+          title: 'Tormenta geomagnética G$g',
+          detail: g >= 3
+              ? 'El GPS puede fallar o desviarse y la radio HF cortarse. Ten a mano mapa y brújula.'
+              : 'Efectos leves en GPS y radio HF; auroras más al sur de lo normal.',
+          at: now,
+          url: 'https://www.swpc.noaa.gov/noaa-scales-explanation',
+        ),
+      );
+    }
+
+    // Previsión de los próximos días: avisa antes de que llegue.
+    var gMax = 0;
+    for (final k in ['1', '2', '3']) {
+      final v = scale(root[k], 'G');
+      if (v > gMax) gMax = v;
+    }
+    if (gMax >= 3 && gMax > g) {
+      out.add(
+        WorldItem(
+          id: 'swpc:Gf',
+          feed: 'swpc',
+          hazard: WorldHazard.space,
+          level: _levelOf(gMax, elevatedFrom: 2),
+          title: 'Prevista tormenta geomagnética G$gMax',
+          detail: 'NOAA la espera en los próximos 3 días: el GPS y la radio pueden fallar. Descarga mapas y carga baterías.',
+          at: now,
+          url: 'https://www.swpc.noaa.gov/products/3-day-forecast',
+        ),
+      );
+    }
+
+    final r = scale(current, 'R');
+    if (r >= 3) {
+      out.add(
+        WorldItem(
+          id: 'swpc:R',
+          feed: 'swpc',
+          hazard: WorldHazard.space,
+          level: _levelOf(r, elevatedFrom: 3),
+          title: 'Apagón de radio R$r',
+          detail: 'Erupción solar: la radio HF se corta en la cara de día de la Tierra.',
+          at: now,
+          url: 'https://www.swpc.noaa.gov/noaa-scales-explanation',
+        ),
+      );
+    }
+
+    final s = scale(current, 'S');
+    if (s >= 3) {
+      out.add(
+        WorldItem(
+          id: 'swpc:S',
+          feed: 'swpc',
+          hazard: WorldHazard.space,
+          level: _levelOf(s, elevatedFrom: 3),
+          title: 'Tormenta de radiación solar S$s',
+          detail: 'Riesgo para satélites y vuelos polares; la radio HF en zonas polares falla.',
+          at: now,
+          url: 'https://www.swpc.noaa.gov/noaa-scales-explanation',
+        ),
+      );
+    }
+    return out;
+  }
+
+  /// Escala NOAA 1–5 → nivel común.
+  static WorldLevel _levelOf(int scale, {required int elevatedFrom}) => scale >= 4
+      ? WorldLevel.critical
+      : scale >= 3
+      ? WorldLevel.high
+      : scale >= elevatedFrom
+      ? WorldLevel.elevated
+      : WorldLevel.low;
+
+  // ------------------------------------------------------------- GDELT --
+  // Toda la prensa del mundo en 65 idiomas, cada 15 minutos. Dos consultas
+  // (la API pide 5 s entre llamadas): titulares en español de las últimas
+  // horas y el volumen de noticias de conflicto de 3 días para detectar picos.
+
+  static const _crisisTerms = '(war OR attack OR explosion OR missile OR invasion OR nuclear OR evacuation)';
+
+  static Uri gdeltHeadlinesUri() => Uri.parse(
+    'https://api.gdeltproject.org/api/v2/doc/doc?query=${Uri.encodeQueryComponent('$_crisisTerms sourcelang:spanish')}'
+    '&mode=ArtList&maxrecords=25&timespan=6h&sort=HybridRel&format=json',
+  );
+
+  static Uri gdeltVolumeUri() => Uri.parse(
+    'https://api.gdeltproject.org/api/v2/doc/doc?query=${Uri.encodeQueryComponent(_crisisTerms)}'
+    '&mode=TimelineVol&timespan=3d&format=json',
+  );
+
+  static List<WorldHeadline> parseGdeltHeadlines(Object? json) {
+    final seen = <String>{};
+    final out = <WorldHeadline>[];
+    for (final a in _list(_map(json)?['articles'])) {
+      final m = _map(a);
+      final title = _str(m?['title'])?.trim();
+      final url = _str(m?['url']);
+      final at = _gdeltDate(_str(m?['seendate']));
+      if (title == null || title.isEmpty || url == null || at == null) continue;
+      // El mismo teletipo sale en decenas de medios: uno basta.
+      if (!seen.add(headlineKey(title))) continue;
+      out.add(
+        WorldHeadline(
+          title: title,
+          url: url,
+          at: at,
+          domain: _str(m?['domain']),
+          country: _str(m?['sourcecountry']),
+        ),
+      );
+    }
+    return out;
+  }
+
+  /// Huella de un titular para quitar repetidos: minúsculas, sin cifras ni
+  /// signos, primeras 60 letras (idea de `contentHash` de Crucix).
+  static String headlineKey(String title) {
+    final t = title
+        .toLowerCase()
+        .replaceAll(RegExp(r'\d+'), 'n')
+        .replaceAll(RegExp(r'[^\p{L}n ]', unicode: true), '')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
+    return t.length > 60 ? t.substring(0, 60) : t;
+  }
+
+  /// Serie de volumen (porcentaje de toda la prensa, cada 15 min).
+  static List<double> parseGdeltVolume(Object? json) {
+    final series = _list(_map(json)?['timeline']);
+    if (series.isEmpty) return const [];
+    return [
+      for (final d in _list(_map(series.first)?['data']))
+        if (_num(_map(d)?['value']) case final v?) v,
+    ];
+  }
+
+  /// Pico de cobertura: media de las últimas 2 h frente a la mediana de los
+  /// tres días (sin las últimas 12 h). El último tramo va incompleto y se
+  /// descarta. Null si faltan datos.
+  static WorldPulse? pulseOf(List<double> values) {
+    if (values.length < 40) return null;
+    final v = values.sublist(0, values.length - 1);
+    final recent = v.sublist(v.length - 8);
+    final base = [...v.sublist(0, v.length - 48 > 8 ? v.length - 48 : 8)]..sort();
+    final median = base[base.length ~/ 2];
+    if (median <= 0) return null;
+    final ratio = recent.reduce((a, b) => a + b) / recent.length / median;
+    final level = ratio >= 2.5
+        ? WorldLevel.critical
+        : ratio >= 1.8
+        ? WorldLevel.high
+        : ratio >= 1.35
+        ? WorldLevel.elevated
+        : WorldLevel.low;
+    // 12 barras de 6 h... 3 días en tramos iguales.
+    const n = 12;
+    final step = v.length / n;
+    final bars = <double?>[
+      for (var i = 0; i < n; i++)
+        () {
+          final part = v.sublist((i * step).floor(), min(((i + 1) * step).floor(), v.length));
+          return part.isEmpty ? null : part.reduce((a, b) => a + b) / part.length;
+        }(),
+    ];
+    return WorldPulse(ratio: ratio, level: level, bars: bars);
+  }
+
+  /// El pulso como suceso de la lista, solo si se sale de lo normal.
+  static WorldItem? pulseItem(WorldPulse? p, DateTime now) {
+    if (p == null || p.level == WorldLevel.low) return null;
+    final x = p.ratio.toStringAsFixed(1).replaceAll('.', ',');
+    return WorldItem(
+      id: 'gdelt:pulse',
+      feed: 'gdelt',
+      hazard: WorldHazard.unrest,
+      level: p.level,
+      title: 'Pico de noticias de conflicto ×$x',
+      detail:
+          'La prensa mundial habla de guerra, ataques y evacuaciones $x veces más de lo normal. '
+          'Suele adelantarse a los avisos oficiales: revisa los titulares.',
+      at: now,
+      url: 'https://api.gdeltproject.org/api/v2/doc/doc?query=${Uri.encodeQueryComponent(_crisisTerms)}&mode=ArtList&timespan=6h',
+    );
+  }
+
+  // ----------------------------------------------------------- comunes --
+
+  static String hazardName(WorldHazard h) => switch (h) {
+    WorldHazard.earthquake => 'Terremoto',
+    WorldHazard.tsunami => 'Tsunami',
+    WorldHazard.cyclone => 'Ciclón tropical',
+    WorldHazard.flood => 'Inundación',
+    WorldHazard.volcano => 'Volcán',
+    WorldHazard.wildfire => 'Incendio forestal',
+    WorldHazard.drought => 'Sequía',
+    WorldHazard.storm => 'Temporal',
+    WorldHazard.space => 'Clima espacial',
+    WorldHazard.unrest => 'Tensión',
+  };
+
+  static Map<String, Object?>? _map(Object? v) => v is Map ? v.cast<String, Object?>() : null;
+  static List<Object?> _list(Object? v) => v is List ? v : const [];
+  static String? _str(Object? v) => v is String && v.isNotEmpty ? v : null;
+  static double? _num(Object? v) => v is num ? v.toDouble() : (v is String ? double.tryParse(v) : null);
+
+  static String _short(String s, int max) => s.length <= max ? s : '${s.substring(0, max - 1)}…';
+
+  /// ISO 8601; sin zona se toma como UTC (GDACS manda "2026-12-16T08:30:00").
+  static DateTime? _date(Object? v) {
+    final s = _str(v);
+    if (s == null) return null;
+    final hasZone = RegExp(r'(Z|[+-]\d\d:?\d\d)$').hasMatch(s);
+    return DateTime.tryParse(hasZone ? s : '${s}Z')?.toUtc();
+  }
+
+  /// GDELT: "20261217T081500Z".
+  static DateTime? _gdeltDate(String? s) {
+    if (s == null || s.length < 15) return null;
+    return DateTime.tryParse('${s.substring(0, 8)}T${s.substring(9, 15)}Z');
+  }
+
+  /// Punto GeoJSON ([lon, lat]) o geometría de EONET con `coordinates`.
+  static GeoPoint? _point(Object? geometry) {
+    final g = _map(geometry);
+    if (g == null || (g['type'] != null && g['type'] != 'Point')) return null;
+    final c = _list(g['coordinates']);
+    if (c.length < 2) return null;
+    final lon = _num(c[0]);
+    final lat = _num(c[1]);
+    if (lat == null || lon == null || lat.abs() > 90 || lon.abs() > 180) return null;
+    return GeoPoint(lat, lon);
+  }
+}

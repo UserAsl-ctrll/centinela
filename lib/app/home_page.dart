@@ -8,6 +8,7 @@ import 'screens/group_screen.dart';
 import 'screens/map_screen.dart';
 import 'screens/modules_screen.dart';
 import 'screens/radar_screen.dart';
+import 'screens/world_screen.dart';
 import 'ui/components.dart';
 import 'ui/tokens.dart';
 
@@ -22,7 +23,10 @@ class HomePage extends StatefulWidget {
   /// Paquetes de mapa de zona. Si no se da, se usa la carpeta de la app.
   final PackLibrary? packs;
 
+  /// [0] = Mundo (vigía mundial, la pestaña principal). El resto son las
+  /// secciones de Campo: todo lo de supervivencia sobre el terreno.
   static const tabs = [
+    (icon: Icons.public_rounded, label: 'Mundo'),
     (icon: Icons.space_dashboard_outlined, label: 'Panel'),
     (icon: Icons.map_outlined, label: 'Mapa'),
     (icon: Icons.radar_rounded, label: 'Radar'),
@@ -36,6 +40,9 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   late int _tab = widget.initialTab;
+
+  /// Última sección de Campo abierta: la píldora "Campo" vuelve a ella.
+  late int _field = widget.initialTab == 0 ? 1 : widget.initialTab;
   late final PackLibrary _packs = widget.packs ?? PackLibrary();
 
   @override
@@ -65,10 +72,11 @@ class _HomePageState extends State<HomePage> {
               child: ListenableBuilder(
                 listenable: host.blackboard,
                 builder: (context, _) => switch (_tab) {
-                  0 => DashboardScreen(host: host, now: widget.now),
-                  1 => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
-                  2 => RadarScreen(board: host.blackboard),
-                  3 => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),
+                  0 => WorldScreen(board: host.blackboard, bus: host.bus, now: widget.now),
+                  1 => DashboardScreen(host: host, now: widget.now),
+                  2 => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
+                  3 => RadarScreen(board: host.blackboard),
+                  4 => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),
                   _ => ModulesScreen(host: host),
                 },
               ),
@@ -80,7 +88,15 @@ class _HomePageState extends State<HomePage> {
                 right: 0,
                 bottom: 16 + MediaQuery.paddingOf(context).bottom,
                 child: Center(
-                  child: FloatingNavBar(items: HomePage.tabs, index: _tab, onSelect: (i) => setState(() => _tab = i)),
+                  child: HomeNavBar(
+                    items: HomePage.tabs,
+                    index: _tab,
+                    lastField: _field,
+                    onSelect: (i) => setState(() {
+                      _tab = i;
+                      if (i > 0) _field = i;
+                    }),
+                  ),
                 ),
               ),
           ],

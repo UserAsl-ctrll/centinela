@@ -15,6 +15,42 @@ void main() {
   setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
   _themeTests();
 
+  testWidgets('Mundo es la pestaña principal y Campo agrupa el resto', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    final host = ModuleHost(modules: []);
+    await tester.pumpWidget(MaterialApp(theme: buildTheme(), home: HomePage(host: host)));
+    expect(find.text('Vigía mundial'), findsOneWidget);
+    expect(find.byTooltip('Mapa'), findsNothing, reason: 'las secciones de Campo no salen en Mundo');
+
+    // Campo abre el Panel y despliega sus secciones.
+    await tester.tap(find.byTooltip('Campo'));
+    await tester.pump();
+    expect(find.text('Centinela'), findsOneWidget);
+    await tester.tap(find.byTooltip('Radar'));
+    await tester.pump();
+
+    // Volver a Mundo y a Campo recuerda la última sección.
+    await tester.tap(find.byTooltip('Mundo'));
+    await tester.pump();
+    expect(find.text('Vigía mundial'), findsOneWidget);
+    await tester.tap(find.byTooltip('Campo'));
+    await tester.pump();
+    expect(find.text('Vigía mundial'), findsNothing);
+    expect(find.byTooltip('Mapa'), findsOneWidget);
+
+    // El botón Actualizar pide una vuelta al módulo OSINT.
+    final refresh = <WorldRefresh>[];
+    host.bus.on<WorldRefresh>().listen(refresh.add);
+    await tester.tap(find.byTooltip('Mundo'));
+    await tester.pump();
+    await tester.tap(find.byTooltip('Actualizar'));
+    await tester.pump();
+    expect(refresh, hasLength(1));
+  });
+
   testWidgets('las cuatro pantallas pintan datos reales del bus', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
@@ -44,6 +80,8 @@ void main() {
           body: 'x',
         ),
       );
+    await tester.pump();
+    await tester.tap(find.byTooltip('Campo'));
     await tester.pump();
 
     // Panel.
@@ -177,7 +215,7 @@ void _themeTests() {
         appearance: appearance,
         builder: (_) => MaterialApp(
           theme: buildTheme(),
-          home: HomePage(host: host, initialTab: 4),
+          home: HomePage(host: host, initialTab: 5),
         ),
       ),
     );
