@@ -621,6 +621,50 @@ void main() {
       expect(b.host.blackboard.latest<PeerPosition>(), isNull);
     });
 
+    test('posiciones y ✓✓ del grupo no llenan el almacén (los mensajes no se pierden)', () async {
+      a.host.bus.publish(MeshShareLocation(source: 'ui', at: DateTime.now(), enabled: true));
+      a.host.bus.publish(
+        LocationFix(source: 'gps', at: DateTime.now(), point: const GeoPoint(42.5, 1.5), accuracyM: 8),
+      );
+      a.say('Seguimos por la pista');
+      await _settle();
+      expect(b.host.blackboard.latest<PeerPosition>(), isNotNull);
+      expect(a.host.blackboard.recent<MeshDelivered>(), isNotEmpty);
+      // Solo el texto se guarda para llevarlo a otros: ni la posición ni la confirmación.
+      expect(a.mesh.router!.store!.length, 1);
+      expect(b.mesh.router!.store!.length, 1);
+    });
+
+    test('una alerta local con un texto enorme se recorta y llega igual', () async {
+      a.host.bus.publish(
+        Alert(
+          source: 'x',
+          at: DateTime.now(),
+          ruleId: 'x',
+          level: AlertLevel.warning,
+          title: 'T' * 500,
+          body: 'Crecida del río. ' * 200,
+        ),
+      );
+      await _settle();
+      final got = b.host.blackboard.latest<PeerAlert>()!;
+      expect(got.title.length, 80);
+      expect(got.body.length, lessThanOrEqualTo(MeshModule.maxTextLength));
+      expect(got.body, startsWith('Crecida del río.'));
+    });
+
+    test('si se para y vuelve a arrancar con el SOS puesto, sigue pidiendo ayuda', () async {
+      a.host.bus.publish(MeshSos(source: 'ui', at: DateTime.now(), active: true));
+      await _settle();
+      final before = a.host.blackboard.latest<MeshSosState>()!.sentCount;
+      await a.host.stopAll();
+      await a.host.startAll();
+      await _settle();
+      final state = a.host.blackboard.latest<MeshSosState>()!;
+      expect(state.active, isTrue);
+      expect(state.sentCount, before + 1);
+    });
+
     test('el SOS lleva la posición y dice a qué distancia y rumbo está', () async {
       b.host.bus.publish(LocationFix(source: 'gps', at: DateTime.now(), point: const GeoPoint(42.5, 1.5), accuracyM: 5));
       a.host.bus.publish(LocationFix(source: 'gps', at: DateTime.now(), point: const GeoPoint(42.509, 1.5), accuracyM: 5));

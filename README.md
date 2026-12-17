@@ -149,8 +149,9 @@ paquete de la zona a la que se va.
 | Sierra de Guadarrama (con pueblos) | ~2.300 km² | 60.000 | 1,8 MB |
 
 **Cómo se instala:**
-- En la app: Mapa → botón de capas → **Importar archivo** (de Descargas, WhatsApp, Drive…)
-  o **Con un enlace** (HTTPS).
+- En la app: Mapa → botón de capas → **Mapas disponibles para descargar** (catálogo
+  publicado en Cloudflare, con la zona donde estás primero), **Importar archivo** (de
+  Descargas, WhatsApp, Drive…) o **Con un enlace** (HTTPS).
 - Solo hace falta internet en ese momento: después todo funciona sin conexión.
 - Cada paquete se comprueba entero antes de guardarse, y se escribe de forma atómica:
   un archivo dañado nunca rompe el mapa.
@@ -163,6 +164,19 @@ python3 tool/trailpack/build_trail_pack.py --name "Sierra Nevada" --bbox=-3.6,36
 ```
 
 Máximo 4 grados² por paquete (p. ej. 2°×2°); una zona mayor se divide en varios.
+
+**Catálogo en Cloudflare** (`https://centinela-mapas.omkdevelopers.workers.dev`):
+- Un Worker con archivos estáticos sirve `catalogo.json` y `packs/*.cwp`. No usa base de
+  datos ni R2: gratis, en caché por todo el mundo, hasta 25 MB por paquete.
+- Para añadir zonas: generar los `.cwp`, montar el sitio y volver a publicarlo:
+
+```
+python3 tool/trailpack/build_catalog.py carpeta_con_cwp/ sitio/
+npx wrangler deploy --name centinela-mapas --assets sitio/ --compatibility-date 2026-12-01
+```
+
+- La app lee `catalogo.json` y descarta las entradas incompletas o que no sean https, así
+  que publicar un catálogo nuevo nunca rompe versiones viejas de la app.
 
 **Licencia de los datos:** los paquetes son una base de datos derivada de OpenStreetMap
 (ODbL). Hay que citar "© OpenStreetMap" (la app lo muestra con un paquete instalado), y si

@@ -189,13 +189,13 @@ class MeshModule implements SurvivalModule {
 
   /// Recorta a [maxTextLength] caracteres y [maxTextBytes] bytes sin partir
   /// ningún carácter (emojis incluidos).
-  static String clip(String text) {
+  static String clip(String text, [int maxChars = maxTextLength]) {
     final out = StringBuffer();
     var bytes = 0;
     var count = 0;
     for (final ch in text.characters) {
       final b = utf8.encode(ch).length;
-      if (count == maxTextLength || bytes + b > maxTextBytes) break;
+      if (count == maxChars || bytes + b > maxTextBytes) break;
       out.write(ch);
       bytes += b;
       count++;
@@ -358,7 +358,9 @@ class MeshModule implements SurvivalModule {
             .on<Alert>()
             .where((a) => a.level != AlertLevel.info && !a.ruleId.startsWith('peer') && !a.ruleId.startsWith('mesh:'))
             .listen(
-              (a) => unawaited(_send(PacketType.alert, {'n': _name, 'l': a.level.name, 'ti': a.title, 'b': a.body})),
+              (a) => unawaited(
+                _send(PacketType.alert, {'n': _name, 'l': a.level.name, 'ti': clip(a.title, 80), 'b': clip(a.body)}),
+              ),
             ),
       );
     final pa = transport is PeerAwareTransport ? transport : null;
@@ -373,6 +375,11 @@ class MeshModule implements SurvivalModule {
       ..add(Timer.periodic(saveEvery, (_) => unawaited(_persist())))
       ..add(Timer.periodic(const Duration(minutes: 1), (_) => unawaited(_maybeSendPosition())))
       ..add(Timer.periodic(const Duration(seconds: 30), (_) => unawaited(checkInTick())));
+    if (_sosActive) {
+      // Se paró el módulo con el SOS puesto: sigue pidiendo ayuda.
+      _sosTimer = Timer.periodic(sosEvery, (_) => unawaited(_emitSos()));
+      unawaited(_emitSos());
+    }
     _publishCheckIn();
     await checkInTick(); // el plazo pudo vencer con la app cerrada
   }
@@ -442,6 +449,7 @@ class MeshModule implements SurvivalModule {
     String? to,
     Uint8List? toKey,
     int ttl = MeshPacket.defaultTtl,
+    bool? ephemeral,
   }) async {
     final ctx = _ctx, router = _router, me = _me;
     if (ctx == null || router == null || me == null) return null;
@@ -452,7 +460,7 @@ class MeshModule implements SurvivalModule {
       now: ctx.now(),
       recipient: to,
       ttl: ttl,
-      ephemeral: type == PacketType.announce,
+      ephemeral: ephemeral ?? _liveOnly(type),
     );
     if (toKey != null) {
       p = p.withPayload(await PersonalKeys.sealFor(toKey, p.payload, p.addressedHeader()));
@@ -466,6 +474,12 @@ class MeshModule implements SurvivalModule {
     }
     return p;
   }
+
+  /// Lo que solo vale al momento no se guarda ni se lleva a otros grupos: si
+  /// no, la presencia y las posiciones (cada pocos segundos y de cada persona)
+  /// llenarían el almacén de 300 paquetes y echarían los mensajes de verdad.
+  /// El SOS sí se guarda: lleva su propia posición.
+  static bool _liveOnly(PacketType type) => type == PacketType.announce || type == PacketType.position;
 
   Future<void> _sendText(String raw) async {
     final ctx = _ctx;
@@ -704,10 +718,18 @@ class MeshModule implements SurvivalModule {
   Future<void> _ack(MeshPacket p) async {
     // Vuelve por donde vino: basta con los saltos recorridos y uno de margen.
     final ttl = min(MeshPacket.defaultTtl, max(1, p.hops + 1));
-    await _send(PacketType.ack, {
-      'n': _name,
-      'a': [p.id],
-    }, to: p.origin, ttl: ttl); // dirigido: vuelve por la ruta aprendida
+    // Las confirmaciones de un mensaje al grupo (una por persona) no se
+    // guardan; las de un privado sí, para que el ✓✓ vuelva aunque tarde.
+    await _send(
+      PacketType.ack,
+      {
+        'n': _name,
+        'a': [p.id],
+      },
+      to: p.origin, // dirigido: vuelve por la ruta aprendida
+      ttl: ttl,
+      ephemeral: p.type != PacketType.direct,
+    );
   }
 
   // ----------------------------------------------------------------- recibir --
@@ -985,12 +1007,13 @@ class MeshModule implements SurvivalModule {
     }
     _timers.clear();
     _sosTimer?.cancel();
+    _sosTimer = null;
     _announceSoon?.cancel();
     for (final s in _subs) {
       await s.cancel();
     }
     _subs.clear();
-    await _router?.stop();
+    await _router?.dispose(); // cada arranque crea un router nuevo
     _router = null;
     await _persist();
     _ctx = null;

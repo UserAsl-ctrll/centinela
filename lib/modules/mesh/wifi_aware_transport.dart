@@ -69,6 +69,7 @@ class WifiAwareTransport implements PeerAwareTransport {
       _active = await _channel.invokeMethod<bool>('start') ?? false;
       _maxMessage = await _channel.invokeMethod<int>('maxMessage') ?? 0;
       if (_maxMessage <= Fragments.headerSize) _active = false;
+      // Arranca aunque el Wi-Fi esté apagado: al encenderlo llega un evento "state".
       _status.add(_active ? 'Buscando móviles por Wi-Fi…' : 'Wi-Fi apagado o no disponible');
     } catch (e) {
       _active = false;
@@ -78,6 +79,13 @@ class WifiAwareTransport implements PeerAwareTransport {
 
   void _onEvent(dynamic e) {
     if (e is! Map) return;
+    if (e['type'] == 'state') {
+      // El Wi-Fi se apagó (se pierden los vecinos) o volvió (se busca otra vez).
+      _active = e['active'] == true && _maxMessage > Fragments.headerSize;
+      if (!_active) _forgetPeers();
+      _status.add(_active ? 'Buscando móviles por Wi-Fi…' : 'Wi-Fi apagado o no disponible');
+      return;
+    }
     final peer = e['peer'];
     if (peer is! String) return;
     switch (e['type']) {
@@ -119,11 +127,17 @@ class WifiAwareTransport implements PeerAwareTransport {
     }
   }
 
+  void _forgetPeers() {
+    if (_peers.isEmpty) return;
+    _peers.clear();
+    _peerCount.add(0);
+  }
+
   @override
   Future<void> stop() async {
     await _sub?.cancel();
     _sub = null;
-    _peers.clear();
+    _forgetPeers();
     _active = false;
     try {
       await _channel.invokeMethod<void>('stop');

@@ -1,6 +1,9 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'dart:convert';
+
+import 'package:centinela/app/map/catalog.dart';
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/packs.dart';
 import 'package:centinela/app/map/world_map.dart';
@@ -13,6 +16,35 @@ import 'package:material_ui/material_ui.dart';
 
 /// Paquete real generado con tool/trailpack (Cabo de Gata, Almería).
 final fixture = File('test/fixtures/cabo_de_gata.cwp').readAsBytesSync();
+
+/// Catálogo como el que publica tool/trailpack/build_catalog.py.
+final catalogJson = Uint8List.fromList(
+  utf8.encode(
+    jsonEncode({
+      'version': 1,
+      'packs': [
+        {
+          'id': 'cabo_de_gata',
+          'name': 'Cabo de Gata',
+          'bbox': [-2.35, 36.7, -1.95, 36.95],
+          'date': '2026-12-17',
+          'bytes': 427845,
+          'url': 'packs/cabo_de_gata.cwp',
+        },
+        {
+          'id': 'sierra',
+          'name': 'Sierra de Guadarrama',
+          'bbox': [-4.25, 40.65, -3.65, 41.05],
+          'date': '2026-12-17',
+          'bytes': 1851004,
+          'url': 'packs/sierra.cwp',
+        },
+        {'id': 'roto', 'name': 'Sin bbox'}, // incompleta: se ignora
+        {'id': 'http', 'name': 'Inseguro', 'bbox': [0, 0, 1, 1], 'bytes': 1, 'url': 'http://x.org/a.cwp'},
+      ],
+    }),
+  ),
+);
 
 void main() {
   group('Formato CWP1', () {
@@ -66,6 +98,19 @@ void main() {
         broken[i] = 0xFF;
       }
       expect(() => WorldMap.parse(broken)..checkAll(), throwsA(anything));
+    });
+  });
+
+  group('Catálogo', () {
+    test('lee el catálogo, resuelve enlaces y descarta lo incompleto o inseguro', () {
+      final c = PackCatalog.parse(catalogJson, PackCatalog.defaultUrl);
+      expect(c.entries.map((e) => e.id), ['cabo_de_gata', 'sierra']);
+      expect(c.entries.first.url.toString(), 'https://centinela-mapas.omkdevelopers.workers.dev/packs/cabo_de_gata.cwp');
+      // Desde Madrid: primero la sierra (más cerca); estando en Cabo de Gata, esa primero.
+      expect(c.sortedFor(const GeoPoint(40.42, -3.70)).first.id, 'sierra');
+      expect(c.sortedFor(const GeoPoint(36.79, -2.09)).first.id, 'cabo_de_gata');
+      expect(() => PackCatalog.parse(Uint8List.fromList(utf8.encode('<html>')), PackCatalog.defaultUrl),
+          throwsFormatException);
     });
   });
 
@@ -138,6 +183,7 @@ void main() {
               pick: () async => fixture,
               download: (url, progress) async {
                 downloads.add(url);
+                if (url.path.endsWith('catalogo.json')) return catalogJson;
                 progress(fixture.length ~/ 2, fixture.length);
                 return fixture;
               },
@@ -197,5 +243,17 @@ void main() {
     await settleIo(() => lib.packs.isNotEmpty);
     expect(downloads.single.host, 'ejemplo.org');
     expect(find.textContaining('Instalado: Cabo de Gata'), findsOneWidget);
+
+    // Catálogo de Cloudflare: lo instalado se marca; lo demás, un toque.
+    await tester.ensureVisible(find.text('Mapas disponibles para descargar'));
+    await tester.tap(find.text('Mapas disponibles para descargar'));
+    await tester.pumpAndSettle();
+    expect(downloads.last, PackCatalog.defaultUrl);
+    expect(find.text('Sierra de Guadarrama'), findsOneWidget);
+    expect(find.text('Instalado'), findsOneWidget);
+    await tester.ensureVisible(find.byTooltip('Descargar Sierra de Guadarrama'));
+    await tester.tap(find.byTooltip('Descargar Sierra de Guadarrama'));
+    await settleIo(() => find.textContaining('Instalado: ').evaluate().isNotEmpty);
+    expect(downloads.last.toString(), 'https://centinela-mapas.omkdevelopers.workers.dev/packs/sierra.cwp');
   });
 }
