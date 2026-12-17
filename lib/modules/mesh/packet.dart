@@ -26,6 +26,12 @@ enum PacketType {
   /// Posición GPS compartida con el grupo.
   position(8),
 
+  /// Pase de lista: "¿estáis bien?".
+  rollCall(10),
+
+  /// Respuesta a un pase de lista (dirigida a quien preguntó).
+  rollCallReply(11),
+
   /// Sincronización con un vecino (filtro Bloom de lo que ya tengo). Nunca se reenvía.
   sync(9);
 

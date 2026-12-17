@@ -74,6 +74,9 @@ class GroupCipher {
       sentAt: inner.sentAt,
       payload: Uint8List(0),
       ephemeral: inner.ephemeral,
+      // Pista visible para enrutar sin abrir el sobre. Solo es un id de nodo
+      // (el origen ya va a la vista); el destinatario auténtico va dentro.
+      recipient: inner.recipient,
     );
     final box = await _aead.encrypt(
       inner.copyWith(ttl: 0, hops: 0).encode(),

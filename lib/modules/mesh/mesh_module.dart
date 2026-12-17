@@ -161,6 +161,18 @@ class MeshModule implements SurvivalModule {
   /// Una posición más vieja que esto no se comparte (el GPS se ha perdido).
   static const maxFixAge = Duration(minutes: 15);
 
+  /// Mis pases de lista (para reconocer sus respuestas).
+  final _myRollCalls = <String>{};
+
+  /// Un pase de lista más viejo que esto ya no pide respuesta.
+  static const rollCallMaxAge = Duration(hours: 1);
+
+  /// Aviso si no respondo: plazo, intervalo y si ya avisé de que se acaba.
+  DateTime? _checkInDeadline;
+  Duration? _checkInInterval;
+  bool _checkInWarned = false;
+  static const checkInWarnBefore = Duration(minutes: 10);
+
   static const maxTextLength = 280;
 
   /// Tope en bytes (UTF-8): 280 emojis ocuparían 1120 bytes y no cabrían.
@@ -173,6 +185,7 @@ class MeshModule implements SurvivalModule {
   static const _contactsKey = 'mesh.contacts';
   static const _packetsKey = 'mesh.packets';
   static const _shareKey = 'mesh.shareLocation';
+  static const _checkInKey = 'mesh.checkIn';
 
   /// Recorta a [maxTextLength] caracteres y [maxTextBytes] bytes sin partir
   /// ningún carácter (emojis incluidos).
@@ -226,6 +239,7 @@ class MeshModule implements SurvivalModule {
     final stored = await _keys.load();
     _cipher = stored == null ? null : GroupCipher.fromKey(stored);
     _shareLocation = await _storage.read(_shareKey) == '1';
+    _loadCheckIn(await _storage.read(_checkInKey));
     _fix = ctx.blackboard.latest<LocationFix>();
 
     // Bluetooth directo + Wi-Fi Aware si el móvil lo tiene + puente LoRa
@@ -307,6 +321,15 @@ class MeshModule implements SurvivalModule {
         }),
       )
       ..add(ctx.bus.on<MeshSos>().listen((c) => unawaited(_setSos(c.active, c.note))))
+      ..add(ctx.bus.on<MeshRollCall>().listen((_) => unawaited(_startRollCall())))
+      ..add(
+        ctx.bus.on<MeshRollCallAnswer>().listen(
+          (c) => unawaited(
+            _send(PacketType.rollCallReply, {'n': _name, 'r': c.requestId, 'ok': c.ok}, to: c.toNode),
+          ),
+        ),
+      )
+      ..add(ctx.bus.on<MeshCheckIn>().listen((c) => unawaited(_setCheckIn(c.interval))))
       ..add(
         ctx.bus.on<LocationFix>().listen((f) {
           _fix = f;
@@ -333,7 +356,7 @@ class MeshModule implements SurvivalModule {
       ..add(
         ctx.bus
             .on<Alert>()
-            .where((a) => a.level != AlertLevel.info && !a.ruleId.startsWith('peer'))
+            .where((a) => a.level != AlertLevel.info && !a.ruleId.startsWith('peer') && !a.ruleId.startsWith('mesh:'))
             .listen(
               (a) => unawaited(_send(PacketType.alert, {'n': _name, 'l': a.level.name, 'ti': a.title, 'b': a.body})),
             ),
@@ -348,7 +371,10 @@ class MeshModule implements SurvivalModule {
       ..add(Timer.periodic(syncEvery, (_) => unawaited(router.requestSync())))
       ..add(Timer.periodic(retryEvery, (_) => _retryOutbox()))
       ..add(Timer.periodic(saveEvery, (_) => unawaited(_persist())))
-      ..add(Timer.periodic(const Duration(minutes: 1), (_) => unawaited(_maybeSendPosition())));
+      ..add(Timer.periodic(const Duration(minutes: 1), (_) => unawaited(_maybeSendPosition())))
+      ..add(Timer.periodic(const Duration(seconds: 30), (_) => unawaited(checkInTick())));
+    _publishCheckIn();
+    await checkInTick(); // el plazo pudo vencer con la app cerrada
   }
 
   Future<PersonalKeys> _loadPersonalKeys() async {
@@ -390,20 +416,21 @@ class MeshModule implements SurvivalModule {
         source: id,
         at: ctx.now(),
         contacts: [
-          for (final c in _book.all)
-            MeshContact(
-              nodeId: c.nodeId,
-              name: c.displayName,
-              code: c.code,
-              lastSeen: c.lastSeen,
-              hops: c.hops,
-              canMessage: c.agreementKey != null,
-              keyChanged: c.keyChanged,
-            ),
+          for (final c in _book.all) _contactOf(c),
         ],
       ),
     );
   }
+
+  static MeshContact _contactOf(Contact c) => MeshContact(
+    nodeId: c.nodeId,
+    name: c.displayName,
+    code: c.code,
+    lastSeen: c.lastSeen,
+    hops: c.hops,
+    canMessage: c.agreementKey != null,
+    keyChanged: c.keyChanged,
+  );
 
   // ------------------------------------------------------------------ enviar --
 
@@ -568,6 +595,101 @@ class MeshModule implements SurvivalModule {
     return GeoPoint(la.toDouble(), lo.toDouble());
   }
 
+  // ------------------------------------------------------- pase de lista --
+
+  Future<void> _startRollCall() async {
+    final ctx = _ctx;
+    if (ctx == null) return;
+    final p = await _send(PacketType.rollCall, {'n': _name});
+    if (p == null) return;
+    _myRollCalls.add(p.id);
+    final now = ctx.now();
+    ctx.bus.publish(
+      MeshRollCallState(
+        source: id,
+        at: now,
+        requestId: p.id,
+        asked: [
+          for (final c in _book.all)
+            if (now.difference(c.lastSeen) < const Duration(hours: 24)) _contactOf(c),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------- aviso si no respondo --
+
+  void _loadCheckIn(String? raw) {
+    final parts = raw?.split('|');
+    if (parts == null || parts.length != 2) return;
+    final deadline = int.tryParse(parts[0]), minutes = int.tryParse(parts[1]);
+    if (deadline == null || minutes == null) return;
+    _checkInDeadline = DateTime.fromMillisecondsSinceEpoch(deadline);
+    _checkInInterval = Duration(minutes: minutes);
+  }
+
+  Future<void> _setCheckIn(Duration? interval) async {
+    final ctx = _ctx;
+    if (ctx == null) return;
+    _checkInWarned = false;
+    if (interval == null || interval <= Duration.zero) {
+      _checkInDeadline = null;
+      _checkInInterval = null;
+      await _storage.write(_checkInKey, null);
+    } else {
+      _checkInInterval = interval;
+      _checkInDeadline = ctx.now().add(interval);
+      await _storage.write(_checkInKey, '${_checkInDeadline!.millisecondsSinceEpoch}|${interval.inMinutes}');
+    }
+    _publishCheckIn();
+  }
+
+  void _publishCheckIn({bool fired = false}) {
+    final ctx = _ctx;
+    if (ctx == null) return;
+    ctx.bus.publish(
+      MeshCheckInState(
+        source: id,
+        at: ctx.now(),
+        deadline: _checkInDeadline,
+        interval: _checkInInterval,
+        fired: fired,
+      ),
+    );
+  }
+
+  static String _clock(DateTime t) => '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
+  /// Comprueba el plazo: avisa 10 min antes y, si vence, envía el SOS.
+  /// Se llama cada 30 s (y al arrancar, por si venció con la app cerrada).
+  Future<void> checkInTick() async {
+    final ctx = _ctx, deadline = _checkInDeadline;
+    if (ctx == null || deadline == null) return;
+    final now = ctx.now();
+    if (!now.isBefore(deadline)) {
+      final since = deadline.subtract(_checkInInterval ?? Duration.zero);
+      _checkInDeadline = null;
+      _checkInInterval = null;
+      await _storage.write(_checkInKey, null);
+      await _setSos(true, 'Aviso automático: no ha confirmado que está bien desde las ${_clock(since)}.');
+      _publishCheckIn(fired: true);
+      return;
+    }
+    if (!_checkInWarned && now.isAfter(deadline.subtract(checkInWarnBefore))) {
+      _checkInWarned = true;
+      ctx.bus.publish(
+        Alert(
+          source: id,
+          at: now,
+          ruleId: 'mesh:checkin',
+          level: AlertLevel.warning,
+          title: 'Confirma que estás bien',
+          body: 'Si no confirmas antes de las ${_clock(deadline)}, se enviará un SOS automático al grupo.',
+        ),
+      );
+    }
+  }
+
   void _retryOutbox() {
     final ctx = _ctx, router = _router;
     if (ctx == null || router == null) return;
@@ -585,7 +707,7 @@ class MeshModule implements SurvivalModule {
     await _send(PacketType.ack, {
       'n': _name,
       'a': [p.id],
-    }, ttl: ttl);
+    }, to: p.origin, ttl: ttl); // dirigido: vuelve por la ruta aprendida
   }
 
   // ----------------------------------------------------------------- recibir --
@@ -631,6 +753,7 @@ class MeshModule implements SurvivalModule {
     final ctx = _ctx;
     if (ctx == null) return;
     _mine.add(p.id);
+    if (p.type == PacketType.rollCall) _myRollCalls.add(p.id);
     if (p.type != PacketType.text) return; // los privados van cifrados para el otro
     final text = p.body['t'];
     if (text is! String) return;
@@ -688,6 +811,24 @@ class MeshModule implements SurvivalModule {
         _onAck(ctx, p, from, at);
       case PacketType.position:
         _onPosition(ctx, p, from);
+      case PacketType.rollCall:
+        if (p.replayed || ctx.now().difference(p.sentAt) > rollCallMaxAge) return;
+        ctx.bus.publish(
+          MeshRollCallRequest(source: id, at: ctx.now(), requestId: p.id, fromNode: p.origin, fromName: from),
+        );
+      case PacketType.rollCallReply:
+        final r = p.body['r'];
+        if (p.recipient != _nodeId || r is! String || !_myRollCalls.contains(r)) return;
+        ctx.bus.publish(
+          MeshRollCallReply(
+            source: id,
+            at: at,
+            requestId: r,
+            byNode: p.origin,
+            byName: from,
+            ok: p.body['ok'] != false,
+          ),
+        );
       case PacketType.announce || PacketType.sealed || PacketType.sync || null:
         return; // la presencia ya está en la libreta de contactos
     }

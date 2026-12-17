@@ -150,4 +150,64 @@ void main() {
     expect(find.textContaining('✓✓ lo ha recibido Beto'), findsOneWidget);
     expect(find.textContaining('Beto pide ayuda: Me he perdido'), findsOneWidget);
   });
+
+  testWidgets('pase de lista: contestar y ver el recuento del mío', (tester) async {
+    bus
+      ..publish(MeshRollCallRequest(source: 't', at: now, requestId: 'r1', fromNode: 'bbbbbbbb', fromName: 'Beto'))
+      ..publish(
+        MeshRollCallState(
+          source: 't',
+          at: now,
+          requestId: 'mine',
+          asked: [
+            MeshContact(
+              nodeId: 'cccccccc',
+              name: 'Ciro',
+              code: 'x',
+              lastSeen: now,
+              hops: 1,
+              canMessage: true,
+              keyChanged: false,
+            ),
+            MeshContact(
+              nodeId: 'dddddddd',
+              name: 'Dani',
+              code: 'y',
+              lastSeen: now,
+              hops: 1,
+              canMessage: true,
+              keyChanged: false,
+            ),
+          ],
+        ),
+      )
+      ..publish(MeshRollCallReply(source: 't', at: now, requestId: 'mine', byNode: 'cccccccc', byName: 'Ciro', ok: false));
+    await pumpGroup(tester);
+    await tester.pump();
+    final answers = <MeshRollCallAnswer>[];
+    bus.on<MeshRollCallAnswer>().listen(answers.add);
+
+    expect(find.textContaining('Beto pasa lista'), findsOneWidget);
+    expect(find.textContaining('Ciro necesita ayuda'), findsOneWidget);
+    expect(find.textContaining('1 sin responder (Dani)'), findsOneWidget);
+
+    await tester.tap(find.widgetWithText(TextButton, 'Estoy bien'));
+    await tester.pump();
+    await tester.pump();
+    expect(answers.single.ok, isTrue);
+    expect(answers.single.toNode, 'bbbbbbbb');
+    expect(find.textContaining('Beto pasa lista'), findsNothing);
+  });
+
+  testWidgets('aviso si no respondo: elegir plazo', (tester) async {
+    await pumpGroup(tester);
+    await tester.pump();
+    final sets = <MeshCheckIn>[];
+    bus.on<MeshCheckIn>().listen(sets.add);
+    await tester.tap(find.text('Aviso si no respondo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cada 2 h'));
+    await tester.pumpAndSettle();
+    expect(sets.single.interval, const Duration(hours: 2));
+  });
 }

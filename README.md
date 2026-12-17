@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.10)
+## Módulos incluidos (v0.11)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -12,7 +12,7 @@ las cruza para generar alertas.
 | `energy` | Previsión de batería; el núcleo pasa a modo ahorro con < 20 % | Batería |
 | `environment` | Tendencia de presión a 3 h → aviso de tormenta (≥3 hPa/3 h) | Barómetro (si lo hay) |
 | `radar_ble` | Dispositivos Bluetooth cercanos, distancia aproximada y si se acercan | Bluetooth LE |
-| `mesh` | Chat de grupo y privado, SOS con posición, ubicación del grupo, confirmaciones y presencia entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos) y **lleva** los mensajes a quien aparece después. Puente LoRa opcional | Bluetooth LE + Wi-Fi Aware si lo hay (+ nodo Meshtastic opcional) |
+| `mesh` | Chat de grupo y privado, SOS con posición, ubicación del grupo, pase de lista, aviso si no respondo, confirmaciones y presencia entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos) y **lleva** los mensajes a quien aparece después. Puente LoRa opcional | Bluetooth LE + Wi-Fi Aware si lo hay (+ nodo Meshtastic opcional) |
 | `navigation` | GPS sin cobertura: posición, puntos marcados (campamento, agua, coche…) y camino recorrido. Avisa si la batería no alcanza para volver | GPS |
 | `compass` | Brújula con norte real: la flecha de vuelta dice "gira 40° a la derecha" sin tener que andar. Solo se enciende con el mapa abierto | Magnetómetro |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
@@ -326,10 +326,26 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   por todos. Hace falta tener el Wi-Fi encendido (no conectado a ninguna red). En iOS no
   está disponible. Código nativo en `WifiAwareMesh.kt`.
 
+### Fase 1C: seguridad activa del grupo
+
+- **Rutas directas** (como Meshtastic 2.6): cada móvil aprende por qué vecino le llega
+  cada persona (10 min de validez). Los privados, las confirmaciones y las respuestas al
+  pase de lista van solo por ese camino; si no hay ruta, o al reintentar, se inunda como
+  siempre. Para poder enrutar sin abrir el sobre, el id de nodo del destinatario va a la
+  vista (como el del remitente); nombres y contenido siguen cifrados.
+- **Pase de lista:** «Pasar lista» pregunta a todo el grupo «¿estás bien?». Cada uno
+  contesta «Estoy bien» o «Ayuda» y quien preguntó ve el recuento y quién falta por
+  responder.
+- **Aviso si no respondo** (como los comunicadores por satélite de montaña): eliges un
+  plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
+  solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
+  plazo venció, el SOS sale enseguida.
+
 ## Siguientes fases previstas
 
-- **Comunicación 1C:** rutas directas para los privados (como Meshtastic 2.6) y
-  Wi-Fi Aware en iOS 26.
+- **Wi-Fi Aware en iPhone (iOS 26):** Apple exige emparejar cada par de dispositivos antes
+  de conectar y un permiso especial de la cuenta de desarrollador; con Android aún da
+  problemas. Se hará cuando sea viable.
 
 ## Siguientes módulos previstos
 
