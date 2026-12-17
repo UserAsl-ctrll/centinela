@@ -286,6 +286,8 @@ void main() {
     expect(find.text('Más gobiernos evacuando a su personal.'), findsOneWidget);
     expect(find.text('Precaución rutinaria o coincidencia · improbable'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Ver el razonamiento completo'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Ver el razonamiento completo'));
     await tester.pumpAndSettle();
     expect(find.text('FALTA PARA CONFIRMARLO'), findsOneWidget);
