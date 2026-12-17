@@ -16,6 +16,10 @@ import '../../core/geo.dart';
 ///    reparten por la malla ni se presentan como hechos.
 ///
 /// Después, el nivel de alerta para tu familia, con qué hacer en cada uno.
+extension on WorldItem {
+  double get kindWeight => Foresight.kindOf(this)?.weight ?? 0;
+}
+
 abstract final class Foresight {
   /// Señales que cuentan juntas.
   static const window = Duration(days: 21);
@@ -53,6 +57,7 @@ abstract final class Foresight {
           countryName: country?.name ?? code,
           signals: kinds,
           hypotheses: _hypotheses(kinds, list),
+          evidence: [...list]..sort((a, b) => b.kindWeight.compareTo(a.kindWeight)),
           distanceKm: here == null || country == null ? null : Geo.distanceM(here, country.center) / 1000,
         ),
       );

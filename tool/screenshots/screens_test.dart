@@ -19,6 +19,7 @@ import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
+import 'package:centinela/modules/osint/foresight.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -231,16 +232,83 @@ void _feedWorld(ModuleHost host) {
     detail: detail,
     distanceKm: km,
   );
+  // Alerta temprana de ejemplo: un país con evacuación, cielo cerrado y apuestas
+  // al alza; otro con la moneda hundiéndose; y dos indicios sueltos.
+  WorldItem e(
+    String id,
+    String feed,
+    String cc,
+    WorldLevel l,
+    String title, {
+    int hoursAgo = 6,
+    Claim claim = Claim.fact,
+    Verification v = Verification.confirmed,
+    double lat = 53.5,
+    double lon = 28.0,
+  }) => WorldItem(
+    id: id,
+    feed: feed,
+    hazard: WorldHazard.unrest,
+    level: l,
+    title: title,
+    at: now.subtract(Duration(hours: hoursAgo)),
+    point: GeoPoint(lat, lon),
+    country: cc,
+    claim: claim,
+    verification: v,
+    change: hoursAgo < 12 ? WorldChange.fresh : WorldChange.none,
+  );
+  final early = [
+    e('state:BY:od', 'state', 'BY', WorldLevel.high, 'EE. UU. evacúa a su personal de Bielorrusia', hoursAgo: 5),
+    e('easa:czib-2026-11', 'easa', 'BY', WorldLevel.high, 'Espacio aéreo de riesgo: Bielorrusia', hoursAgo: 30),
+    e(
+      'poly:1',
+      'poly',
+      'BY',
+      WorldLevel.elevated,
+      '«Russia x Belarus military action against an EU country by March?» 34 % (+14 en 7 días)',
+      hoursAgo: 2,
+      claim: Claim.forecast,
+      v: Verification.unverified,
+    ),
+    e('fx:TRY', 'fx', 'TR', WorldLevel.high, 'Se hunde la moneda de Turquía: −12 % en 9 días', hoursAgo: 20, lat: 39, lon: 35),
+    e('state:TR', 'state', 'TR', WorldLevel.elevated, 'EE. UU.: no viajar a Turquía', hoursAgo: 40, lat: 39, lon: 35),
+    WorldItem(
+      id: 'kev:week',
+      feed: 'kev',
+      hazard: WorldHazard.signal,
+      level: WorldLevel.elevated,
+      title: 'Más ciberataques de lo normal: 19 fallos explotados nuevos en 7 días',
+      at: now.subtract(const Duration(hours: 9)),
+      claim: Claim.signal,
+      verification: Verification.provisional,
+    ),
+    WorldItem(
+      id: 'wiki:fear:es',
+      feed: 'wiki',
+      hazard: WorldHazard.signal,
+      level: WorldLevel.low,
+      title: 'Más gente de lo normal lee sobre refugio antiaéreo, yoduro de potasio…',
+      at: now.subtract(const Duration(hours: 14)),
+      claim: Claim.signal,
+      verification: Verification.provisional,
+    ),
+  ];
+  const here = GeoPoint(40.42, -3.70);
+  final sets = Foresight.evaluate(early, now, here: here);
   host.bus.publish(
     WorldSnapshot(
       source: 'osint',
       at: now,
+      hypotheses: sets,
+      family: Foresight.family(early, sets),
       checkedAt: now.subtract(const Duration(minutes: 4)),
       nextCheckAt: now.add(const Duration(minutes: 11)),
       index: 41,
       trend: WorldTrend.worse,
-      here: const GeoPoint(40.42, -3.70),
+      here: here,
       items: [
+        ...early,
         w(
           'cap:1',
           WorldHazard.wind,

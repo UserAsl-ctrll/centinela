@@ -75,6 +75,25 @@ jobs:
               --notes "APK de prueba (firmado con la clave de depuración). Novedades: ver el README."
           fi
 
+  # Capturas de las pantallas en cada PR (tool/screenshots), publicadas en la
+  # Release "capturas" para ver el diseño antes de fusionar.
+  capturas:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter test tool/screenshots --update-goldens
+      - name: Publicar las capturas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view capturas >/dev/null 2>&1 || gh release create capturas --prerelease --title "Capturas de pantalla" --notes "Las genera la CI en cada PR (tool/screenshots)."
+          gh release upload capturas tool/screenshots/goldens/*.png --clobber
+
   ios:
     if: github.event_name == 'workflow_dispatch' && inputs.ios
     runs-on: macos-latest

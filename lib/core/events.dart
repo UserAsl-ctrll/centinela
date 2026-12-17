@@ -831,6 +831,7 @@ class WorldHypothesisSet {
     required this.countryName,
     required this.signals,
     required this.hypotheses,
+    this.evidence = const [],
     this.distanceKm,
   });
   final String country;
@@ -839,6 +840,9 @@ class WorldHypothesisSet {
   /// Tipos de señal distintos que hay (al menos dos para que haya hipótesis).
   final Set<SignalKind> signals;
   final List<WorldHypothesis> hypotheses;
+
+  /// Las señales concretas que se cruzan (para enseñar de dónde sale todo).
+  final List<WorldItem> evidence;
 
   /// Distancia del centro del país a tu posición.
   final double? distanceKm;
