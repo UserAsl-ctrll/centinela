@@ -44,7 +44,7 @@ abstract final class Indicators {
   /// Cuánto fiarse de cada fuente por defecto (A–E).
   static Verification verificationOf(String feed) => switch (feed) {
     // Prensa: muchas noticias no hacen un hecho.
-    'gdelt' => Verification.unverified,
+    'gdelt' || 'home' => Verification.unverified,
     // Un punto caliente del satélite puede ser una quema agrícola o una fábrica.
     'firms' => Verification.provisional,
     // Lo que se apuesta no es lo que pasa.

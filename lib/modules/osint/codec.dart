@@ -168,6 +168,7 @@ abstract final class WorldCodec {
     if (i.verification != Verification.confirmed) 'vf': i.verification.name,
     if (i.claim != Claim.fact) 'cl': i.claim.name,
     if (i.country != null) 'cc': i.country,
+    if (i.refs.isNotEmpty) 'rf': [for (final r in i.refs) r.toJson()],
   };
 
   /// Lee un suceso; lo que falta (memorias de versiones viejas) toma su valor por defecto.
@@ -192,6 +193,7 @@ abstract final class WorldCodec {
       verification: _byName(Verification.values, j['vf']) ?? Verification.confirmed,
       claim: _byName(Claim.values, j['cl']) ?? Claim.fact,
       country: j['cc'] as String?,
+      refs: [for (final r in (j['rf'] as List? ?? const [])) ?SourceRef.fromJson(r)],
     );
   }
 }
