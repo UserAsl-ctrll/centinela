@@ -639,19 +639,6 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
 
-### v0.32: más fichas, y filtro por edad y embarazo
-
-- 13 fichas más de la EMA (lavanda, pasiflora, tila, menta, romero, hinojo, prímula, salvia,
-  frambueso y hamamelis); 37 en total, todas con la dosis comprobada contra el PDF original.
-- Las fichas que no son para un bebé, un niño de esa edad o una embarazada ya no salen, y la
-  respuesta dice cuántas se han ocultado.
-
-### v0.31: fichas de remedios con evidencia
-
-- 24 fichas de remedios: 5 de Cochrane y OMS y 19 de las monografías de la UE (EMA), con dosis
-  copiada de la fuente, cuándo no usarlas, cuándo no bastan y su nivel de evidencia. Detalle en
-  «Saber: fichas de remedios con evidencia». Pendientes de revisión por un sanitario.
-
 ### v0.33: lo mejor de los proyectos abiertos de OSINT, adaptado
 
 Ideas estudiadas en World Monitor (koala73/worldmonitor, AGPL-3.0), Bellingcat y awesome-osint, y
@@ -665,6 +652,19 @@ reescritas para Centinela (no se ha copiado código):
   sin conexión no cuenta.
 - **Copia archivada de cada fuente** (método Bellingcat): enlace al Internet Archive junto a cada
   fuente, por si el original desaparece.
+
+### v0.32: más fichas, y filtro por edad y embarazo
+
+- 13 fichas más de la EMA (lavanda, pasiflora, tila, menta, romero, hinojo, prímula, salvia,
+  frambueso y hamamelis); 37 en total, todas con la dosis comprobada contra el PDF original.
+- Las fichas que no son para un bebé, un niño de esa edad o una embarazada ya no salen, y la
+  respuesta dice cuántas se han ocultado.
+
+### v0.31: fichas de remedios con evidencia
+
+- 24 fichas de remedios: 5 de Cochrane y OMS y 19 de las monografías de la UE (EMA), con dosis
+  copiada de la fuente, cuándo no usarlas, cuándo no bastan y su nivel de evidencia. Detalle en
+  «Saber: fichas de remedios con evidencia». Pendientes de revisión por un sanitario.
 
 ### v0.30: hechos frente a palabras
 
