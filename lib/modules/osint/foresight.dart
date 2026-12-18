@@ -50,14 +50,16 @@ abstract final class Foresight {
     final out = <WorldHypothesisSet>[];
     for (final MapEntry(key: code, value: list) in byCountry.entries) {
       final kinds = {for (final i in list) kindOf(i)!};
-      if (kinds.length < 2) continue;
+      // Dos tipos distintos, o una evacuación sola: es la acción más cara y la
+      // que más se adelanta (Ucrania 2022: un mes antes; ver casebook.dart).
+      if (kinds.length < 2 && !kinds.contains(SignalKind.evacuation)) continue;
       final country = Countries.byCode(code);
       out.add(
         WorldHypothesisSet(
           country: code,
           countryName: country?.name ?? code,
           signals: kinds,
-          hypotheses: _hypotheses(kinds, list),
+          hypotheses: _hypotheses(kinds, list, now),
           evidence: [...list]..sort((a, b) => b.kindWeight.compareTo(a.kindWeight)),
           distanceKm: here == null || country == null ? null : Geo.distanceM(here, country.center) / 1000,
         ),
@@ -67,10 +69,11 @@ abstract final class Foresight {
     return out;
   }
 
-  static List<WorldHypothesis> _hypotheses(Set<SignalKind> k, List<WorldItem> items) {
+  static List<WorldHypothesis> _hypotheses(Set<SignalKind> k, List<WorldItem> items, DateTime now) {
     String said(SignalKind s) => items.where((i) => kindOf(i) == s).map((i) => i.title).first;
     final recentAir = items.any((i) => i.feed == 'easa' && i.level == WorldLevel.high);
     final rising = items.any((i) => i.change != WorldChange.none);
+    final t = timing(items, now);
 
     // H1: escalada armada o de seguridad.
     final h1For = <String>[
@@ -80,10 +83,13 @@ abstract final class Foresight {
       if (k.contains(SignalKind.travelBan)) said(SignalKind.travelBan),
       if (k.contains(SignalKind.blackout)) said(SignalKind.blackout),
     ];
+    if (t.accelerating) h1For.add('Las señales se aceleran: varias en menos de una semana.');
+    if (t.sequence) h1For.add('Siguen el orden típico de una escalada: avisos, luego evacuación, luego cielo cerrado.');
     final h1Against = <String>[
       if (!k.contains(SignalKind.airspace)) 'El espacio aéreo sigue abierto para las aerolíneas europeas.',
       if (!k.contains(SignalKind.evacuation)) 'Ningún gobierno ha ordenado evacuar a su personal.',
       if (!rising) 'Nada ha empeorado desde la última vuelta.',
+      if (t.chronic) 'Todos los avisos tienen más de seis meses: situación crónica, no nueva.',
     ];
     final double h1Score =
         (k.contains(SignalKind.evacuation) ? 3.0 : 0.0) +
@@ -91,7 +97,10 @@ abstract final class Foresight {
         (k.contains(SignalKind.forecast) ? 1.0 : 0.0) +
         (k.contains(SignalKind.travelBan) ? 1.0 : 0.0) +
         (k.contains(SignalKind.blackout) ? 1.5 : 0.0) +
-        (rising ? 1.0 : 0.0);
+        (rising ? 1.0 : 0.0) +
+        (t.accelerating ? 1.0 : 0.0) +
+        (t.sequence ? 0.5 : 0.0) -
+        (t.chronic ? 1.5 : 0.0);
 
     // H2: crisis interna (económica o política) sin guerra abierta.
     final h2For = <String>[
@@ -155,13 +164,14 @@ abstract final class Foresight {
           ),
         ),
       (
-        1.5,
+        t.chronic ? 4.0 : 1.5,
         WorldHypothesis(
           id: 'routine',
           title: 'Precaución rutinaria o coincidencia',
           mechanism: 'Precaución: avisos que llevan tiempo y señales que coinciden por casualidad.',
-          likelihood: _words(h1Score >= 4 ? 0.5 : 2),
+          likelihood: _words(h1Score >= 4 ? 0.5 : (t.chronic ? 4 : 2)),
           forIt: [
+            if (t.chronic) 'Los avisos llevan más de seis meses: es la situación de siempre.',
             if (!rising) 'Las señales llevan tiempo igual.',
             if (!k.contains(SignalKind.evacuation)) 'Sin evacuaciones.',
           ],
@@ -171,6 +181,47 @@ abstract final class Foresight {
       ),
     ]..sort((a, b) => b.$1.compareTo(a.$1));
     return [for (final (_, h) in hs) h];
+  }
+
+  /// Avisos así de viejos describen una situación crónica, no algo nuevo.
+  static const chronicAge = Duration(days: 180);
+
+  /// El tiempo entre señales:
+  ///  - aceleración: al menos dos tipos distintos en menos de 7 días;
+  ///  - secuencia: el orden típico de una escalada (aviso o apuesta → evacuación
+  ///    → cielo cerrado), con al menos dos de esos pasos en orden;
+  ///  - crónico: todo tiene más de [chronicAge].
+  static ({bool accelerating, bool sequence, bool chronic}) timing(List<WorldItem> items, DateTime now) {
+    if (items.isEmpty) return (accelerating: false, sequence: false, chronic: false);
+    final chronic = items.every((i) => now.difference(i.at) > chronicAge);
+    final firstOf = <SignalKind, DateTime>{};
+    for (final i in items) {
+      final k = kindOf(i);
+      if (k == null) continue;
+      final had = firstOf[k];
+      if (had == null || i.at.isBefore(had)) firstOf[k] = i.at;
+    }
+    var accelerating = false;
+    final kinds = firstOf.keys.toList();
+    for (var a = 0; a < kinds.length && !accelerating; a++) {
+      for (var b = a + 1; b < kinds.length; b++) {
+        if (firstOf[kinds[a]]!.difference(firstOf[kinds[b]]!).abs() <= const Duration(days: 7)) {
+          accelerating = true;
+          break;
+        }
+      }
+    }
+    DateTime? warn;
+    for (final k in [SignalKind.travelBan, SignalKind.forecast]) {
+      final d = firstOf[k];
+      if (d != null && (warn == null || d.isBefore(warn))) warn = d;
+    }
+    final steps = [?warn, ?firstOf[SignalKind.evacuation], ?firstOf[SignalKind.airspace]];
+    var sequence = steps.length >= 2;
+    for (var i = 1; i < steps.length; i++) {
+      if (!steps[i].isAfter(steps[i - 1])) sequence = false;
+    }
+    return (accelerating: accelerating, sequence: sequence, chronic: chronic);
   }
 
   /// Puntos → palabras. Nunca "seguro".

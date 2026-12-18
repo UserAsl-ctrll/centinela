@@ -52,6 +52,7 @@ class WorldScreen extends StatelessWidget {
             // Primero lo que puede venir y por qué; luego tu familia; después lo que ya pasa.
             FutureSection(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
             if (snap.impacts.isNotEmpty) ...[const SizedBox(height: Ui.gap), HomeImpactSection(snapshot: snap, now: t)],
+            if (snap.home != null) ...[const SizedBox(height: Ui.gap), BriefCard(snapshot: snap)],
             if (snap.family case final f?) ...[const SizedBox(height: Ui.gap), _FamilyCard(f)],
             const SizedBox(height: Ui.gap),
             _StatusCard(snap, t),
@@ -77,6 +78,11 @@ class WorldScreen extends StatelessWidget {
               _PulseCard(snap, t),
             ],
             if (snap.home != null) ...[const SizedBox(height: Ui.gap), DiscoveriesSection(snapshot: snap, now: t)],
+            if (snap.calibration.isNotEmpty) ...[const SizedBox(height: Ui.gap), CalibrationSection(cases: snap.calibration, now: t)],
+            if (snap.home case final h? when snap.trends.isNotEmpty) ...[
+              const SizedBox(height: Ui.gap),
+              TrendsCard(trends: snap.trends, home: h.name, now: t),
+            ],
             const SizedBox(height: Ui.gap),
             _FeedsCard(snap, onClear: () => bus.publish(WorldClearHistory(source: 'ui', at: now()))),
           ],

@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.23)
+## Módulos incluidos (v0.24)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -569,6 +569,25 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.24: calibración con crisis pasadas, el tiempo, aprendizaje e informe
+
+- **Libro de casos** (`osint/engine/casebook.dart`): Ucrania 2022, Sudán 2023, mar Rojo 2023 y
+  energía 2022, con las señales que Centinela habría visto en sus fechas reales y su fuente. Se
+  reproducen día a día con el motor actual y son pruebas permanentes. Resultado: Ucrania, aviso
+  32 días antes; Sudán, una semana tarde (golpe repentino sin señales caras); mar Rojo, no lo
+  trata como nuevo (faltan datos marítimos); energía, impacto medio en precios en Bélgica desde
+  el día de la invasión. La app enseña aciertos y fallos.
+- **Calibración aplicada**: una evacuación sola ya abre un caso (antes hacían falta dos tipos de
+  señal y Ucrania no se habría visto hasta el día de la invasión).
+- **El tiempo**: aceleración (dos tipos en menos de 7 días), orden típico de escalada (aviso →
+  evacuación → cielo cerrado) y lo crónico (todo con más de 6 meses) pesa menos.
+- **Aprende**: cada patrón confirmado entre series que el mapa representa se convierte en un
+  eslabón nuevo, con fuerza prudente y marcado como «aprendido».
+- **Asilo y tendencias lentas** (Eurostat): primeras peticiones de asilo (+30 % frente a hace un
+  año es señal), población, envejecimiento, inflación y paro.
+- **Informe** (`core/brief.dart`): conclusión primero y cada línea con sus fuentes numeradas, en
+  texto y en JSON. Es la interfaz para la futura IA local: redacta, no decide.
 
 ### v0.23: motor de correlaciones e impacto en tu país
 
