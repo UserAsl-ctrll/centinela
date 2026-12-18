@@ -117,7 +117,7 @@ class HomeImpactSection extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           CardHeader(
-            tag: TagPill(icon: Icons.home_outlined, label: 'Qué significa para ${home.name}', tone: Tone.blue),
+            tag: TagPill(icon: Icons.home_outlined, label: 'Impacto en ${home.name}', tone: Tone.blue),
           ),
           const SizedBox(height: 4),
           Text(
@@ -167,7 +167,7 @@ class _ImpactRow extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    calm || top == null ? impact.exposure : 'Por: ${top.origin} → ${top.steps.length > 1 ? top.steps[1].label.toLowerCase() : top.steps.first.label.toLowerCase()}',
+                    calm || top == null ? impact.exposure : 'Por: ${top.origin} → ${top.steps.length > 1 ? top.steps[1].label : top.steps.first.label}',
                     style: Txt.bodySoft.copyWith(fontSize: 12),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,

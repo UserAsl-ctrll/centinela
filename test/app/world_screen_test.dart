@@ -367,7 +367,7 @@ void main() {
       ),
     );
     await tester.pump();
-    expect(find.text('QUÉ SIGNIFICA PARA BÉLGICA'), findsOneWidget);
+    expect(find.text('IMPACTO EN BÉLGICA'), findsOneWidget);
     expect(find.text('Seguridad'), findsOneWidget);
     expect(find.text('Medio'), findsOneWidget);
     expect(find.textContaining('Por: Crisis en Bielorrusia'), findsOneWidget);
