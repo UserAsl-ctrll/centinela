@@ -55,6 +55,10 @@ class WorldScreen extends StatelessWidget {
               const SizedBox(height: Ui.gap),
               RingsCard(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
             ],
+            if (snap.risk.isNotEmpty) ...[
+              const SizedBox(height: Ui.gap),
+              RiskCard(risk: snap.risk, items: snap.items, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
+            ],
             if (snap.impacts.isNotEmpty) ...[const SizedBox(height: Ui.gap), HomeImpactSection(snapshot: snap, now: t)],
             if (snap.home != null) ...[const SizedBox(height: Ui.gap), BriefCard(snapshot: snap)],
             if (snap.family case final f?) ...[const SizedBox(height: Ui.gap), _FamilyCard(f)],

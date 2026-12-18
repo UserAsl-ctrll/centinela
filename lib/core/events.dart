@@ -941,6 +941,7 @@ class WorldSnapshot extends AppEvent {
     this.calibration = const [],
     this.trends = const [],
     this.cycle = const [],
+    this.risk = const [],
   });
 
   /// De más a menos grave y, a igual gravedad, del más reciente al más viejo.
@@ -993,6 +994,9 @@ class WorldSnapshot extends AppEvent {
 
   /// Ciclo largo de las grandes potencias y de tu país: señales de desgaste.
   final List<CycleCountry> cycle;
+
+  /// Índice de inestabilidad por país (0–100), de más a menos inestable.
+  final List<CountryRisk> risk;
 
   /// Lo que puede afectarte: dentro de un aviso oficial o a menos de
   /// [WorldItem.nearKm]. Primero lo que te afecta, luego lo más grave.
@@ -1381,4 +1385,34 @@ enum PressReading {
     if (acts == 0 && press >= noiseMin) return noise;
     return aligned;
   }
+}
+
+
+/// Un componente del índice de inestabilidad: qué suma y por qué.
+class RiskPart {
+  const RiskPart({required this.label, required this.points, this.itemId});
+  final String label;
+  final double points;
+  final String? itemId;
+}
+
+/// Índice de inestabilidad de un país (0–100), con su desglose y cuánto ha
+/// cambiado en 24 h.
+class CountryRisk {
+  const CountryRisk({required this.code, required this.name, required this.score, required this.parts, this.delta});
+  final String code;
+  final String name;
+  final double score;
+  final List<RiskPart> parts;
+
+  /// Cambio frente a hace unas 24 h (null = sin historia).
+  final double? delta;
+
+  String get band => score >= 70
+      ? 'Crítico'
+      : score >= 45
+      ? 'Alto'
+      : score >= 25
+      ? 'Tenso'
+      : 'Vigilado';
 }

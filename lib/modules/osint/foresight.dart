@@ -160,7 +160,9 @@ abstract final class Foresight {
           id: 'escalation',
           title: 'Escalada armada o de seguridad en las próximas semanas',
           mechanism: 'Escalada: quien tiene información se protege antes de que pase.',
-          likelihood: _words(h1Score),
+          likelihood: k.where((s) => s.isAction).length < 2 && _words(h1Score) == Likelihood.veryLikely
+              ? Likelihood.likely // "muy probable" exige que converjan al menos dos tipos de actos
+              : _words(h1Score),
           forIt: h1For,
           against: h1Against,
           missing: const [
