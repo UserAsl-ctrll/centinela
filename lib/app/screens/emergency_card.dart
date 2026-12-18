@@ -89,7 +89,7 @@ class EmergencyCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          SoftChip(icon: Icons.personal_injury_outlined, label: 'Triaje de heridos (START)', onTap: () => TriageSheet.show(context)),
+          SoftChip(icon: Icons.personal_injury_outlined, label: 'Triaje START', onTap: () => TriageSheet.show(context)),
           const SizedBox(height: 14),
           if (help.isNotEmpty) ...[
             const Caption('Lo más cercano (en línea recta)'),
