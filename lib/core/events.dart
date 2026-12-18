@@ -923,6 +923,8 @@ class WorldSnapshot extends AppEvent {
     this.impacts = const [],
     this.discoveries = const [],
     this.home,
+    this.calibration = const [],
+    this.trends = const [],
   });
 
   /// De más a menos grave y, a igual gravedad, del más reciente al más viejo.
@@ -966,6 +968,12 @@ class WorldSnapshot extends AppEvent {
 
   /// País donde vives (ISO 3166-1 alfa-2) y su nombre.
   final ({String code, String name})? home;
+
+  /// Cómo habría respondido el motor en crisis pasadas (calibración).
+  final List<CaseResult> calibration;
+
+  /// Tendencias lentas de tu país (población, envejecimiento, asilo…).
+  final List<SlowTrend> trends;
 
   /// Lo que puede afectarte: dentro de un aviso oficial o a menos de
   /// [WorldItem.nearKm]. Primero lo que te afecta, luego lo más grave.
@@ -1054,10 +1062,14 @@ enum ImpactDomain {
 /// Un paso de una cadena causal: «sube el gas en Europa», con el porqué y el
 /// retraso típico respecto al paso anterior.
 class ImpactStep {
-  const ImpactStep({required this.label, this.why = '', this.lag = ''});
+  const ImpactStep({required this.label, this.why = '', this.lag = '', this.learned = false});
   final String label;
   final String why;
   final String lag;
+
+  /// Eslabón que la máquina ha aprendido de un patrón confirmado (no viene
+  /// del conocimiento experto de partida).
+  final bool learned;
 }
 
 /// Cómo llega un suceso del mundo hasta tu vida: origen → pasos → ámbito.
@@ -1237,4 +1249,65 @@ class DiscoveredLink {
       return null;
     }
   }
+}
+
+
+/// Resultado de reproducir una crisis pasada con las señales que Centinela
+/// habría visto, en sus fechas reales.
+class CaseResult {
+  const CaseResult({
+    required this.id,
+    required this.title,
+    required this.country,
+    required this.eventDate,
+    required this.event,
+    required this.firstWarning,
+    required this.peakLikelihood,
+    required this.lesson,
+    this.homeDomains = const [],
+    this.sources = const [],
+  });
+  final String id;
+  final String title;
+  final String country;
+  final DateTime eventDate;
+
+  /// Lo que pasó ese día.
+  final String event;
+
+  /// Primer día en que el motor avisaba (null = no avisó antes).
+  final DateTime? firstWarning;
+  final Likelihood? peakLikelihood;
+
+  /// Qué enseña el caso sobre el motor (también sus fallos).
+  final String lesson;
+
+  /// Ámbitos de tu país que el motor marcaba (nivel ≥ 1) el día antes.
+  final List<ImpactDomain> homeDomains;
+  final List<SourceRef> sources;
+
+  /// Días de antelación (negativo = avisó después de que pasara).
+  int? get leadDays => firstWarning == null ? null : eventDate.difference(firstWarning!).inDays;
+}
+
+/// Una tendencia lenta (años, no días): contexto, no alarma.
+class SlowTrend {
+  const SlowTrend({
+    required this.id,
+    required this.label,
+    required this.value,
+    required this.unit,
+    required this.period,
+    this.before,
+    this.beforePeriod,
+    this.source,
+  });
+  final String id;
+  final String label;
+  final double value;
+  final String unit;
+  final String period;
+  final double? before;
+  final String? beforePeriod;
+  final SourceRef? source;
 }

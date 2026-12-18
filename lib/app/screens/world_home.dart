@@ -1,6 +1,8 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../core/brief.dart';
 import '../../core/events.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
@@ -283,6 +285,8 @@ class _ChainCard extends StatelessWidget {
                       children: [
                         Text(s.label, style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
                         if (s.lag.isNotEmpty) Text('Retraso típico: ${s.lag}', style: Txt.bodySoft.copyWith(fontSize: 12)),
+                        if (s.learned)
+                          Text('Eslabón aprendido por la máquina', style: Txt.bodySoft.copyWith(fontSize: 12, color: Tone.violet.fg)),
                         if (s.why.isNotEmpty) Text(s.why, style: Txt.bodySoft.copyWith(fontSize: 12)),
                       ],
                     ),
@@ -449,6 +453,249 @@ class DiscoverySheet extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+// ----------------------------------------------------------- calibración --
+
+String leadText(CaseResult c) {
+  final d = c.leadDays;
+  if (d == null) return 'No lo vio venir';
+  if (d > 0) return 'Avisó $d días antes';
+  if (d == 0) return 'Avisó el mismo día';
+  return 'Avisó ${-d} días después';
+}
+
+Tone leadTone(CaseResult c) {
+  final d = c.leadDays;
+  if (d == null || d < 0) return Tone.red;
+  if (d < 3) return Tone.amber;
+  return Tone.green;
+}
+
+/// "¿Cómo de fiable es?": el motor actual, reproducido en crisis pasadas.
+class CalibrationSection extends StatelessWidget {
+  const CalibrationSection({super.key, required this.cases, required this.now});
+  final List<CaseResult> cases;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      onTap: () => CalibrationSheet.show(context, cases, now),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CardHeader(tag: TagPill(icon: Icons.history_rounded, label: 'Probado con crisis pasadas', tone: Tone.green)),
+          const SizedBox(height: 4),
+          Text(
+            'El motor de hoy, con las señales que habría visto en sus fechas reales. Aciertos y fallos.',
+            style: Txt.bodySoft.copyWith(fontSize: 12),
+          ),
+          for (final c in cases)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                children: [
+                  Expanded(child: Text(c.title, style: Txt.body)),
+                  const SizedBox(width: 8),
+                  Text(leadText(c), style: Txt.caption.copyWith(color: leadTone(c).fg, letterSpacing: 0)),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class CalibrationSheet extends StatelessWidget {
+  const CalibrationSheet({super.key, required this.cases, required this.now});
+  final List<CaseResult> cases;
+  final DateTime now;
+
+  static Future<void> show(BuildContext context, List<CaseResult> cases, DateTime now) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Ui.bg,
+    builder: (_) => CalibrationSheet(cases: cases, now: now),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.85,
+      builder: (context, scroll) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        children: [
+          Text('Probado con crisis pasadas', style: Txt.headline.copyWith(fontSize: 22)),
+          const SizedBox(height: 8),
+          Text(
+            'Cada caso se reproduce día a día con el motor actual y solo con señales de fuentes que Centinela vigila de '
+            'verdad, en sus fechas reales. Son pruebas permanentes: si un cambio empeora un resultado, la app no se publica.',
+            style: Txt.bodySoft,
+          ),
+          const SizedBox(height: 16),
+          for (final c in cases)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Ui.gap),
+              child: SurfaceCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TagPill(icon: Icons.flag_outlined, label: leadText(c), tone: leadTone(c)),
+                    const SizedBox(height: 8),
+                    Text(c.title, style: Txt.label),
+                    const SizedBox(height: 4),
+                    Text(c.event, style: Txt.bodySoft.copyWith(fontSize: 12)),
+                    if (c.peakLikelihood case final p?)
+                      Text('Confianza máxima: ${p.label.toLowerCase()}', style: Txt.bodySoft.copyWith(fontSize: 12)),
+                    if (c.homeDomains.isNotEmpty)
+                      Text(
+                        'El día antes marcaba en tu país: ${c.homeDomains.map((d) => d.label.toLowerCase()).join(', ')}.',
+                        style: Txt.bodySoft.copyWith(fontSize: 12),
+                      ),
+                    const SizedBox(height: 8),
+                    Text(c.lesson, style: Txt.body.copyWith(fontSize: 13)),
+                    const SizedBox(height: 8),
+                    SourcesList(sources: c.sources, now: now, title: 'SEÑALES Y SUS FUENTES'),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------ tendencias lentas --
+
+String _fmt(double v, String unit) {
+  final s = v.abs() >= 1000
+      ? v.round().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]}.')
+      : v.toStringAsFixed(1).replaceAll('.', ',');
+  return unit == '%' ? '$s %' : unit.isEmpty ? s : '$s $unit';
+}
+
+/// Lo que cambia en años: población, envejecimiento, asilo, precios, paro.
+class TrendsCard extends StatelessWidget {
+  const TrendsCard({super.key, required this.trends, required this.home, required this.now});
+  final List<SlowTrend> trends;
+  final String home;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CardHeader(tag: TagPill(icon: Icons.show_chart_rounded, label: 'Tendencias de $home', tone: Tone.blue)),
+          const SizedBox(height: 4),
+          Text('Lo que cambia despacio: contexto, no alarma. Datos oficiales de Eurostat.', style: Txt.bodySoft.copyWith(fontSize: 12)),
+          for (final t in trends)
+            InkWell(
+              onTap: t.source?.url == null ? null : () => openSource(t.source!.url!),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text(t.label, style: Txt.body)),
+                        Text(_fmt(t.value, t.unit), style: Txt.label.copyWith(fontSize: 14)),
+                      ],
+                    ),
+                    Text(
+                      [t.period, if (t.before case final b?) 'antes ${_fmt(b, t.unit)} (${t.beforePeriod})'].join(' · '),
+                      style: Txt.bodySoft.copyWith(fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------------- informe --
+
+/// El informe completo, con la conclusión primero y fuentes numeradas: lo que
+/// leerá la IA local, y lo que puedes copiar y compartir.
+class BriefCard extends StatelessWidget {
+  const BriefCard({super.key, required this.snapshot});
+  final WorldSnapshot snapshot;
+
+  @override
+  Widget build(BuildContext context) {
+    final brief = IntelBrief.build(snapshot);
+    return SurfaceCard(
+      onTap: () => BriefSheet.show(context, brief),
+      child: Row(
+        children: [
+          IconSquare(icon: Icons.description_outlined, color: Tone.neutral.bg, iconColor: Tone.neutral.fg, size: 34),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Informe completo', style: Txt.label.copyWith(fontSize: 14)),
+                Text(brief.bluf, style: Txt.bodySoft.copyWith(fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis),
+              ],
+            ),
+          ),
+          Icon(Icons.chevron_right_rounded, color: Ui.inkSoft),
+        ],
+      ),
+    );
+  }
+}
+
+class BriefSheet extends StatelessWidget {
+  const BriefSheet({super.key, required this.brief});
+  final IntelBrief brief;
+
+  static Future<void> show(BuildContext context, IntelBrief brief) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Ui.bg,
+    builder: (_) => BriefSheet(brief: brief),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final text = brief.toText();
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.9,
+      builder: (context, scroll) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text('Informe', style: Txt.headline.copyWith(fontSize: 22))),
+              TextButton.icon(
+                onPressed: () {
+                  Clipboard.setData(ClipboardData(text: text));
+                  ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Informe copiado')));
+                },
+                icon: const Icon(Icons.copy_rounded, size: 18),
+                label: const Text('Copiar'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SelectableText(text, style: Txt.body.copyWith(fontSize: 13, height: 1.45)),
         ],
       ),
     );

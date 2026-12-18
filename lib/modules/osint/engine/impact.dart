@@ -9,12 +9,22 @@ import 'series.dart';
 
 /// Una arista del grafo causal.
 class CausalEdge {
-  const CausalEdge({required this.from, required this.to, required this.weight, required this.lag, required this.why});
+  const CausalEdge({
+    required this.from,
+    required this.to,
+    required this.weight,
+    required this.lag,
+    required this.why,
+    this.learned = false,
+  });
   final String from;
   final String to;
   final double weight;
   final String lag;
   final String why;
+
+  /// Aprendida de un patrón confirmado, no del conocimiento de partida.
+  final bool learned;
 }
 
 /// Qué señal, en un país con qué papel, pone en marcha qué nodo.
@@ -97,6 +107,47 @@ class Knowledge {
 
   String label(String node) => nodes[node] ?? node;
 
+  /// Una copia con lo aprendido: cada patrón confirmado, en sentido directo,
+  /// entre dos series que el grafo representa con nodos distintos y sin
+  /// arista entre ellos, se convierte en una arista nueva. Fuerza prudente
+  /// (60 % de la correlación, entre 0,1 y 0,4): lo aprendido no puede pesar
+  /// más que lo que se sabe.
+  Knowledge withLearned(List<DiscoveredLink> links, SeriesBook book, String home) {
+    final added = <String, List<CausalEdge>>{for (final e in edges.entries) e.key: [...e.value]};
+    var any = false;
+    for (final l in links) {
+      if (l.status != PatternStatus.confirmed || l.r <= 0) continue;
+      final ma = book.meta[l.a], mb = book.meta[l.b];
+      if (ma == null || mb == null) continue;
+      final a = Impact.nodeOfSeries(ma, home, this), b = Impact.nodeOfSeries(mb, home, this);
+      if (a == null || b == null || a == b) continue;
+      if ((added[a] ?? const []).any((e) => e.to == b)) continue;
+      final pct = (l.r * 100).round();
+      added
+          .putIfAbsent(a, () => [])
+          .add(
+            CausalEdge(
+              from: a,
+              to: b,
+              weight: (l.r * 0.6).clamp(0.1, 0.4).toDouble(),
+              lag: l.lagDays == 0 ? 'el mismo día' : '≈ ${l.lagDays} días',
+              why: 'Aprendido por Centinela: «${l.aLabel}» se adelanta a «${l.bLabel}» (fuerza $pct %, '
+                  'confirmado con datos posteriores).',
+              learned: true,
+            ),
+          );
+      any = true;
+    }
+    return any ? Knowledge._(roles, homeRoles, entries, nodes, added, profiles) : this;
+  }
+
+  /// Aristas aprendidas (para enseñarlas).
+  List<CausalEdge> get learnedEdges => [
+    for (final l in edges.values)
+      for (final e in l)
+        if (e.learned) e,
+  ];
+
   /// ¿Tiene [country] el papel [role] para alguien que vive en [home]?
   bool hasRole(String role, String? country, String home) {
     if (role == 'any') return true;
@@ -172,6 +223,7 @@ abstract final class Impact {
       'home' => (kind: 'theme:${i.id.split(':').last}', weight: 0.8),
       'eurostat' when i.id.endsWith(':hicp') => (kind: 'inflation', weight: 1.0),
       'eurostat' when i.id.endsWith(':unemp') => (kind: 'unemployment', weight: 1.0),
+      'eurostat' when i.id.endsWith(':asylum') => (kind: 'asylum', weight: 1.0),
       _ => null,
     };
   }
@@ -201,7 +253,7 @@ abstract final class Impact {
     // Entradas: (nodo, etiqueta de origen) → fuerza y pruebas.
     final starts = <String, ({String node, String origin, double strength, List<WorldItem> items})>{};
     for (final i in items) {
-      if (now.difference(i.at) > Foresight.window && i.feed != 'state' && i.feed != 'easa') continue;
+      if (now.difference(i.at) > Foresight.window && !{'state', 'easa', 'eurostat'}.contains(i.feed)) continue;
       final kind = kindOf(i);
       if (kind == null) continue;
       for (final e in k.entries) {
@@ -210,6 +262,8 @@ abstract final class Impact {
         final origin = e.label.replaceAll('{c}', country);
         var s = _levelWeight(i.level) * kind.weight;
         if (crossed.contains(i.country)) s = min(1.0, s * 1.25);
+        // Lo crónico (avisos de hace más de 6 meses) pesa la mitad: no es nuevo.
+        if (now.difference(i.at) > Foresight.chronicAge) s *= 0.5;
         final key = '${e.node}|$origin';
         final had = starts[key];
         starts[key] = (
@@ -253,7 +307,7 @@ abstract final class Impact {
         for (final e in k.edges[node] ?? const <CausalEdge>[]) {
           final ns = s * e.weight;
           if (ns < minStrength || seen.contains(e.to)) continue;
-          walk(e.to, ns, [...steps, ImpactStep(label: k.label(e.to), why: e.why, lag: e.lag)], {...seen, e.to});
+          walk(e.to, ns, [...steps, ImpactStep(label: k.label(e.to), why: e.why, lag: e.lag, learned: e.learned)], {...seen, e.to});
         }
       }
 

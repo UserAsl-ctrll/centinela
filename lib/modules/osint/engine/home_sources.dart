@@ -138,7 +138,25 @@ abstract final class HomeSources {
     '?geo=$home&s_adj=SA&age=TOTAL&sex=T&unit=PC_ACT&lastTimePeriod=13&format=JSON&lang=EN',
   );
 
+  static Uri asylumUri(String home) => Uri.parse(
+    'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/migr_asyappctzm'
+    '?geo=$home&citizen=TOTAL&sex=T&age=TOTAL&applicant=FRST&unit=PER&lastTimePeriod=24&format=JSON&lang=EN',
+  );
+
+  static Uri populationUri(String home) => Uri.parse(
+    'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_gind'
+    '?geo=$home&indic_de=JAN&lastTimePeriod=11&format=JSON&lang=EN',
+  );
+
+  static Uri oldAgeUri(String home) => Uri.parse(
+    'https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/demo_pjanind'
+    '?geo=$home&indic_de=OLDDEP1&lastTimePeriod=11&format=JSON&lang=EN',
+  );
+
   static const eurostatPage = {
+    'asylum': 'https://ec.europa.eu/eurostat/databrowser/view/migr_asyappctzm/default/table',
+    'population': 'https://ec.europa.eu/eurostat/databrowser/view/demo_gind/default/table',
+    'oldage': 'https://ec.europa.eu/eurostat/databrowser/view/demo_pjanind/default/table',
     'hicp': 'https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_manr/default/table',
     'unemp': 'https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/default/table',
   };
@@ -228,6 +246,76 @@ abstract final class HomeSources {
       layer: IntelLayer.economy,
       claim: Claim.fact,
       country: home,
+    );
+  }
+}
+
+/// Tendencias lentas y asilo (Eurostat).
+abstract final class SlowSources {
+  /// Peticiones de asilo de los últimos 3 meses frente a los mismos meses de
+  /// hace un año: +30 % o más es señal.
+  static WorldItem? asylumItem(String home, String homeName, Map<String, double> series, DateTime now) {
+    final months = series.keys.toList()..sort();
+    if (months.length < 15) return null;
+    double sum(int from, int to) => [for (var i = from; i < to; i++) series[months[i]]!].fold(0.0, (a, b) => a + b);
+    final n = months.length;
+    final recent = sum(n - 3, n);
+    final year = sum(n - 15, n - 12);
+    if (year <= 0) return null;
+    final change = recent / year - 1;
+    if (change < 0.3) return null;
+    return WorldItem(
+      id: 'eurostat:$home:asylum',
+      feed: 'eurostat',
+      hazard: WorldHazard.signal,
+      level: change >= 0.6 ? WorldLevel.high : WorldLevel.elevated,
+      title: 'Más peticiones de asilo en $homeName: +${(change * 100).round()} % en 3 meses',
+      detail:
+          'Primeras peticiones de los últimos 3 meses (${recent.round()}) frente a los mismos meses de hace un año '
+          '(${year.round()}). Fuente: Eurostat.',
+      at: now,
+      url: HomeSources.eurostatPage['asylum'],
+      layer: IntelLayer.social,
+      country: home,
+    );
+  }
+
+  /// Último valor frente al primero de la serie (años o meses).
+  static SlowTrend? trend(
+    String id,
+    String label,
+    String unit,
+    String page,
+    Map<String, double> series, {
+    bool sumYear = false,
+  }) {
+    final keys = series.keys.toList()..sort();
+    if (keys.length < 2) return null;
+    if (sumYear) {
+      // Suma de los últimos 12 meses frente a los 12 anteriores.
+      if (keys.length < 24) return null;
+      double sum(int from, int to) => [for (var i = from; i < to; i++) series[keys[i]]!].fold(0.0, (a, b) => a + b);
+      final n = keys.length;
+      return SlowTrend(
+        id: id,
+        label: label,
+        value: sum(n - 12, n),
+        unit: unit,
+        period: '12 meses hasta ${keys.last}',
+        before: sum(n - 24, n - 12),
+        beforePeriod: '12 meses anteriores',
+        source: SourceRef(name: 'Eurostat', url: page),
+      );
+    }
+    return SlowTrend(
+      id: id,
+      label: label,
+      value: series[keys.last]!,
+      unit: unit,
+      period: keys.last,
+      before: series[keys.first],
+      beforePeriod: keys.first,
+      source: SourceRef(name: 'Eurostat', url: page),
     );
   }
 }

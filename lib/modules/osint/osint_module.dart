@@ -9,6 +9,7 @@ import 'anomaly.dart';
 import 'codec.dart';
 import 'delta.dart';
 import 'early.dart';
+import 'engine/casebook.dart';
 import 'engine/discovery.dart';
 import 'engine/home_sources.dart';
 import 'engine/impact.dart';
@@ -65,6 +66,15 @@ class OsintModule implements SurvivalModule {
   List<DiscoveredLink> _links = const [];
   DateTime? _discoveredAt;
   bool _engineLoaded = false;
+
+  /// Mapa de causas con lo aprendido de los patrones confirmados.
+  Knowledge _knowledge = Knowledge.builtIn;
+
+  /// Crisis pasadas reproducidas con el motor actual (se calcula una vez).
+  List<CaseResult>? _calibration;
+
+  /// Tendencias lentas de tu país (Eurostat).
+  List<SlowTrend> _trends = const [];
 
   /// Cada cuánto se buscan correlaciones nuevas entre todas las series.
   static const discoverEvery = Duration(hours: 12);
@@ -469,6 +479,7 @@ class OsintModule implements SurvivalModule {
     _book = SeriesBook();
     _links = const [];
     _discoveredAt = null;
+    _knowledge = Knowledge.builtIn;
     _mem = const WorldMemory();
     _signals = const [];
     _baselines = const [];
@@ -568,7 +579,8 @@ class OsintModule implements SurvivalModule {
     final index = WorldIndex.score(items, pulse, now);
     final sets = Foresight.evaluate(items, now, here: here);
     final family = Foresight.family(items, sets);
-    final impacts = Impact.evaluate(items, sets, home, now, feedName: (f) => feedNames[f] ?? f);
+    final impacts = Impact.evaluate(items, sets, home, now, knowledge: _knowledge, feedName: (f) => feedNames[f] ?? f);
+    final calibration = _calibration ??= Backtest.runAll(home: home);
     final calmed = calmedBefore + delta.calmed;
 
     ctx.bus.publish(
@@ -591,6 +603,8 @@ class OsintModule implements SurvivalModule {
         impacts: impacts,
         discoveries: _links,
         home: (code: home, name: Countries.byCode(home)?.name ?? home),
+        calibration: calibration,
+        trends: _trends,
       ),
     );
     _familyAlert(ctx, family, now);
@@ -666,6 +680,7 @@ class OsintModule implements SurvivalModule {
           if (Impact.explain(l, _book, home) case final why?) l.copyWith(explanation: why) else l,
       ];
       _discoveredAt = now;
+      _knowledge = Knowledge.builtIn.withLearned(_links, _book, home);
       changed = true;
     }
     if (changed || _engineSavedAt == null || now.difference(_engineSavedAt!) >= engineSaveEvery) {
@@ -685,6 +700,7 @@ class OsintModule implements SurvivalModule {
     _book = d.book;
     _links = d.links;
     _discoveredAt = d.at;
+    _knowledge = Knowledge.builtIn.withLearned(_links, _book, home);
   }
 
   /// Fuentes lentas de alerta temprana: cada una a su ritmo ([earlyEvery]); entre
@@ -776,13 +792,38 @@ class OsintModule implements SurvivalModule {
       }),
       one('eurostat', () async {
         final name = Countries.byCode(home)?.name ?? home;
-        final hicp = HomeSources.parseJsonStat(await _fetcher.get(HomeSources.hicpUri(home)));
-        final unemp = HomeSources.parseJsonStat(await _fetcher.get(HomeSources.unempUri(home)));
-        if (hicp.isEmpty && unemp.isEmpty) throw const FeedError('Sin datos');
+        Future<Map<String, double>> stat(Uri uri) async {
+          try {
+            return HomeSources.parseJsonStat(await _fetcher.get(uri));
+          } on FeedError {
+            return const {};
+          }
+        }
+
+        final hicp = await stat(HomeSources.hicpUri(home));
+        final unemp = await stat(HomeSources.unempUri(home));
+        final asylum = await stat(HomeSources.asylumUri(home));
+        final population = await stat(HomeSources.populationUri(home));
+        final oldAge = await stat(HomeSources.oldAgeUri(home));
+        if (hicp.isEmpty && unemp.isEmpty && asylum.isEmpty) throw const FeedError('Sin datos');
+        _trends = [
+          ?SlowSources.trend('population', 'Población', 'personas', HomeSources.eurostatPage['population']!, population),
+          ?SlowSources.trend(
+            'oldage',
+            'Mayores de 65 por cada 100 personas en edad de trabajar',
+            '',
+            HomeSources.eurostatPage['oldage']!,
+            oldAge,
+          ),
+          ?SlowSources.trend('asylum', 'Primeras peticiones de asilo', 'personas', HomeSources.eurostatPage['asylum']!, asylum, sumYear: true),
+          ?SlowSources.trend('hicp', 'Inflación', '%', HomeSources.eurostatPage['hicp']!, hicp),
+          ?SlowSources.trend('unemp', 'Paro', '%', HomeSources.eurostatPage['unemp']!, unemp),
+        ];
         return (
           items: [
             ?HomeSources.hicpItem(home, name, hicp, now),
             ?HomeSources.unempItem(home, name, unemp, now),
+            ?SlowSources.asylumItem(home, name, asylum, now),
           ],
           baselines: const <WorldBaseline>[],
         );

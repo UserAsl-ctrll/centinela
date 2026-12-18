@@ -19,6 +19,7 @@ import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
+import 'package:centinela/modules/osint/engine/casebook.dart';
 import 'package:centinela/modules/osint/engine/impact.dart';
 import 'package:centinela/modules/osint/foresight.dart';
 import 'package:flutter/services.dart';
@@ -319,6 +320,7 @@ void _feedWorld(ModuleHost host) {
       hypotheses: sets,
       family: Foresight.family(early, sets),
       home: (code: 'BE', name: 'Bélgica'),
+      calibration: Backtest.runAll(),
       impacts: Impact.evaluate(early, sets, 'BE', now, feedName: (f) => f.toUpperCase()),
       discoveries: [
         DiscoveredLink(
@@ -543,7 +545,7 @@ void main() {
   }
 
   testWidgets('mundo', (t) => shot(t, '0_mundo', 0));
-  testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', 0, height: 3400));
+  testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', 0, height: 4200));
   testWidgets('panel', (t) => shot(t, '1_panel', 1));
   testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 1, height: 1760));
 
