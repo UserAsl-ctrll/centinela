@@ -18,6 +18,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'plants.dart';
+import 'remedies.dart';
 import 'safety.dart';
 import 'zim.dart';
 
@@ -63,6 +64,7 @@ class AskAnswer {
     required this.terms,
     required this.hits,
     this.safety = SafetyCheck.none,
+    this.remedies = const [],
     this.warnings = const [],
   });
 
@@ -78,10 +80,13 @@ class AskAnswer {
   /// Suena a emergencia: lo primero, llamar.
   bool get urgent => safety.urgent;
 
+  /// Fichas de remedios con evidencia (después de la seguridad, antes de los párrafos).
+  final List<Remedy> remedies;
+
   /// Plantas tóxicas que salen en la respuesta, con la frase de su ficha.
   final List<String> warnings;
 
-  bool get empty => hits.isEmpty;
+  bool get empty => hits.isEmpty && remedies.isEmpty;
 }
 
 /// Un libro donde buscar. [ZimAskBook] es el de verdad; los tests usan otros.
@@ -303,11 +308,13 @@ abstract final class Ask {
     PlantBook? plants,
     List<AskBook> books = const [],
     Safety? safety,
+    Remedies? remedies,
   }) async {
     final words = terms(question);
+    final fichas = remedies?.find(question) ?? const <Remedy>[];
     if (words.isEmpty) {
       final check = safety?.check(question) ?? SafetyCheck.none;
-      return AskAnswer(question: question, terms: words, hits: const [], safety: check);
+      return AskAnswer(question: question, terms: words, hits: const [], safety: check, remedies: fichas);
     }
 
     final passages = <AskPassage>[if (plants != null) ...plantPassages(plants, words, safety: safety)];
@@ -338,6 +345,13 @@ abstract final class Ask {
         }
       }
     }
-    return AskAnswer(question: question, terms: words, hits: hits, safety: check, warnings: warnings);
+    return AskAnswer(
+      question: question,
+      terms: words,
+      hits: hits,
+      safety: check,
+      remedies: fichas,
+      warnings: warnings,
+    );
   }
 }

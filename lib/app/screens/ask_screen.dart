@@ -5,21 +5,34 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/ask.dart';
 import '../../core/plants.dart';
+import '../../core/remedies.dart';
 import '../../core/safety.dart';
 import '../library/library.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'book_screen.dart';
+import 'remedy_card.dart';
 import 'safety_cards.dart';
 
 /// Pregunta a la biblioteca: responde con párrafos de las plantas de Saber y de
 /// los libros descargados, cada uno con su fuente. Sin conexión y sin inventar.
 class AskScreen extends StatefulWidget {
-  const AskScreen({super.key, required this.plants, this.library, this.dial, this.initial, this.safety});
+  const AskScreen({
+    super.key,
+    required this.plants,
+    this.library,
+    this.dial,
+    this.initial,
+    this.safety,
+    this.remedies,
+  });
   final Future<PlantBook> plants;
 
   /// Para tests; si no, assets/saber/seguridad.json.
   final Future<Safety>? safety;
+
+  /// Para tests; si no, assets/saber/remedios.json.
+  final Future<Remedies>? remedies;
   final BookLibrary? library;
   final void Function(String number)? dial;
 
@@ -94,7 +107,13 @@ class _AskScreenState extends State<AskScreen> {
     try {
       plants = await widget.plants;
     } catch (_) {}
-    return Ask.answer(q, plants: plants, books: books, safety: safety);
+    Remedies? remedies;
+    try {
+      remedies = await (widget.remedies ?? RemedyAsset.load());
+    } catch (_) {
+      // Sin fichas se responde igual, con la seguridad y los libros.
+    }
+    return Ask.answer(q, plants: plants, books: books, safety: safety, remedies: remedies);
   }
 
   void _dial(String n) => (widget.dial ?? (n) => launchUrl(Uri(scheme: 'tel', path: n)))(n);
@@ -213,6 +232,15 @@ class _AnswerView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SafetyPanel(check: a.safety, dial: dial, remedyNotice: remedyNotice),
+        if (a.remedies.isNotEmpty) ...[
+          const Padding(padding: EdgeInsets.fromLTRB(4, 4, 4, 10), child: Caption('Fichas con evidencia')),
+          for (final (i, r) in a.remedies.indexed) ...[
+            RemedyCard(remedy: r, open: i == 0),
+            const SizedBox(height: Ui.gap),
+          ],
+          if (a.hits.isNotEmpty)
+            const Padding(padding: EdgeInsets.fromLTRB(4, 4, 4, 10), child: Caption('En la biblioteca')),
+        ],
         for (final w in a.warnings) ...[
           SurfaceCard(
             child: Row(

@@ -82,6 +82,7 @@ flutter:
     - assets/saber/plantas.json
     - assets/saber/venenosas.json
     - assets/saber/seguridad.json
+    - assets/saber/remedios.json
     - assets/saber/biblioteca.json
     # Logo (el excursionista), a 1x, 2x y 3x; fuente vectorial en logo.svg.
     - assets/brand/logo.png

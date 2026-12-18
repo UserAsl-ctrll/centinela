@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/plants.dart';
+import '../../core/remedies.dart';
 import '../../core/safety.dart';
 import '../library/library.dart';
 import '../library/plant_photos.dart';
@@ -13,6 +14,7 @@ import 'ask_screen.dart';
 import 'library_screen.dart';
 import 'plant_photo.dart';
 import 'plant_screen.dart';
+import 'remedy_card.dart';
 import 'safety_cards.dart';
 
 /// Saber: lo que conviene tener a mano sin conexión. La biblioteca de libros (medicina,
@@ -67,12 +69,17 @@ class _SaberScreenState extends State<SaberScreen> {
   var _filter = PlantFilter.all;
   late final Future<Safety> _safetyFuture = widget.safety ?? SafetyAsset.load();
   Safety? _safety;
+  late final Future<Remedies> _remediesFuture = RemedyAsset.load();
+  Remedies? _remedies;
 
   @override
   void initState() {
     super.initState();
     _safetyFuture.then((s) {
       if (mounted) setState(() => _safety = s);
+    }, onError: (_) {});
+    _remediesFuture.then((r) {
+      if (mounted) setState(() => _remedies = r);
     }, onError: (_) {});
   }
 
@@ -123,6 +130,7 @@ class _SaberScreenState extends State<SaberScreen> {
                               dial: widget.dial,
                               initial: q,
                               safety: _safetyFuture,
+                              remedies: _remediesFuture,
                             ),
                           ),
                         ),
@@ -172,7 +180,13 @@ class _SaberScreenState extends State<SaberScreen> {
                     photos: _photos,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => PlantScreen(plant: found[i], dial: _dial, photos: _photos, safety: _safety),
+                        builder: (_) => PlantScreen(
+                          plant: found[i],
+                          dial: _dial,
+                          photos: _photos,
+                          safety: _safety,
+                          remedies: _remedies,
+                        ),
                       ),
                     ),
                   ),

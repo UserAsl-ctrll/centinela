@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "revisado": "2026-12-18",
+  "aviso": "Fichas de remedios con su nivel de evidencia. La dosis se copia de la fuente, nunca se calcula ni se inventa; si la fuente no la da, la ficha lo dice. Ninguna ficha está aún revisada por un sanitario.",
+  "niveles": {
+    "A": { "orden": 1, "texto": "Evidencia de revisiones sistemáticas", "corto": "Revisión sistemática" },
+    "OMS": { "orden": 2, "texto": "Recomendación de la OMS", "corto": "Guía OMS" },
+    "EMA-WEU": { "orden": 3, "texto": "Uso bien establecido (EMA): con ensayos clínicos", "corto": "Uso bien establecido · EMA" },
+    "EMA-TU": { "orden": 4, "texto": "Uso tradicional (EMA): seguro y plausible por muchos años de uso, sin ensayos suficientes", "corto": "Uso tradicional · EMA" }
+  },
+  "fichas": [
+    {
+      "id": "suero_oral",
+      "remedio": "Suero oral casero",
+      "cientificos": [],
+      "problema": "Diarrea, vómitos y deshidratación",
+      "nombres": ["suero oral", "suero casero", "suero de rehidratación", "sales de rehidratación", "limonada alcalina"],
+      "problemas": ["diarrea", "diarreas", "deshidratacion", "deshidratado", "deshidratada", "colera", "gastroenteritis", "vomitos"],
+      "nivel": "OMS",
+      "como": "Disuélvelo bien y dalo a sorbos pequeños y a menudo, con cuchara en los niños. Si vomita, espera 10 minutos y sigue más despacio. Si hay sobres de suero oral, mejor los sobres.",
+      "dosis": "1 litro de agua potable (hervida y fría) + 6 cucharaditas rasas de azúcar + ½ cucharadita rasa de sal.",
+      "duracion_max": "Mientras dure la diarrea. Prepara suero nuevo cada día.",
+      "no_usar": [
+        "No pongas más sal ni más azúcar de la receta: demasiada sal es peligrosa, sobre todo en bebés.",
+        "No sustituye a los sobres en la deshidratación grave ni al suero por vena si no puede beber."
+      ],
+      "interacciones": [],
+      "embarazo": "Se puede tomar.",
+      "ninos": "Sí, a sorbos. Si toma pecho, que siga mamando además del suero.",
+      "cuando_no_basta": "Busca ayuda médica urgente si es menor de 6 meses, hay sangre en las heces, vomita todo, está muy dormido o muy irritable, tiene los ojos hundidos, no orina en 6–8 horas o la piel tarda en volver al pellizcarla. En el cólera, el suero a base de arroz reduce más la diarrea que el de azúcar.",
+      "fuentes": [
+        { "obra": "OMS, oficina regional del Mediterráneo Oriental (EMRO): receta casera de suero oral", "url": "https://applications.emro.who.int/docs/WHOEMCSR594E-eng.pdf" },
+        { "obra": "Cochrane CD001264: suero oral a base de arroz en el cólera", "url": "https://cochranelibrary.com/cdsr/doi/10.1002/14651858.CD001264" }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "miel_quemaduras",
+      "remedio": "Miel",
+      "cientificos": [],
+      "problema": "Quemaduras superficiales y de espesor parcial (con ampollas)",
+      "nombres": ["miel"],
+      "problemas": ["quemadura", "quemaduras", "quemado", "quemada", "escaldadura", "ampolla", "ampollas"],
+      "nivel": "A",
+      "como": "Primero enfría la quemadura con agua corriente 20 minutos. Luego, una capa de miel sobre la quemadura limpia, tapada con un apósito o gasa limpia. Cambia el apósito cada día.",
+      "dosis": null,
+      "duracion_max": null,
+      "no_usar": [
+        "No en quemaduras profundas (blancas, negras o sin dolor) ni extensas: necesitan un hospital.",
+        "No si es alérgico a la miel o al polen.",
+        "Mejor miel de uso médico; la miel normal no es estéril (riesgo no estudiado)."
+      ],
+      "interacciones": [],
+      "embarazo": "No hay problema conocido sobre la piel.",
+      "ninos": "Sobre la piel, sí. Por boca, nunca antes de 1 año.",
+      "cuando_no_basta": "Quemaduras más grandes que la palma de su mano, profundas, en cara, manos, pies, genitales o articulaciones, eléctricas o químicas: al hospital. Si aparecen pus, rojez que crece o fiebre, es una infección.",
+      "fuentes": [
+        { "obra": "Cochrane CD005083 (Jull 2015): miel en heridas y quemaduras. 26 ensayos, 3.011 personas. En quemaduras de espesor parcial cura unos 4–5 días antes que los apósitos convencionales (evidencia de alta calidad).", "url": "https://www.cochrane.org/CD005083/WOUNDS_honey-topical-treatment-wounds" }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "miel_herida_infectada",
+      "remedio": "Miel",
+      "cientificos": [],
+      "problema": "Heridas infectadas (como apósito, además del antibiótico si hay fiebre)",
+      "nombres": ["miel"],
+      "problemas": ["herida infectada", "heridas infectadas", "infectada", "infectado", "pus"],
+      "nivel": "A",
+      "como": "Lava la herida con mucha agua hervida y jabón, pon una capa de miel y tápala con un apósito limpio. Cambia el apósito cada día.",
+      "dosis": null,
+      "duracion_max": null,
+      "no_usar": [
+        "No sustituye a los antibióticos si hay fiebre, estrías rojas, rojez que crece o mal estado general.",
+        "No si es alérgico a la miel o al polen.",
+        "Mejor miel de uso médico; la miel normal no es estéril (riesgo no estudiado)."
+      ],
+      "interacciones": [],
+      "embarazo": "No hay problema conocido sobre la piel.",
+      "ninos": "Sobre la piel, sí. Por boca, nunca antes de 1 año.",
+      "cuando_no_basta": "Fiebre, escalofríos, confusión, estrías rojas o rojez que avanza: puede ser una sepsis, necesita antibióticos y un médico.",
+      "fuentes": [
+        { "obra": "Cochrane CD005083 (Jull 2015): en heridas infectadas tras una operación, la miel funcionó mejor que antiséptico y gasa (evidencia de calidad moderada). En la mayoría de las demás heridas la evidencia es baja.", "url": "https://www.cochrane.org/CD005083/WOUNDS_honey-topical-treatment-wounds" }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "miel_tos",
+      "remedio": "Miel",
+      "cientificos": [],
+      "problema": "Tos aguda en niños mayores de 1 año",
+      "nombres": ["miel"],
+      "problemas": ["tos", "toses", "tosiendo", "catarro", "resfriado", "constipado"],
+      "nivel": "A",
+      "como": "Sola o disuelta en una bebida tibia, sobre todo antes de dormir. Ayuda los primeros 3 días; después no se ha visto ventaja.",
+      "dosis": null,
+      "duracion_max": "3 días",
+      "no_usar": [
+        "Nunca a menores de 12 meses (botulismo).",
+        "No si es alérgico a la miel o al polen."
+      ],
+      "interacciones": [],
+      "embarazo": "No hay problema conocido.",
+      "ninos": "Solo a partir de 1 año.",
+      "cuando_no_basta": "Le cuesta respirar, respira muy rápido, tiene fiebre alta, labios morados o la tos dura más de 3 semanas: que le vea un médico.",
+      "fuentes": [
+        { "obra": "Cochrane CD007094 (Oduwole 2018): 6 ensayos, 899 niños de 1 a 18 años. La miel probablemente alivia la tos más que el placebo hasta 3 días (evidencia de calidad baja a moderada).", "url": "https://www.cochrane.org/evidence/CD007094" }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "arandano_itu",
+      "remedio": "Arándano rojo",
+      "cientificos": ["Vaccinium macrocarpon", "Vaccinium oxycoccos"],
+      "problema": "Prevenir infecciones de orina que se repiten (no las cura)",
+      "nombres": ["arandano rojo", "arandanos rojos", "cranberry"],
+      "problemas": ["infeccion de orina", "infecciones de orina", "cistitis", "itu"],
+      "nivel": "A",
+      "como": "Zumo o cápsulas de arándano rojo tomados a diario para que las infecciones vuelvan menos. Una infección que ya ha empezado no la cura.",
+      "dosis": "La fuente no da una dosis establecida.",
+      "duracion_max": null,
+      "no_usar": [
+        "No sirve para curar una infección de orina que ya ha empezado.",
+        "Poco o ningún beneficio en ancianos en residencias, embarazadas ni personas con vejiga neurógena."
+      ],
+      "interacciones": [],
+      "embarazo": "En embarazadas no se vio beneficio.",
+      "ninos": "En niños con infecciones repetidas se vio menos infecciones (riesgo relativo 0,46).",
+      "cuando_no_basta": "Fiebre, dolor en la espalda o los costados, sangre en la orina, en hombres, embarazadas o niños: necesita un médico y antibiótico.",
+      "fuentes": [
+        { "obra": "Cochrane (Williams 2023): 50 estudios, 8.857 personas. El arándano rojo probablemente reduce las infecciones de orina en mujeres con infecciones repetidas (riesgo relativo 0,74).", "url": "https://pubmed.ncbi.nlm.nih.gov/37947276/" }
+      ],
+      "revisado_por": null
+    }
+  ]
+}

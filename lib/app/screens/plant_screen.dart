@@ -1,19 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/plants.dart';
+import '../../core/remedies.dart';
 import '../../core/safety.dart';
 import '../library/library.dart';
 import '../library/plant_photos.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'plant_photo.dart';
+import 'remedy_card.dart';
 import 'safety_cards.dart';
 import 'saber_screen.dart';
 
 /// Ficha de una planta. Primero el peligro (si lo hay), luego cómo reconocerla y qué
 /// se come. La medicina y los otros usos, plegados: son largos y son saber popular.
 class PlantScreen extends StatelessWidget {
-  const PlantScreen({super.key, required this.plant, this.dial, this.photos, this.catalog, this.safety});
+  const PlantScreen({
+    super.key,
+    required this.plant,
+    this.dial,
+    this.photos,
+    this.catalog,
+    this.safety,
+    this.remedies,
+  });
   final Plant plant;
   final void Function(String number)? dial;
 
@@ -25,6 +35,9 @@ class PlantScreen extends StatelessWidget {
 
   /// Reglas de seguridad de Saber: aviso fijo si está en la lista negra y sus confusiones peligrosas.
   final Safety? safety;
+
+  /// Fichas de remedios con evidencia que salen de esta planta.
+  final Remedies? remedies;
 
   @override
   Widget build(BuildContext context) {
@@ -84,6 +97,10 @@ class PlantScreen extends StatelessWidget {
               const SizedBox(height: Ui.gap),
             ],
             if (p.toxic) ...[_DangerCard(plant: p), const SizedBox(height: Ui.gap)],
+            for (final r in remedies?.forPlant(p.scientific) ?? const <Remedy>[]) ...[
+              RemedyCard(remedy: r),
+              const SizedBox(height: Ui.gap),
+            ],
             for (final c in safety?.confusionsFor(p.scientific) ?? const <Confusion>[]) ...[
               ConfusionCard(confusion: c),
               const SizedBox(height: Ui.gap),
