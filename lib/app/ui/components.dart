@@ -402,7 +402,7 @@ class SoftChip extends StatelessWidget {
             children: [
               Icon(icon, size: 14, color: iconColor ?? Ui.inkSoft),
               const SizedBox(width: 6),
-              Text(label, style: Txt.label.copyWith(fontSize: 12)),
+              Flexible(child: Text(label, style: Txt.label.copyWith(fontSize: 12), overflow: TextOverflow.ellipsis)),
             ],
           ),
         ),

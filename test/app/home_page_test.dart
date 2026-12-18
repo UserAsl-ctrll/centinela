@@ -103,6 +103,8 @@ void main() {
     await tester.scrollUntilVisible(find.text('ALERTAS'), 200);
     expect(find.text('El tiempo va a empeorar'), findsNWidgets(2)); // motivo + lista de alertas
     await tester.scrollUntilVisible(find.text('Ahorro'), -200);
+    await tester.ensureVisible(find.text('Ahorro'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Ahorro'));
     await tester.pump();
