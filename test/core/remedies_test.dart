@@ -147,4 +147,32 @@ void main() {
     expect(a.remedies.first.id, 'suero_oral');
     expect(a.empty, isFalse);
   });
+
+  test('las 37 fichas dicen qué han encontrado los estudios, con citas comprobables', () {
+    expect(remedies.remedies, hasLength(37));
+    final count = <Verdict, int>{};
+    for (final r in remedies.remedies) {
+      final e = r.evidence;
+      expect(e, isNotNull, reason: r.id);
+      count[e!.verdict] = (count[e.verdict] ?? 0) + 1;
+      expect(e.summary.length, greaterThan(40), reason: r.id);
+      expect(e.checked, isNotEmpty, reason: r.id);
+      if (e.verdict != Verdict.none) expect(e.studies, isNotEmpty, reason: r.id);
+      for (final s in e.studies) {
+        expect(s.url, startsWith('https://'), reason: r.id);
+        expect(s.work, isNotEmpty, reason: r.id);
+      }
+    }
+    expect(count[Verdict.corroborated], 5);
+    expect(remedies.remedies.firstWhere((r) => r.id == 'miel_tos').evidence!.verdict, Verdict.corroborated);
+    expect(remedies.remedies.firstWhere((r) => r.id == 'frambueso').evidence!.verdict, Verdict.none);
+  });
+
+  test('avisos de seguridad añadidos tras revisar las monografías', () {
+    expect(remedies.remedies.firstWhere((r) => r.id == 'sauce_lumbalgia').dontUse.join(' '), contains('coagulación'));
+    for (final id in ['valeriana', 'melisa', 'lavanda', 'pasiflora']) {
+      expect(remedies.remedies.firstWhere((r) => r.id == id).dontUse.join(' '), contains('no conduzcas'), reason: id);
+    }
+    expect(remedies.remedies.firstWhere((r) => r.id == 'romero_bano').dontUse.join(' '), contains('Tensión alta'));
+  });
 }

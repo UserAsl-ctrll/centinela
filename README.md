@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.34)
+## Módulos incluidos (v0.35)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -427,6 +427,18 @@ pomadas de farmacia, no de la planta en casa.
   lo que es desde 12 años) y se pide la edad para afinar. «Tos de 3 meses» o «hace 3 años» no se
   confunden con una edad.
 - Ninguna ficha recomienda una planta de la lista negra (lo comprueba un test).
+- **Qué dicen los estudios.** Cada ficha lleva además un veredicto sobre los ensayos y revisiones
+  en personas, con sus citas (todas comprobadas en PubMed) y la fecha de la búsqueda:
+  - **Los estudios la respaldan (5):** suero oral, miel en quemaduras, miel en la tos de los
+    niños, arándano para prevenir cistitis y sauce en la lumbalgia.
+  - **Pruebas débiles (20):** ensayos pequeños, de poca calidad o con mezclas de plantas. La
+    gayuba, además, en parte contradicha: un ensayo grande (REGATTA) no evitó más cistitis.
+  - **Sin estudios en personas (12):** sauce en uso tradicional, ulmaria, romero (baño y
+    digestión), saúco, tila (resfriado y nervios), prímula, corteza de roble, hoja de frambueso,
+    milenrama en heridas y hamamelis en la boca. Solo cuenta su uso tradicional.
+  - Ninguna queda contradicha del todo. «Sin estudios» no es «no funciona»: es que nadie lo ha
+    medido bien. Un test exige veredicto, resumen y citas con enlace en todas.
+  - Informe completo: «Pruebas científicas de las 37 fichas» (fuera del repositorio).
 - **Ninguna está revisada todavía por un sanitario**, y la tarjeta lo dice. Esa revisión es
   necesaria antes de publicar la app.
 
@@ -638,6 +650,17 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.35: qué dicen los estudios de cada remedio
+
+- Las 37 fichas de remedios dicen qué han encontrado los ensayos y revisiones en personas: 5
+  respaldadas, 20 con pruebas débiles y 12 sin estudios, con sus citas comprobadas en PubMed. Se
+  ve sin abrir la ficha («Estudios: …») y dentro, en «Qué dicen los estudios».
+- Avisos nuevos copiados de las monografías: sauce, no con enfermedad grave de hígado o riñón ni
+  con problemas de coagulación; valeriana, melisa, lavanda y pasiflora pueden dar sueño (no
+  conducir); romero en baño, con cuidado si hay tensión alta, y al médico antes si hay
+  insuficiencia del corazón o del riñón.
+- La miel en la tos ya no dice que «después de 3 días no ayuda»: los estudios no midieron más.
 
 ### v0.34: fichas como láminas de espécimen
 

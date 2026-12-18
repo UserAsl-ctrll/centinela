@@ -1,7 +1,7 @@
 {
   "version": 1,
   "revisado": "2026-12-18",
-  "aviso": "Fichas de remedios con su nivel de evidencia. La dosis se copia de la fuente, nunca se calcula ni se inventa; si la fuente no la da, la ficha lo dice. Las fichas EMA resumen y traducen las monografías de la UE (© Agencia Europea de Medicamentos; reproducción autorizada citando la fuente) y guardan el texto original de la dosis. Ninguna ficha está aún revisada por un sanitario.",
+  "aviso": "Fichas de remedios con su nivel de evidencia. La dosis se copia de la fuente, nunca se calcula ni se inventa; si la fuente no la da, la ficha lo dice. Las fichas EMA resumen y traducen las monografías de la UE (© Agencia Europea de Medicamentos; reproducción autorizada citando la fuente) y guardan el texto original de la dosis. Ninguna ficha está aún revisada por un sanitario. Cada ficha dice además qué han encontrado los ensayos y revisiones en personas (corroborada, pruebas débiles, contradicha o sin estudios), con sus citas comprobadas en PubMed.",
   "niveles": {
     "A": {
       "orden": 1,
@@ -81,7 +81,26 @@
           "url": "https://cochranelibrary.com/cdsr/doi/10.1002/14651858.CD001264"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "corroborada",
+        "resumen": "La receta casera de la ficha es la de la OMS. Las revisiones Cochrane muestran que los sobres de suero de baja osmolaridad funcionan aún mejor en niños con diarrea, y que en el cólera el suero hecho con arroz reduce más la diarrea que el de azúcar.",
+        "estudios": [
+          {
+            "cita": "OMS EMRO: receta casera de suero oral",
+            "url": "https://applications.emro.who.int/docs/WHOEMCSR594E-eng.pdf"
+          },
+          {
+            "cita": "Cochrane CD002847: suero de baja osmolaridad en niños, 8 ensayos con menos sueros por vena",
+            "url": "https://cochranelibrary.com/cdsr/doi/10.1002/14651858.CD002847"
+          },
+          {
+            "cita": "Cochrane CD001264: suero de arroz en el cólera, unos 67 ml/kg menos de heces en 24 h",
+            "url": "https://cochranelibrary.com/cdsr/doi/10.1002/14651858.CD001264"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "miel_quemaduras",
@@ -121,7 +140,18 @@
           "url": "https://www.cochrane.org/CD005083/WOUNDS_honey-topical-treatment-wounds"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "corroborada",
+        "resumen": "Una revisión Cochrane con ensayos de miel aplicada sobre quemaduras superficiales y con ampollas encontró que curan unos 4 a 5 días antes que con los apósitos corrientes, con evidencia de alta calidad.",
+        "estudios": [
+          {
+            "cita": "Cochrane 2015 (Jull): 2 ensayos, 992 personas, 4,7 días antes que los apósitos corrientes",
+            "url": "https://doi.org/10.1002/14651858.CD005083.pub4"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "miel_herida_infectada",
@@ -159,7 +189,18 @@
           "url": "https://www.cochrane.org/CD005083/WOUNDS_honey-topical-treatment-wounds"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Solo hay un ensayo pequeño, de 50 personas con heridas infectadas tras una operación, en el que la miel curó antes que un antiséptico con gasa. Para otras heridas la evidencia es baja.",
+        "estudios": [
+          {
+            "cita": "Cochrane 2015 (Jull): 1 ensayo, 50 personas, heridas infectadas tras cirugía",
+            "url": "https://doi.org/10.1002/14651858.CD005083.pub4"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "miel_tos",
@@ -178,7 +219,7 @@
         "constipado"
       ],
       "nivel": "A",
-      "como": "Sola o disuelta en una bebida tibia, sobre todo antes de dormir. Ayuda los primeros 3 días; después no se ha visto ventaja.",
+      "como": "Sola o disuelta en una bebida tibia, sobre todo antes de dormir. Ayuda los primeros 3 días (los estudios no midieron más tiempo).",
       "dosis": null,
       "duracion_max": "3 días",
       "no_usar": [
@@ -197,7 +238,22 @@
           "url": "https://www.cochrane.org/evidence/CD007094"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "corroborada",
+        "resumen": "En ensayos con niños de 1 a 18 años con catarro, una toma de miel alivió la tos más que un placebo o que no tomar nada durante los 3 días que se midieron, con evidencia de calidad moderada.",
+        "estudios": [
+          {
+            "cita": "Cochrane 2018 (Oduwole): mejor que placebo, 2 ensayos, 402 niños",
+            "url": "https://cochranelibrary.com/cdsr/doi/10.1002/14651858.CD007094.pub5/information"
+          },
+          {
+            "cita": "Paul 2007: ensayo con 105 niños, miel antes de dormir",
+            "url": "https://doi.org/10.1001/archpedi.161.12.1140"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "arandano_itu",
@@ -238,7 +294,26 @@
           "url": "https://pubmed.ncbi.nlm.nih.gov/37947276/"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "corroborada",
+        "resumen": "Una revisión Cochrane de 50 estudios con zumo o cápsulas de arándano rojo encontró que, tomado a diario, reduce las infecciones de orina que se repiten en mujeres, niños y personas tras intervenciones médicas, pero no en ancianos en residencias ni en embarazadas.",
+        "estudios": [
+          {
+            "cita": "Cochrane 2023 (Williams): 50 estudios, 8.857 personas, RR 0,74 en mujeres",
+            "url": "https://doi.org/10.1002/14651858.CD001321.pub7"
+          },
+          {
+            "cita": "Xiong 2024: 10 ensayos; efecto con ≥36 mg/día de PAC",
+            "url": "https://doi.org/10.3389/fnut.2024.1422121"
+          },
+          {
+            "cita": "Metaanálisis 2017: 7 ensayos en mujeres sanas, RR 0,74",
+            "url": "https://doi.org/10.3945/jn.117.254961"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "sauce_lumbalgia",
@@ -280,7 +355,9 @@
         "Úlcera de estómago activa.",
         "Tercer trimestre del embarazo.",
         "Déficit de glucosa-6-fosfato deshidrogenasa (favismo).",
-        "No junto con aspirina u otros antiinflamatorios sin consejo médico."
+        "No junto con aspirina u otros antiinflamatorios sin consejo médico.",
+        "Enfermedad grave de hígado o de riñón.",
+        "Problemas de coagulación (sangrar con facilidad)."
       ],
       "interacciones": [
         "Puede aumentar el efecto de los anticoagulantes como el Sintrom (cumarínicos)."
@@ -296,7 +373,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/salicis-cortex"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "corroborada",
+        "resumen": "Con el extracto seco de corteza de sauce de farmacia (240 mg de salicina al día), un ensayo de 210 personas con lumbalgia dejó sin dolor al 39 %, frente al 6 % con placebo. Cochrane califica la evidencia de moderada y solo a corto plazo.",
+        "estudios": [
+          {
+            "cita": "Chrubasik 2000: ensayo con 210 personas, 39 % frente a 6 % sin dolor",
+            "url": "https://doi.org/10.1016/s0002-9343%2800%2900442-3"
+          },
+          {
+            "cita": "Cochrane CD004504: evidencia moderada a corto plazo",
+            "url": "https://www.cochrane.org/evidence/CD004504_herbal-medicine-low-back-pain"
+          },
+          {
+            "cita": "Informe EMA/HMPC sobre Salix",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-salix-various-species-including-s-purpurea-l-s-daphnoides-vill-s-fragilis-l-cortex_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "sauce_tradicional",
@@ -340,7 +436,9 @@
         "Tercer trimestre del embarazo.",
         "Déficit de glucosa-6-fosfato deshidrogenasa (favismo).",
         "No junto con aspirina u otros antiinflamatorios sin consejo médico.",
-        "No en una artritis aguda (articulación hinchada, roja y caliente)."
+        "No en una artritis aguda (articulación hinchada, roja y caliente).",
+        "Enfermedad grave de hígado o de riñón.",
+        "Problemas de coagulación (sangrar con facilidad)."
       ],
       "interacciones": [
         "Puede aumentar el efecto de los anticoagulantes como el Sintrom (cumarínicos)."
@@ -356,7 +454,22 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/salicis-cortex"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "Nadie ha probado en personas la infusión o la decocción de corteza de sauce para la fiebre, el dolor de cabeza o el dolor de articulaciones. Una taza aporta mucho menos salicilato que una aspirina, y el extracto concentrado no funcionó mejor que un placebo en la artrosis.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre Salix: la decocción no aporta la salicina de los ensayos",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-salix-various-species-including-s-purpurea-l-s-daphnoides-vill-s-fragilis-l-cortex_en.pdf"
+          },
+          {
+            "cita": "Revisión 2007: la salicina sola no explica el efecto",
+            "url": "https://doi.org/10.1007/s10354-007-0437-3"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "tomillo_tos",
@@ -408,7 +521,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/thymi-herba"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Los ensayos que funcionaron usaron jarabes de tomillo mezclado con hiedra o con raíz de prímula, que redujeron la tos en adultos con bronquitis. Con la infusión de tomillo sola no hay ensayos.",
+        "estudios": [
+          {
+            "cita": "Kemmerich 2006: jarabe de tomillo con hiedra frente a placebo",
+            "url": "https://doi.org/10.1055/s-0031-1296767"
+          },
+          {
+            "cita": "Kemmerich 2007: tomillo con prímula, 361 adultos",
+            "url": "https://doi.org/10.1055/s-0031-1296656"
+          },
+          {
+            "cita": "Cochrane 2014: 29 ensayos de jarabes para la tos, sin buena evidencia a favor ni en contra",
+            "url": "https://doi.org/10.1002/14651858.CD001831.pub5"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "llanten_garganta",
@@ -461,7 +593,22 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/plantaginis-lanceolatae-folium"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Del llantén menor solo hay jarabes mezclados con otras plantas. El único ensayo con una sola planta usó llantén mayor (otra especie), en jarabe, y redujo la tos de la bronquitis.",
+        "estudios": [
+          {
+            "cita": "Revisión 1999: pocos datos clínicos",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/10483683/"
+          },
+          {
+            "cita": "Naderi 2024: jarabe de llantén mayor, 80 adultos",
+            "url": "https://doi.org/10.22088/cjim.15.4.651"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "malvavisco_garganta",
@@ -512,7 +659,22 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/althaeae-radix"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Solo hay una encuesta a 822 personas que tomaron un extracto de raíz de malvavisco en pastillas o jarabe, sin grupo de comparación, y una revisión narrativa. No hay ningún ensayo controlado.",
+        "estudios": [
+          {
+            "cita": "Encuesta a 822 usuarios de extracto, sin grupo control",
+            "url": "https://doi.org/10.1159/000489560"
+          },
+          {
+            "cita": "Revisión narrativa 2020 sobre malvavisco y tos",
+            "url": "https://doi.org/10.1159/000503747"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "sauco_resfriado",
@@ -563,7 +725,22 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/sambuci-flos"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "No hay estudios en personas con flor de saúco: la EMA lo reconoce. Los ensayos positivos que circulan son con jarabe de bayas, otra parte de la planta, y no sirven para esta infusión.",
+        "estudios": [
+          {
+            "cita": "EMA: falta de estudios clínicos con flor de saúco",
+            "url": "https://www.ema.europa.eu/en/medicines/herbal/sambuci-flos"
+          },
+          {
+            "cita": "Hawkins 2019: 4 ensayos con extracto de BAYA, no de flor",
+            "url": "https://doi.org/10.1016/j.ctim.2018.12.004"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "ulmaria",
@@ -616,7 +793,18 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/filipendulae-ulmariae-herba"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "La EMA dice que no hay datos clínicos para el resfriado ni para el dolor de articulaciones. La infusión solo lleva trazas de salicilatos, así que no se parece a una aspirina.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre Filipendula: no hay datos clínicos",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-filipendula-ulmaria-l-maxim-herba-and-filipendula-ulmaria-l-maxim-flos-first-version_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "manzanilla_digestivo",
@@ -673,7 +861,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/matricariae-flos"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "No hay ensayos con infusión de manzanilla sola para gases o retortijones. Solo los hay con mezclas, como la manzanilla con pectina en la diarrea infantil o los tés para el cólico del lactante, y Cochrane concluye que estas no pueden recomendarse en el cólico.",
+        "estudios": [
+          {
+            "cita": "Becker 2006: pectina con manzanilla, 255 niños con diarrea",
+            "url": "https://doi.org/10.1055/s-0031-1296739"
+          },
+          {
+            "cita": "Cochrane 2016: hierbas para el cólico del lactante, certeza baja a moderada",
+            "url": "https://doi.org/10.1002/14651858.CD009999.pub2"
+          },
+          {
+            "cita": "EMA: estudios insuficientes como prueba",
+            "url": "https://www.ema.europa.eu/en/medicines/herbal/matricariae-flos"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "manzanilla_piel_boca",
@@ -728,7 +935,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/matricariae-flos"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "En la boca, el ensayo con placebo más sólido (164 pacientes de quimioterapia con colutorio de manzanilla) no encontró beneficio, aunque estudios más pequeños sí. En la piel solo hay ensayos de 14 y 72 personas con extracto o compresas, y ninguno en quemaduras de sol ni forúnculos.",
+        "estudios": [
+          {
+            "cita": "Fidler 1996: colutorio en 164 pacientes, sin beneficio",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/8630960/"
+          },
+          {
+            "cita": "Metaanálisis 2025: menos mucositis en ensayos pequeños",
+            "url": "https://doi.org/10.1080/13880209.2025.2530995"
+          },
+          {
+            "cita": "Ensayo de 72 personas con lesiones de estoma: curaron antes que con hidrocortisona",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/21617262/"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "calendula_piel",
@@ -783,7 +1009,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/calendulae-flos"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Los ensayos usaron pomadas o cremas de caléndula, no la infusión en gasa de la ficha, y sus resultados son mixtos: uno de 254 mujeres fue positivo y el más grande, de 411, no encontró diferencia con una crema corriente. No hay estudios en quemaduras de sol.",
+        "estudios": [
+          {
+            "cita": "Pommier 2004: pomada en 254 mujeres en radioterapia, menos dermatitis",
+            "url": "https://doi.org/10.1200/JCO.2004.07.063"
+          },
+          {
+            "cita": "Revisión 2008: 6 ensayos, solo 1 de buena calidad",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/25941793/"
+          },
+          {
+            "cita": "Informe EMA/HMPC sobre caléndula: estudios pequeños y con fallos",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-calendula-officinalis-l-flos-revision-1_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "calendula_boca",
@@ -832,7 +1077,18 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/calendulae-flos"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Solo hay un ensayo pequeño, de 40 pacientes en radioterapia, con un colutorio de extracto de caléndula que redujo las llagas. No hay estudios con la infusión para inflamaciones corrientes de boca o garganta.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre caléndula: ningún ensayo en la boca",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-calendula-officinalis-l-flos-revision-1_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "milenrama_heridas",
@@ -886,7 +1142,18 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/millefolii-herba"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "Nadie ha probado en personas la infusión de milenrama en apósito. Solo hay un ensayo con pomada al 5 % en cortes de parto (episiotomía), que redujo el dolor y la hinchazón.",
+        "estudios": [
+          {
+            "cita": "EMA: indicación basada en el uso tradicional",
+            "url": "https://www.ema.europa.eu/en/medicines/herbal/millefolii-herba"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "milenrama_digestivo",
@@ -938,7 +1205,18 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/millefolii-herba"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Para los gases y la falta de apetito no hay ningún estudio con milenrama sola. Para la regla dolorosa hay ensayos pequeños, sobre todo con cápsulas de extracto, y en uno la bolsita de té no funcionó mejor que las cápsulas.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre milenrama: ningún estudio con milenrama sola",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-achillea-millefolium-l-herba-revision-1_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "gayuba",
@@ -991,7 +1269,18 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/uvae-ursi-folium"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "No hay ensayos con hoja de gayuba. En el único ensayo grande, 398 mujeres tomaron un extracto de gayuba o un antibiótico: la gayuba alivió peor los síntomas y hubo más infecciones de riñón (8 frente a 2), así que en parte la contradice.",
+        "estudios": [
+          {
+            "cita": "EMA: ningún estudio clínico con hoja de gayuba sola",
+            "url": "https://www.ema.europa.eu/en/medicines/herbal/uvae-ursi-folium"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "tormentila_diarrea",
@@ -1042,7 +1331,22 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/tormentillae-rhizoma"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Solo hay un ensayo pequeño, con gotas de extracto de tormentila en 40 niños con diarrea por rotavirus, en el que la diarrea duró 3 días en lugar de 5. En adultos y con infusión no hay ensayos.",
+        "estudios": [
+          {
+            "cita": "Subbotina 2003: 40 niños con rotavirus, de 5 a 3 días",
+            "url": "https://doi.org/10.1097/01.inf.0000078355.29647.d0"
+          },
+          {
+            "cita": "Informe EMA/HMPC sobre tormentila: solo datos preliminares",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-potentilla-erecta-l-raeusch-rhizoma_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "roble_diarrea",
@@ -1095,7 +1399,18 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/quercus-cortex"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "No hay ningún estudio en personas con corteza de roble para la diarrea: la EMA basa la indicación solo en su uso durante muchos años.",
+        "estudios": [
+          {
+            "cita": "EMA: indicación basada solo en el uso prolongado",
+            "url": "https://www.ema.europa.eu/en/medicines/herbal/quercus-cortex"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "valeriana",
@@ -1133,7 +1448,8 @@
       "duracion_max": "Si sigue o empeora, médico.",
       "no_usar": [
         "Alergia a la valeriana.",
-        "No en menores de 12 años."
+        "No en menores de 12 años.",
+        "Puede dar sueño: si te afecta, no conduzcas ni manejes máquinas."
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
@@ -1147,7 +1463,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/valerianae-radix"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Los ensayos, casi todos con pastillas de extracto y no con infusión, muestran que la gente dice dormir algo mejor, pero las medidas objetivas del sueño no cambian. No funciona la primera noche: hacen falta de 2 a 4 semanas.",
+        "estudios": [
+          {
+            "cita": "Bent 2006: 16 ensayos, 1.093 personas, mejora con sesgo de publicación",
+            "url": "https://doi.org/10.1016/j.amjmed.2006.02.026"
+          },
+          {
+            "cita": "Fernández-San-Martín 2010: solo mejora subjetiva",
+            "url": "https://doi.org/10.1016/j.sleep.2009.12.009"
+          },
+          {
+            "cita": "Monografía EMA: efecto gradual y aviso de conducción",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-monograph/final-european-union-herbal-monograph-valeriana-officinalis-l-radix_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "melisa",
@@ -1185,7 +1520,8 @@
       "duracion_max": "Si dura más de 2 semanas, médico.",
       "no_usar": [
         "Alergia a la melisa.",
-        "No en menores de 12 años."
+        "No en menores de 12 años.",
+        "Puede dar sueño: si te afecta, no conduzcas ni manejes máquinas."
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
@@ -1199,7 +1535,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/melissae-folium"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Un metaanálisis de ensayos con extractos de melisa encontró menos ansiedad, pero los estudios eran muy distintos entre sí. Para el sueño y el estómago solo hay estudios pequeños o mezclas con otras plantas, y casi nada con infusión.",
+        "estudios": [
+          {
+            "cita": "Ghazizadeh 2021: metaanálisis con menos ansiedad y heterogeneidad alta",
+            "url": "https://doi.org/10.1002/ptr.7252"
+          },
+          {
+            "cita": "Informe EMA/HMPC sobre melisa: estudios insuficientes",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-melissa-officinalis-l-folium_en.pdf"
+          },
+          {
+            "cita": "STW 5-II: mezcla con melisa en la dispepsia, 120 pacientes",
+            "url": "https://doi.org/10.1159/000076546"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "jengibre_mareo",
@@ -1252,7 +1607,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/zingiberis-rhizoma"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "En un ensayo con 80 cadetes en barco, 1 g de jengibre en polvo redujo los vómitos y el sudor frío, pero no las náuseas. En pruebas de laboratorio los resultados se contradicen, y la EMA califica estos estudios de débiles.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre jengibre: calidad de los estudios débil",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-zingiber-officinale-roscoe-rhizoma-revision-1_en.pdf"
+          },
+          {
+            "cita": "Stewart 1991: en laboratorio, sin efecto",
+            "url": "https://doi.org/10.1159/000138781"
+          },
+          {
+            "cita": "Revisión 2013 sobre jengibre en náuseas y vómitos",
+            "url": "https://doi.org/10.1080/10408398.2011.553751"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "lavanda",
@@ -1294,7 +1668,8 @@
       "no_usar": [
         "Alergia a la lavanda.",
         "No en menores de 12 años.",
-        "El aceite esencial no se toma por boca (está en la lista negra)."
+        "El aceite esencial no se toma por boca (está en la lista negra de Centinela).",
+        "Puede dar sueño: si te afecta, no conduzcas ni manejes máquinas."
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
@@ -1308,7 +1683,22 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/lavandulae-flos"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Con el té de flor de lavanda solo hay ensayos pequeños, con efectos cortos sobre el ánimo y el cansancio, no sobre el sueño. Los buenos resultados contra la ansiedad son de cápsulas de aceite (Silexan), que no son la infusión.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre lavanda: la flor solo tiene uso tradicional",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-lavandula-angustifolia-miller-aetheroleum-and-lavandula-angustifolia-miller-flos_en.pdf"
+          },
+          {
+            "cita": "Metaanálisis Silexan: 5 ensayos con aceite en cápsulas, no infusión",
+            "url": "https://doi.org/10.1007/s00406-022-01547-w"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "pasiflora",
@@ -1348,7 +1738,8 @@
       "duracion_max": "Si dura más de 2 semanas, médico.",
       "no_usar": [
         "Alergia a la pasiflora.",
-        "No en menores de 12 años."
+        "No en menores de 12 años.",
+        "Puede dar sueño: si te afecta, no conduzcas ni manejes máquinas."
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
@@ -1362,7 +1753,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/passiflorae-herba"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "En un ensayo con 41 adultos sanos, una taza de té de pasiflora al día mejoró un poco cómo decían dormir, pero no las mediciones del sueño. Los ensayos de ansiedad son pequeños y con comprimidos.",
+        "estudios": [
+          {
+            "cita": "Ngan 2011: té de pasiflora en 41 adultos, mejora solo subjetiva",
+            "url": "https://doi.org/10.1002/ptr.3400"
+          },
+          {
+            "cita": "Cochrane 2007: 2 ensayos, demasiado pocos para concluir",
+            "url": "https://doi.org/10.1002/14651858.CD004518.pub2"
+          },
+          {
+            "cita": "Informe EMA/HMPC sobre pasiflora: no junto con benzodiacepinas",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-passiflora-incarnata-l-herba_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "tila_resfriado",
@@ -1414,7 +1824,18 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/tiliae-flos"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "No hay ningún ensayo en personas con flor de tila para el resfriado; los datos son una encuesta y un ensayo abierto sin estadística.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre tila: faltan ensayos clínicos",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-tilia-cordata-miller-tilia-platyphyllos-scop-tilia-x-vulgaris-heyne-or-their-mixtures-flos-first-version_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "tila_nervios",
@@ -1465,7 +1886,18 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/tiliae-flos"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "No hay ensayos en personas con tila para los nervios: la EMA dice que su eficacia es solo plausible, y los efectos calmantes se vieron en ratones.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre tila: solo plausible, no probada",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-tilia-cordata-miller-tilia-platyphyllos-scop-tilia-x-vulgaris-heyne-or-their-mixtures-flos-first-version_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "menta_digestivo",
@@ -1520,7 +1952,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/menthae-piperitae-folium"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "No hay ensayos con infusión de hoja de menta. Lo que funciona en ensayos es el aceite de menta en cápsulas para el colon irritable, sobre todo, y en mezcla con aceite de alcaravea para la digestión pesada, que son otros productos.",
+        "estudios": [
+          {
+            "cita": "Ingrosso 2022: aceite de menta en cápsulas, 10 ensayos, colon irritable",
+            "url": "https://doi.org/10.1111/apt.17179"
+          },
+          {
+            "cita": "Aceite de menta con alcaravea frente a cisaprida, 120 pacientes",
+            "url": "https://doi.org/10.1055/s-0031-1300528"
+          },
+          {
+            "cita": "EMA: evidencia insuficiente para la hoja",
+            "url": "https://www.ema.europa.eu/en/medicines/herbal/menthae-piperitae-folium"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "romero_digestivo",
@@ -1572,7 +2023,18 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/rosmarini-folium"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "No hay ningún estudio en personas con hoja de romero para la digestión: la EMA lo basa en el uso tradicional y en pruebas de laboratorio.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre romero: sin estudios clínicos",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-rosmarinus-officinalis-l-aetheroleum-rosmarinus-officinalis-l-folium-revision-1_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "romero_bano",
@@ -1611,21 +2073,37 @@
       "no_usar": [
         "Alergia al romero.",
         "No sobre piel rota o irritada.",
-        "No en menores de 12 años."
+        "No en menores de 12 años.",
+        "Tensión alta: el baño completo y caliente, con cuidado."
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
       "embarazo_apto": false,
       "ninos": "No en menores de 12 años.",
       "edad_min": 12,
-      "cuando_no_basta": "Articulación hinchada, roja o con fiebre: médico. Una pierna hinchada, roja y caliente, o un dolor fuerte y repentino en la pierna en reposo: médico ya (puede ser un trombo).",
+      "cuando_no_basta": "Articulación hinchada, roja o con fiebre: médico. Una pierna hinchada, roja y caliente, o un dolor fuerte y repentino en la pierna en reposo: médico ya (puede ser un trombo). Si tienes insuficiencia del corazón o del riñón, consulta antes a un médico.",
       "fuentes": [
         {
           "obra": "EMA/HMPC, monografía de la UE: Rosmarinus officinalis L., folium (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/rosmarini-folium"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "No hay ningún estudio en personas con baños de romero para el dolor muscular. Parte del alivio probablemente viene del calor del baño.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre romero: sin estudios clínicos",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-rosmarinus-officinalis-l-aetheroleum-rosmarinus-officinalis-l-folium-revision-1_en.pdf"
+          },
+          {
+            "cita": "Monografía EMA sobre romero: precaución con la hipertensión en el baño caliente",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-monograph/final-european-union-herbal-monograph-rosmarinus-officinalis-l-folium-revision-1_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "hinojo",
@@ -1680,7 +2158,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/foeniculi-amari-fructus"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Para la regla dolorosa hay ensayos pequeños, sobre todo con extractos de hinojo, que reducen el dolor, pero sus resultados varían mucho. Para los gases y la tos no hay ensayos, y el estragol aconseja no darlo a niños pequeños.",
+        "estudios": [
+          {
+            "cita": "Xu 2020: metaanálisis de canela, hinojo y jengibre en la regla dolorosa",
+            "url": "https://doi.org/10.1177/0300060520936179"
+          },
+          {
+            "cita": "Monografía EMA sobre hinojo: límites por el estragol",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-monograph/final-european-union-herbal-monograph-foeniculum-vulgare-miller-subsp-vulgare-var-vulgare-fructus-revision-1_en.pdf"
+          },
+          {
+            "cita": "Alexandrovich 2003: aceite de hinojo en el cólico del lactante (fuera de la ficha)",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/12868253/"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "primula_tos",
@@ -1733,7 +2230,22 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/primulae-radix"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "No hay ensayos con raíz de prímula sola. Solo hay un jarabe que mezcla tomillo y prímula y que redujo la tos en adultos.",
+        "estudios": [
+          {
+            "cita": "EMA: ningún estudio clínico con prímula sola",
+            "url": "https://www.ema.europa.eu/en/medicines/herbal/primulae-radix"
+          },
+          {
+            "cita": "Kemmerich 2007: jarabe de tomillo con prímula, 361 adultos",
+            "url": "https://doi.org/10.1055/s-0031-1296656"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "salvia_garganta",
@@ -1785,7 +2297,26 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/salviae-officinalis-folium"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Un ensayo con 286 personas con dolor de garganta usó un spray de extracto de salvia: solo funcionó la concentración del 15 %. No hay ensayos con gárgaras de infusión casera.",
+        "estudios": [
+          {
+            "cita": "Hubbert 2006: spray de salvia en 286 personas, solo funcionó el 15 %",
+            "url": "https://pubmed.ncbi.nlm.nih.gov/16504956/"
+          },
+          {
+            "cita": "Schapowal 2009: spray de equinácea con salvia, igual que la clorhexidina",
+            "url": "https://doi.org/10.1186/2047-783x-14-9-406"
+          },
+          {
+            "cita": "Informe EMA/HMPC sobre salvia: límite de tuyona",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/final-assessment-report-salvia-officinalis-l-folium-and-salvia-officinalis-l-aetheroleum-revision-1_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "frambueso",
@@ -1837,7 +2368,22 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/rubi-idaei-folium"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "No hay ensayos en personas con hoja de frambueso para la diarrea ni para la garganta. El único ensayo, sobre preparar el parto, no encontró ningún beneficio.",
+        "estudios": [
+          {
+            "cita": "EMA: faltan estudios clínicos",
+            "url": "https://www.ema.europa.eu/en/medicines/herbal/rubi-idaei-folium"
+          },
+          {
+            "cita": "Simpson 2001: comprimidos en el embarazo, sin beneficio en el parto",
+            "url": "https://doi.org/10.1016/s1526-9523%2801%2900095-2"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "hamamelis_hemorroides",
@@ -1884,7 +2430,18 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/hamamelidis-folium"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "evidencia_debil",
+        "resumen": "Los ensayos usaron pomadas de hamamelis, no compresas de decocción de hoja, y las compararon con otras pomadas, sin placebo: todas funcionaron igual. La EMA dice que el beneficio se apoya sobre todo en la tradición.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre hamamelis: pomadas, sin placebo, datos limitados",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/assessment-report-hamamelis-virginiana-l-cortex-hamamelis-virginiana-l-folium-hamamelis-virginiana-l-folium-et-cortex-aut-ramunculus-destillatum_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     },
     {
       "id": "hamamelis_boca",
@@ -1932,7 +2489,18 @@
           "url": "https://www.ema.europa.eu/en/medicines/herbal/hamamelidis-folium"
         }
       ],
-      "revisado_por": null
+      "revisado_por": null,
+      "pruebas": {
+        "veredicto": "sin_estudios",
+        "resumen": "No hay ningún ensayo en personas con enjuagues de hamamelis: la EMA no recoge estudios orales, solo de piel y anorrectales.",
+        "estudios": [
+          {
+            "cita": "Informe EMA/HMPC sobre hamamelis: ningún estudio oral",
+            "url": "https://www.ema.europa.eu/en/documents/herbal-report/assessment-report-hamamelis-virginiana-l-cortex-hamamelis-virginiana-l-folium-hamamelis-virginiana-l-folium-et-cortex-aut-ramunculus-destillatum_en.pdf"
+          }
+        ],
+        "revisado": "diciembre de 2026"
+      }
     }
   ]
 }
