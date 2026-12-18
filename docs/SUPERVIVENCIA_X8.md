@@ -37,11 +37,14 @@ misma que para el mundo, hechos con fuente.
   metros o pocos kilómetros, no para un día. En el mapa pone «Sin GPS: a pasos y brújula».
 - **Brújula solar** (`SunPosition` en `lib/core/sun.dart`, algoritmo de la NOAA): sin brújula y
   de día, el mapa dice dónde está el sol («el sol está al SO, 225°») para orientarse con él.
+- **Triaje START guiado** (`lib/core/triage.dart`, en la tarjeta de Emergencia): cinco preguntas
+  con cómo comprobar cada cosa, resultado por color con qué hacer, recuento de heridos y
+  "corregir la última respuesta". Recuerda que con pocos heridos no se hace triaje y que
+  "negro" con ayuda disponible significa reanimar.
 
 ## Orden propuesto
 
-1. **Rama actual:** camino sin GPS y brújula solar (hecho); triaje START guiado; SOS
-   multisensorial.
+1. **Rama actual:** camino sin GPS, brújula solar y triaje START (hecho); SOS multisensorial.
 2. Detección de rastreadores que te siguen; ciclos de escucha para ahorrar batería.
 3. Receptor de sensores ESP32 (protocolo + firmware de ejemplo) y prueba con un radar mmWave.
 4. Sonidos en el móvil (modelo pequeño TFLite) y cámara (personas, animales, vehículos).

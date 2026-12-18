@@ -6,6 +6,7 @@ import '../map/nearby_help.dart';
 import '../map/world_map.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'triage_sheet.dart';
 
 /// Panel: a quién llamar aquí y el hospital, la farmacia… más cercanos.
 /// Todo sale de datos guardados en el móvil: funciona sin cobertura de datos
@@ -87,6 +88,8 @@ class EmergencyCard extends StatelessWidget {
               ],
             ),
           ],
+          const SizedBox(height: 12),
+          SoftChip(icon: Icons.personal_injury_outlined, label: 'Triaje de heridos (START)', onTap: () => TriageSheet.show(context)),
           const SizedBox(height: 14),
           if (help.isNotEmpty) ...[
             const Caption('Lo más cercano (en línea recta)'),
