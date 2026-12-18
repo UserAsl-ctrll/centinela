@@ -291,8 +291,12 @@ void main() {
     await tester.tap(find.text('Ver el razonamiento completo'));
     await tester.pumpAndSettle();
     expect(find.text('FALTA PARA CONFIRMARLO'), findsOneWidget);
-    expect(find.text('Las señales'.toUpperCase()), findsOneWidget);
-    Navigator.of(tester.element(find.text('FALTA PARA CONFIRMARLO'))).pop();
+    expect(find.textContaining('hechos y'), findsOneWidget);
+    final sheet = find.byType(Scrollable).last;
+    await tester.scrollUntilVisible(find.text('LA HISTORIA YA LO VIO'), 200, scrollable: sheet);
+    expect(find.text('Yom Kipur (1973)'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Las señales'.toUpperCase()), 200, scrollable: sheet);
+    Navigator.of(tester.element(find.text('Las señales'.toUpperCase()))).pop();
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(find.text('Más ciberataques de lo normal').first, 200);

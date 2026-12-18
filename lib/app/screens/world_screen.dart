@@ -82,6 +82,7 @@ class WorldScreen extends StatelessWidget {
               _PulseCard(snap, t),
             ],
             if (snap.home != null) ...[const SizedBox(height: Ui.gap), DiscoveriesSection(snapshot: snap, now: t)],
+            if (snap.cycle.isNotEmpty) ...[const SizedBox(height: Ui.gap), CycleCard(countries: snap.cycle, now: t)],
             if (snap.calibration.isNotEmpty) ...[const SizedBox(height: Ui.gap), CalibrationSection(cases: snap.calibration, now: t)],
             if (snap.home case final h? when snap.trends.isNotEmpty) ...[
               const SizedBox(height: Ui.gap),

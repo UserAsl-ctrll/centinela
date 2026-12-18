@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/brief.dart';
 import '../../core/events.dart';
+import '../../core/precedents.dart';
 import '../../core/rings.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
@@ -501,7 +502,7 @@ class CalibrationSection extends StatelessWidget {
               padding: const EdgeInsets.only(top: 10),
               child: Row(
                 children: [
-                  Expanded(child: Text(c.title, style: Txt.body)),
+                  Expanded(child: Text(c.historical ? '${c.title} · reconstruido' : c.title, style: Txt.body)),
                   const SizedBox(width: 8),
                   Text(leadText(c), style: Txt.caption.copyWith(color: leadTone(c).fg, letterSpacing: 0)),
                 ],
@@ -554,6 +555,11 @@ class CalibrationSheet extends StatelessWidget {
                     Text(c.title, style: Txt.label),
                     const SizedBox(height: 4),
                     Text(c.event, style: Txt.bodySoft.copyWith(fontSize: 12)),
+                    if (c.historical)
+                      Text(
+                        'Anterior a Centinela: la señal se reconstruye de fuentes históricas.',
+                        style: Txt.bodySoft.copyWith(fontSize: 12, color: Tone.violet.fg),
+                      ),
                     if (c.peakLikelihood case final p?)
                       Text('Confianza máxima: ${p.label.toLowerCase()}', style: Txt.bodySoft.copyWith(fontSize: 12)),
                     if (c.homeDomains.isNotEmpty)
@@ -776,6 +782,149 @@ class RingsCard extends StatelessWidget {
               ),
             );
           }(),
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------ ciclo largo --
+
+/// Las grandes potencias y tu país en ciclo largo: cuántas señales de
+/// desgaste tienen (deuda, déficit, peso en el mundo, natalidad,
+/// envejecimiento, cañones o mantequilla).
+class CycleCard extends StatelessWidget {
+  const CycleCard({super.key, required this.countries, required this.now});
+  final List<CycleCountry> countries;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      onTap: () => CycleSheet.show(context, countries, now),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CardHeader(tag: TagPill(icon: Icons.public_rounded, label: 'Ciclo largo', tone: Tone.violet)),
+          const SizedBox(height: 4),
+          Text(
+            'Con cuánto margen llega cada uno a los próximos años. Años, no días: contexto para leer todo lo demás.',
+            style: Txt.bodySoft.copyWith(fontSize: 12),
+          ),
+          for (final c in countries)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Row(
+                children: [
+                  Expanded(child: Text(c.name, style: Txt.body)),
+                  Text(
+                    '${c.stress} de ${c.checks.length} señales de desgaste',
+                    style: Txt.caption.copyWith(
+                      letterSpacing: 0,
+                      color: c.stress >= 4
+                          ? Tone.red.fg
+                          : c.stress >= 2
+                          ? Tone.amber.fg
+                          : Tone.green.fg,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class CycleSheet extends StatelessWidget {
+  const CycleSheet({super.key, required this.countries, required this.now});
+  final List<CycleCountry> countries;
+  final DateTime now;
+
+  static Future<void> show(BuildContext context, List<CycleCountry> countries, DateTime now) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Ui.bg,
+    builder: (_) => CycleSheet(countries: countries, now: now),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.9,
+      builder: (context, scroll) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        children: [
+          Text('Ciclo largo', style: Txt.headline.copyWith(fontSize: 22)),
+          const SizedBox(height: 8),
+          Text(
+            'Datos oficiales del FMI y del Banco Mundial. Ninguna señal por sí sola dice nada; juntas dicen cuánto margen '
+            'tiene un país para resistir una crisis, y por qué sus gobiernos toman las decisiones que toman.',
+            style: Txt.bodySoft,
+          ),
+          const SizedBox(height: 16),
+          for (final c in countries)
+            Padding(
+              padding: const EdgeInsets.only(bottom: Ui.gap),
+              child: SurfaceCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${c.name} · ${c.stress} de ${c.checks.length}', style: Txt.label),
+                    for (final k in c.checks)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              k.stressed ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded,
+                              size: 16,
+                              color: k.stressed ? Tone.amber.fg : Tone.green.fg,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(k.label, style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
+                                  Text(k.value, style: Txt.bodySoft.copyWith(fontSize: 12)),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          Text('LECCIONES DE LA HISTORIA', style: Txt.caption),
+          for (final l in Precedents.lessons)
+            InkWell(
+              onTap: () => openSource(l.url),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(l.title, style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
+                    Text(l.text, style: Txt.bodySoft.copyWith(fontSize: 12)),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 8),
+          SourcesList(
+            sources: const [
+              SourceRef(name: 'FMI · World Economic Outlook', url: 'https://www.imf.org/external/datamapper'),
+              SourceRef(name: 'Banco Mundial · indicadores', url: 'https://data.worldbank.org'),
+            ],
+            now: now,
+          ),
         ],
       ),
     );

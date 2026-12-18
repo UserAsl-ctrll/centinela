@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.26)
+## Módulos incluidos (v0.27)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -569,6 +569,19 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.27: historia, ciclo largo y más casos
+
+- **Libro de casos ampliado**: Kabul 2021 (aviso 110 días antes), Irán 2025 (2 días antes, mirado
+  por región: la evacuación fue en Irak), Níger 2023 (sin aviso: golpe desde dentro) y Yom Kipur
+  1973 (reconstruido: la URSS sacó a las familias de sus asesores dos días antes).
+- **La historia ya lo vio** (`core/precedents.dart`): para cada tipo de señal, precedentes con
+  fuente (1914, 1939, 1941, 1973, 1990, 2021, 2022, 2023, 2025) y lecciones de fondo (ciclos
+  largos, cañones o mantequilla, disuasión nuclear, dichos y hechos).
+- **Ciclo largo** (`osint/cycle.dart`, FMI y Banco Mundial): deuda, déficit, peso en la economía
+  mundial, natalidad, envejecimiento y gasto militar frente a sanitario de EE. UU., China,
+  Alemania, Rusia, India y tu país.
+- **Hechos y dichos** en cada caso, y temas nuevos en la prensa de tu país: medicamentos y alimentos.
 
 ### v0.26: lo que hacen barcos, aerolíneas y mercados
 

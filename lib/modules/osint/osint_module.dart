@@ -7,6 +7,7 @@ import '../../core/geo.dart';
 import '../../core/module.dart';
 import 'anomaly.dart';
 import 'codec.dart';
+import 'cycle.dart';
 import 'delta.dart';
 import 'actions.dart';
 import 'early.dart';
@@ -88,6 +89,9 @@ class OsintModule implements SurvivalModule {
   /// Tendencias lentas de tu país (Eurostat).
   List<SlowTrend> _trends = const [];
 
+  /// Ciclo largo de las grandes potencias y de tu país (FMI y Banco Mundial).
+  List<CycleCountry> _cycle = const [];
+
   /// Cada cuánto se buscan correlaciones nuevas entre todas las series.
   static const discoverEvery = Duration(hours: 12);
 
@@ -148,6 +152,7 @@ class OsintModule implements SurvivalModule {
     'sky': Duration(hours: 1),
     'ships': Duration(hours: 12),
     'power': Duration(hours: 6),
+    'cycle': Duration(days: 7),
   };
 
   static const patrolEvery = Duration(minutes: 15);
@@ -192,6 +197,7 @@ class OsintModule implements SurvivalModule {
     'sky': 'adsb.lol · aerolíneas que dejan de volar a una zona',
     'ships': 'IMF PortWatch · barcos por estrechos y canales',
     'power': 'Energy-Charts · precio de la electricidad',
+    'cycle': 'FMI y Banco Mundial · ciclo largo',
   };
 
   /// Página de cada fuente, para cuando un dato no trae enlace propio.
@@ -216,6 +222,7 @@ class OsintModule implements SurvivalModule {
     'sky': 'https://adsb.lol',
     'ships': 'https://portwatch.imf.org',
     'power': 'https://www.energy-charts.info',
+    'cycle': 'https://www.imf.org/external/datamapper',
   };
 
   /// Lo último de cada fuente lenta: cuándo se bajó, qué dio y su línea base.
@@ -637,6 +644,7 @@ class OsintModule implements SurvivalModule {
         home: (code: home, name: Countries.byCode(home)?.name ?? home),
         calibration: calibration,
         trends: _trends,
+        cycle: _cycle,
       ),
     );
     _familyAlert(ctx, family, now);
@@ -860,6 +868,48 @@ class OsintModule implements SurvivalModule {
           final name = Countries.byCode(home)?.name ?? home;
           return (items: [?Power.assess(home, name, daily, now)], baselines: const <WorldBaseline>[]);
         }),
+      one('cycle', () async {
+        final iso = Cycle.countries(home);
+        Future<Map<String, Map<int, double>>> imf(String ind) async {
+          try {
+            return Cycle.parseImf(await _fetcher.get(Cycle.imfUri(ind)), ind, now);
+          } on FeedError {
+            return const {};
+          }
+        }
+
+        Future<Map<String, Map<int, double>>> wb(String ind) async {
+          try {
+            return Cycle.parseWb(await _fetcher.get(Cycle.wbUri(ind, iso.values, now)));
+          } on FeedError {
+            return const {};
+          }
+        }
+
+        final debt = await imf('GGXWDG_NGDP');
+        final deficit = await imf('GGXCNL_NGDP');
+        final share = await imf('PPPSH');
+        final fertility = await wb('SP.DYN.TFRT.IN');
+        final oldAge = await wb('SP.POP.DPND.OL');
+        final military = await wb('MS.MIL.XPND.GD.ZS');
+        final health = await wb('SH.XPD.GHED.GD.ZS');
+        if (debt.isEmpty && fertility.isEmpty) throw const FeedError('Sin datos');
+        _cycle = [
+          for (final e in iso.entries)
+            Cycle.assess(
+              e.key,
+              e.value,
+              debt: debt,
+              deficit: deficit,
+              share: share,
+              fertility: fertility,
+              oldAge: oldAge,
+              military: military,
+              health: health,
+            ),
+        ]..sort((a, b) => a.code == home ? -1 : b.code == home ? 1 : b.stress.compareTo(a.stress));
+        return (items: const <WorldItem>[], baselines: const <WorldBaseline>[]);
+      }),
       one('eurostat', () async {
         final name = Countries.byCode(home)?.name ?? home;
         Future<Map<String, double>> stat(Uri uri) async {

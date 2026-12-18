@@ -41,6 +41,21 @@ void main() {
       expect(results['redsea-2023']!.firstWarning, isNull);
     });
 
+    test('Kabul 2021: casi cuatro meses antes; Irán 2025: dos días antes, por la región', () {
+      expect(results['afghanistan-2021']!.leadDays, greaterThanOrEqualTo(100));
+      expect(results['iran-2025']!.leadDays, inInclusiveRange(1, 3));
+    });
+
+    test('Níger 2023: golpe desde dentro, sin aviso (y se dice)', () {
+      expect(results['niger-2023']!.leadDays, lessThan(0));
+    });
+
+    test('Yom Kipur 1973: el mismo indicador, cincuenta años antes (reconstruido)', () {
+      final r = results['yomkippur-1973']!;
+      expect(r.historical, isTrue);
+      expect(r.leadDays, inInclusiveRange(1, 3));
+    });
+
     test('energía 2022: impacto medio en precios en Bélgica meses antes del pico de inflación', () {
       final r = results['energy-2022']!;
       expect(r.leadDays, greaterThan(200));
