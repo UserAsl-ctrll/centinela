@@ -302,9 +302,9 @@ class _ChainCard extends StatelessWidget {
 Tone linkTone(DiscoveredLink l) => l.activeNow
     ? Tone.red
     : switch (l.status) {
-        LinkStatus.confirmed => Tone.green,
-        LinkStatus.fresh => Tone.violet,
-        LinkStatus.refuted => Tone.neutral,
+        PatternStatus.confirmed => Tone.green,
+        PatternStatus.fresh => Tone.violet,
+        PatternStatus.refuted => Tone.neutral,
       };
 
 String linkSentence(DiscoveredLink l) {
@@ -329,7 +329,7 @@ class DiscoveriesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     final links = [
       for (final l in snapshot.discoveries)
-        if (l.status != LinkStatus.refuted) l,
+        if (l.status != PatternStatus.refuted) l,
     ];
     return SurfaceCard(
       onTap: () => DiscoverySheet.show(context, snapshot.discoveries, now),

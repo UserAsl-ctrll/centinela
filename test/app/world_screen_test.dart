@@ -349,7 +349,7 @@ void main() {
             n: 120,
             q: 0.004,
             discoveredAt: now.subtract(const Duration(days: 40)),
-            status: LinkStatus.confirmed,
+            status: PatternStatus.confirmed,
             explanation: 'Conflicto cerca de la UE → Oleada de ciberataques',
           ),
         ],

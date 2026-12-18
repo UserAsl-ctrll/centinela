@@ -1116,7 +1116,7 @@ class HomeImpact {
 }
 
 /// Estado de una relación descubierta.
-enum LinkStatus {
+enum PatternStatus {
   /// Encontrada una vez; puede ser casualidad.
   fresh('Nuevo patrón'),
 
@@ -1126,7 +1126,7 @@ enum LinkStatus {
   /// Con datos nuevos ya no se cumple.
   refuted('Descartado');
 
-  const LinkStatus(this.label);
+  const PatternStatus(this.label);
   final String label;
 }
 
@@ -1142,7 +1142,7 @@ class DiscoveredLink {
     required this.n,
     required this.q,
     required this.discoveredAt,
-    this.status = LinkStatus.fresh,
+    this.status = PatternStatus.fresh,
     this.checkedR,
     this.checkedN = 0,
     this.explanation,
@@ -1163,7 +1163,7 @@ class DiscoveredLink {
   /// Probabilidad de que sea casualidad, corregida por todas las parejas probadas.
   final double q;
   final DateTime discoveredAt;
-  final LinkStatus status;
+  final PatternStatus status;
 
   /// Correlación con los datos posteriores al descubrimiento.
   final double? checkedR;
@@ -1178,7 +1178,7 @@ class DiscoveredLink {
   String get key => '$a>$b@$lagDays';
 
   DiscoveredLink copyWith({
-    LinkStatus? status,
+    PatternStatus? status,
     double? checkedR,
     int? checkedN,
     String? explanation,
@@ -1229,7 +1229,7 @@ class DiscoveredLink {
         n: j['n'] as int,
         q: (j['q'] as num).toDouble(),
         discoveredAt: DateTime.fromMillisecondsSinceEpoch(j['at'] as int, isUtc: true),
-        status: LinkStatus.values[s.clamp(0, LinkStatus.values.length - 1)],
+        status: PatternStatus.values[s.clamp(0, PatternStatus.values.length - 1)],
         checkedR: (j['cr'] as num?)?.toDouble(),
         checkedN: j['cn'] as int? ?? 0,
       );

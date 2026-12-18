@@ -86,9 +86,9 @@ void main() {
         discoveredAt: now.subtract(const Duration(days: 60)),
       );
       final out = {for (final l in Discovery.update([link('b'), link('c')], const [], book, now)) l.b: l};
-      expect(out['b']!.status, LinkStatus.confirmed);
+      expect(out['b']!.status, PatternStatus.confirmed);
       expect(out['b']!.checkedN, greaterThanOrEqualTo(Discovery.minCheck));
-      expect(out['c']!.status, LinkStatus.refuted);
+      expect(out['c']!.status, PatternStatus.refuted);
     });
   });
 

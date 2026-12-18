@@ -681,7 +681,7 @@ class OsintModule implements SurvivalModule {
   Future<void> _loadEngine() async {
     if (_engineLoaded) return;
     _engineLoaded = true;
-    final d = EngineCodec.decode(await _quietly(_engineStore.read));
+    final d = EngineCodec.decode(await _quietly<String?>(_engineStore.read));
     _book = d.book;
     _links = d.links;
     _discoveredAt = d.at;

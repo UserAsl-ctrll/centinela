@@ -228,9 +228,9 @@ abstract final class Discovery {
           final p = pValue(c.r, c.n);
           final same = c.r.sign == l.r.sign;
           final status = same && p < 0.05
-              ? LinkStatus.confirmed
+              ? PatternStatus.confirmed
               : (!same || p > 0.2)
-              ? LinkStatus.refuted
+              ? PatternStatus.refuted
               : l.status;
           link = l.copyWith(status: status, checkedR: c.r, checkedN: c.n);
         }
@@ -238,9 +238,9 @@ abstract final class Discovery {
       // ¿La guía se acaba de mover? (últimos 3 días)
       final recent = changes(book.aligned(l.a, today - window, today));
       final last = recent.sublist(max(0, recent.length - 3)).whereType<double>();
-      final active = link.status == LinkStatus.confirmed && last.any((v) => v.abs() >= activeZ);
+      final active = link.status == PatternStatus.confirmed && last.any((v) => v.abs() >= activeZ);
       // Lo descartado se olvida a los dos meses.
-      if (link.status == LinkStatus.refuted && now.difference(l.discoveredAt).inDays > 60) continue;
+      if (link.status == PatternStatus.refuted && now.difference(l.discoveredAt).inDays > 60) continue;
       out.add(link.copyWith(activeNow: active));
     }
     out.sort((x, y) {
@@ -253,9 +253,9 @@ abstract final class Discovery {
   static int _rank(DiscoveredLink l) => l.activeNow
       ? 0
       : switch (l.status) {
-          LinkStatus.confirmed => 1,
-          LinkStatus.fresh => 2,
-          LinkStatus.refuted => 3,
+          PatternStatus.confirmed => 1,
+          PatternStatus.fresh => 2,
+          PatternStatus.refuted => 3,
         };
 
   /// La frase para personas: «Cuando sube X, Y suele subir 5 días después».
