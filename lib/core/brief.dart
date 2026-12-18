@@ -200,7 +200,7 @@ class IntelBrief {
       for (final s in sections) {'title': s.title, 'lines': s.lines},
     ],
     'sources': [
-      for (final (n, r) in sources.indexed) {'n': n + 1, ...r.toJson()},
+      for (final (n, r) in sources.indexed) {...r.toJson(), 'id': n + 1},
     ],
   };
 }

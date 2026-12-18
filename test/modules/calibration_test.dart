@@ -168,7 +168,7 @@ void main() {
       expect(text, contains('IMPACTO EN BÉLGICA'));
       expect(RegExp(r'\[1\]').allMatches(text).length, greaterThan(1), reason: 'las líneas citan la fuente');
       final j = b.toJson();
-      expect((j['sources'] as List).first, containsPair('n', 1));
+      expect((j['sources'] as List).first, containsPair('id', 1));
       expect(j['bluf'], b.bluf);
     });
   });
