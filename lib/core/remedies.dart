@@ -48,6 +48,8 @@ class Remedy {
     required this.notEnough,
     required this.sources,
     required this.reviewedBy,
+    this.minAge,
+    this.pregnancyOk = false,
   });
 
   final String id;
@@ -85,7 +87,28 @@ class Remedy {
 
   /// Quién la ha revisado (sanitario); null = pendiente.
   final String? reviewedBy;
+
+  /// Edad mínima en años que fija la fuente (0,5 = 6 meses); null si no fija ninguna.
+  final double? minAge;
+
+  /// La fuente no pone pegas en el embarazo ni en la lactancia.
+  final bool pregnancyOk;
+
+  /// "Desde 3 años", "Solo adultos"… Para verlo sin abrir la ficha.
+  String? get ageText => switch (minAge) {
+    null => null,
+    0 => 'Todas las edades',
+    >= 18 => 'Solo adultos',
+    final a when a < 1 => 'Desde ${(a * 12).round()} meses',
+    final a => 'Desde ${a.round()} años',
+  };
 }
+
+/// Para quién parece la pregunta. Solo sirve para no enseñar lo que no toca.
+typedef Patient = ({double? age, bool child, bool pregnant});
+
+/// Lo que se enseña y lo que se oculta por edad o embarazo, y por qué.
+typedef RemedyFind = ({List<Remedy> shown, int hidden, String? note});
 
 class Remedies {
   Remedies({required this.notice, required this.levels, required this.remedies, required this.reviewed});
@@ -135,7 +158,12 @@ class Remedies {
             (work: s['obra'] as String, url: s['url'] as String),
         ],
         reviewedBy: f['revisado_por'] as String?,
+        minAge: (f['edad_min'] as num?)?.toDouble(),
+        pregnancyOk: f['embarazo_apto'] as bool? ?? false,
       );
+      if (!f.containsKey('edad_min') || f['embarazo_apto'] is! bool) {
+        throw FormatException('$id: falta "edad_min" o "embarazo_apto"');
+      }
       // Sin lo que protege, la ficha no entra.
       if (r.dontUse.isEmpty || r.notEnough.isEmpty || r.sources.isEmpty) {
         throw FormatException('$id: falta "no_usar", "cuando_no_basta" o "fuentes"');
@@ -150,20 +178,86 @@ class Remedies {
     );
   }
 
-  /// Fichas que responden a la pregunta: primero las que nombran el remedio y
-  /// el problema, luego el problema, luego solo el remedio; y a igualdad, la
-  /// evidencia más sólida.
-  List<Remedy> find(String question) {
+  /// Fichas que responden a la pregunta (ya filtradas por edad y embarazo).
+  List<Remedy> find(String question) => findFor(question).shown;
+
+  /// Primero las que nombran el remedio y el problema, luego el problema,
+  /// luego solo el remedio; a igualdad, la evidencia más sólida. Antes se
+  /// quitan las que la fuente no admite para quien pregunta (un bebé, un niño,
+  /// una embarazada), y se dice cuántas.
+  RemedyFind findFor(String question) {
     final q = fold(question);
+    final who = patientOf(question);
     final scored = <(Remedy, int)>[];
+    var hidden = 0;
     for (final r in remedies) {
       final byProblem = r.problems.any((p) => _mentions(q, p));
       final byName = r.names.any((n) => _mentions(q, n));
       if (!byProblem && !byName) continue;
+      if (!_fits(r, who)) {
+        hidden++;
+        continue;
+      }
       scored.add((r, (byProblem ? 2 : 0) + (byName ? 1 : 0)));
     }
     scored.sort((a, b) => a.$2 != b.$2 ? b.$2 - a.$2 : a.$1.level.order - b.$1.level.order);
-    return [for (final (r, _) in scored.take(maxShown)) r];
+    String? note;
+    if (hidden > 0) {
+      final n = hidden == 1 ? '1 ficha' : '$hidden fichas';
+      final whyAge = who.child && who.age == null
+          ? 'que no son para niños pequeños (di la edad para afinar)'
+          : who.age != null && who.age! < 18
+          ? 'que la fuente no admite a esa edad'
+          : null;
+      final whyPregnant = who.pregnant ? 'no recomendadas en el embarazo o la lactancia' : null;
+      note = 'Se ocultan $n ${[whyAge, whyPregnant].nonNulls.join(' o ')}.';
+    }
+    return (shown: [for (final (r, _) in scored.take(maxShown)) r], hidden: hidden, note: note);
+  }
+
+  static bool _fits(Remedy r, Patient who) {
+    if (who.pregnant && !r.pregnancyOk) return false;
+    final min = r.minAge;
+    if (min == null || min == 0) return true;
+    if (who.age case final age?) return age >= min;
+    // Niño sin edad: se supone pequeño; fuera lo que es solo de 12 años en adelante.
+    return !(who.child && min >= 12);
+  }
+
+  static const _numbers = {
+    'un': 1, 'una': 1, 'uno': 1, 'dos': 2, 'tres': 3, 'cuatro': 4, 'cinco': 5, 'seis': 6, 'siete': 7, //
+    'ocho': 8, 'nueve': 9, 'diez': 10, 'once': 11, 'doce': 12, 'quince': 15,
+  };
+  static const _person =
+      r'(?:bebes?|nin[oa]s?|crios?|crias?|hij[oa]s?|peques?|pequen[oa]s?|chaval(?:es|a|as)?|chiquill[oa]s?|adolescentes?)';
+  // "niño de 5 años", "bebé de 8 meses", "tiene 4 años"; no "tos de 3 meses" ni "hace 3 años".
+  static final _age = RegExp(
+    '(?:^|[^a-z0-9])(?:$_person(?: de|,? que tiene)?|tiene|cumple|cumplio|edad de) '
+    r'(\d{1,2}|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince) '
+    r'(anos?|mes(?:es)?)(?![a-z0-9])',
+  );
+  static final _baby = RegExp(r'(?:^|[^a-z0-9])(bebes?|recien nacid[oa]s?|lactantes?|neonat[oa]s?)(?![a-z0-9])');
+  static final _kid = RegExp(
+    r'(?:^|[^a-z0-9])(nin[oa]s?|crios?|crias?|hij[oa]s?|peques?|pequen[oa]s?|chaval(?:es|a|as)?|chiquill[oa]s?)(?![a-z0-9])',
+  );
+  static final _teen = RegExp(r'(?:^|[^a-z0-9])adolescentes?(?![a-z0-9])');
+  static final _pregnant = RegExp(
+    r'(?:^|[^a-z0-9])(embarazad[ao]s?|embarazo|gestante|encinta|lactancia|(?:doy|da|das|dar|dando) (?:el )?pecho|amamant[a-z]*)(?![a-z0-9])',
+  );
+
+  /// Edad (si la dice), si habla de un niño y si de un embarazo o lactancia.
+  static Patient patientOf(String question) {
+    final q = fold(question);
+    double? age;
+    if (_age.firstMatch(q) case final m?) {
+      final n = int.tryParse(m[1]!) ?? _numbers[m[1]]!;
+      final unit = m[2]!;
+      age = unit.startsWith('ano') ? n.toDouble() : n / 12;
+    }
+    final baby = _baby.hasMatch(q);
+    final child = baby || _kid.hasMatch(q) || _teen.hasMatch(q) || (age != null && age < 18);
+    age ??= baby ? 0 : (_teen.hasMatch(q) ? 12 : null);
+    return (age: age, child: child, pregnant: _pregnant.hasMatch(q));
   }
 
   /// Fichas de una planta de Saber ("Salix alba L." → corteza de sauce).

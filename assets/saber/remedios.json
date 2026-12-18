@@ -57,7 +57,9 @@
       ],
       "interacciones": [],
       "embarazo": "Se puede tomar.",
+      "embarazo_apto": true,
       "ninos": "Sí, a sorbos. Si toma pecho, que siga mamando además del suero.",
+      "edad_min": 0,
       "cuando_no_basta": "Busca ayuda médica urgente si es menor de 6 meses, hay sangre en las heces, vomita todo, está muy dormido o muy irritable, tiene los ojos hundidos, no orina en 6–8 horas o la piel tarda en volver al pellizcarla. En el cólera, el suero a base de arroz reduce más la diarrea que el de azúcar.",
       "fuentes": [
         {
@@ -99,7 +101,9 @@
       ],
       "interacciones": [],
       "embarazo": "No hay problema conocido sobre la piel.",
+      "embarazo_apto": true,
       "ninos": "Sobre la piel, sí. Por boca, nunca antes de 1 año.",
+      "edad_min": null,
       "cuando_no_basta": "Quemaduras más grandes que la palma de su mano, profundas, en cara, manos, pies, genitales o articulaciones, eléctricas o químicas: al hospital. Si aparecen pus, rojez que crece o fiebre, es una infección.",
       "fuentes": [
         {
@@ -135,7 +139,9 @@
       ],
       "interacciones": [],
       "embarazo": "No hay problema conocido sobre la piel.",
+      "embarazo_apto": true,
       "ninos": "Sobre la piel, sí. Por boca, nunca antes de 1 año.",
+      "edad_min": null,
       "cuando_no_basta": "Fiebre, escalofríos, confusión, estrías rojas o rojez que avanza: puede ser una sepsis, necesita antibióticos y un médico.",
       "fuentes": [
         {
@@ -171,7 +177,9 @@
       ],
       "interacciones": [],
       "embarazo": "No hay problema conocido.",
+      "embarazo_apto": true,
       "ninos": "Solo a partir de 1 año.",
+      "edad_min": 1,
       "cuando_no_basta": "Le cuesta respirar, respira muy rápido, tiene fiebre alta, labios morados o la tos dura más de 3 semanas: que le vea un médico.",
       "fuentes": [
         {
@@ -210,7 +218,9 @@
       ],
       "interacciones": [],
       "embarazo": "En embarazadas no se vio beneficio.",
+      "embarazo_apto": true,
       "ninos": "En niños con infecciones repetidas se vio menos infecciones (riesgo relativo 0,46).",
+      "edad_min": null,
       "cuando_no_basta": "Fiebre, dolor en la espalda o los costados, sangre en la orina, en hombres, embarazadas o niños: necesita un médico y antibiótico.",
       "fuentes": [
         {
@@ -256,7 +266,9 @@
         "Puede aumentar el efecto de los anticoagulantes como el Sintrom (cumarínicos)."
       ],
       "embarazo": "Contraindicado en el tercer trimestre; en el primero, el segundo y la lactancia no se recomienda (los salicilatos pasan a la placenta y a la leche).",
+      "embarazo_apto": false,
       "ninos": "Contraindicado en menores de 18 años.",
+      "edad_min": 18,
       "cuando_no_basta": "Dolor con fiebre, pérdida de fuerza en las piernas, problemas para orinar o tras un golpe fuerte: que le vea un médico.",
       "fuentes": [
         {
@@ -304,7 +316,9 @@
         "Puede aumentar el efecto de los anticoagulantes como el Sintrom (cumarínicos)."
       ],
       "embarazo": "Contraindicado en el tercer trimestre; en el primero, el segundo y la lactancia no se recomienda.",
+      "embarazo_apto": false,
       "ninos": "Contraindicado en menores de 18 años.",
+      "edad_min": 18,
       "cuando_no_basta": "Fiebre de más de 39 °C, que no baja o con dolor de cabeza fuerte, o si empeora: médico. La cantidad de salicina de una infusión casera es incierta.",
       "fuentes": [
         {
@@ -344,7 +358,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "La infusión, no en menores de 12 años.",
+      "edad_min": 12,
       "cuando_no_basta": "Si aparecen dificultad para respirar, fiebre o flemas con pus, médico.",
       "fuentes": [
         {
@@ -385,7 +401,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "Infusión desde 12 años; enjuague y uso en piel desde 3 años.",
+      "edad_min": 3,
       "cuando_no_basta": "Dificultad para respirar, fiebre o flemas con pus: médico. El macerado se usa recién hecho.",
       "fuentes": [
         {
@@ -424,7 +442,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "Desde 3 años, con su dosis.",
+      "edad_min": 3,
       "cuando_no_basta": "Dificultad para respirar, fiebre o flemas con pus: médico.",
       "fuentes": [
         {
@@ -463,7 +483,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
       "cuando_no_basta": "Dificultad para respirar, fiebre o flemas con pus, o si empeora: médico.",
       "fuentes": [
         {
@@ -504,7 +526,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "No en menores de 18 años.",
+      "edad_min": 18,
       "cuando_no_basta": "Fiebre de más de 39 °C, que no baja o con dolor de cabeza fuerte, o si empeora: médico.",
       "fuentes": [
         {
@@ -549,7 +573,9 @@
         "Por boca: en trasplantados de riñón que tomaron dosis altas durante unos dos meses se han descrito interacciones (CYP450)."
       ],
       "embarazo": "La infusión se puede tomar en el embarazo y la lactancia (la EMA da su seguridad por establecida).",
+      "embarazo_apto": true,
       "ninos": "Desde 6 meses, con su dosis.",
+      "edad_min": 0.5,
       "cuando_no_basta": "Dolor fuerte o que no se va, fiebre, vómitos que no paran o sangre en heces: médico.",
       "fuentes": [
         {
@@ -592,7 +618,9 @@
       ],
       "interacciones": [],
       "embarazo": "La infusión se puede usar en el embarazo y la lactancia; limpia el pezón antes de dar el pecho.",
+      "embarazo_apto": true,
       "ninos": "Gárgaras y compresas: la EMA solo las establece desde los 12 años.",
+      "edad_min": 12,
       "cuando_no_basta": "Si la piel se infecta (pus, rojez que crece, fiebre) o la llaga no cura en 1 semana: médico.",
       "fuentes": [
         {
@@ -635,7 +663,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "Sobre la piel, desde 6 años.",
+      "edad_min": 6,
       "cuando_no_basta": "Si hay signos de infección (pus, rojez que crece, fiebre) o empeora: médico.",
       "fuentes": [
         {
@@ -672,7 +702,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "Desde 12 años.",
+      "edad_min": 12,
       "cuando_no_basta": "Fiebre, no poder tragar o llagas que no curan en 1 semana: médico.",
       "fuentes": [
         {
@@ -714,7 +746,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
       "cuando_no_basta": "Si hay signos de infección (pus, rojez que crece, fiebre): médico.",
       "fuentes": [
         {
@@ -754,7 +788,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
       "cuando_no_basta": "Dolor fuerte, fiebre o sangrado anormal: médico.",
       "fuentes": [
         {
@@ -795,7 +831,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "No en menores de 18 años.",
+      "edad_min": 18,
       "cuando_no_basta": "Fiebre, dolor en la espalda o los costados, espasmos o sangre en la orina: médico y antibiótico. Puede volver la orina de color verde-marrón.",
       "fuentes": [
         {
@@ -834,7 +872,9 @@
         "Retrasa la absorción de otros medicamentos: tómala 1 hora antes o después."
       ],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "No en menores de 18 años.",
+      "edad_min": 18,
       "cuando_no_basta": "Lo primero es el suero oral. Sangre en las heces, fiebre alta, signos de deshidratación o más de 3 días: médico.",
       "fuentes": [
         {
@@ -875,7 +915,9 @@
         "Retrasa la absorción de otros medicamentos: tómala 1 hora antes o después."
       ],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "No en menores de 18 años.",
+      "edad_min": 18,
       "cuando_no_basta": "Lo primero es el suero oral. Sangre en las heces, diarrea que se repite, fiebre alta o deshidratación: médico.",
       "fuentes": [
         {
@@ -915,7 +957,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
       "cuando_no_basta": "Ideas de hacerse daño: llama al 024 o al 112. Ansiedad o insomnio que no mejoran: médico.",
       "fuentes": [
         {
@@ -955,7 +999,9 @@
       ],
       "interacciones": [],
       "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
       "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
       "cuando_no_basta": "Si empeora o no mejora en 2 semanas: médico.",
       "fuentes": [
         {
@@ -996,12 +1042,564 @@
       ],
       "interacciones": [],
       "embarazo": "Por precaución, mejor evitarlo en el embarazo; no recomendado en la lactancia.",
+      "embarazo_apto": false,
       "ninos": "Para el uso bien establecido, no en menores de 18 años.",
+      "edad_min": 18,
       "cuando_no_basta": "Mareo con dolor de cabeza fuerte, sin viaje o tras un golpe: no es mareo de viaje, médico.",
       "fuentes": [
         {
           "obra": "EMA/HMPC, monografía de la UE: Zingiber officinale Roscoe, rhizoma (revisión 1) (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
           "url": "https://www.ema.europa.eu/en/medicines/herbal/zingiberis-rhizoma"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "lavanda",
+      "remedio": "Flor de lavanda",
+      "cientificos": [
+        "Lavandula angustifolia"
+      ],
+      "problema": "Estrés leve, cansancio y ayuda para dormir (12 años o más)",
+      "nombres": [
+        "lavanda",
+        "espliego",
+        "flor de lavanda"
+      ],
+      "problemas": [
+        "insomnio",
+        "para dormir",
+        "no puedo dormir",
+        "conciliar el sueno",
+        "nervios",
+        "ansiedad",
+        "estres",
+        "agotamiento"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Flor seca, en infusión. Solo la flor: el aceite esencial no se toma.",
+      "dosis": "1 a 2 g de flor en 150 ml de agua hirviendo, 3 veces al día.",
+      "dosis_fuente": "Herbal tea: 1-2 g of the herbal substance or comminuted herbal substance in 150 ml of boiling water as a herbal infusion 3 times daily",
+      "duracion_max": "Si sigue o empeora, médico.",
+      "no_usar": [
+        "Alergia a la lavanda.",
+        "No en menores de 12 años.",
+        "El aceite esencial no se toma por boca (está en la lista negra)."
+      ],
+      "interacciones": [],
+      "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
+      "cuando_no_basta": "Ideas de hacerse daño: llama al 024 o al 112. Ansiedad o insomnio que no mejoran: médico.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Lavandula angustifolia Miller, flos (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/lavandulae-flos"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "pasiflora",
+      "remedio": "Pasiflora",
+      "cientificos": [
+        "Passiflora incarnata"
+      ],
+      "problema": "Estrés leve y ayuda para dormir (12 años o más)",
+      "nombres": [
+        "pasiflora",
+        "pasionaria",
+        "flor de la pasion"
+      ],
+      "problemas": [
+        "insomnio",
+        "para dormir",
+        "no puedo dormir",
+        "conciliar el sueno",
+        "nervios",
+        "ansiedad",
+        "estres"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Planta seca troceada, en infusión.",
+      "dosis": "1 a 2 g de planta troceada en 150 ml de agua hirviendo, de 1 a 4 veces al día.",
+      "dosis_fuente": "a) Herbal tea: 1-2 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion, 1-4 times daily",
+      "duracion_max": "Si dura más de 2 semanas, médico.",
+      "no_usar": [
+        "Alergia a la pasiflora.",
+        "No en menores de 12 años."
+      ],
+      "interacciones": [],
+      "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
+      "cuando_no_basta": "Ideas de hacerse daño: llama al 024 o al 112. Ansiedad o insomnio que no mejoran: médico.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Passiflora incarnata L., herba (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/passiflorae-herba"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "tila_resfriado",
+      "remedio": "Flor de tila",
+      "cientificos": [
+        "Tilia cordata",
+        "Tilia platyphyllos",
+        "Tilia x vulgaris"
+      ],
+      "problema": "Síntomas del resfriado (desde 4 años)",
+      "nombres": [
+        "tila",
+        "tilo",
+        "flor de tila"
+      ],
+      "problemas": [
+        "resfriado",
+        "catarro",
+        "constipado"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Flor seca troceada, en infusión, desde los primeros síntomas.",
+      "dosis": "Adolescentes y adultos: 1,5 g de flor troceada en 150 ml de agua hirviendo, 2 a 4 veces al día; dosis diaria 3 a 6 g. Niños de 4 a 12 años: 1 g en 150 ml de agua hirviendo, 2 a 4 veces al día; dosis diaria 2 a 4 g.",
+      "dosis_fuente": "Herbal tea: 1.5 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion 2–4 times daily. Daily dose: 3-6 g. Children between 4 and 12 years of age ... Herbal tea: 1 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion 2–4 times daily. Daily dose: 2-4 g",
+      "duracion_max": "Si dura más de 1 semana, médico.",
+      "no_usar": [
+        "Alergia a la tila.",
+        "No en menores de 4 años."
+      ],
+      "interacciones": [],
+      "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "Desde 4 años, con su dosis.",
+      "edad_min": 4,
+      "cuando_no_basta": "Dificultad para respirar, fiebre alta o flemas con pus, o si empeora: médico.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Tilia cordata Miller, Tilia platyphyllos Scop., Tilia x vulgaris Heyne, flos (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/tiliae-flos"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "tila_nervios",
+      "remedio": "Flor de tila",
+      "cientificos": [
+        "Tilia cordata",
+        "Tilia platyphyllos",
+        "Tilia x vulgaris"
+      ],
+      "problema": "Estrés leve (12 años o más)",
+      "nombres": [
+        "tila",
+        "tilo"
+      ],
+      "problemas": [
+        "nervios",
+        "ansiedad",
+        "estres"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Flor seca troceada, en infusión.",
+      "dosis": "1,5 g de flor troceada en 150 ml de agua hirviendo, 2 a 4 veces al día; dosis diaria 3 a 6 g.",
+      "dosis_fuente": "Herbal tea: 1.5 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion 2–4 times daily. Daily dose: 3-6 g",
+      "duracion_max": "Si sigue o empeora, médico.",
+      "no_usar": [
+        "Alergia a la tila.",
+        "No en menores de 12 años."
+      ],
+      "interacciones": [],
+      "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
+      "cuando_no_basta": "Ideas de hacerse daño: llama al 024 o al 112. Ansiedad que no mejora: médico.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Tilia cordata Miller, Tilia platyphyllos Scop., Tilia x vulgaris Heyne, flos (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/tiliae-flos"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "menta_digestivo",
+      "remedio": "Hoja de menta piperita",
+      "cientificos": [
+        "Mentha x piperita"
+      ],
+      "problema": "Digestión pesada y gases (desde 4 años)",
+      "nombres": [
+        "menta",
+        "menta piperita",
+        "piperita"
+      ],
+      "problemas": [
+        "gases",
+        "hinchazon",
+        "indigestion",
+        "empacho",
+        "digestion pesada"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Hoja seca, en infusión. Es la menta piperita, no el poleo.",
+      "dosis": "Adultos: 1,5 a 3 g de hoja en 100-150 ml de agua hirviendo, 3 veces al día. Niños de 4 a 11 años y adolescentes: 1 a 2 g en 100-150 ml de agua hirviendo, 3 veces al día.",
+      "dosis_fuente": "Children 4-11 years of age and adolescents Herbal tea: 1.0-2.0 g of the herbal substance or the comminuted herbal substance in 100-150 ml of boiling water as a herbal infusion 3 times daily. Adults, elderly Single dose Herbal tea: 1.5-3.0 g of the herbal substance or the comminuted herbal substance in 100-150 ml of boiling water as a herbal infusion 3 times daily",
+      "duracion_max": "Si dura más de 2 semanas, médico.",
+      "no_usar": [
+        "Alergia a la menta o al mentol.",
+        "No en menores de 4 años.",
+        "Si tienes ardor o reflujo: puede empeorarlo.",
+        "Piedras en la vesícula u otro problema de la bilis: con cuidado.",
+        "No la confundas con el poleo: su aceite es mortal."
+      ],
+      "interacciones": [],
+      "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "Desde 4 años, con su dosis.",
+      "edad_min": 4,
+      "cuando_no_basta": "Dolor fuerte o que no se va, fiebre, vómitos que no paran o sangre en heces: médico.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Mentha x piperita L., folium (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/menthae-piperitae-folium"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "romero_digestivo",
+      "remedio": "Hoja de romero",
+      "cientificos": [
+        "Rosmarinus officinalis",
+        "Salvia rosmarinus"
+      ],
+      "problema": "Digestión pesada y retortijones leves (12 años o más)",
+      "nombres": [
+        "romero"
+      ],
+      "problemas": [
+        "indigestion",
+        "digestion pesada",
+        "gases",
+        "hinchazon",
+        "retortijones"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Hoja seca, en infusión.",
+      "dosis": "1 a 2 g de hoja en 150-250 ml de agua hirviendo, 2 a 3 veces al día; dosis diaria 2 a 6 g.",
+      "dosis_fuente": "Single dose: 1-2 g in 150-250 ml of boiling water as herbal tea, 2-3 times daily. Daily dose: 2-6 g",
+      "duracion_max": "Si dura más de 2 semanas, médico.",
+      "no_usar": [
+        "Alergia al romero.",
+        "No en menores de 12 años.",
+        "Obstrucción de la vía biliar, colangitis, enfermedad del hígado o piedras en la vesícula: necesitan médico."
+      ],
+      "interacciones": [],
+      "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
+      "cuando_no_basta": "Dolor fuerte, piel o ojos amarillos, fiebre o vómitos: médico.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Rosmarinus officinalis L., folium (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/rosmarini-folium"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "romero_bano",
+      "remedio": "Romero en baño",
+      "cientificos": [
+        "Rosmarinus officinalis",
+        "Salvia rosmarinus"
+      ],
+      "problema": "Dolor leve de músculos y articulaciones (12 años o más)",
+      "nombres": [
+        "romero",
+        "bano de romero"
+      ],
+      "problemas": [
+        "dolor muscular",
+        "agujetas",
+        "contractura",
+        "dolor articular",
+        "dolor de articulaciones"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Hoja en el agua del baño, o su decocción.",
+      "dosis": "50 g de hoja, en decocción (en 1 litro de agua hirviendo) o directamente en el baño. De 2 a 3 veces por semana; si hace falta, a diario. Baño a 35-38 °C, de 10 a 20 minutos.",
+      "dosis_fuente": "Use as bath additive: 50 g either as decoction (in 1 l of boiling water) or direct in the bath. Usage should be 2-3 times a week, if necessary daily. Recommended bath temperature is 35 – 38°C, for 10 to 20 minutes.",
+      "duracion_max": "Si dura más de 4 semanas, médico.",
+      "no_usar": [
+        "Alergia al romero.",
+        "No sobre piel rota o irritada.",
+        "No en menores de 12 años."
+      ],
+      "interacciones": [],
+      "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
+      "cuando_no_basta": "Articulación hinchada, roja o con fiebre: médico. Una pierna hinchada, roja y caliente, o un dolor fuerte y repentino en la pierna en reposo: médico ya (puede ser un trombo).",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Rosmarinus officinalis L., folium (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/rosmarini-folium"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "hinojo",
+      "remedio": "Frutos de hinojo amargo",
+      "cientificos": [
+        "Foeniculum vulgare"
+      ],
+      "problema": "Gases y retortijones, dolor de regla y tos con flemas (12 años o más)",
+      "nombres": [
+        "hinojo",
+        "semillas de hinojo"
+      ],
+      "problemas": [
+        "gases",
+        "hinchazon",
+        "retortijones",
+        "colico",
+        "dolor de regla",
+        "regla dolorosa",
+        "tos con flemas"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Frutos (las «semillas») en infusión, reposando 15 minutos. Mejor comprados: el hinojo silvestre es una umbelífera, como la cicuta.",
+      "dosis": "1,5 g de frutos en 250 ml de agua hirviendo, reposar 15 minutos, 3 veces al día; dosis diaria 4,5 g.",
+      "dosis_fuente": "Herbal tea: 1.5 g of herbal substance in 250 ml of boiling water (steep for 15 minutes) as a herbal infusion, 3 times daily. Daily dose: 4.5 g",
+      "duracion_max": "No más de 2 semanas.",
+      "no_usar": [
+        "Alergia al hinojo, a otras umbelíferas (anís, alcaravea, apio, cilantro, eneldo) o al anetol.",
+        "Alergia al polen de artemisa.",
+        "No en menores de 12 años: la EMA solo admite niños de 4 a 12 años si se sabe que lleva poco estragol, y eso en casa no se puede medir.",
+        "Si lo coges del campo y no estás seguro de la planta: no (confusión con la cicuta)."
+      ],
+      "interacciones": [],
+      "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "No en menores de 12 años (ver «No usar»).",
+      "edad_min": 12,
+      "cuando_no_basta": "Dolor fuerte, fiebre, vómitos que no paran o sangre en heces; tos con dificultad para respirar o flemas con pus: médico.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Foeniculum vulgare Miller subsp. vulgare var. vulgare, fructus (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/foeniculi-amari-fructus"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "primula_tos",
+      "remedio": "Raíz de prímula",
+      "cientificos": [
+        "Primula veris",
+        "Primula elatior"
+      ],
+      "problema": "Tos con flemas del resfriado (12 años o más)",
+      "nombres": [
+        "primula",
+        "primavera",
+        "raiz de primula"
+      ],
+      "problemas": [
+        "tos con flemas",
+        "flemas",
+        "expectorar",
+        "catarro"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Raíz seca troceada, en infusión. La dosis es pequeña: pésala.",
+      "dosis": "0,2 a 0,5 g de raíz troceada en 150 ml de agua hirviendo, 3 veces al día.",
+      "dosis_fuente": "Herbal tea: 0.2 – 0.5 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion 3 times daily.",
+      "duracion_max": "Si dura más de 1 semana, médico.",
+      "no_usar": [
+        "Alergia a la prímula.",
+        "No en menores de 12 años.",
+        "Gastritis o úlcera de estómago: con cuidado."
+      ],
+      "interacciones": [],
+      "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
+      "cuando_no_basta": "Dificultad para respirar, fiebre alta o flemas con pus, o si empeora: médico.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Primula veris L. y/o Primula elatior (L.) Hill, radix (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/primulae-radix"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "salvia_garganta",
+      "remedio": "Hoja de salvia",
+      "cientificos": [
+        "Salvia officinalis"
+      ],
+      "problema": "Inflamación de boca o garganta, en gárgaras (adultos)",
+      "nombres": [
+        "salvia"
+      ],
+      "problemas": [
+        "dolor de garganta",
+        "garganta",
+        "garganta irritada",
+        "llagas",
+        "aftas",
+        "encias"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Infusión templada para hacer gárgaras.",
+      "dosis": "2,5 g de hoja troceada en 100 ml de agua hirviendo; la infusión, templada, para hacer gárgaras 3 veces al día.",
+      "dosis_fuente": "a) Comminuted herbal substance: 2.5 g comminuted herbal substance in 100 ml boiling water as an infusion. The infusion is used warm for gargle 3 times daily.",
+      "duracion_max": "Si dura más de 1 semana, médico.",
+      "no_usar": [
+        "Alergia a la salvia.",
+        "Menores de 18 años.",
+        "Lleva tuyona, tóxica para los nervios en exceso: no pases de la dosis ni la tomes como agua de beber."
+      ],
+      "interacciones": [],
+      "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "No en menores de 18 años.",
+      "edad_min": 18,
+      "cuando_no_basta": "Fiebre alta, no poder tragar ni la saliva, dificultad para respirar o llagas que no curan en 1 semana: médico.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Salvia officinalis L., folium (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/salviae-officinalis-folium"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "frambueso",
+      "remedio": "Hoja de frambueso",
+      "cientificos": [
+        "Rubus idaeus"
+      ],
+      "problema": "Diarrea leve; inflamación leve de boca o garganta (adultos)",
+      "nombres": [
+        "frambueso",
+        "hoja de frambueso",
+        "frambuesa"
+      ],
+      "problemas": [
+        "diarrea",
+        "diarreas",
+        "dolor de garganta",
+        "llagas",
+        "aftas"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Hoja seca troceada, en infusión: para beber o para gárgaras. No sustituye al suero oral.",
+      "dosis": "Diarrea: 1,5 a 8 g de hoja troceada en 150 ml de agua hirviendo, 3 veces al día. Boca y garganta: la misma infusión para hacer gárgaras, 3 veces al día.",
+      "dosis_fuente": "Herbal tea: 1.5-8 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion, 3 times daily. Comminuted herbal substance for infusion preparation for oromucosal use: 1.5-8 g of the comminuted herbal substance in 150 ml of boiling water, 3 times daily. Use as a gargle.",
+      "duracion_max": "Diarrea: si dura más de 3 días, médico. Boca y garganta: si dura más de 1 semana, médico.",
+      "no_usar": [
+        "Alergia al frambueso.",
+        "Menores de 18 años."
+      ],
+      "interacciones": [],
+      "embarazo": "No recomendado: la EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "No en menores de 18 años.",
+      "edad_min": 18,
+      "cuando_no_basta": "Lo primero en la diarrea es el suero oral. Sangre en las heces, fiebre alta, signos de deshidratación o más de 3 días: médico.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Rubus idaeus L., folium (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/rubi-idaei-folium"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "hamamelis_hemorroides",
+      "remedio": "Hoja de hamamelis",
+      "cientificos": [
+        "Hamamelis virginiana"
+      ],
+      "problema": "Picor y escozor de hemorroides (adultos)",
+      "nombres": [
+        "hamamelis"
+      ],
+      "problemas": [
+        "hemorroides",
+        "almorranas"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Decocción de la hoja, en compresa empapada sobre la zona.",
+      "dosis": "Decocción de 5 a 10 g de hoja troceada en 250 ml de agua, en compresa empapada, hasta 3 veces al día.",
+      "dosis_fuente": "Comminuted herbal substance as a decoction: 5-10 g/250 ml, up to 3 times a day as impregnated dressing.",
+      "duracion_max": "Si dura más de 2 semanas, médico.",
+      "no_usar": [
+        "Alergia al hamamelis.",
+        "Menores de 18 años."
+      ],
+      "interacciones": [],
+      "embarazo": "La EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "No en menores de 18 años.",
+      "edad_min": 18,
+      "cuando_no_basta": "Si sangra por el ano, médico. También si hay mucho dolor, fiebre o un bulto duro.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Hamamelis virginiana L., folium (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/hamamelidis-folium"
+        }
+      ],
+      "revisado_por": null
+    },
+    {
+      "id": "hamamelis_boca",
+      "remedio": "Hoja de hamamelis",
+      "cientificos": [
+        "Hamamelis virginiana"
+      ],
+      "problema": "Inflamación leve de la boca, en enjuagues y gárgaras (12 años o más)",
+      "nombres": [
+        "hamamelis"
+      ],
+      "problemas": [
+        "llagas",
+        "aftas",
+        "encias"
+      ],
+      "nivel": "EMA-TU",
+      "como": "Decocción de la hoja para enjuagar la boca y hacer gárgaras.",
+      "dosis": "Decocción de 2 a 3 g de hoja para gárgaras, hasta 3 veces al día.",
+      "dosis_fuente": "Comminuted herbal substance to be used as a decoction, for gargles: 2-3 g up to 3 times a day.",
+      "duracion_max": "Si dura más de 1 semana, médico.",
+      "no_usar": [
+        "Alergia al hamamelis.",
+        "No en menores de 12 años."
+      ],
+      "interacciones": [],
+      "embarazo": "La EMA dice que su seguridad en embarazo y lactancia no está establecida.",
+      "embarazo_apto": false,
+      "ninos": "No en menores de 12 años.",
+      "edad_min": 12,
+      "cuando_no_basta": "Fiebre, no poder tragar o llagas que no curan en 1 semana: médico.",
+      "fuentes": [
+        {
+          "obra": "EMA/HMPC, monografía de la UE: Hamamelis virginiana L., folium (versión final vigente). © Agencia Europea de Medicamentos; reproducción autorizada citando la fuente.",
+          "url": "https://www.ema.europa.eu/en/medicines/herbal/hamamelidis-folium"
         }
       ],
       "revisado_por": null

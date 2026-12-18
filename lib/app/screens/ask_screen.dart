@@ -232,12 +232,24 @@ class _AnswerView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         SafetyPanel(check: a.safety, dial: dial, remedyNotice: remedyNotice),
-        if (a.remedies.isNotEmpty) ...[
+        if (a.remedies.isNotEmpty || a.remediesNote != null) ...[
           const Padding(padding: EdgeInsets.fromLTRB(4, 4, 4, 10), child: Caption('Fichas con evidencia')),
           for (final (i, r) in a.remedies.indexed) ...[
             RemedyCard(remedy: r, open: i == 0),
             const SizedBox(height: Ui.gap),
           ],
+          if (a.remediesNote case final note?)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(4, 0, 4, Ui.gap),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(Icons.child_care_outlined, size: 16, color: Tone.amber.fg),
+                  const SizedBox(width: 6),
+                  Expanded(child: Text(note, style: Txt.bodySoft.copyWith(fontSize: 12))),
+                ],
+              ),
+            ),
           if (a.hits.isNotEmpty)
             const Padding(padding: EdgeInsets.fromLTRB(4, 4, 4, 10), child: Caption('En la biblioteca')),
         ],

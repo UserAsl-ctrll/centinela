@@ -65,6 +65,7 @@ class AskAnswer {
     required this.hits,
     this.safety = SafetyCheck.none,
     this.remedies = const [],
+    this.remediesNote,
     this.warnings = const [],
   });
 
@@ -82,6 +83,9 @@ class AskAnswer {
 
   /// Fichas de remedios con evidencia (después de la seguridad, antes de los párrafos).
   final List<Remedy> remedies;
+
+  /// "Se ocultan 2 fichas que no son para niños pequeños…"; null si no se oculta ninguna.
+  final String? remediesNote;
 
   /// Plantas tóxicas que salen en la respuesta, con la frase de su ficha.
   final List<String> warnings;
@@ -311,10 +315,19 @@ abstract final class Ask {
     Remedies? remedies,
   }) async {
     final words = terms(question);
-    final fichas = remedies?.find(question) ?? const <Remedy>[];
+    final found = remedies?.findFor(question);
+    final fichas = found?.shown ?? const <Remedy>[];
+    final note = found?.note;
     if (words.isEmpty) {
       final check = safety?.check(question) ?? SafetyCheck.none;
-      return AskAnswer(question: question, terms: words, hits: const [], safety: check, remedies: fichas);
+      return AskAnswer(
+        question: question,
+        terms: words,
+        hits: const [],
+        safety: check,
+        remedies: fichas,
+        remediesNote: note,
+      );
     }
 
     final passages = <AskPassage>[if (plants != null) ...plantPassages(plants, words, safety: safety)];
@@ -351,6 +364,7 @@ abstract final class Ask {
       hits: hits,
       safety: check,
       remedies: fichas,
+      remediesNote: note,
       warnings: warnings,
     );
   }

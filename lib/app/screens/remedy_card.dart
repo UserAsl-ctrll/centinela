@@ -80,6 +80,12 @@ class _RemedyCardState extends State<RemedyCard> {
           ),
           const SizedBox(height: 10),
           Text(r.problem, style: Txt.label),
+          if ([r.ageText, if (!r.pregnancyOk) 'No en embarazo ni lactancia'].nonNulls.join(' · ') case final who
+              when who.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(who, style: Txt.bodySoft.copyWith(fontSize: 12, color: Tone.amber.fg)),
+            ),
           const SizedBox(height: 6),
           Text(r.how, style: Txt.body),
           field('Dosis', r.dose ?? 'La fuente no da una dosis.'),

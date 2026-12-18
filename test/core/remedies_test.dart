@@ -26,6 +26,49 @@ void main() {
     expect(ids('¿Qué setas son comestibles?'), isEmpty);
   });
 
+  test('quién pregunta: edad, niño y embarazo', () {
+    expect(Remedies.patientOf('mi hijo de 5 años tiene tos'), (age: 5.0, child: true, pregnant: false));
+    expect(Remedies.patientOf('el bebé de 8 meses tiene gases').age, closeTo(0.67, 0.01));
+    expect(Remedies.patientOf('el bebé tiene gases'), (age: 0.0, child: true, pregnant: false));
+    expect(Remedies.patientOf('el niño tiene diarrea'), (age: null, child: true, pregnant: false));
+    expect(Remedies.patientOf('mi hija tiene doce años y le duele la garganta').age, 12);
+    expect(Remedies.patientOf('estoy embarazada y tengo tos').pregnant, isTrue);
+    expect(Remedies.patientOf('doy el pecho y no puedo dormir').pregnant, isTrue);
+    // Lo que no es una edad.
+    expect(Remedies.patientOf('tengo tos de 3 meses'), (age: null, child: false, pregnant: false));
+    expect(Remedies.patientOf('hace 3 años tuve cistitis'), (age: null, child: false, pregnant: false));
+    expect(Remedies.patientOf('llevo 2 días con fiebre'), (age: null, child: false, pregnant: false));
+  });
+
+  test('no enseña lo que la fuente no admite para quien pregunta, y lo dice', () {
+    // Niño sin edad: fuera lo que es solo desde 12 años.
+    final nino = remedies.findFor('el niño tiene diarrea');
+    expect(nino.shown.map((r) => r.id), ['suero_oral']);
+    expect(nino.hidden, 3);
+    expect(nino.note, contains('di la edad'));
+    // Con edad: lo que la fuente admite a esa edad.
+    expect(ids('mi hijo de 5 años tiene gases'), ['manzanilla_digestivo', 'menta_digestivo']);
+    expect(ids('mi hijo de 14 años tiene gases'), contains('milenrama_digestivo'));
+    // Bebé: nunca miel por boca.
+    expect(ids('el bebé tiene tos'), isNot(contains('miel_tos')));
+    expect(ids('mi hijo de 2 años tiene tos'), contains('miel_tos'));
+    // Embarazo: solo lo que la fuente no desaconseja.
+    final emb = remedies.findFor('estoy embarazada y tengo gases');
+    expect(emb.shown.map((r) => r.id), ['manzanilla_digestivo']);
+    expect(emb.note, contains('embarazo'));
+    // Un adulto lo ve todo y no hay nota.
+    expect(remedies.findFor('tengo gases').note, isNull);
+  });
+
+  test('cada ficha dice desde qué edad y si vale en el embarazo', () {
+    for (final r in remedies.remedies) {
+      if (r.level.id.startsWith('EMA')) expect(r.minAge, isNotNull, reason: r.id);
+    }
+    expect(remedies.remedies.firstWhere((r) => r.id == 'manzanilla_digestivo').ageText, 'Desde 6 meses');
+    expect(remedies.remedies.firstWhere((r) => r.id == 'tila_resfriado').ageText, 'Desde 4 años');
+    expect(remedies.remedies.firstWhere((r) => r.id == 'gayuba').ageText, 'Solo adultos');
+  });
+
   test('los niveles de evidencia son los conocidos', () {
     final levels = [for (final r in remedies.remedies) r.level.order];
     expect(levels.every((o) => o >= 1 && o <= 4), isTrue);

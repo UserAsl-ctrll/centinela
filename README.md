@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.31)
+## Módulos incluidos (v0.32)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -402,12 +402,16 @@ biblioteca de consulta: no diagnostica ni receta.
 
 Debajo de la seguridad, y nunca en su lugar, «Pregunta a la biblioteca» y la ficha de cada
 planta muestran **fichas de remedios** (`assets/saber/remedios.json`, lógica en
-`lib/core/remedies.dart`). Hay 24: 5 de revisiones Cochrane y OMS (suero oral, miel en
-quemaduras, en heridas infectadas y en la tos, arándano para prevenir cistitis) y 19 de las
+`lib/core/remedies.dart`). Hay 37: 5 de revisiones Cochrane y OMS (suero oral, miel en
+quemaduras, en heridas infectadas y en la tos, arándano para prevenir cistitis) y 32 de las
 **monografías de la UE de la Agencia Europea de Medicamentos** (EMA/HMPC): sauce (lumbalgia y,
-en uso tradicional, fiebre, dolor de cabeza y articulaciones), tomillo, llantén, malvavisco,
-saúco, ulmaria, manzanilla (estómago; boca y piel), caléndula (piel; boca), milenrama (heridas;
-estómago y regla), gayuba, tormentila, corteza de roble, valeriana, melisa y jengibre.
+en uso tradicional, fiebre, dolor de cabeza y articulaciones), tomillo, prímula, llantén,
+malvavisco, saúco, tila, ulmaria, manzanilla (estómago; boca y piel), menta piperita, romero
+(digestión; baño para dolores musculares), hinojo, caléndula (piel; boca), milenrama (heridas;
+estómago y regla), salvia (gárgaras), hamamelis (hemorroides; boca), gayuba, tormentila, corteza
+de roble, hoja de frambueso, valeriana, melisa, lavanda, pasiflora y jengibre. Hiedra, ajo,
+equinácea, consuelda y aceite de menta no tienen ficha: la EMA solo da dosis de extractos o
+pomadas de farmacia, no de la planta en casa.
 
 - Cada ficha dice para qué sirve, cómo se prepara, la **dosis copiada de la fuente** (en las de
   la EMA, también el texto original en inglés para comprobar la traducción), cuánto tiempo como
@@ -416,6 +420,12 @@ estómago y regla), gayuba, tormentila, corteza de roble, valeriana, melisa y je
 - El nivel de evidencia se ve siempre: revisión sistemática, OMS, uso bien establecido (EMA) o
   uso tradicional (EMA: plausible y con décadas de uso, pero sin ensayos suficientes).
 - A igualdad, sale primero la evidencia más sólida; como mucho tres fichas por pregunta.
+- **Edad y embarazo.** Cada ficha lleva la edad mínima de su fuente («Desde 6 meses», «Solo
+  adultos») y si la fuente la desaconseja en el embarazo o la lactancia, y se ve sin abrirla. Si
+  la pregunta habla de un bebé, de un niño («mi hijo de 5 años») o de un embarazo, se ocultan las
+  fichas que la fuente no admite y se dice cuántas. Un niño sin edad se trata como pequeño (fuera
+  lo que es desde 12 años) y se pide la edad para afinar. «Tos de 3 meses» o «hace 3 años» no se
+  confunden con una edad.
 - Ninguna ficha recomienda una planta de la lista negra (lo comprueba un test).
 - **Ninguna está revisada todavía por un sanitario**, y la tarjeta lo dice. Esa revisión es
   necesaria antes de publicar la app.
@@ -628,6 +638,13 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.32: más fichas, y filtro por edad y embarazo
+
+- 13 fichas más de la EMA (lavanda, pasiflora, tila, menta, romero, hinojo, prímula, salvia,
+  frambueso y hamamelis); 37 en total, todas con la dosis comprobada contra el PDF original.
+- Las fichas que no son para un bebé, un niño de esa edad o una embarazada ya no salen, y la
+  respuesta dice cuántas se han ocultado.
 
 ### v0.31: fichas de remedios con evidencia
 
@@ -923,8 +940,8 @@ círculo azul (policía) y ámbar (bomberos).
   terremotos de EMSC en tiempo real por WebSocket y push de FOSS Public Alert (UnifiedPush).
 - **Fase 3C — hecho en v0.20:** pasar libros entre móviles sin internet, con comprobación MD5.
 - **Fase 3D — en marcha:** «Pregunta a la biblioteca» ya responde citando las fuentes, con la
-  capa de seguridad delante (urgencias, lista negra, confusiones) y 24 fichas de remedios con
-  evidencia (EMA, Cochrane, OMS). Faltan la revisión de las fichas por un sanitario y un modelo
+  capa de seguridad delante (urgencias, lista negra, confusiones) y 37 fichas de remedios con
+  evidencia (EMA, Cochrane, OMS), filtradas por edad y embarazo. Faltan la revisión de las fichas por un sanitario y un modelo
   generativo en el móvil (llama.cpp) que redacte la respuesta a partir de esos párrafos.
 
 - **Wi-Fi Aware en iPhone (iOS 26):** Apple exige emparejar cada par de dispositivos antes

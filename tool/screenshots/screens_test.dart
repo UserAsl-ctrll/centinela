@@ -731,6 +731,19 @@ void main() {
       height: 2000,
     );
   });
+  testWidgets('saber: fichas filtradas para un niño', (t) async {
+    await page(
+      t,
+      '7h_remedio_nino',
+      AskScreen(
+        plants: Future.value(plants),
+        initial: 'Mi hijo de 5 años tiene diarrea',
+        safety: Future.value(safety),
+        remedies: Future.value(remedies),
+      ),
+      height: 2350,
+    );
+  });
 
   // Tema oscuro.
   testWidgets('oscuro: mundo', (t) => shot(t, '6e_oscuro_mundo', 0, dark: true));
