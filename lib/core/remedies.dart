@@ -39,6 +39,7 @@ class Remedy {
     required this.level,
     required this.how,
     required this.dose,
+    this.sourceDose,
     required this.maxDuration,
     required this.dontUse,
     required this.interactions,
@@ -69,6 +70,9 @@ class Remedy {
 
   /// Tal cual la da la fuente; null si no la da.
   final String? dose;
+
+  /// La dosis en el idioma de la fuente, literal, para comprobar la traducción.
+  final String? sourceDose;
   final String? maxDuration;
   final List<String> dontUse;
   final List<String> interactions;
@@ -119,6 +123,7 @@ class Remedies {
         level: levels[f['nivel']] ?? (throw FormatException('$id: nivel desconocido ${f['nivel']}')),
         how: f['como'] as String,
         dose: f['dosis'] as String?,
+        sourceDose: f['dosis_fuente'] as String?,
         maxDuration: f['duracion_max'] as String?,
         dontUse: strings(f['no_usar']),
         interactions: strings(f['interacciones']),

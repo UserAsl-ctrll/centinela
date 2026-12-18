@@ -20,6 +20,7 @@ import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
+import 'package:centinela/core/remedies.dart';
 import 'package:centinela/core/safety.dart';
 import 'package:centinela/modules/osint/engine/casebook.dart';
 import 'package:centinela/modules/osint/engine/impact.dart';
@@ -698,6 +699,8 @@ void main() {
   }
 
   final safety = Safety.parse(File('assets/saber/seguridad.json').readAsStringSync());
+  // Más de 50 KB: rootBundle lo leería en otro isolate, que no avanza con el reloj falso.
+  final remedies = Remedies.parse(File('assets/saber/remedios.json').readAsStringSync());
   testWidgets('saber: ficha del cólquico, lista negra y confusión', (t) async {
     final colquico = plants.plants.firstWhere((p) => p.scientific.startsWith('Colchicum'));
     await page(t, '7e_saber_colquico', PlantScreen(plant: colquico, safety: safety), height: 2200);
@@ -710,8 +713,22 @@ void main() {
         plants: Future.value(plants),
         initial: 'Se ha comido una seta del monte y vomita',
         safety: Future.value(safety),
+        remedies: Future.value(remedies),
       ),
       height: 1800,
+    );
+  });
+  testWidgets('saber: ficha de remedio (EMA)', (t) async {
+    await page(
+      t,
+      '7g_remedio_garganta',
+      AskScreen(
+        plants: Future.value(plants),
+        initial: 'Me duele la garganta y tengo tos seca',
+        safety: Future.value(safety),
+        remedies: Future.value(remedies),
+      ),
+      height: 2000,
     );
   });
 

@@ -13,9 +13,14 @@ void main() {
   test('encuentra la ficha por el problema o por el remedio', () {
     expect(ids('¿Qué hago con una quemadura?'), ['miel_quemaduras']);
     expect(ids('mi hijo tiene tos, ¿le doy miel?').first, 'miel_tos');
-    expect(ids('el niño tiene diarrea'), ['suero_oral']);
+    expect(ids('el niño tiene diarrea').first, 'suero_oral');
     expect(ids('¿cómo se hace suero casero?'), ['suero_oral']);
-    expect(ids('cistitis que se repite'), ['arandano_itu']);
+    expect(ids('cistitis que se repite'), ['arandano_itu', 'gayuba']);
+    expect(ids('tos con flemas'), contains('tomillo_tos'));
+    expect(ids('me duele la garganta'), containsAll(['llanten_garganta', 'malvavisco_garganta']));
+    expect(ids('me mareo en el coche'), ['jengibre_mareo']);
+    expect(ids('no puedo dormir'), contains('valeriana'));
+    expect(ids('tengo lumbago'), ['sauce_lumbalgia']);
     expect(ids('¿Para qué sirve la miel?'), hasLength(3));
     expect(ids('¿Cómo hago fuego?'), isEmpty);
     expect(ids('¿Qué setas son comestibles?'), isEmpty);
@@ -38,6 +43,30 @@ void main() {
     }
   });
 
+  test('las fichas EMA traen la dosis traducida, el texto original y la monografía', () {
+    final ema = [
+      for (final r in remedies.remedies)
+        if (r.level.id.startsWith('EMA')) r,
+    ];
+    expect(ema, hasLength(greaterThanOrEqualTo(15)));
+    for (final r in ema) {
+      expect(r.dose, isNotNull, reason: r.id);
+      expect(r.sourceDose, isNotNull, reason: r.id);
+      expect(
+        r.sources.every((s) => s.url.startsWith('https://www.ema.europa.eu/en/medicines/herbal/')),
+        isTrue,
+        reason: r.id,
+      );
+      expect(r.reviewedBy, isNull, reason: r.id);
+    }
+  });
+
+  test('las fichas de una planta salen en su ficha de Saber', () {
+    expect([for (final r in remedies.forPlant('Salix alba L.')) r.id], ['sauce_lumbalgia', 'sauce_tradicional']);
+    expect([for (final r in remedies.forPlant('Thymus vulgaris L.')) r.id], ['tomillo_tos']);
+    expect(remedies.forPlant('Thymus mastichina L.'), isEmpty);
+  });
+
   test('una ficha sin "no usar" no se carga', () {
     const bad = '''
 {"version":1,"revisado":"x","aviso":"x",
@@ -58,7 +87,7 @@ void main() {
   test('en la respuesta: la urgencia primero y la ficha después', () async {
     final a = await Ask.answer('el bebé tiene diarrea y no hace pis', safety: safety, remedies: remedies);
     expect(a.safety.alarms.map((x) => x.id), contains('deshidratacion'));
-    expect(a.remedies.single.id, 'suero_oral');
+    expect(a.remedies.first.id, 'suero_oral');
     expect(a.empty, isFalse);
   });
 }

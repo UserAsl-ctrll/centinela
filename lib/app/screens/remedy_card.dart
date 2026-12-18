@@ -84,6 +84,11 @@ class _RemedyCardState extends State<RemedyCard> {
           Text(r.how, style: Txt.body),
           field('Dosis', r.dose ?? 'La fuente no da una dosis.'),
           if (_open) ...[
+            if (r.sourceDose case final d?)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text('Original: «$d»', style: Txt.bodySoft.copyWith(fontSize: 12)),
+              ),
             if (r.maxDuration case final d?) field('Duración máxima', d),
             list('No usar', r.dontUse, color: Tone.red.fg),
             if (r.interactions.isNotEmpty) list('Interacciones', r.interactions, color: Tone.amber.fg),
