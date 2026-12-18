@@ -112,3 +112,52 @@ class _Solar {
   /// Mediodía solar en minutos desde las 0:00 UTC.
   late final double noonMinutes;
 }
+
+
+/// Dónde está el sol ahora: para orientarse sin brújula (o para comprobarla).
+class SunPosition {
+  const SunPosition({required this.azimuthDeg, required this.elevationDeg});
+
+  /// 0 = norte, 90 = este (norte geográfico).
+  final double azimuthDeg;
+
+  /// Altura sobre el horizonte; negativa = de noche.
+  final double elevationDeg;
+
+  /// Posición del sol en [p] a la hora [t] (algoritmo de la NOAA, ~0,5°).
+  static SunPosition at(GeoPoint p, DateTime t) {
+    final u = t.toUtc();
+    double rad(double d) => d * pi / 180;
+    double deg(double r) => r * 180 / pi;
+    final jd = u.millisecondsSinceEpoch / 86400000.0 + 2440587.5;
+    final jc = (jd - 2451545) / 36525;
+    final l0 = (280.46646 + jc * (36000.76983 + jc * 0.0003032)) % 360;
+    final m = 357.52911 + jc * (35999.05029 - 0.0001537 * jc);
+    final e = 0.016708634 - jc * (0.000042037 + 0.0000001267 * jc);
+    final c = sin(rad(m)) * (1.914602 - jc * (0.004817 + 0.000014 * jc)) +
+        sin(rad(2 * m)) * (0.019993 - 0.000101 * jc) +
+        sin(rad(3 * m)) * 0.000289;
+    final trueLong = l0 + c;
+    final omega = 125.04 - 1934.136 * jc;
+    final lambda = trueLong - 0.00569 - 0.00478 * sin(rad(omega));
+    final eps0 = 23 + (26 + (21.448 - jc * (46.815 + jc * (0.00059 - jc * 0.001813))) / 60) / 60;
+    final eps = eps0 + 0.00256 * cos(rad(omega));
+    final decl = deg(asin(sin(rad(eps)) * sin(rad(lambda))));
+    final y = pow(tan(rad(eps / 2)), 2).toDouble();
+    final eqTime = 4 *
+        deg(y * sin(2 * rad(l0)) -
+            2 * e * sin(rad(m)) +
+            4 * e * y * sin(rad(m)) * cos(2 * rad(l0)) -
+            0.5 * y * y * sin(4 * rad(l0)) -
+            1.25 * e * e * sin(2 * rad(m)));
+    final minutes = u.hour * 60 + u.minute + u.second / 60;
+    var tst = (minutes + eqTime + 4 * p.lon) % 1440;
+    if (tst < 0) tst += 1440;
+    var ha = tst / 4 - 180;
+    if (ha < -180) ha += 360;
+    final cosZen = sin(rad(p.lat)) * sin(rad(decl)) + cos(rad(p.lat)) * cos(rad(decl)) * cos(rad(ha));
+    final zen = deg(acos(cosZen.clamp(-1.0, 1.0)));
+    final az = (deg(atan2(sin(rad(ha)), cos(rad(ha)) * sin(rad(p.lat)) - tan(rad(decl)) * cos(rad(p.lat)))) + 180) % 360;
+    return SunPosition(azimuthDeg: az, elevationDeg: 90 - zen);
+  }
+}

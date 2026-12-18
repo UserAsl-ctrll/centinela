@@ -6,6 +6,7 @@ import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
+import '../../core/sun.dart';
 import '../map/map_view.dart';
 import '../map/packs.dart';
 import '../map/world_map.dart';
@@ -528,10 +529,10 @@ class _InfoCard extends StatelessWidget {
     } else {
       body = _row(
         IconSquare(icon: Icons.gps_fixed_rounded, color: Tone.blue.bg, iconColor: Tone.blue.fg, size: 40),
-        'Tu posición',
+        f.source == 'pdr' ? 'Sin GPS: a pasos y brújula' : 'Tu posición',
         '${f.point.lat.toStringAsFixed(5)}, ${f.point.lon.toStringAsFixed(5)} · ±${f.accuracyM.round()} m',
         hint: h == null
-            ? null
+            ? _sunHint(f)
             : h.needsCalibration
             ? _calibrate
             : (Tone.neutral, Icons.explore_outlined, 'Miras al ${Geo.compass(h.deg)} (${h.deg.round()}°)'),
@@ -541,6 +542,17 @@ class _InfoCard extends StatelessWidget {
   }
 
   static const _calibrate = (Tone.amber, Icons.screen_rotation_rounded, 'Brújula imprecisa: mueve el móvil en un 8');
+
+  /// Sin brújula y de día: dónde está el sol, para orientarse con él.
+  static (Tone, IconData, String)? _sunHint(LocationFix f) {
+    final sun = SunPosition.at(f.point, f.at);
+    if (sun.elevationDeg < 3) return null;
+    return (
+      Tone.amber,
+      Icons.wb_sunny_outlined,
+      'Sin brújula: el sol está al ${Geo.compass(sun.azimuthDeg)} (${sun.azimuthDeg.round()}°)',
+    );
+  }
 
   /// Qué hacer para encarar el campamento.
   static (Tone, IconData, String) _turnHint(HeadingChanged h, double? turn) {

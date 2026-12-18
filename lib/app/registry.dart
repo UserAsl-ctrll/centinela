@@ -2,6 +2,7 @@ import '../core/ble_scan_hub.dart';
 import '../core/module.dart';
 import '../modules/background/background_module.dart';
 import '../modules/compass/compass_module.dart';
+import '../modules/pdr/pdr_module.dart';
 import '../modules/emergency/emergency_module.dart';
 import '../modules/energy/energy_module.dart';
 import '../modules/environment/environment_module.dart';
@@ -28,6 +29,7 @@ List<SurvivalModule> buildModules() {
     NavigationModule(),
     EmergencyModule(),
     CompassModule(),
+    PdrModule(),
     OsintModule(worldEvery: const Duration(hours: 1)),
     BackgroundModule(),
   ];

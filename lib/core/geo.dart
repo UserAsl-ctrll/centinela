@@ -39,6 +39,16 @@ abstract final class Geo {
     return (atan2(y, x) * 180 / pi + 360) % 360;
   }
 
+  /// Punto a [distanceM] metros de [from] en el rumbo [bearingDeg] (gran círculo).
+  static GeoPoint destination(GeoPoint from, double distanceM, double bearingDeg) {
+    final d = distanceM / earthRadiusM;
+    final b = _rad(bearingDeg);
+    final la1 = _rad(from.lat), lo1 = _rad(from.lon);
+    final la2 = asin(sin(la1) * cos(d) + cos(la1) * sin(d) * cos(b));
+    final lo2 = lo1 + atan2(sin(b) * sin(d) * cos(la1), cos(d) - sin(la1) * sin(la2));
+    return GeoPoint(la2 * 180 / pi, ((lo2 * 180 / pi) + 540) % 360 - 180);
+  }
+
   /// "N", "NE", "E"… (8 rumbos).
   static String compass(double deg) => const ['N', 'NE', 'E', 'SE', 'S', 'SO', 'O', 'NO'][((deg + 22.5) % 360) ~/ 45];
 
