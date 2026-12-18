@@ -95,36 +95,94 @@ def chunks(xs, n=40):
         yield xs[i:i + n]
 
 
+# Nombres que Wikidata escribe de otra forma.
+WIKIDATA_NAMES = {'Atropa belladonna': 'Atropa bella-donna'}
+
+
 def wikidata_images(names):
-    """{nombre científico: archivo de Commons} de la imagen (P18) del taxón en Wikidata."""
+    """{nombre científico: [archivos de Commons]}: las imágenes (P18) del taxón en Wikidata y, si el
+    nombre es un sinónimo, las del taxón aceptado (P1420)."""
     found = {}
     for part in chunks(names, 60):
-        values = ' '.join(json.dumps(n) for n in part)
-        q = f'SELECT ?n ?img WHERE {{ VALUES ?n {{ {values} }} ?t wdt:P225 ?n; wdt:P18 ?img }}'
+        values = ' '.join(json.dumps(WIKIDATA_NAMES.get(n, n)) for n in part)
+        q = (f'SELECT ?n ?img WHERE {{ VALUES ?n {{ {values} }} ?t wdt:P225 ?n. '
+             f'{{ ?t wdt:P18 ?img }} UNION {{ ?a wdt:P1420 ?t; wdt:P18 ?img }} }}')
         r = fetch('https://query.wikidata.org/sparql?' + urllib.parse.urlencode({'query': q, 'format': 'json'}))
+        back = {WIKIDATA_NAMES.get(n, n): n for n in part}
         for b in r['results']['bindings']:
-            found.setdefault(b['n']['value'], urllib.parse.unquote(b['img']['value'].rsplit('/', 1)[1]))
+            files = found.setdefault(back[b['n']['value']], [])
+            f = urllib.parse.unquote(b['img']['value'].rsplit('/', 1)[1])
+            if f not in files:
+                files.append(f)
         time.sleep(3)
     return found
 
 
 def _plain(fragment):
+    fragment = re.sub(r'<style[^>]*>.*?</style>', ' ', fragment, flags=re.S)  # plantilla Creator: CSS
     return re.sub(r'\s+', ' ', html.unescape(re.sub(r'<[^>]+>', ' ', fragment))).strip()
+
+
+# Autores que la página no da de forma legible (comprobados a mano en su descripción).
+AUTHORS = {
+    'Sideritis scoridioides0.jpg': 'Kurt Stueber (biolib.de)',
+    '2002-03-13 Terfezia arenaria 18613.jpg': 'Daniel B. Wheeler (Mushroom Observer)',
+}
+
+
+def clean_author(a):
+    """Deja solo el nombre: sin el texto de la licencia ni las coletillas de Commons."""
+    a = a.split(' You are free')[0]
+    m = re.match(r'No machine-readable author provided\. (.+?) assumed', a)
+    if m:
+        a = m.group(1)
+    if 'Thomé' in a and 'Flora von Deutschland' in a:
+        a = 'Otto Wilhelm Thomé (1885)'
+    a = re.sub(r'^(I, |© ?)', '', a.strip())
+    a = re.sub(r'\s*/\s*Wikimedia Commons.*$', '', a)
+    a = a.replace('~commonswiki', '')  # cuentas renombradas al unificar los wikis
+    return a.strip(' .,;:')[:80]
+
+
+def credited(a):
+    """¿El autor parece un nombre de verdad (y no vacío o un trozo de plantilla)?"""
+    return bool(a) and a != 'Autor desconocido' and not a.startswith('.mw-') and len(a) <= 80
+
+
+BY = re.compile(r'(?:taken by|photo(?:graph)?(?:ed)? by|picture by|image by|made by|realizada por|fotograf[íi]a de|'
+                r'autor(?:a)?:|author:|by:)\s*([^\n*;{}|()]+)', re.I)
 
 
 def commons_info(name):
     """{autor, licencia, url} de un archivo de Commons, o None si su licencia no es libre.
-    Lee los datos legibles por máquina de la página del archivo (Commons:Machine-readable data)."""
+    Lee los datos legibles por máquina de la página del archivo (Commons:Machine-readable data);
+    si no dicen el autor, lo busca en la descripción y, si tampoco, cita a quien subió la foto."""
     url = 'https://commons.wikimedia.org/wiki/File:' + urllib.parse.quote(name.replace(' ', '_'))
     page = html.unescape(fetch(url, text=True))  # «licensetpl&#95;short» → «licensetpl_short»
     lics = [_plain(x) for x in re.findall(r'class="licensetpl_short"[^>]*>(.*?)</span>', page)]
     free = [x for x in lics if FREE.match(x)]
     if not free:
         return None
+    cands = []
     attr = re.search(r'class="licensetpl_attr"[^>]*>(.*?)</span>', page, re.S)
+    if attr:
+        cands.append(_plain(attr.group(1)))
     aut = re.search(r'id="fileinfotpl_aut"[^>]*>.*?</td>\s*<td[^>]*>(.*?)</td>', page, re.S)
-    author = _plain(attr.group(1)) if attr else _plain(aut.group(1)) if aut else ''
-    return {'autor': (author or 'Autor desconocido')[:120], 'licencia': free[0], 'url': url}
+    if aut:
+        cands.append(_plain(aut.group(1)))
+    body = re.search(r'id="mw-imagepage-content"(.*?)class="wikitable filehistory', page, re.S)
+    if body:
+        lines = [_plain(x) for x in re.split(r'<(?:li|p|br|tr|div|dd|dt)\b[^>]*>|\n', body.group(1))]
+        if any('Thomé' in x for x in lines) and any('Flora von Deutschland' in x for x in lines):
+            cands.append('Otto Wilhelm Thomé (1885)')
+        for line in lines:
+            cands += [re.split(r'\s(?:Date|Fecha|Source|Fuente|on|el|en)\b', m.group(1))[0] for m in BY.finditer(line)]
+    hist = page[page.find('class="wikitable filehistory'):]
+    users = re.findall(r'class="mw-userlink"[^>]*><bdi>([^<]+)</bdi>', hist[:hist.find('</table>')])
+    if users:
+        cands.append(f'{users[-1]} (Wikimedia Commons)')  # quien la subió por primera vez
+    author = AUTHORS.get(name) or next((a for a in map(clean_author, cands) if credited(a)), 'Autor desconocido')
+    return {'autor': author, 'licencia': free[0], 'url': url}
 
 
 def thumb_urls(name):
@@ -141,23 +199,33 @@ def resolve(spp):
     libre, como null) y solo se pregunta lo que falta."""
     meta_path = os.path.join(CACHE, 'elegidas.json')
     chosen = json.load(open(meta_path)) if os.path.exists(meta_path) else {}
-    todo = [k for k in spp if k not in chosen]
+    for v in chosen.values():
+        if v:
+            v['autor'] = AUTHORS.get(v['archivo']) or clean_author(v['autor'])
+    # Las que se guardaron sin un autor claro se vuelven a leer (con las reglas de commons_info).
+    todo = [k for k in spp if k not in chosen or (chosen[k] and not credited(chosen[k]['autor']))]
     if not todo:
+        json.dump(chosen, open(meta_path, 'w'), ensure_ascii=False, indent=1)
         return {k: v for k, v in chosen.items() if v}
     names = {k: spp[k][0] for k in todo}
-    got = wikidata_images(sorted(set(names.values())))
+    new = [k for k in todo if not chosen.get(k)]
+    got = wikidata_images(sorted({names[k] for k in new})) if new else {}
+    got.update({names[k]: [chosen[k]['archivo']] for k in todo if chosen.get(k)})
     os.makedirs(CACHE, exist_ok=True)
     for i, k in enumerate(todo):
-        f = got.get(names[k])
-        if not f or not f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')):
-            chosen[k] = None
-            continue
-        info = commons_info(f)
-        chosen[k] = {'archivo': f, **info} if info else None
+        chosen[k] = None
+        # La primera imagen con licencia libre (algunas son GFDL solo, o no son fotos).
+        for f in got.get(names[k], [])[:4]:
+            if not f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')):
+                continue
+            info = commons_info(f)
+            time.sleep(2)
+            if info:
+                chosen[k] = {'archivo': f, **info}
+                break
         if i % 10 == 9:
             json.dump(chosen, open(meta_path, 'w'), ensure_ascii=False, indent=1)
             print(f'  {i + 1}/{len(todo)}', file=sys.stderr)
-        time.sleep(2)
     json.dump(chosen, open(meta_path, 'w'), ensure_ascii=False, indent=1)
     return {k: v for k, v in chosen.items() if v}
 

@@ -55,7 +55,7 @@ class SaberScreen extends StatefulWidget {
 class _SaberScreenState extends State<SaberScreen> {
   late final Future<PlantBook> _book = widget.book ?? SaberScreen.load();
   late final PlantPhotos? _photos = switch (widget.library) {
-    final library? => PlantPhotos(library),
+    final library? => PlantPhotos.of(library),
     null => null,
   };
   final _query = TextEditingController();
@@ -64,7 +64,6 @@ class _SaberScreenState extends State<SaberScreen> {
   @override
   void dispose() {
     _query.dispose();
-    _photos?.close();
     super.dispose();
   }
 

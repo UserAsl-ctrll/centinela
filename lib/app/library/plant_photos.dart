@@ -24,6 +24,11 @@ class PlantPhotos {
   PlantPhotos(this.library);
   final BookLibrary library;
 
+  /// La de esa biblioteca, compartida por toda la app: el libro se abre una vez y las fotos leídas
+  /// se reutilizan entre la lista y las fichas.
+  factory PlantPhotos.of(BookLibrary library) => _shared[library] ??= PlantPhotos(library);
+  static final _shared = Expando<PlantPhotos>();
+
   static const bookId = 'centinela_plantas_fotos';
 
   /// Fotos leídas hace poco (la lista de Saber las pide al desplazarse).

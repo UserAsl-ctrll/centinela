@@ -546,8 +546,8 @@ void main() {
 
   testWidgets('mundo', (t) => shot(t, '0_mundo', 0));
   testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', 0, height: 4200));
-  testWidgets('panel', (t) => shot(t, '1_panel', 1));
-  testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 1, height: 1760));
+  testWidgets('panel', (t) => shot(t, '1_panel', 1, before: _settleIo));
+  testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 1, height: 1760, before: _settleIo));
 
   /// Negativo = acercar.
   Future<void> zoomOut(WidgetTester t, int times) async {
@@ -610,7 +610,12 @@ void main() {
     ),
   );
   testWidgets('módulos', (t) => shot(t, '4_modulos', 5, height: 1240));
-  testWidgets('saber', (t) => shot(t, '7_saber', HomePage.saber, before: _settleIo));
+  testWidgets('saber', (t) async {
+    // Las fotos de la lista, leídas antes (E/S real) para que la pantalla las tome de la caché.
+    final photos = PlantPhotos.of(books);
+    await t.runAsync(() => Future.wait(plants.plants.take(8).map((p) => photos.photo(p.photoKey))));
+    await shot(t, '7_saber', HomePage.saber, before: _settleIo);
+  });
   testWidgets(
     'saber: biblioteca',
     (t) => shot(
@@ -653,7 +658,8 @@ void main() {
     addTearDown(t.view.reset);
     Ui.use(Palette.light);
     final oronja = plants.plants.firstWhere((p) => p.scientific.startsWith('Amanita phalloides'));
-    final photos = PlantPhotos(books);
+    final photos = PlantPhotos.of(books);
+    await t.runAsync(() => photos.photo(oronja.photoKey)); // E/S real, fuera del reloj falso
     await t.pumpWidget(
       RepaintBoundary(
         key: _frame,
@@ -669,14 +675,13 @@ void main() {
     await t.pumpAndSettle();
     await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/7d_saber_oronja.png'));
     debugDisableShadows = true;
-    await t.runAsync(photos.close);
   });
 
   // Tema oscuro.
   testWidgets('oscuro: mundo', (t) => shot(t, '6e_oscuro_mundo', 0, dark: true));
-  testWidgets('oscuro: panel', (t) => shot(t, '6_oscuro_panel', 1, dark: true));
+  testWidgets('oscuro: panel', (t) => shot(t, '6_oscuro_panel', 1, dark: true, before: _settleIo));
   testWidgets('oscuro: mapa', (t) => shot(t, '6b_oscuro_mapa', 2, dark: true, before: (t) => zoomOut(t, 1)));
   testWidgets('oscuro: grupo', (t) => shot(t, '6c_oscuro_grupo', 4, dark: true));
   testWidgets('oscuro: módulos', (t) => shot(t, '6d_oscuro_modulos', 5, height: 1240, dark: true));
-  testWidgets('oscuro: saber', (t) => shot(t, '6f_oscuro_saber', HomePage.saber, dark: true));
+  testWidgets('oscuro: saber', (t) => shot(t, '6f_oscuro_saber', HomePage.saber, dark: true, before: _settleIo));
 }
