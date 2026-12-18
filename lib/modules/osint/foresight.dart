@@ -40,7 +40,12 @@ abstract final class Foresight {
     _ => null,
   };
 
-  static List<WorldHypothesisSet> evaluate(List<WorldItem> items, DateTime now, {GeoPoint? here}) {
+  static List<WorldHypothesisSet> evaluate(
+    List<WorldItem> items,
+    DateTime now, {
+    GeoPoint? here,
+    Map<String, double> press = const {},
+  }) {
     final byCountry = <String, List<WorldItem>>{};
     for (final i in items) {
       final c = i.country;
@@ -71,9 +76,10 @@ abstract final class Foresight {
           country: code,
           countryName: country?.name ?? code,
           signals: kinds,
-          hypotheses: _hypotheses(kinds, list, now),
+          hypotheses: _hypotheses(kinds, list, now, press: press[code], name: country?.name ?? code),
           evidence: [...list]..sort((a, b) => b.kindWeight.compareTo(a.kindWeight)),
           distanceKm: here == null || country == null ? null : Geo.distanceM(here, country.center) / 1000,
+          press: press[code],
         ),
       );
     }
@@ -81,7 +87,15 @@ abstract final class Foresight {
     return out;
   }
 
-  static List<WorldHypothesis> _hypotheses(Set<SignalKind> k, List<WorldItem> items, DateTime now) {
+  static List<WorldHypothesis> _hypotheses(
+    Set<SignalKind> k,
+    List<WorldItem> items,
+    DateTime now, {
+    double? press,
+    String name = '',
+  }) {
+    final reading = press == null ? null : PressReading.of(k, press);
+    final x = press?.toStringAsFixed(1).replaceAll('.', ',');
     String said(SignalKind s) => items.where((i) => kindOf(i) == s).map((i) => i.title).first;
     final recentAir = items.any((i) => i.feed == 'easa' && i.level == WorldLevel.high);
     final rising = items.any((i) => i.change != WorldChange.none);
@@ -98,12 +112,16 @@ abstract final class Foresight {
       if (k.contains(SignalKind.shipping)) said(SignalKind.shipping),
     ];
     if (t.accelerating) h1For.add('Las señales se aceleran: varias en menos de una semana.');
+    if (reading == PressReading.silence) {
+      h1For.add('La prensa mundial apenas habla de conflicto en $name (×$x de lo normal) mientras los hechos se acumulan: así empezó Yom Kipur.');
+    }
     if (t.sequence) h1For.add('Siguen el orden típico de una escalada: avisos, luego evacuación, luego cielo cerrado.');
     final h1Against = <String>[
       if (!k.contains(SignalKind.airspace)) 'El espacio aéreo sigue abierto para las aerolíneas europeas.',
       if (!k.contains(SignalKind.evacuation)) 'Ningún gobierno ha ordenado evacuar a su personal.',
       if (!rising) 'Nada ha empeorado desde la última vuelta.',
       if (t.chronic) 'Todos los avisos tienen más de seis meses: situación crónica, no nueva.',
+      if (reading == PressReading.noise) 'Mucho ruido en la prensa (×$x de lo normal) y ningún hecho: las palabras no son actos.',
     ];
     final double h1Score =
         (k.contains(SignalKind.evacuation) ? 3.0 : 0.0) +
@@ -115,7 +133,9 @@ abstract final class Foresight {
         (k.contains(SignalKind.shipping) ? 1.5 : 0.0) +
         (rising ? 1.0 : 0.0) +
         (t.accelerating ? 1.0 : 0.0) +
-        (t.sequence ? 0.5 : 0.0) -
+        (t.sequence ? 0.5 : 0.0) +
+        (reading == PressReading.silence ? 0.5 : 0.0) -
+        (reading == PressReading.noise ? 1.0 : 0.0) -
         (t.chronic ? 1.5 : 0.0);
 
     // H2: crisis interna (económica o política) sin guerra abierta.

@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.29)
+## Módulos incluidos (v0.30)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -603,6 +603,14 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.30: hechos frente a palabras
+
+- Para cada país con señales cruzadas, Centinela mide en segundo plano (cada 6 h, GDELT) cuánto
+  habla la prensa mundial de conflicto allí frente a lo normal. Varios hechos y una prensa casi en
+  silencio (×1,3 o menos) es "los hechos van por delante de la prensa" y sube la confianza: así
+  empezó Yom Kipur. Mucho ruido (×2,5 o más) y ningún hecho resta. Se ve en el razonamiento y en
+  el informe.
 
 ### v0.29: brotes, alimentos y ciberataques en años
 
