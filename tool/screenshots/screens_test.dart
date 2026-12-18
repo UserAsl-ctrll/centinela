@@ -19,6 +19,7 @@ import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
+import 'package:centinela/modules/osint/engine/impact.dart';
 import 'package:centinela/modules/osint/foresight.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -294,6 +295,21 @@ void _feedWorld(ModuleHost host) {
       verification: Verification.provisional,
     ),
   ];
+  early.add(
+    WorldItem(
+      id: 'home:BE:pensions',
+      feed: 'home',
+      hazard: WorldHazard.signal,
+      level: WorldLevel.elevated,
+      title: 'La prensa de Bélgica habla de pensiones ×2,4 de lo normal',
+      at: now.subtract(const Duration(hours: 3)),
+      claim: Claim.signal,
+      verification: Verification.unverified,
+      country: 'BE',
+      url: 'https://api.gdeltproject.org/api/v2/doc/doc?query=pension&mode=ArtList&format=html',
+      refs: [SourceRef(name: 'lesoir.be', url: 'https://www.lesoir.be/', at: now.subtract(const Duration(hours: 5)))],
+    ),
+  );
   const here = GeoPoint(40.42, -3.70);
   final sets = Foresight.evaluate(early, now, here: here);
   host.bus.publish(
@@ -302,6 +318,34 @@ void _feedWorld(ModuleHost host) {
       at: now,
       hypotheses: sets,
       family: Foresight.family(early, sets),
+      home: (code: 'BE', name: 'Bélgica'),
+      impacts: Impact.evaluate(early, sets, 'BE', now, feedName: (f) => f.toUpperCase()),
+      discoveries: [
+        DiscoveredLink(
+          a: 'ioda:BY',
+          b: 'kev:week',
+          aLabel: 'Cortes de internet en Bielorrusia',
+          bLabel: 'Ciberataques nuevos (7 días)',
+          lagDays: 3,
+          r: 0.52,
+          n: 120,
+          q: 0.004,
+          discoveredAt: now.subtract(const Duration(days: 40)),
+          status: PatternStatus.confirmed,
+          explanation: 'Conflicto cerca de la UE → Oleada de ciberataques',
+        ),
+        DiscoveredLink(
+          a: 'wiki:fear:es',
+          b: 'fx:PLN',
+          aLabel: 'Búsquedas de miedo en Wikipedia (es)',
+          bLabel: 'Moneda de Polonia',
+          lagDays: 6,
+          r: 0.41,
+          n: 150,
+          q: 0.02,
+          discoveredAt: now.subtract(const Duration(days: 2)),
+        ),
+      ],
       checkedAt: now.subtract(const Duration(minutes: 4)),
       nextCheckAt: now.add(const Duration(minutes: 11)),
       index: 41,
@@ -499,7 +543,7 @@ void main() {
   }
 
   testWidgets('mundo', (t) => shot(t, '0_mundo', 0));
-  testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', 0, height: 2400));
+  testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', 0, height: 3400));
   testWidgets('panel', (t) => shot(t, '1_panel', 1));
   testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 1, height: 1760));
 
