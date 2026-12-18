@@ -218,6 +218,8 @@ abstract final class Impact {
     // Actividad aérea militar: de una zona, no de un país.
     if (i.feed == 'ships') return (kind: i.id == 'ships:hormuz' ? 'ships:hormuz' : 'ships', weight: SignalKind.shipping.weight / 3);
     if (i.feed == 'power') return (kind: 'power', weight: 1.0);
+    if (i.feed == 'who') return (kind: 'outbreak', weight: 1.0);
+    if (i.feed == 'fao') return (kind: 'foodprices', weight: 1.0);
     if (i.feed == 'adsb') return (kind: 'militaryAir:${i.id.split(':')[1]}', weight: SignalKind.militaryAir.weight / 3);
     final k = Foresight.kindOf(i);
     if (k != null) return (kind: k.name, weight: k.weight / 3);
