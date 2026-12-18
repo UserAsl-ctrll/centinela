@@ -16,6 +16,23 @@ import 'plants.dart';
 
 typedef RemedySource = ({String work, String url});
 
+/// Qué dicen los estudios en humanos de lo que promete la ficha.
+enum Verdict {
+  corroborated('corroborada', 'Los estudios la respaldan'),
+  weak('evidencia_debil', 'Pruebas débiles'),
+  contradicted('contradicha', 'Los estudios la contradicen'),
+  none('sin_estudios', 'Sin estudios en personas');
+
+  const Verdict(this.id, this.text);
+  final String id;
+  final String text;
+
+  static Verdict? byId(String? id) => values.where((v) => v.id == id).firstOrNull;
+}
+
+/// Revisión de la literatura para una ficha: veredicto, resumen llano y estudios clave.
+typedef RemedyEvidence = ({Verdict verdict, String summary, List<RemedySource> studies, String checked});
+
 /// Nivel de evidencia: "A" (revisión sistemática), "OMS", "EMA-WEU" (uso
 /// bien establecido), "EMA-TU" (uso tradicional).
 class EvidenceLevel {
@@ -50,6 +67,8 @@ class Remedy {
     required this.reviewedBy,
     this.minAge,
     this.pregnancyOk = false,
+    this.evidence,
+    this.figures = const [],
   });
 
   final String id;
@@ -94,12 +113,20 @@ class Remedy {
   /// La fuente no pone pegas en el embarazo ni en la lactancia.
   final bool pregnancyOk;
 
+  /// Qué dicen los ensayos y revisiones; null si aún no se ha revisado.
+  final RemedyEvidence? evidence;
+
+  /// Cifras de la dosis para leer de un vistazo ("1–2 g" / "de planta en 150 ml").
+  /// Sus números salen tal cual de [dose] (lo comprueba un test).
+  final List<({String value, String caption})> figures;
+
   /// "Desde 3 años", "Solo adultos"… Para verlo sin abrir la ficha.
   String? get ageText => switch (minAge) {
     null => null,
     0 => 'Todas las edades',
     >= 18 => 'Solo adultos',
     final a when a < 1 => 'Desde ${(a * 12).round()} meses',
+    1 => 'Desde 1 año',
     final a => 'Desde ${a.round()} años',
   };
 }
@@ -160,6 +187,11 @@ class Remedies {
         reviewedBy: f['revisado_por'] as String?,
         minAge: (f['edad_min'] as num?)?.toDouble(),
         pregnancyOk: f['embarazo_apto'] as bool? ?? false,
+        evidence: _evidence(id, f['pruebas'] as Map<String, dynamic>?),
+        figures: [
+          for (final c in (f['cifras'] as List? ?? const []).cast<Map<String, dynamic>>())
+            (value: c['valor'] as String, caption: c['pie'] as String),
+        ],
       );
       if (!f.containsKey('edad_min') || f['embarazo_apto'] is! bool) {
         throw FormatException('$id: falta "edad_min" o "embarazo_apto"');
@@ -176,6 +208,20 @@ class Remedies {
       remedies: remedies,
       reviewed: j['revisado'] as String,
     );
+  }
+
+  static RemedyEvidence? _evidence(String id, Map<String, dynamic>? p) {
+    if (p == null) return null;
+    final verdict =
+        Verdict.byId(p['veredicto'] as String?) ??
+        (throw FormatException('$id: veredicto desconocido ${p['veredicto']}'));
+    final studies = [
+      for (final s in (p['estudios'] as List? ?? const []).cast<Map<String, dynamic>>())
+        (work: s['cita'] as String, url: s['url'] as String),
+    ];
+    // Un veredicto a favor o en contra sin estudios citados no vale.
+    if (studies.isEmpty && verdict != Verdict.none) throw FormatException('$id: veredicto sin estudios');
+    return (verdict: verdict, summary: p['resumen'] as String, studies: studies, checked: p['revisado'] as String);
   }
 
   /// Fichas que responden a la pregunta (ya filtradas por edad y embarazo).

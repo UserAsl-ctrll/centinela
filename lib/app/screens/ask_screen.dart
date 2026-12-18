@@ -235,7 +235,7 @@ class _AnswerView extends StatelessWidget {
         if (a.remedies.isNotEmpty || a.remediesNote != null) ...[
           const Padding(padding: EdgeInsets.fromLTRB(4, 4, 4, 10), child: Caption('Fichas con evidencia')),
           for (final (i, r) in a.remedies.indexed) ...[
-            RemedyCard(remedy: r, open: i == 0),
+            RemedyCard(remedy: r, open: i == 0, index: i + 1),
             const SizedBox(height: Ui.gap),
           ],
           if (a.remediesNote case final note?)

@@ -180,6 +180,7 @@ void main() {
       await t.tap(find.text('Cicuta'));
       await t.pumpAndSettle();
       expect(find.byType(PlantScreen), findsOneWidget);
+      await t.scrollUntilVisible(find.text('MUY TÓXICA'), 300, scrollable: find.byType(Scrollable).last);
       expect(find.text('MUY TÓXICA'), findsWidgets);
       await t.scrollUntilVisible(find.textContaining('Fuente: IECTB'), 400, scrollable: find.byType(Scrollable).last);
       expect(find.textContaining('Fuente: IECTB'), findsOneWidget);

@@ -56,6 +56,7 @@ Future<void> _loadFonts() async {
     inter.addFont(file('assets/fonts/Inter-$w.ttf'));
   }
   await inter.load();
+  await (FontLoader('IBMPlexMono')..addFont(file('assets/fonts/IBMPlexMono-Regular.ttf'))).load();
   final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? '/opt/sdk/flutter';
   await (FontLoader(
     'MaterialIcons',
@@ -680,11 +681,12 @@ void main() {
     debugDisableShadows = true;
   });
 
-  Future<void> page(WidgetTester t, String name, Widget home, {double height = 1500}) async {
+  Future<void> page(WidgetTester t, String name, Widget home, {double height = 1500, bool dark = false}) async {
     t.view.physicalSize = Size(390 * 2, height * 2);
     t.view.devicePixelRatio = 2;
     addTearDown(t.view.reset);
-    Ui.use(Palette.light);
+    Ui.use(dark ? Palette.dark : Palette.light);
+    addTearDown(() => Ui.use(Palette.light));
     await t.pumpWidget(
       RepaintBoundary(
         key: _frame,
@@ -729,6 +731,20 @@ void main() {
         remedies: Future.value(remedies),
       ),
       height: 2000,
+    );
+  });
+  testWidgets('saber: ficha del romero con sus remedios', (t) async {
+    final romero = plants.plants.firstWhere((p) => p.scientific.startsWith('Rosmarinus officinalis'));
+    await page(t, '7i_saber_romero', PlantScreen(plant: romero, safety: safety, remedies: remedies), height: 2300);
+  });
+  testWidgets('oscuro: ficha del romero', (t) async {
+    final romero = plants.plants.firstWhere((p) => p.scientific.startsWith('Rosmarinus officinalis'));
+    await page(
+      t,
+      '6g_oscuro_romero',
+      PlantScreen(plant: romero, safety: safety, remedies: remedies),
+      height: 1500,
+      dark: true,
     );
   });
   testWidgets('saber: fichas filtradas para un niño', (t) async {

@@ -50,6 +50,16 @@
       "nivel": "OMS",
       "como": "Disuélvelo bien y dalo a sorbos pequeños y a menudo, con cuchara en los niños. Si vomita, espera 10 minutos y sigue más despacio. Si hay sobres de suero oral, mejor los sobres.",
       "dosis": "1 litro de agua potable (hervida y fría) + 6 cucharaditas rasas de azúcar + ½ cucharadita rasa de sal.",
+      "cifras": [
+        {
+          "valor": "1 L",
+          "pie": "de agua potable hervida y fría"
+        },
+        {
+          "valor": "6",
+          "pie": "cucharaditas rasas de azúcar y ½ de sal"
+        }
+      ],
       "duracion_max": "Mientras dure la diarrea. Prepara suero nuevo cada día.",
       "no_usar": [
         "No pongas más sal ni más azúcar de la receta: demasiada sal es peligrosa, sobre todo en bebés.",
@@ -253,6 +263,16 @@
       "como": "Solo con el extracto seco de farmacia (el que se ha probado en ensayos). Con la corteza en infusión, mira la ficha de uso tradicional.",
       "dosis": "Extracto seco (8-14:1, etanol 70 %, 15 % de salicina total): 393 a 786 mg por toma, hasta 2 veces al día. Dosis diaria: 393 a 1572 mg.",
       "dosis_fuente": "a) Dry extract (8-14:1) extraction solvent ethanol 70% V/V, 15% total salicin. Single dose: 393 mg to 786 mg up to 2 times daily. Daily dose: 393 to 1572 mg",
+      "cifras": [
+        {
+          "valor": "393–786 mg",
+          "pie": "de extracto seco por toma"
+        },
+        {
+          "valor": "2",
+          "pie": "veces al día como máximo"
+        }
+      ],
       "duracion_max": "No más de 4 semanas. Si el dolor sigue tras la primera semana, consulta a un médico o farmacéutico.",
       "no_usar": [
         "Menores de 18 años (contraindicado: es un salicilato, riesgo de síndrome de Reye).",
@@ -302,6 +322,16 @@
       "como": "Corteza seca troceada, en infusión o en decocción, después de las comidas y con bastante agua caliente.",
       "dosis": "Infusión: 1 a 3 g de corteza troceada en 150 ml de agua hirviendo, 3 veces al día. Decocción: 4 g en una taza (200 ml) de agua, hervir tapado 15 minutos, reposar 15 minutos y colar; un vaso templado recién hecho 3 veces al día, después de comer. En polvo: 260 a 500 mg, de 3 a 8 veces al día.",
       "dosis_fuente": "Herbal tea: 1-3 g of the comminuted herbal substance in 150 ml of boiling water as an herbal infusion 3 times daily. Decoction: 4 g of the comminuted herbal substance pour with 1 cup (200 ml) of water and boil covered for 15 minutes. Let stand for 15 minutes, strain. Drink after meals, 3 times a day a glass of warm, freshly prepared decoction. b) Powdered herbal substance: 260-500 mg 3-8 times daily.",
+      "cifras": [
+        {
+          "valor": "1–3 g",
+          "pie": "de corteza en 150 ml de agua hirviendo"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día, en infusión"
+        }
+      ],
       "duracion_max": "Dolor de articulaciones: no más de 4 semanas. Fiebre: si dura más de 3 días, médico. Dolor de cabeza: si dura más de un día, médico.",
       "no_usar": [
         "Menores de 18 años (contraindicado: es un salicilato, riesgo de síndrome de Reye).",
@@ -351,6 +381,16 @@
       "como": "Planta seca troceada, en infusión.",
       "dosis": "Infusión: 1 a 2 g de planta troceada en 150 ml de agua hirviendo, 3 a 4 veces al día (adolescentes y adultos).",
       "dosis_fuente": "Herbal tea: 1-2 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion 3-4 times daily",
+      "cifras": [
+        {
+          "valor": "1–2 g",
+          "pie": "de planta en 150 ml de agua hirviendo"
+        },
+        {
+          "valor": "3–4",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia al tomillo o a otras plantas de su familia (labiadas: romero, menta, salvia…).",
@@ -394,6 +434,16 @@
       "como": "Hoja seca troceada, en infusión para beber, o en macerado frío para enjuagues.",
       "dosis": "Infusión (12 años o más): 1,4 a 2 g de hoja troceada en 150-250 ml de agua hirviendo, 2 a 3 veces al día; dosis diaria 4 a 6 g. Enjuague de boca (3 años o más): macerado de 1,4 g en 150 ml de agua fría, 3 a 4 veces al día.",
       "dosis_fuente": "Herbal tea: 1.4 - 2 g of the comminuted herbal substance in 150-250 ml of boiling water as an herbal infusion. Dosage frequency: 2-3 times daily. Daily dose: 4 - 6 g. [Oromucosal] Preparation a) as macerate in 150 ml of cold water. Single dose: 1.4 g. Dosage frequency: 3-4 times daily",
+      "cifras": [
+        {
+          "valor": "1,4–2 g",
+          "pie": "de hoja en 150-250 ml de agua hirviendo"
+        },
+        {
+          "valor": "2–3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia al llantén o a su polen.",
@@ -435,6 +485,16 @@
       "como": "Raíz seca troceada en agua fría (macerado), para beber o enjuagar. Se usa recién hecho.",
       "dosis": "Adolescentes y adultos: 0,5 a 3 g de raíz troceada en 150 ml de agua (macerado) varias veces al día; máximo 15 g al día. Niños de 6 a 11 años: 0,5 a 1,5 g en 150 ml, 3 veces al día. Niños de 3 a 5 años: 0,5 a 1 g en 150 ml, 3 veces al día.",
       "dosis_fuente": "Adolescents, adults and elderly 0.5-3 g of the comminuted herbal substance in 150 ml of water as a macerate several times daily. Maximum daily dose: 15 g. Children 6-11 years of age 0.5–1.5 g of the comminuted herbal substance in 150 ml of water as a macerate 3 times daily. Children 3-5 years of age 0.5–1.0 g of the comminuted herbal substance in 150 ml of water as a macerate 3 times daily",
+      "cifras": [
+        {
+          "valor": "0,5–3 g",
+          "pie": "de raíz en 150 ml de agua fría (adultos)"
+        },
+        {
+          "valor": "15 g",
+          "pie": "al día como máximo"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia al malvavisco.",
@@ -475,6 +535,16 @@
       "como": "Flores secas, en infusión o decocción. Solo las flores del saúco (arbusto); no lo confundas con el yezgo.",
       "dosis": "Infusión: 2 a 5 g de flores en 150 ml de agua hirviendo, 3 veces al día. Decocción: 3 a 6 g en 200 ml de agua, repartidos en 2 tomas al día.",
       "dosis_fuente": "Herbal tea: 2-5 g of the herbal substance or comminuted herbal substance in 150 ml boiling water as a herbal infusion three times daily. Herbal tea: 3-6 g of the comminuted herbal substance in 200 ml water as a decoction divided in 2 single doses daily.",
+      "cifras": [
+        {
+          "valor": "2–5 g",
+          "pie": "de flores en 150 ml de agua hirviendo"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia al saúco.",
@@ -517,6 +587,16 @@
       "como": "Planta seca troceada, en infusión. Lleva salicilatos, como el sauce.",
       "dosis": "Infusión: 1,5 a 6 g por toma; dosis diaria 2 a 18 g. En polvo: 250 a 500 mg por toma; dosis diaria 250 a 1500 mg.",
       "dosis_fuente": "a) Comminuted herbal substance as herbal tea: single dose: 1.5-6 g, as an infusion daily dose: 2-18 g. b) Powdered herbal substance: single dose: 250-500 mg daily dose: 250-1500 mg",
+      "cifras": [
+        {
+          "valor": "1,5–6 g",
+          "pie": "por toma, en infusión"
+        },
+        {
+          "valor": "18 g",
+          "pie": "al día como máximo"
+        }
+      ],
       "duracion_max": "Resfriado: si dura más de 7 días, médico. Articulaciones: no más de 4 semanas.",
       "no_usar": [
         "Alergia a la aspirina o a los salicilatos.",
@@ -564,6 +644,16 @@
       "como": "Flores secas, en infusión.",
       "dosis": "Adolescentes y adultos: 1,5 a 4 g de flores en 150 ml de agua hirviendo, 3 a 4 veces al día. Niños de 6 a 12 años: 1,5 a 3 g, 2 a 4 veces al día. De 2 a 6 años: 1 a 1,5 g, 2 a 4 veces al día. De 6 meses a 2 años: 0,5 a 1 g, 2 a 4 veces al día.",
       "dosis_fuente": "Adolescents, adults and elderly. Single dose: 1.5-4 g of the herbal substance or comminuted herbal substance in 150 ml of boiling water as a herbal infusion. Daily dose: 3-4 times. Children (6 months - 2 years) Single dose: 0.5-1.0 g Daily dose: 2-4 times. Children (2-6 years) Single dose: 1.0-1.5 g Daily dose: 2-4 times. Children (6-12 years) Single dose: 1.5-3.0 g Daily dose: 2-4 times",
+      "cifras": [
+        {
+          "valor": "1,5–4 g",
+          "pie": "de flores en 150 ml (adultos); niños, menos"
+        },
+        {
+          "valor": "3–4",
+          "pie": "veces al día (adultos)"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia a la manzanilla o a otras compuestas (margaritas, árnica, caléndula…).",
@@ -611,6 +701,16 @@
       "como": "Infusión de flores para enjuagues y gárgaras, o para lavados y compresas sobre la piel.",
       "dosis": "Boca y garganta: 1 a 5 g de flores en 100 ml de agua para enjuagar y hacer gárgaras, varias veces al día. Piel: 3 a 10 g en 100 ml de agua para lavados y compresas, varias veces al día.",
       "dosis_fuente": "Indication 3) Single dose: Herbal substance or comminuted herbal substance for infusion preparation for oromucosal use: 1-5 g in 100 ml water, for rinsing and gargling. Daily dose: several times. Indication 5) Single dose: 3-10 g herbal substance or comminuted herbal substance in 100 ml water for infusion preparation for washings and impregnated dressings. Daily dose: several times",
+      "cifras": [
+        {
+          "valor": "1–5 g",
+          "pie": "en 100 ml de agua, para gárgaras"
+        },
+        {
+          "valor": "3–10 g",
+          "pie": "en 100 ml, para compresas"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia a la manzanilla o a otras compuestas.",
@@ -655,6 +755,16 @@
       "como": "Infusión de flores, todavía templada, para empapar una gasa y ponerla sobre la piel. Quítala a los 30-60 minutos.",
       "dosis": "1 a 2 g de flores en 150 ml de agua; con la infusión templada se empapa el apósito. De 2 a 4 veces al día.",
       "dosis_fuente": "Single dose: 1-2 g herbal substance or comminuted herbal substance in 150 ml water. The still warm infusion is used to prepare impregnated dressings. Daily dose: 2 to 4 times",
+      "cifras": [
+        {
+          "valor": "1–2 g",
+          "pie": "de flores en 150 ml de agua"
+        },
+        {
+          "valor": "2–4",
+          "pie": "apósitos al día"
+        }
+      ],
       "duracion_max": "Apósitos: quitar a los 30-60 minutos. Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia a la caléndula o a otras compuestas (manzanilla, árnica, margaritas…).",
@@ -695,6 +805,16 @@
       "como": "Infusión templada para enjuagar la boca y hacer gárgaras.",
       "dosis": "1 a 2 g de flores en 150 ml de agua; con la infusión templada se enjuaga y se hacen gárgaras, de 2 a 4 veces al día.",
       "dosis_fuente": "Herbal substance or comminuted herbal substance for infusion preparation for oromucosal use: 1-2 g in 150 ml water; the still warm infusion is used for rinsing and gargling. Daily dose: 2 to 4 times",
+      "cifras": [
+        {
+          "valor": "1–2 g",
+          "pie": "de flores en 150 ml, para gárgaras"
+        },
+        {
+          "valor": "2–4",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia a la caléndula o a otras compuestas.",
@@ -737,6 +857,16 @@
       "como": "Infusión de la planta para empapar un apósito y ponerlo sobre la herida.",
       "dosis": "3 a 4 g de planta troceada en 250 ml de agua hirviendo, 2 a 3 veces al día, en apósito empapado.",
       "dosis_fuente": "Comminuted herbal substance for infusion preparation for cutaneous use: 3-4 g of the comminuted herbal substance in 250 ml of boiling water 2-3 times daily. ... applied on the affected area in a form of impregnated dressing.",
+      "cifras": [
+        {
+          "valor": "3–4 g",
+          "pie": "en 250 ml de agua hirviendo, en apósito"
+        },
+        {
+          "valor": "2–3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia a la milenrama o a otras compuestas.",
@@ -781,6 +911,16 @@
       "como": "Planta seca troceada, en infusión, entre comidas.",
       "dosis": "Apetito y gases: 1,5 a 4 g en 150-250 ml de agua hirviendo, 3 o 4 veces al día entre comidas. Dolor de regla: 1 a 2 g en 250 ml de agua hirviendo, 2 a 3 veces al día.",
       "dosis_fuente": "Herbal tea: 1.5-4 g of the comminuted herbal substance in 150-250 ml boiling water as herbal infusion 3 or 4 times daily between meals. [Indication 3] Herbal tea: 1-2 g of the comminuted herbal substance in 250 ml of boiling water as herbal infusion 2-3 times daily",
+      "cifras": [
+        {
+          "valor": "1,5–4 g",
+          "pie": "en 150-250 ml, entre comidas"
+        },
+        {
+          "valor": "3–4",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Apetito y gases: si dura más de 2 semanas, médico. Regla: si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia a la milenrama o a otras compuestas.",
@@ -822,6 +962,16 @@
       "como": "Hoja seca troceada, en infusión o macerado. Solo cuando un médico ya ha descartado algo grave.",
       "dosis": "1,5 a 4 g de hoja troceada en 150 ml de agua hirviendo (infusión) o fría (macerado), de 2 a 4 veces al día. Máximo 8 g al día.",
       "dosis_fuente": "Herbal tea: 1.5-4 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion or in 150 ml of water as a macerate 2 to 4 times daily. Maximum daily dose: 8 g",
+      "cifras": [
+        {
+          "valor": "1,5–4 g",
+          "pie": "de hoja en 150 ml de agua"
+        },
+        {
+          "valor": "8 g",
+          "pie": "al día como máximo"
+        }
+      ],
       "duracion_max": "No más de 1 semana. Si sigue después de 4 días, médico.",
       "no_usar": [
         "Enfermedad de riñón.",
@@ -862,6 +1012,16 @@
       "como": "Rizoma seco troceado, en infusión o decocción. No sustituye al suero oral.",
       "dosis": "Infusión: 1,4 a 4 g por toma, varias veces al día; máximo 12 g al día. Decocción: 1,4 a 3 g por toma, varias veces al día; máximo 6 g al día.",
       "dosis_fuente": "As infusion: single dose 1.4-4 g, several times daily up to a maximum daily dose of 12 g. As decoction: single dose 1.4-3 g, several times daily up to a maximum daily dose of 6 g.",
+      "cifras": [
+        {
+          "valor": "1,4–4 g",
+          "pie": "por toma, en infusión"
+        },
+        {
+          "valor": "12 g",
+          "pie": "al día como máximo"
+        }
+      ],
       "duracion_max": "Si dura más de 3 días, médico.",
       "no_usar": [
         "Menores de 18 años.",
@@ -905,6 +1065,16 @@
       "como": "Corteza seca troceada, para beber o en decocción para enjuagues. No sustituye al suero oral.",
       "dosis": "Diarrea: 3 g de corteza troceada en 250 ml de agua, 3 veces al día. Boca: decocción de 20 g por litro para enjuagues.",
       "dosis_fuente": "a) 3 g comminuted herbal substance in 250 ml of water, three times daily. [Indication 2] a) Decoction for oromucosal use: 20 g/L.",
+      "cifras": [
+        {
+          "valor": "3 g",
+          "pie": "de corteza en 250 ml de agua"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Diarrea: no más de 3 días. Boca y piel: no más de 1 semana.",
       "no_usar": [
         "Menores de 18 años.",
@@ -950,6 +1120,16 @@
       "como": "Raíz seca troceada, en infusión. Para dormir, de media hora a una hora antes de acostarse.",
       "dosis": "0,3 a 3 g de raíz troceada en 150 ml de agua hirviendo. Para el estrés, hasta 3 veces al día. Para dormir, una toma de media hora a una hora antes de acostarse, y otra antes por la tarde si hace falta.",
       "dosis_fuente": "a) single dose: 0.3-3 g. For relief of mild symptoms of mental stress up to 3 times daily. To aid sleep, a single dose half to one hour before bedtime with an earlier dose during the evening if necessary. Herbal tea: 0.3-3 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion",
+      "cifras": [
+        {
+          "valor": "0,3–3 g",
+          "pie": "de raíz en 150 ml de agua hirviendo"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día como máximo, para el estrés"
+        }
+      ],
       "duracion_max": "Si sigue o empeora, médico.",
       "no_usar": [
         "Alergia a la valeriana.",
@@ -992,6 +1172,16 @@
       "como": "Hoja seca troceada, en infusión.",
       "dosis": "1,5 a 4,5 g de hoja troceada en 150 ml de agua hirviendo, de 1 a 3 veces al día.",
       "dosis_fuente": "Herbal tea: 1.5-4.5 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion, 1-3 times daily.",
+      "cifras": [
+        {
+          "valor": "1,5–4,5 g",
+          "pie": "de hoja en 150 ml de agua hirviendo"
+        },
+        {
+          "valor": "1–3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 2 semanas, médico.",
       "no_usar": [
         "Alergia a la melisa.",
@@ -1035,6 +1225,16 @@
       "como": "Raíz en polvo, una hora antes de viajar.",
       "dosis": "1 a 2 g de raíz en polvo, 1 hora antes de empezar el viaje (adultos).",
       "dosis_fuente": "Adults and Elderly 1–2 g 1 hour before start of travel.",
+      "cifras": [
+        {
+          "valor": "1–2 g",
+          "pie": "de raíz en polvo"
+        },
+        {
+          "valor": "1 h",
+          "pie": "antes de empezar el viaje"
+        }
+      ],
       "duracion_max": "Una toma antes del viaje.",
       "no_usar": [
         "Alergia al jengibre.",
@@ -1080,6 +1280,16 @@
       "como": "Flor seca, en infusión. Solo la flor: el aceite esencial no se toma.",
       "dosis": "1 a 2 g de flor en 150 ml de agua hirviendo, 3 veces al día.",
       "dosis_fuente": "Herbal tea: 1-2 g of the herbal substance or comminuted herbal substance in 150 ml of boiling water as a herbal infusion 3 times daily",
+      "cifras": [
+        {
+          "valor": "1–2 g",
+          "pie": "de flor en 150 ml de agua hirviendo"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si sigue o empeora, médico.",
       "no_usar": [
         "Alergia a la lavanda.",
@@ -1125,6 +1335,16 @@
       "como": "Planta seca troceada, en infusión.",
       "dosis": "1 a 2 g de planta troceada en 150 ml de agua hirviendo, de 1 a 4 veces al día.",
       "dosis_fuente": "a) Herbal tea: 1-2 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion, 1-4 times daily",
+      "cifras": [
+        {
+          "valor": "1–2 g",
+          "pie": "de planta en 150 ml de agua hirviendo"
+        },
+        {
+          "valor": "1–4",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 2 semanas, médico.",
       "no_usar": [
         "Alergia a la pasiflora.",
@@ -1167,6 +1387,16 @@
       "como": "Flor seca troceada, en infusión, desde los primeros síntomas.",
       "dosis": "Adolescentes y adultos: 1,5 g de flor troceada en 150 ml de agua hirviendo, 2 a 4 veces al día; dosis diaria 3 a 6 g. Niños de 4 a 12 años: 1 g en 150 ml de agua hirviendo, 2 a 4 veces al día; dosis diaria 2 a 4 g.",
       "dosis_fuente": "Herbal tea: 1.5 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion 2–4 times daily. Daily dose: 3-6 g. Children between 4 and 12 years of age ... Herbal tea: 1 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion 2–4 times daily. Daily dose: 2-4 g",
+      "cifras": [
+        {
+          "valor": "1,5 g",
+          "pie": "de flor en 150 ml; niños de 4 a 12, 1 g"
+        },
+        {
+          "valor": "2–4",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia a la tila.",
@@ -1208,6 +1438,16 @@
       "como": "Flor seca troceada, en infusión.",
       "dosis": "1,5 g de flor troceada en 150 ml de agua hirviendo, 2 a 4 veces al día; dosis diaria 3 a 6 g.",
       "dosis_fuente": "Herbal tea: 1.5 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion 2–4 times daily. Daily dose: 3-6 g",
+      "cifras": [
+        {
+          "valor": "1,5 g",
+          "pie": "de flor en 150 ml de agua hirviendo"
+        },
+        {
+          "valor": "2–4",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si sigue o empeora, médico.",
       "no_usar": [
         "Alergia a la tila.",
@@ -1250,6 +1490,16 @@
       "como": "Hoja seca, en infusión. Es la menta piperita, no el poleo.",
       "dosis": "Adultos: 1,5 a 3 g de hoja en 100-150 ml de agua hirviendo, 3 veces al día. Niños de 4 a 11 años y adolescentes: 1 a 2 g en 100-150 ml de agua hirviendo, 3 veces al día.",
       "dosis_fuente": "Children 4-11 years of age and adolescents Herbal tea: 1.0-2.0 g of the herbal substance or the comminuted herbal substance in 100-150 ml of boiling water as a herbal infusion 3 times daily. Adults, elderly Single dose Herbal tea: 1.5-3.0 g of the herbal substance or the comminuted herbal substance in 100-150 ml of boiling water as a herbal infusion 3 times daily",
+      "cifras": [
+        {
+          "valor": "1,5–3 g",
+          "pie": "de hoja en 100-150 ml (adultos)"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 2 semanas, médico.",
       "no_usar": [
         "Alergia a la menta o al mentol.",
@@ -1294,6 +1544,16 @@
       "como": "Hoja seca, en infusión.",
       "dosis": "1 a 2 g de hoja en 150-250 ml de agua hirviendo, 2 a 3 veces al día; dosis diaria 2 a 6 g.",
       "dosis_fuente": "Single dose: 1-2 g in 150-250 ml of boiling water as herbal tea, 2-3 times daily. Daily dose: 2-6 g",
+      "cifras": [
+        {
+          "valor": "1–2 g",
+          "pie": "de hoja en 150-250 ml de agua hirviendo"
+        },
+        {
+          "valor": "2–3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 2 semanas, médico.",
       "no_usar": [
         "Alergia al romero.",
@@ -1337,6 +1597,16 @@
       "como": "Hoja en el agua del baño, o su decocción.",
       "dosis": "50 g de hoja, en decocción (en 1 litro de agua hirviendo) o directamente en el baño. De 2 a 3 veces por semana; si hace falta, a diario. Baño a 35-38 °C, de 10 a 20 minutos.",
       "dosis_fuente": "Use as bath additive: 50 g either as decoction (in 1 l of boiling water) or direct in the bath. Usage should be 2-3 times a week, if necessary daily. Recommended bath temperature is 35 – 38°C, for 10 to 20 minutes.",
+      "cifras": [
+        {
+          "valor": "50 g",
+          "pie": "de hoja por baño"
+        },
+        {
+          "valor": "35–38 °C",
+          "pie": "de 10 a 20 minutos"
+        }
+      ],
       "duracion_max": "Si dura más de 4 semanas, médico.",
       "no_usar": [
         "Alergia al romero.",
@@ -1381,6 +1651,16 @@
       "como": "Frutos (las «semillas») en infusión, reposando 15 minutos. Mejor comprados: el hinojo silvestre es una umbelífera, como la cicuta.",
       "dosis": "1,5 g de frutos en 250 ml de agua hirviendo, reposar 15 minutos, 3 veces al día; dosis diaria 4,5 g.",
       "dosis_fuente": "Herbal tea: 1.5 g of herbal substance in 250 ml of boiling water (steep for 15 minutes) as a herbal infusion, 3 times daily. Daily dose: 4.5 g",
+      "cifras": [
+        {
+          "valor": "1,5 g",
+          "pie": "de frutos en 250 ml; reposar 15 min"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "No más de 2 semanas.",
       "no_usar": [
         "Alergia al hinojo, a otras umbelíferas (anís, alcaravea, apio, cilantro, eneldo) o al anetol.",
@@ -1425,6 +1705,16 @@
       "como": "Raíz seca troceada, en infusión. La dosis es pequeña: pésala.",
       "dosis": "0,2 a 0,5 g de raíz troceada en 150 ml de agua hirviendo, 3 veces al día.",
       "dosis_fuente": "Herbal tea: 0.2 – 0.5 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion 3 times daily.",
+      "cifras": [
+        {
+          "valor": "0,2–0,5 g",
+          "pie": "de raíz en 150 ml: pésala"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia a la prímula.",
@@ -1467,6 +1757,16 @@
       "como": "Infusión templada para hacer gárgaras.",
       "dosis": "2,5 g de hoja troceada en 100 ml de agua hirviendo; la infusión, templada, para hacer gárgaras 3 veces al día.",
       "dosis_fuente": "a) Comminuted herbal substance: 2.5 g comminuted herbal substance in 100 ml boiling water as an infusion. The infusion is used warm for gargle 3 times daily.",
+      "cifras": [
+        {
+          "valor": "2,5 g",
+          "pie": "de hoja en 100 ml, para gárgaras"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia a la salvia.",
@@ -1510,6 +1810,16 @@
       "como": "Hoja seca troceada, en infusión: para beber o para gárgaras. No sustituye al suero oral.",
       "dosis": "Diarrea: 1,5 a 8 g de hoja troceada en 150 ml de agua hirviendo, 3 veces al día. Boca y garganta: la misma infusión para hacer gárgaras, 3 veces al día.",
       "dosis_fuente": "Herbal tea: 1.5-8 g of the comminuted herbal substance in 150 ml of boiling water as a herbal infusion, 3 times daily. Comminuted herbal substance for infusion preparation for oromucosal use: 1.5-8 g of the comminuted herbal substance in 150 ml of boiling water, 3 times daily. Use as a gargle.",
+      "cifras": [
+        {
+          "valor": "1,5–8 g",
+          "pie": "de hoja en 150 ml de agua hirviendo"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día"
+        }
+      ],
       "duracion_max": "Diarrea: si dura más de 3 días, médico. Boca y garganta: si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia al frambueso.",
@@ -1547,6 +1857,16 @@
       "como": "Decocción de la hoja, en compresa empapada sobre la zona.",
       "dosis": "Decocción de 5 a 10 g de hoja troceada en 250 ml de agua, en compresa empapada, hasta 3 veces al día.",
       "dosis_fuente": "Comminuted herbal substance as a decoction: 5-10 g/250 ml, up to 3 times a day as impregnated dressing.",
+      "cifras": [
+        {
+          "valor": "5–10 g",
+          "pie": "de hoja en 250 ml, en compresa"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día como máximo"
+        }
+      ],
       "duracion_max": "Si dura más de 2 semanas, médico.",
       "no_usar": [
         "Alergia al hamamelis.",
@@ -1585,6 +1905,16 @@
       "como": "Decocción de la hoja para enjuagar la boca y hacer gárgaras.",
       "dosis": "Decocción de 2 a 3 g de hoja para gárgaras, hasta 3 veces al día.",
       "dosis_fuente": "Comminuted herbal substance to be used as a decoction, for gargles: 2-3 g up to 3 times a day.",
+      "cifras": [
+        {
+          "valor": "2–3 g",
+          "pie": "de hoja en decocción, para gárgaras"
+        },
+        {
+          "valor": "3",
+          "pie": "veces al día como máximo"
+        }
+      ],
       "duracion_max": "Si dura más de 1 semana, médico.",
       "no_usar": [
         "Alergia al hamamelis.",

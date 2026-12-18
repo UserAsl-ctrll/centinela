@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.33.0+35
+version: 0.34.0+36
 
 environment:
   sdk: ^3.14.3
@@ -98,6 +98,10 @@ flutter:
           weight: 600
         - asset: assets/fonts/Inter-Bold.ttf
           weight: 700
+    # IBM Plex Mono (SIL OFL 1.1, ver assets/fonts/IBMPlexMono-LICENSE.txt): etiquetas de las fichas.
+    - family: IBMPlexMono
+      fonts:
+        - asset: assets/fonts/IBMPlexMono-Regular.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

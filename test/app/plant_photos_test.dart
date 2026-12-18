@@ -98,7 +98,9 @@ void main() {
       await open(t, phalloides, photos);
       expect(find.text('Foto: Luis Prueba · CC BY 3.0'), findsOneWidget);
       expect(find.bySemanticsLabel('Foto de oronja verde'), findsOneWidget);
-      expect(find.text('MUY TÓXICA'), findsWidgets);
+      // Bajo la foto, la cifra del peligro.
+      expect(find.text('Muy'), findsOneWidget);
+      expect(find.text('TÓXICA, SEGÚN LA FICHA'), findsOneWidget);
       await t.runAsync(photos.close);
     });
 

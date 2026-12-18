@@ -69,6 +69,20 @@ void main() {
     expect(remedies.remedies.firstWhere((r) => r.id == 'gayuba').ageText, 'Solo adultos');
   });
 
+  test('las cifras grandes copian números de la dosis, no se inventan', () {
+    final number = RegExp(r'\d+(?:,\d+)?');
+    for (final r in remedies.remedies) {
+      final inDose = {for (final m in number.allMatches(r.dose ?? '')) m[0]};
+      for (final f in r.figures) {
+        for (final m in number.allMatches(f.value)) {
+          expect(inDose, contains(m[0]), reason: '${r.id}: "${f.value}" no sale de la dosis');
+        }
+      }
+      expect(r.figures.length, lessThanOrEqualTo(2), reason: r.id);
+    }
+    expect(remedies.remedies.where((r) => r.dose != null && r.figures.isEmpty).map((r) => r.id), ['arandano_itu']);
+  });
+
   test('los niveles de evidencia son los conocidos', () {
     final levels = [for (final r in remedies.remedies) r.level.order];
     expect(levels.every((o) => o >= 1 && o <= 4), isTrue);

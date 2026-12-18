@@ -220,6 +220,16 @@ abstract final class Ui {
 
   static const font = 'Inter';
 
+  /// Etiquetas, índices y pies de cifra de las fichas (plantas y remedios).
+  static const mono = 'IBMPlexMono';
+
+  /// Lámina de espécimen: fondo frío de las fichas, gris de la segunda línea del
+  /// titular, azul de los índices y filetes. En oscuro el fondo sigue negro (OLED).
+  static Color get sheet => isDark ? _p.bg : const Color(0xFFDDE4EA);
+  static Color get sheetGrey => isDark ? const Color(0xFF7D8793) : const Color(0xFF8A96A3);
+  static Color get sheetIndex => isDark ? const Color(0xFF8EB1DB) : const Color(0xFF33598A);
+  static Color get sheetRule => isDark ? const Color(0xFF2B3038) : const Color(0xFFB7C1CC);
+
   /// Sombra con opacidad [alpha] (0..1) en la paleta clara; en la oscura no hay
   /// sombras (no se ven sobre negro): los bordes separan.
   static List<BoxShadow> shadowOf(double alpha, double blur, double dy) => _p.shadowAlpha == 0
@@ -256,6 +266,15 @@ abstract final class Txt {
   static TextStyle get bodySoft => _t.bodySoft;
   static TextStyle get label => _t.label;
   static TextStyle get caption => _t.caption;
+
+  /// Etiqueta monoespaciada: "(01)", "01 RECONOCERLA", pies de cifra.
+  static TextStyle get mono => _t.mono;
+
+  /// Titular de ficha: nombre grande y apretado; la segunda línea, en [Ui.sheetGrey].
+  static TextStyle get specimen => _t.specimen;
+
+  /// Cifra grande de la fila de datos ("1–2 g", "12+").
+  static TextStyle get figure => _t.figure;
 }
 
 class _TxtSet {
@@ -309,9 +328,32 @@ class _TxtSet {
         fontWeight: FontWeight.w500,
         letterSpacing: 0.7,
         color: p.inkSoft,
+      ),
+      mono = TextStyle(
+        fontFamily: Ui.mono,
+        fontSize: 11.5,
+        height: 1.35,
+        letterSpacing: 0.6,
+        color: p.inkSoft,
+      ),
+      specimen = TextStyle(
+        fontFamily: Ui.font,
+        fontSize: 34,
+        height: 1.06,
+        fontWeight: FontWeight.w600,
+        letterSpacing: -1.3,
+        color: p.ink,
+      ),
+      figure = TextStyle(
+        fontFamily: Ui.font,
+        fontSize: 38,
+        height: 1,
+        fontWeight: FontWeight.w400,
+        letterSpacing: -1.6,
+        color: p.ink,
       );
 
-  final TextStyle display, headline, title, prose, body, bodySoft, label, caption;
+  final TextStyle display, headline, title, prose, body, bodySoft, label, caption, mono, specimen, figure;
 }
 
 ThemeData buildTheme([Palette? palette]) {

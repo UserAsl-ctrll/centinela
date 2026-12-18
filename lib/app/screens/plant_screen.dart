@@ -6,6 +6,7 @@ import '../../core/safety.dart';
 import '../library/library.dart';
 import '../library/plant_photos.dart';
 import '../ui/components.dart';
+import '../ui/specimen.dart';
 import '../ui/tokens.dart';
 import 'plant_photo.dart';
 import 'remedy_card.dart';
@@ -44,11 +45,15 @@ class PlantScreen extends StatelessWidget {
     final p = plant;
     final (icon, tone) = plantLook(p);
     final names = {...p.names.skip(1), ...p.otherNames}.where((n) => n != p.name).take(12).join(', ');
+    final banned = safety?.bannedFor(p.scientific);
+    final fichas = remedies?.forPlant(p.scientific) ?? const <Remedy>[];
+    final deadly = p.danger == 2;
+    var n = 0;
     return Scaffold(
-      backgroundColor: Ui.bg,
+      backgroundColor: Ui.sheet,
       body: SafeArea(
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
           children: [
             Row(
               children: [
@@ -61,98 +66,167 @@ class PlantScreen extends StatelessWidget {
                 IconSquare(icon: icon, color: tone.bg, iconColor: tone.fg, size: 40),
               ],
             ),
+            const SizedBox(height: 28),
+            SpecimenHeader(
+              left: p.family.isEmpty ? p.group : p.family,
+              right: p.source.page > 0 ? 'Pág. ${p.source.page}' : null,
+            ),
+            const SizedBox(height: 18),
+            SpecimenTitle(
+              primary: p.name[0].toUpperCase() + p.name.substring(1),
+              secondary: _binomial(p.scientific),
+              italicSecondary: true,
+            ),
             const SizedBox(height: 14),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+            Text.rich(
+              TextSpan(
                 children: [
-                  Text(p.name[0].toUpperCase() + p.name.substring(1), style: Txt.headline),
-                  const SizedBox(height: 4),
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: p.scientific,
-                          style: const TextStyle(fontStyle: FontStyle.italic),
-                        ),
-                        if (p.family.isNotEmpty) TextSpan(text: ' · ${p.family}'),
-                      ],
-                    ),
-                    style: Txt.bodySoft,
-                  ),
-                  if (names.isNotEmpty) ...[
-                    const SizedBox(height: 6),
-                    Text('También: $names', style: Txt.bodySoft.copyWith(fontSize: 13)),
-                  ],
-                  const SizedBox(height: 12),
-                  PlantBadges(plant: p),
+                  TextSpan(text: p.scientific, style: const TextStyle(fontStyle: FontStyle.italic)),
+                  TextSpan(text: '${p.scientific.endsWith('.') ? '' : '.'}${names.isEmpty ? '' : ' También la llaman $names.'}'),
                 ],
               ),
+              style: sheetText,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 22),
             if (photos case final photos?) PlantPhotoCard(photos: photos, plant: p, catalog: catalog),
-            if (safety?.bannedFor(p.scientific) case final b?) ...[
+            const SizedBox(height: 6),
+            FigureRow(
+              figures: [
+                (
+                  value: deadly ? 'Muy' : (p.toxic ? 'Sí' : 'No'),
+                  caption: 'tóxica, según la ficha',
+                  color: deadly ? Tone.red.fg : (p.toxic ? Tone.amber.fg : null),
+                ),
+                (value: p.edible ? 'Sí' : 'No', caption: 'tiene partes que se comen', color: null),
+                (
+                  value: '${banned != null ? 0 : fichas.length}',
+                  caption: 'fichas de remedio con pruebas',
+                  color: null,
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            if (banned case final b?) ...[
               BannedCard(plant: b),
               const SizedBox(height: Ui.gap),
             ],
             if (p.toxic) ...[_DangerCard(plant: p), const SizedBox(height: Ui.gap)],
-            for (final r in remedies?.forPlant(p.scientific) ?? const <Remedy>[]) ...[
-              RemedyCard(remedy: r),
+            for (final (i, r) in fichas.indexed) ...[
+              RemedyCard(remedy: r, index: i + 1),
               const SizedBox(height: Ui.gap),
             ],
             for (final c in safety?.confusionsFor(p.scientific) ?? const <Confusion>[]) ...[
               ConfusionCard(confusion: c),
               const SizedBox(height: Ui.gap),
             ],
-            if (p.description != null)
-              _TextCard(icon: Icons.visibility_outlined, title: 'Cómo reconocerla', text: p.description!),
-            if (p.habitat != null) _TextCard(icon: Icons.place_outlined, title: 'Dónde y cuándo', text: p.habitat!),
-            if (p.general != null)
-              _TextCard(icon: Icons.menu_book_outlined, title: 'Lo que se sabe de ella', text: p.general!),
+            if (p.description case final d?)
+              SpecimenSection(
+                index: ++n,
+                label: 'Reconocerla',
+                title: 'Cómo es',
+                child: Text(d, style: sheetText),
+              ),
+            if (p.habitat case final h?)
+              SpecimenSection(
+                index: ++n,
+                label: 'Dónde y cuándo',
+                title: 'Dónde vive y cuándo florece',
+                child: Text(h, style: sheetText),
+              ),
+            if (p.general case final g?)
+              SpecimenSection(
+                index: ++n,
+                label: 'Lo que se sabe',
+                title: 'Lo que cuenta la gente',
+                child: Text(g, style: sheetText),
+              ),
             if (p.food.isNotEmpty)
-              _PartsCard(icon: Icons.restaurant_rounded, tone: Tone.green, title: 'Se come', parts: p.food),
+              SpecimenSection(
+                index: ++n,
+                label: 'Se come',
+                labelColor: Tone.green.fg,
+                title: 'Qué se come y cómo',
+                child: _Parts(parts: p.food),
+              ),
             if (p.poison.isNotEmpty)
-              _PartsCard(
-                icon: Icons.warning_amber_rounded,
-                tone: Tone.amber,
-                title: 'Tóxica y nociva',
-                parts: p.poison,
+              SpecimenSection(
+                index: ++n,
+                label: 'Tóxica y nociva',
+                labelColor: Tone.amber.fg,
+                title: 'Qué hace daño',
+                child: _Parts(parts: p.poison),
               ),
             if (p.medicine.isNotEmpty)
-              _PartsCard(
-                icon: Icons.healing_outlined,
-                tone: Tone.blue,
-                title: 'Medicina popular',
-                note: p.danger == 2 || safety?.bannedFor(p.scientific) != null
+              SpecimenSection(
+                index: ++n,
+                label: 'Medicina popular',
+                title: 'Lo que se usaba para curar',
+                note: deadly || banned != null
                     ? 'Es muy tóxica: no la uses. Esto es lo que la gente contaba, no un tratamiento.'
                     : 'Remedios que la gente ha usado y contado; no son tratamientos comprobados. '
                           'Una planta medicinal también puede ser tóxica.',
-                parts: p.medicine,
                 folded: true,
+                summary: _summary(p.medicine),
+                child: _Parts(parts: p.medicine),
               ),
             if (p.uses.isNotEmpty)
-              _PartsCard(
-                icon: Icons.handyman_outlined,
-                tone: Tone.neutral,
-                title: 'Otros usos: fibras, útiles, fuego',
-                parts: p.uses,
+              SpecimenSection(
+                index: ++n,
+                label: 'Otros usos',
+                title: 'Fibras, útiles y fuego',
                 folded: true,
+                summary: _summary(p.uses),
+                child: _Parts(parts: p.uses),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+            Container(
+              margin: const EdgeInsets.only(top: 26),
+              padding: const EdgeInsets.only(top: 14),
+              decoration: BoxDecoration(border: Border(top: BorderSide(color: Ui.sheetRule))),
               child: SelectableText(
                 [
                   'Fuente: ${p.source.work}${p.source.page > 0 ? ', página ${p.source.page}' : ''}.'
                       '${p.source.authors.isEmpty ? '' : ' Autores: ${p.source.authors}.'}',
                   if (p.links.isNotEmpty) 'Para comprobarlo: ${p.links.join(' · ')}',
                 ].join('\n'),
-                style: Txt.bodySoft.copyWith(fontSize: 12),
+                style: Txt.mono.copyWith(fontSize: 10.5),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// "Conium maculatum L." → "Conium maculatum"; conserva "subsp." y "var.".
+String _binomial(String scientific) {
+  final w = scientific.split(' ');
+  final n = w.length > 3 && (w[2] == 'subsp.' || w[2] == 'var.') ? 4 : 2;
+  return w.take(n).join(' ');
+}
+
+String _summary(List<PlantPart> parts) =>
+    parts.map((p) => _tidy(p.title)).where((t) => t.isNotEmpty).toSet().join(', ');
+
+/// Subapartados ("Verduras y hortalizas", "Sistema digestivo"…) de un apartado.
+class _Parts extends StatelessWidget {
+  const _Parts({required this.parts});
+  final List<PlantPart> parts;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, part) in parts.indexed) ...[
+          if (i > 0) const SizedBox(height: 14),
+          if (part.title.isNotEmpty) ...[
+            Text(_tidy(part.title), style: Txt.label.copyWith(fontWeight: FontWeight.w600, fontSize: 14)),
+            const SizedBox(height: 4),
+          ],
+          Text(part.text, style: sheetText),
+        ],
+      ],
     );
   }
 }
@@ -198,97 +272,6 @@ class _DangerCard extends StatelessWidget {
             Text('Tiene partes que se comen: lee bien cuáles y cómo se preparan.', style: Txt.bodySoft),
           ],
         ],
-      ),
-    );
-  }
-}
-
-class _TextCard extends StatelessWidget {
-  const _TextCard({required this.icon, required this.title, required this.text});
-  final IconData icon;
-  final String title;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Ui.gap),
-      child: SurfaceCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            TagPill(icon: icon, label: title, tone: Tone.neutral),
-            const SizedBox(height: 10),
-            Text(text, style: Txt.body),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Apartado con subapartados ("Verduras y hortalizas", "Sistema digestivo"…), plegable.
-class _PartsCard extends StatefulWidget {
-  const _PartsCard({
-    required this.icon,
-    required this.tone,
-    required this.title,
-    required this.parts,
-    this.note,
-    this.folded = false,
-  });
-  final IconData icon;
-  final Tone tone;
-  final String title;
-  final String? note;
-  final List<PlantPart> parts;
-  final bool folded;
-
-  @override
-  State<_PartsCard> createState() => _PartsCardState();
-}
-
-class _PartsCardState extends State<_PartsCard> {
-  late bool _open = !widget.folded;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Ui.gap),
-      child: SurfaceCard(
-        onTap: () => setState(() => _open = !_open),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: TagPill(icon: widget.icon, label: widget.title, tone: widget.tone),
-                ),
-                Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Ui.inkSoft),
-              ],
-            ),
-            if (widget.note != null) ...[
-              const SizedBox(height: 8),
-              Text(widget.note!, style: Txt.bodySoft.copyWith(fontSize: 13)),
-            ],
-            if (_open)
-              for (final part in widget.parts) ...[
-                const SizedBox(height: 12),
-                if (part.title.isNotEmpty)
-                  Text(_tidy(part.title), style: Txt.label.copyWith(fontWeight: FontWeight.w600)),
-                if (part.title.isNotEmpty) const SizedBox(height: 4),
-                Text(part.text, style: Txt.body),
-              ]
-            else ...[
-              const SizedBox(height: 8),
-              Text(
-                widget.parts.map((p) => _tidy(p.title)).where((t) => t.isNotEmpty).toSet().join(' · '),
-                style: Txt.bodySoft.copyWith(fontSize: 13),
-              ),
-            ],
-          ],
-        ),
       ),
     );
   }

@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.33)
+## Módulos incluidos (v0.34)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -596,7 +596,7 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   "List of emergency telephone numbers" (CC BY-SA 4.0), contrastados con libphonenumber (Apache-2.0).
   `url_launcher` (BSD-3) abre el marcador del teléfono.
 - Declinación: World Magnetic Model 2025 (NOAA/BGS, dominio público), calculada con `pygeomag` (MIT) al construir.
-- Tipografía Inter (SIL OFL 1.1), incluida en `assets/fonts/`.
+- Tipografías Inter e IBM Plex Mono (SIL OFL 1.1), incluidas en `assets/fonts/`.
 - Logo (el excursionista): dibujo de [The Doodle Library](https://www.thedoodlelibrary.com),
   vectorizado. Se usa como icono de la app (Android, iOS), pantalla de arranque, icono de
   notificación y en la cabecera. Todo sale de `tool/brand/mark_path.txt` con
@@ -638,6 +638,17 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.34: fichas como láminas de espécimen
+
+- La ficha de cada planta y de cada remedio se lee como una lámina: familia y página del
+  inventario arriba, el nombre en grande con el científico debajo en gris, la foto y una fila de
+  tres cifras que se entiende de un vistazo (tóxica, se come, fichas con pruebas). Después, los
+  apartados numerados y separados por filetes, sin tarjetas: el blanco queda para los avisos.
+- Los remedios enseñan la dosis en cifras grandes («1–2 g», «3–4 veces al día», «12+ años»). Esas
+  cifras salen tal cual de la dosis de la fuente; un test falla si alguna no está en ella.
+- Piezas en `lib/app/ui/specimen.dart`; colores de la lámina y fuente monoespaciada (IBM Plex
+  Mono) en `tokens.dart`. En modo oscuro el fondo sigue negro.
 
 ### v0.33: lo mejor de los proyectos abiertos de OSINT, adaptado
 
