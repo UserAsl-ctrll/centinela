@@ -8,6 +8,7 @@ import '../../core/module.dart';
 import 'anomaly.dart';
 import 'codec.dart';
 import 'delta.dart';
+import 'actions.dart';
 import 'early.dart';
 import 'engine/casebook.dart';
 import 'engine/discovery.dart';
@@ -75,6 +76,9 @@ class OsintModule implements SurvivalModule {
   DateTime? _discoveredAt;
   bool _engineLoaded = false;
 
+  /// Aviones en vuelo por zona y hora (para saber qué es lo normal).
+  Map<String, Map<int, int>> _sky = {};
+
   /// Mapa de causas con lo aprendido de los patrones confirmados.
   Knowledge _knowledge = Knowledge.builtIn;
 
@@ -141,6 +145,9 @@ class OsintModule implements SurvivalModule {
     'home': Duration(hours: 12),
     'eurostat': Duration(hours: 24),
     'adsb': Duration(hours: 1),
+    'sky': Duration(hours: 1),
+    'ships': Duration(hours: 12),
+    'power': Duration(hours: 6),
   };
 
   static const patrolEvery = Duration(minutes: 15);
@@ -182,6 +189,9 @@ class OsintModule implements SurvivalModule {
     'home': 'GDELT · prensa de tu país por temas',
     'eurostat': 'Eurostat · inflación y paro',
     'adsb': 'adsb.lol · actividad aérea militar (recuentos por zona)',
+    'sky': 'adsb.lol · aerolíneas que dejan de volar a una zona',
+    'ships': 'IMF PortWatch · barcos por estrechos y canales',
+    'power': 'Energy-Charts · precio de la electricidad',
   };
 
   /// Página de cada fuente, para cuando un dato no trae enlace propio.
@@ -203,6 +213,9 @@ class OsintModule implements SurvivalModule {
     'home': 'https://www.gdeltproject.org',
     'eurostat': 'https://ec.europa.eu/eurostat',
     'adsb': 'https://adsb.lol',
+    'sky': 'https://adsb.lol',
+    'ships': 'https://portwatch.imf.org',
+    'power': 'https://www.energy-charts.info',
   };
 
   /// Lo último de cada fuente lenta: cuándo se bajó, qué dio y su línea base.
@@ -497,6 +510,7 @@ class OsintModule implements SurvivalModule {
     _book = SeriesBook();
     _links = const [];
     _discoveredAt = null;
+    _sky = {};
     _knowledge = Knowledge.builtIn;
     _mem = const WorldMemory();
     _signals = const [];
@@ -703,7 +717,7 @@ class OsintModule implements SurvivalModule {
     }
     if (changed || _engineSavedAt == null || now.difference(_engineSavedAt!) >= engineSaveEvery) {
       _engineSavedAt = now;
-      await _quietly(() => _engineStore.write(EngineCodec.encode(_book, _links, _discoveredAt)));
+      await _quietly(() => _engineStore.write(EngineCodec.encode(_book, _links, _discoveredAt, sky: _sky)));
     }
   }
 
@@ -718,6 +732,7 @@ class OsintModule implements SurvivalModule {
     _book = d.book;
     _links = d.links;
     _discoveredAt = d.at;
+    _sky = d.sky;
     _knowledge = Knowledge.builtIn.withLearned(_links, _book, home);
   }
 
@@ -812,6 +827,39 @@ class OsintModule implements SurvivalModule {
         final counts = MilitaryAir.count(await _fetcher.get(MilitaryAir.uri));
         return (items: MilitaryAir.assess(_book, counts, now), baselines: const <WorldBaseline>[]);
       }),
+      one('sky', () async {
+        final items = <WorldItem>[];
+        var ok = 0;
+        for (final a in Skies.areas) {
+          if (_stopped) break;
+          try {
+            if (gdeltGap > Duration.zero) await Future<void>.delayed(const Duration(seconds: 1));
+            final n = Skies.count(await _fetcher.get(Skies.uri(a)));
+            ok++;
+            final normal = Skies.normal(_sky[a.id] ?? const {}, now);
+            Skies.remember(_sky, a.id, now, n);
+            items.addAll([?Skies.assess(a, n, normal, now)]);
+          } on FeedError {
+            // Una zona que falla no deja sin las demás.
+          }
+        }
+        if (ok == 0) throw const FeedError('Sin datos');
+        return (items: items, baselines: const <WorldBaseline>[]);
+      }),
+      one('ships', () async {
+        final data = Ships.parse(await _fetcher.get(Ships.uri(now)));
+        if (data.isEmpty) throw const FeedError('Sin datos');
+        Ships.record(_book, data);
+        return (items: Ships.assess(data, now), baselines: const <WorldBaseline>[]);
+      }),
+      if (Power.uri(home, now) case final powerUri?)
+        one('power', () async {
+          final daily = Power.parse(await _fetcher.get(powerUri));
+          if (daily.isEmpty) throw const FeedError('Sin datos');
+          _book.putAll(SeriesMeta(id: 'power:$home', label: 'Precio de la electricidad', feed: 'power', country: home), daily);
+          final name = Countries.byCode(home)?.name ?? home;
+          return (items: [?Power.assess(home, name, daily, now)], baselines: const <WorldBaseline>[]);
+        }),
       one('eurostat', () async {
         final name = Countries.byCode(home)?.name ?? home;
         Future<Map<String, double>> stat(Uri uri) async {

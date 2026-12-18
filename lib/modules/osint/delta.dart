@@ -203,7 +203,7 @@ List<WorldItem> mergeDuplicates(List<WorldItem> items) {
   // con los grandes sucesos (una sequía de la ONU no tapa el aviso de tu zona).
   // Las de alerta temprana son señales distintas aunque coincidan en país y día
   // (una evacuación y un cierre del cielo no son "el mismo suceso").
-  const local = {'cap', 'firms', 'state', 'easa', 'kev', 'wiki', 'fx', 'poly', 'ioda', 'home', 'eurostat', 'adsb'};
+  const local = {'cap', 'firms', 'state', 'easa', 'kev', 'wiki', 'fx', 'poly', 'ioda', 'home', 'eurostat', 'adsb', 'sky', 'ships', 'power'};
   int rank(WorldItem i) {
     final p = preference.indexOf(i.feed);
     return p < 0 ? preference.length : p;
