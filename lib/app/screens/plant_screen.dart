@@ -1,17 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/plants.dart';
+import '../../core/safety.dart';
 import '../library/library.dart';
 import '../library/plant_photos.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'plant_photo.dart';
+import 'safety_cards.dart';
 import 'saber_screen.dart';
 
 /// Ficha de una planta. Primero el peligro (si lo hay), luego cómo reconocerla y qué
 /// se come. La medicina y los otros usos, plegados: son largos y son saber popular.
 class PlantScreen extends StatelessWidget {
-  const PlantScreen({super.key, required this.plant, this.dial, this.photos, this.catalog});
+  const PlantScreen({super.key, required this.plant, this.dial, this.photos, this.catalog, this.safety});
   final Plant plant;
   final void Function(String number)? dial;
 
@@ -20,6 +22,9 @@ class PlantScreen extends StatelessWidget {
 
   /// Para tests; si no, el catálogo de la biblioteca (para descargar las fotos).
   final Future<List<CatalogBook>>? catalog;
+
+  /// Reglas de seguridad de Saber: aviso fijo si está en la lista negra y sus confusiones peligrosas.
+  final Safety? safety;
 
   @override
   Widget build(BuildContext context) {
@@ -74,7 +79,15 @@ class PlantScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             if (photos case final photos?) PlantPhotoCard(photos: photos, plant: p, catalog: catalog),
+            if (safety?.bannedFor(p.scientific) case final b?) ...[
+              BannedCard(plant: b),
+              const SizedBox(height: Ui.gap),
+            ],
             if (p.toxic) ...[_DangerCard(plant: p), const SizedBox(height: Ui.gap)],
+            for (final c in safety?.confusionsFor(p.scientific) ?? const <Confusion>[]) ...[
+              ConfusionCard(confusion: c),
+              const SizedBox(height: Ui.gap),
+            ],
             if (p.description != null)
               _TextCard(icon: Icons.visibility_outlined, title: 'Cómo reconocerla', text: p.description!),
             if (p.habitat != null) _TextCard(icon: Icons.place_outlined, title: 'Dónde y cuándo', text: p.habitat!),
@@ -94,7 +107,7 @@ class PlantScreen extends StatelessWidget {
                 icon: Icons.healing_outlined,
                 tone: Tone.blue,
                 title: 'Medicina popular',
-                note: p.danger == 2
+                note: p.danger == 2 || safety?.bannedFor(p.scientific) != null
                     ? 'Es muy tóxica: no la uses. Esto es lo que la gente contaba, no un tratamiento.'
                     : 'Remedios que la gente ha usado y contado; no son tratamientos comprobados. '
                           'Una planta medicinal también puede ser tóxica.',

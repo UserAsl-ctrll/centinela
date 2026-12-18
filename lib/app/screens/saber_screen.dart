@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/plants.dart';
+import '../../core/safety.dart';
 import '../library/library.dart';
 import '../library/plant_photos.dart';
 import '../ui/components.dart';
@@ -12,12 +13,13 @@ import 'ask_screen.dart';
 import 'library_screen.dart';
 import 'plant_photo.dart';
 import 'plant_screen.dart';
+import 'safety_cards.dart';
 
 /// Saber: lo que conviene tener a mano sin conexión. La biblioteca de libros (medicina,
 /// agua, cultivo, supervivencia) y las plantas silvestres de España (qué se come, qué es
 /// tóxico y con qué se confunde), con el aviso de qué hacer si alguien se intoxica.
 class SaberScreen extends StatefulWidget {
-  const SaberScreen({super.key, this.book, this.dial, this.library});
+  const SaberScreen({super.key, this.book, this.dial, this.library, this.safety});
 
   /// Libros ZIM; sin ella (en algunos tests) no se muestra la tarjeta de la biblioteca.
   final BookLibrary? library;
@@ -27,6 +29,9 @@ class SaberScreen extends StatefulWidget {
 
   /// Para los tests; por defecto abre el marcador del teléfono.
   final void Function(String number)? dial;
+
+  /// Para tests; si no, assets/saber/seguridad.json.
+  final Future<Safety>? safety;
 
   static PlantBook? _ready;
   static Future<PlantBook>? _loading;
@@ -60,6 +65,16 @@ class _SaberScreenState extends State<SaberScreen> {
   };
   final _query = TextEditingController();
   var _filter = PlantFilter.all;
+  late final Future<Safety> _safetyFuture = widget.safety ?? SafetyAsset.load();
+  Safety? _safety;
+
+  @override
+  void initState() {
+    super.initState();
+    _safetyFuture.then((s) {
+      if (mounted) setState(() => _safety = s);
+    }, onError: (_) {});
+  }
 
   @override
   void dispose() {
@@ -102,7 +117,13 @@ class _SaberScreenState extends State<SaberScreen> {
                       _AskCard(
                         onAsk: (q) => Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => AskScreen(plants: _book, library: library, dial: widget.dial, initial: q),
+                            builder: (_) => AskScreen(
+                              plants: _book,
+                              library: library,
+                              dial: widget.dial,
+                              initial: q,
+                              safety: _safetyFuture,
+                            ),
                           ),
                         ),
                       ),
@@ -151,7 +172,7 @@ class _SaberScreenState extends State<SaberScreen> {
                     photos: _photos,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => PlantScreen(plant: found[i], dial: _dial, photos: _photos),
+                        builder: (_) => PlantScreen(plant: found[i], dial: _dial, photos: _photos, safety: _safety),
                       ),
                     ),
                   ),

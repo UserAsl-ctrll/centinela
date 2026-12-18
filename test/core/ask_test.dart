@@ -1,5 +1,8 @@
+import 'dart:io';
+
 import 'package:centinela/core/ask.dart';
 import 'package:centinela/core/plants.dart';
+import 'package:centinela/core/safety.dart';
 import 'package:centinela/core/zim.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -41,6 +44,7 @@ Plant plant(String name, {String? general, int danger = 0, String? warning}) => 
 );
 
 void main() {
+  final safety = Safety.parse(File('assets/saber/seguridad.json').readAsStringSync());
   final manual = _Book({
     'agua': (
       title: 'Conseguir agua',
@@ -94,11 +98,35 @@ void main() {
   });
 
   test('una urgencia lo dice antes que nada', () async {
-    expect(Ask.isUrgent('Mi amigo no respira'), isTrue);
-    expect(Ask.isUrgent('Me ha picado una avispa y se hincha: picadura'), isTrue);
-    expect(Ask.isUrgent('Creo que se ha comido una seta'), isTrue);
-    expect(Ask.isUrgent('¿Cómo hago fuego?'), isFalse);
-    expect((await Ask.answer('Sangra mucho la herida', books: [manual])).urgent, isTrue);
+    final a = await Ask.answer('Sangra mucho la herida', books: [manual], safety: safety);
+    expect(a.urgent, isTrue);
+    expect(a.safety.alarms.first.id, 'hemorragia');
+    expect((await Ask.answer('¿Cómo hago fuego?', books: [manual], safety: safety)).urgent, isFalse);
+    final now = await Ask.answer('¡¡no respira!!', safety: safety);
+    expect(now.urgent, isTrue, reason: 'aunque no haya nada que buscar');
+  });
+
+  test('lista negra: aviso fijo y sin sus usos medicinales', () async {
+    final plants = PlantBook([
+      Plant(
+        scientific: 'Digitalis purpurea L.',
+        family: 'Plantaginaceae',
+        names: ['dedalera'],
+        group: 'planta',
+        edible: false,
+        toxic: true,
+        danger: 1,
+        source: (work: 'Test', page: 0, authors: ''),
+        general: 'La dedalera crece en bordes de bosque.',
+        medicine: [
+          (title: 'Medicina-Sistema circulatorio', text: 'La infusión de dedalera se tomaba para el corazón.'),
+        ],
+      ),
+    ]);
+    final a = await Ask.answer('infusión de dedalera para el corazón', plants: plants, safety: safety);
+    expect(a.safety.banned.single.id, 'dedalera');
+    expect(a.hits.map((h) => h.passage.text).join(), isNot(contains('se tomaba')));
+    expect(a.warnings, isEmpty, reason: 'ya lleva el aviso fijo de la lista negra');
   });
 
   test('plantas: responde con su ficha y avisa si es tóxica', () async {

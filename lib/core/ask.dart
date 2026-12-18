@@ -7,20 +7,30 @@
 /// cual, cada uno con su libro y su artículo para comprobarlo. Si la biblioteca
 /// no dice nada, lo dice.
 ///
-/// Antes de nada mira si la pregunta suena a urgencia (no respira, sangra
-/// mucho, envenenamiento…): entonces la respuesta empieza por llamar al
-/// número de emergencias, porque ningún libro sustituye a eso.
+/// Antes de nada pasa la pregunta por la seguridad de Saber ([Safety]): si
+/// suena a urgencia (no respira, sangra mucho, se ha comido una seta…) la
+/// respuesta empieza por la tarjeta de primeros auxilios y a quién llamar,
+/// porque ningún libro sustituye a eso; y las plantas de la lista negra
+/// (cólquico, dedalera…) llevan su aviso fijo y no enseñan usos medicinales.
 library;
 
 import 'dart:convert';
 import 'dart:math';
 
 import 'plants.dart';
+import 'safety.dart';
 import 'zim.dart';
 
 /// Un trozo de texto que puede responder, con su procedencia.
 class AskPassage {
-  const AskPassage({required this.text, required this.title, required this.source, this.book, this.path});
+  const AskPassage({
+    required this.text,
+    required this.title,
+    required this.source,
+    this.book,
+    this.path,
+    this.scientific,
+  });
 
   final String text;
 
@@ -33,6 +43,9 @@ class AskPassage {
   /// Para abrir el artículo en el lector (null en las plantas).
   final String? book;
   final String? path;
+
+  /// Nombre científico, en las plantas.
+  final String? scientific;
 }
 
 class AskHit {
@@ -45,7 +58,13 @@ class AskHit {
 }
 
 class AskAnswer {
-  const AskAnswer({required this.question, required this.terms, required this.hits, this.urgent = false, this.warnings = const []});
+  const AskAnswer({
+    required this.question,
+    required this.terms,
+    required this.hits,
+    this.safety = SafetyCheck.none,
+    this.warnings = const [],
+  });
 
   final String question;
 
@@ -53,8 +72,11 @@ class AskAnswer {
   final List<String> terms;
   final List<AskHit> hits;
 
+  /// Urgencias, lista negra, confusiones y grupos de riesgo: va antes que los párrafos.
+  final SafetyCheck safety;
+
   /// Suena a emergencia: lo primero, llamar.
-  final bool urgent;
+  bool get urgent => safety.urgent;
 
   /// Plantas tóxicas que salen en la respuesta, con la frase de su ficha.
   final List<String> warnings;
@@ -163,15 +185,6 @@ abstract final class Ask {
     return w;
   }
 
-  static final _urgent = RegExp(
-    r'no respira|inconscient|desmay|sangr|hemorrag|envenen|intoxic|me he comido|se ha comido|'
-    r'mordedura|mordido|picadura|infarto|ictus|convulsi|ahog|asfixi|hipotermia|quemadura grave|'
-    r'fractura abierta|anafila|alergia grave|dolor (en el|de) pecho|no se mueve',
-  );
-
-  /// ¿Suena a emergencia médica?
-  static bool isUrgent(String question) => _urgent.hasMatch(fold(question));
-
   /// HTML a párrafos de texto: fuera scripts, estilos y etiquetas; los
   /// bloques (p, li, títulos, filas…) separan párrafos.
   static List<String> paragraphs(String html) {
@@ -203,8 +216,9 @@ abstract final class Ask {
       .replaceAll('&#39;', "'")
       .replaceAll('&amp;', '&');
 
-  /// Pasajes de las plantas que salen al buscar estas palabras.
-  static List<AskPassage> plantPassages(PlantBook plants, List<String> words, {int perWord = 4}) {
+  /// Pasajes de las plantas que salen al buscar estas palabras. De las plantas
+  /// de la lista negra no salen sus usos medicinales tradicionales.
+  static List<AskPassage> plantPassages(PlantBook plants, List<String> words, {int perWord = 4, Safety? safety}) {
     final found = <Plant>{};
     for (final w in words) {
       found.addAll(plants.search(w).take(perWord));
@@ -213,10 +227,15 @@ abstract final class Ask {
     return [
       for (final p in found) ...[
         for (final t in [p.general, p.description, p.habitat, p.warning].whereType<String>())
-          AskPassage(text: t, title: p.name, source: source),
-        for (final part in [...p.food, ...p.poison, ...p.medicine, ...p.uses])
-          AskPassage(text: '${part.title}: ${part.text}', title: p.name, source: source),
-        for (final c in p.confusions) AskPassage(text: c, title: p.name, source: source),
+          AskPassage(text: t, title: p.name, source: source, scientific: p.scientific),
+        for (final part in [
+          ...p.food,
+          ...p.poison,
+          if (!(safety?.bannedFor(p.scientific)?.hideUses ?? false)) ...p.medicine,
+          ...p.uses,
+        ])
+          AskPassage(text: '${part.title}: ${part.text}', title: p.name, source: source, scientific: p.scientific),
+        for (final c in p.confusions) AskPassage(text: c, title: p.name, source: source, scientific: p.scientific),
       ],
     ];
   }
@@ -273,16 +292,25 @@ abstract final class Ask {
       source: p.source,
       book: p.book,
       path: p.path,
+      scientific: p.scientific,
     );
   }
 
-  /// Responde con lo que hay: plantas y libros. Un libro que falla se salta.
-  static Future<AskAnswer> answer(String question, {PlantBook? plants, List<AskBook> books = const []}) async {
+  /// Responde con lo que hay: plantas y libros, debajo de lo que diga la
+  /// seguridad ([safety]). Un libro que falla se salta.
+  static Future<AskAnswer> answer(
+    String question, {
+    PlantBook? plants,
+    List<AskBook> books = const [],
+    Safety? safety,
+  }) async {
     final words = terms(question);
-    final urgent = isUrgent(question);
-    if (words.isEmpty) return AskAnswer(question: question, terms: words, hits: const [], urgent: urgent);
+    if (words.isEmpty) {
+      final check = safety?.check(question) ?? SafetyCheck.none;
+      return AskAnswer(question: question, terms: words, hits: const [], safety: check);
+    }
 
-    final passages = <AskPassage>[if (plants != null) ...plantPassages(plants, words)];
+    final passages = <AskPassage>[if (plants != null) ...plantPassages(plants, words, safety: safety)];
     for (final book in books) {
       try {
         for (final path in await book.candidates(words, articlesPerBook)) {
@@ -298,15 +326,18 @@ abstract final class Ask {
     }
     final hits = rank(passages, words);
 
+    final shown = {for (final h in hits) ?h.passage.scientific};
+    final check = safety?.check(question, scientific: shown) ?? SafetyCheck.none;
+
+    // Tóxicas que salen en la respuesta; las de la lista negra ya llevan su aviso fijo.
     final warnings = <String>[];
     if (plants != null) {
-      final named = {for (final h in hits) if (h.passage.book == null) h.passage.title};
       for (final p in plants.plants) {
-        if (p.danger > 0 && named.contains(p.name)) {
+        if (p.danger > 0 && shown.contains(p.scientific) && safety?.bannedFor(p.scientific) == null) {
           warnings.add('${p.name}: ${p.warning ?? 'la ficha la da por tóxica.'}');
         }
       }
     }
-    return AskAnswer(question: question, terms: words, hits: hits, urgent: urgent, warnings: warnings);
+    return AskAnswer(question: question, terms: words, hits: hits, safety: check, warnings: warnings);
   }
 }

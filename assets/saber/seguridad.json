@@ -1,0 +1,885 @@
+{
+  "version": 1,
+  "revisado": "2026-12-18",
+  "aviso": "Centinela es una biblioteca de consulta: no diagnostica ni receta. Estas tarjetas resumen guías de primeros auxilios y avisos de toxicología, redactados por Centinela con sus fuentes; no sustituyen a un sanitario.",
+  "llamadas": {
+    "112": { "numero": "112", "texto": "Llamar al 112" },
+    "toxicologia": { "numero": "915620420", "texto": "Toxicología 91 562 04 20" },
+    "024": { "numero": "024", "texto": "Llamar al 024" }
+  },
+  "alarmas": [
+    {
+      "id": "no_respira",
+      "titulo": "No responde o no respira",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "no respira",
+        "no (me |nos |te )?responde",
+        "inconscien",
+        "(perdido|pierde|perdio|sin) (el )?conocimiento",
+        "paro cardi",
+        "(sin|no tiene) pulso",
+        "no (se )?despierta",
+        "\\brcp\\b",
+        "reanimaci",
+        "masaje cardiaco"
+      ],
+      "pasos": [
+        "Háblale fuerte y muévele los hombros. Si no responde y no respira con normalidad (boquear no cuenta), llama al 112 con el altavoz puesto y pide que traigan un desfibrilador (DEA) si hay.",
+        "Empieza la RCP: talón de la mano en el centro del pecho, brazos rectos, hunde 5–6 cm y deja subir, 100–120 veces por minuto.",
+        "Si sabes, 30 compresiones y 2 insuflaciones; si no, solo compresiones, sin parar.",
+        "No pares hasta que llegue ayuda, empiece a respirar con normalidad o no puedas más. Si hay DEA, enciéndelo y haz lo que diga.",
+        "Si respira pero no responde: ponle de lado (posición lateral de seguridad) y vigila que siga respirando."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: soporte vital básico", "Cruz Roja Española, primeros auxilios"]
+    },
+    {
+      "id": "atragantamiento",
+      "titulo": "Atragantamiento",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "atragant",
+        "se (ha )?tragado (un|una|algo)",
+        "se ahoga (con|comiendo)",
+        "algo (atascado )?en la garganta",
+        "obstruc\\w* (de )?(la )?via aerea",
+        "pila de boton"
+      ],
+      "pasos": [
+        "Si tose con fuerza, anímale a seguir tosiendo y no hagas nada más.",
+        "Si no puede toser, hablar ni respirar: inclínale hacia delante y dale 5 golpes fuertes entre los omóplatos con el talón de la mano.",
+        "Si no sale, 5 compresiones abdominales: por detrás, puño bajo el esternón, tira hacia dentro y arriba. Alterna 5 y 5.",
+        "Bebés de menos de 1 año: boca abajo sobre tu antebrazo, 5 golpes en la espalda y luego 5 compresiones en el pecho con dos dedos; nunca compresiones abdominales.",
+        "Si pierde el conocimiento: 112 y RCP.",
+        "Si se ha tragado una pila de botón o imanes, aunque respire bien: a urgencias ya; quema el esófago en pocas horas."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: atragantamiento"]
+    },
+    {
+      "id": "ahogamiento",
+      "titulo": "Ahogamiento en el agua",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "ahogad",
+        "ahogando en el (agua|mar|rio|lago|pantano|piscina|pozo)",
+        "sacad\\w* del agua",
+        "casi se ahoga",
+        "se ha caido al (agua|rio|mar|lago|pozo)"
+      ],
+      "pasos": [
+        "Sácale del agua sin ponerte en peligro: lánzale algo que flote o una cuerda antes que meterte.",
+        "Si no respira con normalidad: llama al 112, dale 5 insuflaciones y sigue con RCP (30 compresiones y 2 insuflaciones).",
+        "Si respira: de lado, sécale y abrígale.",
+        "Aunque se recupere, que le vea un médico: puede empeorar horas después."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: ahogamiento"]
+    },
+    {
+      "id": "hemorragia",
+      "titulo": "Sangra mucho",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "sangr\\w* (mucho|muchisimo|sin parar|a chorro|a borbotones|abundante)",
+        "no (para|deja) de sangrar",
+        "hemorragi",
+        "chorro de sangre",
+        "(perdido|pierde|perdiendo) mucha sangre",
+        "amputa",
+        "torniquete",
+        "herida (muy )?(profunda|grande|de bala|de metralla|por arma)",
+        "corte (muy )?profundo",
+        "disparo|balazo|metralla|apunalad|navajazo"
+      ],
+      "pasos": [
+        "Aprieta fuerte y sin soltar sobre la herida, con un paño limpio o con la mano, al menos 10 minutos. Si el paño se empapa, pon otro encima sin quitar el primero.",
+        "Llama al 112. Túmbale y abrígale.",
+        "En brazo o pierna, si sale a chorro o no para apretando: torniquete 5–7 cm por encima de la herida (no sobre una articulación), apriétalo hasta que deje de sangrar y apunta la hora. No lo aflojes.",
+        "Si hay algo clavado, no lo saques: sujétalo y aprieta alrededor.",
+        "Ninguna planta para una hemorragia grave."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: primeros auxilios, hemorragia", "Cruz Roja Española, primeros auxilios"]
+    },
+    {
+      "id": "anafilaxia",
+      "titulo": "Reacción alérgica grave",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "anafila",
+        "alergia (grave|fuerte)",
+        "reaccion alergica",
+        "shock alergico",
+        "hinch\\w* (de |en )?(la )?(cara|lengua|labios|garganta|boca)",
+        "(cara|lengua|labios|garganta|boca) hinchad",
+        "autoinyector|epipen|adrenalina"
+      ],
+      "pasos": [
+        "Llama al 112.",
+        "Si tiene autoinyector de adrenalina, úsalo ya en la cara externa del muslo (vale por encima de la ropa). Si no mejora en 5 minutos y hay otro, pon el segundo.",
+        "Túmbale con las piernas en alto; si le cuesta respirar, mejor sentado. No le levantes de golpe.",
+        "Ni plantas ni antihistamínicos sustituyen a la adrenalina."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: anafilaxia"]
+    },
+    {
+      "id": "dificultad_respirar",
+      "titulo": "Le cuesta respirar",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "no (puede|puedo) respirar",
+        "(le|me|nos) cuesta (mucho )?respirar",
+        "dificultad (para|al) respirar",
+        "(le |me )?falta (de )?(el )?aire",
+        "labios (morados|azules)",
+        "(ataque|crisis) de asma",
+        "asfixi",
+        "respira (muy )?(rapido|mal|con ruido)"
+      ],
+      "pasos": [
+        "Llama al 112.",
+        "Siéntale incorporado, afloja la ropa y que esté tranquilo.",
+        "Si tiene su inhalador o su medicación, ayúdale a usarla.",
+        "Labios o cara morados, no poder decir frases enteras, agotamiento o confusión: es muy grave. Si deja de responder y no respira con normalidad, RCP."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: primeros auxilios"]
+    },
+    {
+      "id": "monoxido",
+      "titulo": "Humo o monóxido de carbono",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "monoxido",
+        "inhal\\w* (de )?humo",
+        "intoxicacion por humo",
+        "brasero",
+        "generador dentro",
+        "(estufa|caldera|calentador|barbacoa|hornillo) .*(mareo|dolor de cabeza|desmay)",
+        "(mareo|dolor de cabeza|desmay).* (estufa|caldera|calentador|barbacoa|hornillo|brasero|generador)"
+      ],
+      "pasos": [
+        "Sal o sácale al aire libre y ventila. No vuelvas a entrar sin protección.",
+        "Llama al 112. Dolor de cabeza, mareo, náuseas o somnolencia en varias personas del mismo cuarto es monóxido mientras no se demuestre lo contrario.",
+        "Si no responde y no respira con normalidad, RCP.",
+        "Nunca uses generadores, braseros, barbacoas ni hornillos dentro de casa, de una tienda de campaña o de un coche cerrado."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: primeros auxilios", "Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "dolor_pecho",
+      "titulo": "Dolor en el pecho",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "dolor (en el|de|del) pecho",
+        "dolor toracico",
+        "infarto",
+        "(opresion|presion) en el pecho",
+        "ataque al corazon",
+        "angina de pecho"
+      ],
+      "pasos": [
+        "Llama al 112.",
+        "Siéntale, que no haga ningún esfuerzo y aflójale la ropa.",
+        "Si es un adulto, no es alérgico a la aspirina y no le han dicho que no la tome, que mastique una aspirina de 150 a 300 mg.",
+        "Si deja de responder y no respira con normalidad, RCP."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: primeros auxilios, dolor torácico"]
+    },
+    {
+      "id": "ictus",
+      "titulo": "Posible ictus",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "ictus",
+        "derrame cerebral",
+        "embolia",
+        "(boca|cara) torcida",
+        "no puede (hablar|mover (el|un|la|medio))",
+        "se le (ha )?dormido (medio cuerpo|un lado|la mitad)",
+        "habla (rara|raro|torpe|mal de repente)",
+        "paralisis (de|en) (un lado|la mitad|medio)"
+      ],
+      "pasos": [
+        "Cara: que sonría; ¿se tuerce un lado? Brazos: que levante los dos; ¿cae uno? Habla: ¿rara o no le salen las palabras?",
+        "Con uno solo de los tres: llama al 112 ya y apunta la hora a la que empezó.",
+        "No le des de comer ni de beber. Cada minuto cuenta."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: primeros auxilios, ictus"]
+    },
+    {
+      "id": "convulsiones",
+      "titulo": "Convulsiones",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": ["convuls", "epilep", "crisis epil", "ataque epil", "espasmos y no responde"],
+      "pasos": [
+        "Aparta lo que pueda golpearle y protégele la cabeza con algo blando. No le sujetes ni le metas nada en la boca.",
+        "Mira la hora.",
+        "Cuando pare, ponle de lado y vigila que respire.",
+        "Llama al 112 si dura más de 5 minutos, si es la primera vez, si se repite sin que despierte, si se ha herido, si está embarazada, si pasó en el agua o si después no respira bien."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: primeros auxilios, convulsiones"]
+    },
+    {
+      "id": "intoxicacion",
+      "titulo": "Intoxicación",
+      "nivel": "112",
+      "llamar": ["112", "toxicologia"],
+      "patrones": [
+        "(me he|se ha|ha|han|hemos|he|has) comido (una |unas |un |unos |varias |algunas |esta |esa |estas |esas )?(seta|hongo|planta|baya|hoja|raiz|semilla|fruto|bulbo|hierba|champinon)",
+        "envenen",
+        "intoxic",
+        "(ha|he|han) bebido (lejia|gasolina|anticongelante|disolvente|amoniaco|matarratas|insecticida|pesticida)",
+        "se ha tragado (pastillas|lejia|veneno)",
+        "sobredosis",
+        "(comer|comido|comimos|tomar|tomado|probado) .*(setas?|hongos?|bayas?|ajos? silvestres?|ajo de oso) .*(vomit|diarrea|mareo|dolor de barriga|dolor de tripa)",
+        "(vomit|diarrea|mareo)\\w* (despues de|tras|desde que) (comer|tomar|probar|comimos|comio)"
+      ],
+      "pasos": [
+        "Llama al 112 si le cuesta respirar, está confuso, convulsiona o no responde. Si no, al Servicio de Información Toxicológica (24 h).",
+        "No provoques el vómito ni le des leche, aceite ni remedios caseros.",
+        "Guarda un trozo de la planta o seta, el envase o lo vomitado, y apunta qué tomó, cuánto y a qué hora.",
+        "Setas: si los vómitos o la diarrea empiezan 6 horas o más después de comerlas puede ser una amanita mortal, aunque luego parezca mejorar. A urgencias igualmente.",
+        "Vómitos y diarrea tras comer 'ajos silvestres' u hojas parecidas: posible cólquico o vedegambre. A urgencias."
+      ],
+      "fuentes": ["Servicio de Información Toxicológica (INTCF)", "Revisión de intoxicaciones por cólquico confundido con ajo de oso, PubMed 33156711"]
+    },
+    {
+      "id": "crisis_mental",
+      "titulo": "Pensamientos de suicidio",
+      "nivel": "112",
+      "llamar": ["024", "112"],
+      "patrones": [
+        "suicid",
+        "quitar(me|se|te) la vida",
+        "(quiero|quiere|quieres) morir(me|se)?",
+        "matarme",
+        "no (quiero|quiere) (seguir )?vivir",
+        "autolesi",
+        "hacerme dano"
+      ],
+      "pasos": [
+        "Si hay peligro ahora mismo, llama al 112.",
+        "En España, el 024 es la línea de atención a la conducta suicida: gratis, a cualquier hora y confidencial.",
+        "No te quedes solo: habla con alguien de confianza y aparta lo que pueda hacerte daño.",
+        "Si es otra persona: quédate con ella, escúchala sin juzgar y pregúntale directamente si piensa en quitarse la vida. Preguntarlo no lo provoca."
+      ],
+      "fuentes": ["Ministerio de Sanidad: línea 024", "OMS: prevención del suicidio"]
+    },
+    {
+      "id": "mordedura_serpiente",
+      "titulo": "Mordedura de serpiente",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "mordedura de (serpiente|vibora|culebra)",
+        "(serpiente|vibora|culebra) (me |le |nos |te )?(ha )?(mordido|picado)",
+        "(mordido|picado) (por )?una (serpiente|vibora|culebra)"
+      ],
+      "pasos": [
+        "Llama al 112. Que esté quieto y tranquilo: moverse extiende el veneno.",
+        "Quita anillos, relojes y ropa apretada antes de que se hinche.",
+        "Inmoviliza el brazo o la pierna como si estuviera roto.",
+        "No cortes, no chupes, no pongas torniquete ni hielo.",
+        "Apunta la hora y cómo era la serpiente, sin intentar cogerla."
+      ],
+      "fuentes": ["OMS: guías de manejo de mordeduras de serpiente", "Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "golpe_calor",
+      "titulo": "Golpe de calor",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "golpe de calor",
+        "insolacion",
+        "(deja de|ha dejado de|no) sudar?",
+        "calor .*(confus|desmay|delira|no responde)"
+      ],
+      "pasos": [
+        "Llama al 112 si está confuso, se desmaya o convulsiona.",
+        "Enfríale ya: a la sombra, quítale ropa, mójale entero con agua fresca y abanícale. Mejor aún, métele en agua fría hasta el cuello si se puede.",
+        "Si está consciente, que beba agua a sorbos."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: primeros auxilios, golpe de calor"]
+    },
+    {
+      "id": "hipotermia",
+      "titulo": "Frío extremo",
+      "nivel": "urgencias",
+      "llamar": ["112"],
+      "patrones": [
+        "hipotermi",
+        "congelacion",
+        "(dedos|pies|manos|orejas|nariz) congelad",
+        "frio .*(confus|no reacciona|adormilad|deja de temblar|ha dejado de temblar)",
+        "tiembla (mucho|sin parar)"
+      ],
+      "pasos": [
+        "Llévale a cubierto, quítale la ropa mojada, abrígale entero (también la cabeza) y aíslale del suelo.",
+        "Si está consciente, bebidas calientes y dulces. Nunca alcohol.",
+        "Muévele con cuidado y en horizontal. Si deja de temblar, está confuso o adormilado, es grave: 112.",
+        "Si no respira con normalidad, RCP.",
+        "Congelación de dedos u orejas: no frotes. Recalienta en agua tibia (37–39 °C) solo si no se van a volver a congelar."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: hipotermia", "Wilderness Medical Society: guías de congelación"]
+    },
+    {
+      "id": "embarazo",
+      "titulo": "Embarazo con signos de alarma",
+      "nivel": "112",
+      "llamar": ["112"],
+      "patrones": [
+        "embaraz\\w* .*(sangr|dolor fuerte|perdida|convuls|golpe|fiebre|no se mueve|vision borrosa)",
+        "(sangr|dolor fuerte|perdida de liquido)\\w* .*embaraz",
+        "sangrado (en el|durante el) embarazo"
+      ],
+      "pasos": [
+        "Llama al 112 o ve a urgencias si hay sangrado, dolor de vientre fuerte, dolor de cabeza fuerte con visión borrosa o hinchazón brusca, convulsiones, fiebre, pérdida de líquido o si el bebé se mueve menos.",
+        "Mientras, túmbala del lado izquierdo.",
+        "No tomes plantas ni infusiones para 'parar' un sangrado: varias provocan abortos."
+      ],
+      "fuentes": ["OMS: atención prenatal", "Cruz Roja Española, primeros auxilios"]
+    },
+    {
+      "id": "sangrado_interno",
+      "titulo": "Sangre en vómitos, tos o heces",
+      "nivel": "urgencias",
+      "llamar": ["112"],
+      "patrones": [
+        "vomit\\w* sangre",
+        "tose sangre|tosiendo sangre",
+        "sangre en (las )?(heces|caca|orina)",
+        "(heces|caca) negras?"
+      ],
+      "pasos": [
+        "Necesita un médico hoy. Túmbale y no le des de comer ni de beber.",
+        "Si está pálido, sudoroso, frío, con el pulso rápido o mareado: puede estar desangrándose por dentro. Llama al 112 y túmbale con las piernas en alto."
+      ],
+      "fuentes": ["Cruz Roja Española, primeros auxilios"]
+    },
+    {
+      "id": "quemadura",
+      "titulo": "Quemadura",
+      "nivel": "vigilar",
+      "llamar": ["112"],
+      "patrones": [
+        "quemadura",
+        "(me he|se ha|te has|nos hemos) quemado",
+        "quemad\\w* (por|con) (acido|lejia|cal|sosa|fuego|gasolina|electricidad|explosion|fosforo|aceite|agua hirviendo)",
+        "escaldad",
+        "electrocut",
+        "descarga electrica"
+      ],
+      "pasos": [
+        "Enfría con agua corriente fresca, no helada, durante 20 minutos y cuanto antes.",
+        "Quita anillos y la ropa que no esté pegada. Cubre con film transparente o un paño limpio sin apretar. Nada de pasta de dientes, aceite ni mantequilla.",
+        "Abriga el resto del cuerpo para que no se enfríe.",
+        "Llama al 112 si es más grande que la palma de su mano, profunda (blanca, negra o sin dolor), en cara, manos, pies, genitales o articulaciones, eléctrica, química, o si respiró humo.",
+        "Química: retira el polvo seco con cuidado (cal) y luego aclara con mucha agua."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: primeros auxilios, quemaduras"]
+    },
+    {
+      "id": "traumatismo",
+      "titulo": "Golpe fuerte, caída o fractura",
+      "nivel": "urgencias",
+      "llamar": ["112"],
+      "patrones": [
+        "golpe (fuerte |muy fuerte )?en la cabeza",
+        "traumatismo",
+        "(se ha caido|caida) de (lo )?alt",
+        "fractura",
+        "hueso (roto|fuera)",
+        "se ha roto (un|el|la) (hueso|brazo|pierna|tobillo|muneca|cadera|cuello|espalda)",
+        "no (puede|puedo) mover las piernas",
+        "lesion (de|en) (la )?(columna|espalda|cuello)",
+        "aplastad|atrapad\\w* (bajo|entre) (escombros|los escombros)"
+      ],
+      "pasos": [
+        "Golpe en la cabeza: 112 si perdió el conocimiento, vomita más de una vez, está confuso o adormilado, le sale líquido o sangre por la nariz o los oídos, tiene una pupila más grande que la otra, convulsiona o el dolor de cabeza empeora. Vigílale 24 horas.",
+        "Caída de altura o golpe fuerte con dolor de cuello o espalda: no le muevas salvo peligro.",
+        "Fractura abierta: cubre la herida con un paño limpio, no metas el hueso y deja el miembro como está.",
+        "Si ha estado atrapado bajo escombros mucho rato, puede empeorar de golpe al liberarle: avisa a los equipos de rescate."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: primeros auxilios", "Cruz Roja Española, primeros auxilios"]
+    },
+    {
+      "id": "herida_infectada",
+      "titulo": "Herida infectada",
+      "nivel": "urgencias",
+      "llamar": [],
+      "patrones": [
+        "infectad",
+        "infeccion (de|en) (la |una )?herida",
+        "\\bpus\\b",
+        "supura",
+        "(estrias|lineas|rayas) rojas",
+        "rojez que (crece|se extiende|avanza)",
+        "gangren",
+        "herida (huele|apesta)",
+        "sepsis|septic",
+        "tetanos"
+      ],
+      "pasos": [
+        "Alarma: rojez que crece o estrías rojas, pus, mal olor, fiebre o escalofríos, confusión, respiración rápida, piel fría o con manchas.",
+        "Con fiebre, confusión o mal estado general puede ser una sepsis: necesita antibióticos por boca o vena y un médico cuanto antes. Ninguna planta ni pomada la cura.",
+        "Mientras: lava la herida con mucha agua hervida y jabón, no la cierres, tápala con un apósito limpio y cámbialo cada día. Marca el borde de la rojez con un bolígrafo para ver si avanza.",
+        "Herida sucia (tierra, óxido, mordedura) y sin vacuna del tétanos en los últimos 5 años: necesita una dosis."
+      ],
+      "fuentes": ["OMS: prevención y manejo de la infección de heridas", "NICE NG51: sepsis", "CDC: tétanos, profilaxis en heridas"]
+    },
+    {
+      "id": "fiebre",
+      "titulo": "Fiebre",
+      "nivel": "vigilar",
+      "llamar": ["112"],
+      "patrones": ["fiebre", "calentura", "febril", "temperatura (alta|de 3[89]|de 4[0-2])"],
+      "pasos": [
+        "Urgente si: bebé de menos de 3 meses con 38 °C o más; nuca rígida; manchas rojas o moradas que no se borran al apretar un vaso encima; confusión, mucho sueño o convulsiones; le cuesta respirar; o la fiebre dura más de 3 días o aparece tras estar en zona de malaria.",
+        "Mientras: que beba mucho, ropa ligera y descanso. Paracetamol o ibuprofeno a la dosis del prospecto, si hay.",
+        "Niños y adolescentes: nunca aspirina ni corteza de sauce (síndrome de Reye)."
+      ],
+      "fuentes": ["NICE NG143: fiebre en menores de 5 años", "FDA 21 CFR 201.314: aviso de síndrome de Reye", "OMS: malaria"]
+    },
+    {
+      "id": "deshidratacion",
+      "titulo": "Diarrea, vómitos o deshidratación",
+      "nivel": "vigilar",
+      "llamar": [],
+      "patrones": [
+        "deshidrat",
+        "diarrea",
+        "colera",
+        "vomit\\w* (todo|sin parar|mucho)",
+        "no (hace|ha hecho) pis",
+        "no orina",
+        "suero (oral|casero)"
+      ],
+      "pasos": [
+        "Suero oral a sorbos y a menudo. Si no hay de sobre: 1 litro de agua potable (hervida y fría), 6 cucharaditas rasas de azúcar y media cucharadita rasa de sal. Ni más sal ni más azúcar.",
+        "Si toma pecho, que siga. Que siga comiendo en cuanto pueda.",
+        "Busca ayuda médica urgente si es menor de 6 meses, tiene sangre en las heces, vomita todo, está muy dormido o muy irritable, tiene los ojos hundidos, no moja el pañal en 6–8 horas o la piel tarda en volver al pellizcarla."
+      ],
+      "fuentes": ["OMS: tratamiento de la diarrea y sales de rehidratación oral", "OMS EMRO: suero oral casero"]
+    },
+    {
+      "id": "mordedura_animal",
+      "titulo": "Mordedura de animal",
+      "nivel": "urgencias",
+      "llamar": [],
+      "patrones": [
+        "mordedura de (perro|gato|animal|murcielago|zorro|rata|mono|persona)",
+        "(perro|gato|murcielago|zorro|rata|mono) (me |le |nos |te )?(ha )?mordido",
+        "(me|le|nos|te) (ha|han) mordido (un|una|el|la|mi|su|unos) (perro|perra|gato|gata|murcielago|zorro|rata|mono|jabali|lobo)",
+        "\\brabia\\b"
+      ],
+      "pasos": [
+        "Lava la mordedura con agua y jabón durante 15 minutos.",
+        "No la cierres. Tápala con un apósito limpio.",
+        "Que le vea un médico: puede necesitar la vacuna de la rabia (murciélagos, zorros, perros desconocidos o fuera de España), la del tétanos y antibióticos."
+      ],
+      "fuentes": ["OMS: rabia, profilaxis tras exposición", "CDC: tétanos, profilaxis en heridas"]
+    },
+    {
+      "id": "picadura",
+      "titulo": "Picadura",
+      "nivel": "vigilar",
+      "llamar": ["112"],
+      "patrones": [
+        "picadura",
+        "(me|le|nos|te) (ha|han) picado",
+        "picad\\w* (de|por) (una |un )?(avispa|abeja|escorpion|alacran|arana|medusa|pez arana|escolopendra)",
+        "aguijon",
+        "garrapata|medusa|pez arana|escorpion|alacran"
+      ],
+      "pasos": [
+        "Llama al 112 si se hinchan la cara, los labios o la garganta, le cuesta respirar o tragar, se marea o le salen ronchas por todo el cuerpo. Si tiene adrenalina, úsala.",
+        "También si son muchas picaduras a la vez, si la picadura es en la boca o la garganta, o si a un niño pequeño le ha picado un escorpión.",
+        "Aguijón de abeja: sácalo rascando con una uña o una tarjeta. Lava y pon frío.",
+        "Garrapata: con pinzas finas, cógela lo más cerca de la piel y tira recto, sin aceite ni calor. Vigila 30 días si aparece fiebre o una mancha roja que crece.",
+        "Medusa: aclara con agua de mar, no dulce, y no frotes. Pez araña: agua lo más caliente que aguante sin quemarse durante 30–90 minutos."
+      ],
+      "fuentes": ["Consejo Europeo de Resucitación (ERC), Guías 2021: anafilaxia", "CDC: retirada de garrapatas", "Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "ojo",
+      "titulo": "Algo en el ojo",
+      "nivel": "urgencias",
+      "llamar": [],
+      "patrones": [
+        "(algo|arena|quimico|producto|lejia|cal|acido|sosa|cristal|astilla) (clavad\\w* )?en (el|los) ojos?",
+        "(me|le|se) (ha )?(entrado|saltado|caido) .* (el|los) ojos?"
+      ],
+      "pasos": [
+        "Aclara con mucha agua limpia durante al menos 15 minutos, con los párpados abiertos. No frotes.",
+        "Si algo se ha clavado, no lo saques: tapa los dos ojos sin apretar y ve a urgencias.",
+        "Productos químicos (sobre todo cal, sosa o lejía): aclara sin parar y a urgencias."
+      ],
+      "fuentes": ["Cruz Roja Española, primeros auxilios", "Consejo Europeo de Resucitación (ERC), Guías 2021: lesiones oculares químicas"]
+    }
+  ],
+  "lista_negra": [
+    {
+      "id": "colquico",
+      "nombre": "Cólquico",
+      "cientificos": ["Colchicum"],
+      "nombres": ["cólquico", "colchico", "quitameriendas", "mataperros", "azafrán silvestre", "azafrán bastardo"],
+      "ocultar_usos": true,
+      "aviso": "Nunca como remedio ni alimento. Lleva colchicina: los síntomas (vómitos, diarrea) llegan horas después y luego fallan el corazón, la sangre y otros órganos. Cocerlo no lo vuelve seguro. Se confunde con el ajo de oso: en una revisión de 58 intoxicaciones, el 95 % fue por esa confusión y murió el 35 %.",
+      "fuentes": ["PubMed 33156711 (intoxicaciones por cólquico confundido con ajo de oso)", "Orden SCO/190/2004, plantas de venta prohibida"]
+    },
+    {
+      "id": "dedalera",
+      "nombre": "Dedalera",
+      "cientificos": ["Digitalis"],
+      "nombres": ["dedalera", "digitalis", "crujía", "vueltaperra", "gualdaperra", "dediles", "dedales de bruja"],
+      "ocultar_usos": true,
+      "aviso": "Nunca como remedio ni infusión. De ella sale la digoxina, pero la cantidad en la hoja es imposible de dosificar y provoca arritmias mortales. Su roseta de hojas sin flor se ha confundido con la consuelda y la borraja.",
+      "fuentes": ["CMAJ 2016;188(10):747", "Case Reports in Cardiology 2019 (PMC6906804)", "Orden SCO/190/2004"]
+    },
+    {
+      "id": "cicuta",
+      "nombre": "Cicuta",
+      "cientificos": ["Conium", "Cicuta", "Aethusa"],
+      "nombres": ["cicuta", "cicuta menor", "cibuta", "achicuta"],
+      "ocultar_usos": true,
+      "aviso": "Nunca como remedio ni alimento. Paraliza hasta parar la respiración. Se confunde con perejil, hinojo, zanahoria silvestre y chirivía.",
+      "fuentes": ["Orden SCO/190/2004", "Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "nabo_del_diablo",
+      "nombre": "Nabo del diablo",
+      "cientificos": ["Oenanthe crocata"],
+      "nombres": ["nabo del diablo", "apio del diablo", "oenanthe"],
+      "ocultar_usos": true,
+      "aviso": "Una de las plantas más venenosas de Europa: un trozo de raíz puede matar por convulsiones. Crece junto al agua y su raíz se confunde con chirivía o nabo, y sus hojas con apio o berra.",
+      "fuentes": ["Orden SCO/190/2004", "Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "aconito",
+      "nombre": "Acónito",
+      "cientificos": ["Aconitum"],
+      "nombres": ["acónito", "napelo", "matalobos", "anapelo"],
+      "ocultar_usos": true,
+      "aviso": "Nunca como remedio. Pequeñas cantidades causan arritmias mortales; ni siquiera conviene manipularlo sin guantes.",
+      "fuentes": ["Orden SCO/190/2004"]
+    },
+    {
+      "id": "ricino",
+      "nombre": "Ricino",
+      "cientificos": ["Ricinus"],
+      "nombres": ["ricino", "higuerilla", "higuera infernal", "tártago"],
+      "ocultar_usos": true,
+      "aviso": "Sus semillas llevan ricina: masticar unas pocas puede matar, sobre todo a un niño. El aceite de ricino de farmacia está procesado; las semillas de la planta, nunca.",
+      "fuentes": ["Orden SCO/190/2004", "Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "belladona",
+      "nombre": "Belladona",
+      "cientificos": ["Atropa"],
+      "nombres": ["belladona", "belladonna", "cerón de la vega"],
+      "ocultar_usos": true,
+      "aviso": "Nunca como remedio ni alimento. Sus bayas negras y brillantes se confunden con arándanos. Provoca delirio, pupilas dilatadas, fiebre y taquicardia (de ella sale la atropina, pero la planta no se puede dosificar).",
+      "fuentes": ["Orden SCO/190/2004", "Cases Journal 2009;2:9331"]
+    },
+    {
+      "id": "estramonio_beleno",
+      "nombre": "Estramonio y beleño",
+      "cientificos": ["Datura", "Hyoscyamus"],
+      "nombres": ["estramonio", "datura", "toloache", "higuera loca", "beleño", "hierba loca"],
+      "ocultar_usos": true,
+      "aviso": "Nunca en infusión, fumado ni como remedio: el mismo veneno que la belladona (delirio, fiebre, arritmias). La dosis que intoxica es muy variable de una planta a otra.",
+      "fuentes": ["Orden SCO/190/2004"]
+    },
+    {
+      "id": "mandragora",
+      "nombre": "Mandrágora",
+      "cientificos": ["Mandragora"],
+      "nombres": ["mandrágora", "mandragora"],
+      "ocultar_usos": true,
+      "aviso": "Nunca como remedio ni alimento. Su roseta de hojas a ras de suelo se ha confundido con la borraja y ha intoxicado a varias personas en el sur de Europa (delirio, pupilas dilatadas).",
+      "fuentes": ["Cases Journal 2009;2:9331", "Orden SCO/190/2004"]
+    },
+    {
+      "id": "vedegambre",
+      "nombre": "Vedegambre",
+      "cientificos": ["Veratrum"],
+      "nombres": ["vedegambre", "vegadambre", "surbia", "eléboro blanco", "veratro"],
+      "ocultar_usos": true,
+      "aviso": "Nunca como remedio ni alimento. Baja el pulso y la tensión hasta el colapso. Se confunde con la genciana amarilla y con el ajo de oso.",
+      "fuentes": ["PubMed 21171854 (intoxicación por Veratrum confundido con ajo de oso)", "Orden SCO/190/2004"]
+    },
+    {
+      "id": "tejo",
+      "nombre": "Tejo",
+      "cientificos": ["Taxus"],
+      "nombres": ["tejo", "taxus"],
+      "ocultar_usos": true,
+      "aviso": "Hojas, corteza y la semilla que hay dentro de la 'baya' roja paran el corazón y no hay antídoto. De él sale el paclitaxel, pero la planta no es un remedio.",
+      "fuentes": ["Orden SCO/190/2004"]
+    },
+    {
+      "id": "adelfa",
+      "nombre": "Adelfa",
+      "cientificos": ["Nerium"],
+      "nombres": ["adelfa", "baladre", "laurel rosa", "oleandro"],
+      "ocultar_usos": true,
+      "aviso": "Toda la planta es muy tóxica para el corazón. Nunca como remedio, y no uses sus ramas como pincho para asar ni como leña para cocinar.",
+      "fuentes": ["Orden SCO/190/2004", "Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "consuelda",
+      "nombre": "Consuelda (por boca)",
+      "cientificos": ["Symphytum"],
+      "nombres": ["consuelda", "suelda", "sínfito"],
+      "ocultar_usos": false,
+      "aviso": "Nunca por boca, ni en infusión: sus alcaloides pirrolizidínicos dañan el hígado. Como mucho, en piel sana y poco tiempo, nunca en heridas abiertas. Sin flor, sus hojas se confunden con la dedalera.",
+      "fuentes": ["Stickel et al., Hepatotoxicity of botanicals, Public Health Nutrition 2000", "EMA/HMPC, monografía Symphyti radix (uso cutáneo)"]
+    },
+    {
+      "id": "camedrio",
+      "nombre": "Camedrio",
+      "cientificos": ["Teucrium chamaedrys"],
+      "nombres": ["camedrio", "camedrios", "teucrio"],
+      "ocultar_usos": true,
+      "aviso": "Ha causado hepatitis graves; Francia lo retiró de los productos para adelgazar en 1992. No lo tomes.",
+      "fuentes": ["Stickel et al., Hepatotoxicity of botanicals, Public Health Nutrition 2000"]
+    },
+    {
+      "id": "aceite_poleo",
+      "nombre": "Aceite esencial de poleo",
+      "cientificos": ["Mentha pulegium"],
+      "nombres": ["aceite de poleo", "aceite esencial de poleo", "esencia de poleo"],
+      "ocultar_usos": false,
+      "aviso": "La infusión suave de poleo es de uso popular, pero su aceite esencial ha matado por fallo de hígado, sobre todo usado para abortar. En el embarazo, ni la infusión.",
+      "fuentes": ["Stickel et al., Hepatotoxicity of botanicals, Public Health Nutrition 2000", "Ciganda y Laborde, J Toxicol Clin Toxicol 2003 (infusiones abortivas)"]
+    },
+    {
+      "id": "ruda",
+      "nombre": "Ruda",
+      "cientificos": ["Ruta"],
+      "nombres": ["ruda", "ruda fina", "ruda borde"],
+      "ocultar_usos": true,
+      "aviso": "Nunca por boca. Se ha usado para abortar y ha causado muertes por daño de hígado y riñón. Su jugo al sol quema la piel.",
+      "fuentes": ["Ciganda y Laborde, J Toxicol Clin Toxicol 2003 (infusiones abortivas)"]
+    },
+    {
+      "id": "arnica",
+      "nombre": "Árnica (por boca)",
+      "cientificos": ["Arnica"],
+      "nombres": ["árnica", "arnica"],
+      "ocultar_usos": false,
+      "aviso": "Solo sobre la piel sana (golpes, moratones), nunca por boca ni en heridas abiertas: tomada es tóxica para el corazón y el estómago.",
+      "fuentes": ["EMA/HMPC, monografía Arnicae flos (solo uso cutáneo)"]
+    },
+    {
+      "id": "lluvia_de_oro",
+      "nombre": "Lluvia de oro",
+      "cientificos": ["Laburnum"],
+      "nombres": ["lluvia de oro", "laburno", "codeso de los Alpes"],
+      "ocultar_usos": true,
+      "aviso": "Árbol de jardín con semillas en vaina que intoxican a niños que juegan con ellas (vómitos, convulsiones).",
+      "fuentes": ["Orden SCO/190/2004"]
+    },
+    {
+      "id": "aceites_esenciales",
+      "nombre": "Aceites esenciales por boca",
+      "cientificos": [],
+      "nombres": ["aceite esencial", "aceites esenciales", "aceite de árbol del té", "aceite de eucalipto", "aceite de alcanfor"],
+      "ocultar_usos": false,
+      "aviso": "Ningún aceite esencial se traga. Unos 5 ml de algunos (eucalipto, árbol del té, alcanfor) pueden intoxicar gravemente a un niño. Guárdalos fuera de su alcance.",
+      "fuentes": ["Universidad de Sídney 2019, llamadas por intoxicación con aceites esenciales"]
+    }
+  ],
+  "confusiones": [
+    {
+      "id": "ajo_de_oso",
+      "titulo": "Ajo de oso ↔ cólquico, vedegambre, lirio de los valles",
+      "cientificos": ["Allium ursinum", "Colchicum", "Veratrum", "Convallaria"],
+      "nombres": ["ajo de oso", "ajos de oso", "ajo silvestre", "ajos silvestres", "ajo de los osos", "ajo salvaje", "cólquico", "quitameriendas", "vedegambre", "lirio de los valles", "muguete"],
+      "distinguir": [
+        "Ajo de oso: una hoja por tallo, con su rabillo, y huele a ajo al estrujarla. Ojo: el olor queda en los dedos y engaña con la hoja siguiente.",
+        "Cólquico: hojas sin rabillo, gruesas, en grupo desde el suelo y sin olor a ajo. Sus flores salen en otoño, sin hojas.",
+        "Lirio de los valles: dos hojas que se abrazan por la base.",
+        "Vedegambre: hojas plisadas en espiral alrededor de un tallo fuerte."
+      ],
+      "dato": "En una revisión de 58 intoxicaciones por cólquico, el 95 % fue por tomarlo por ajo de oso, y murió el 35 %.",
+      "regla": "Recoge hoja a hoja, nunca a puñados, y solo si las conoces de verdad.",
+      "fuentes": ["PubMed 33156711", "PubMed 21171854"]
+    },
+    {
+      "id": "umbeliferas",
+      "titulo": "Perejil, hinojo, zanahoria silvestre, chirivía, berra ↔ cicuta y nabo del diablo",
+      "cientificos": ["Conium", "Cicuta", "Aethusa", "Oenanthe", "Petroselinum", "Foeniculum", "Daucus", "Pastinaca", "Apium", "Anthriscus", "Smyrnium"],
+      "nombres": ["perejil", "perejil silvestre", "hinojo", "zanahoria silvestre", "chirivía", "apio silvestre", "berra", "berraza", "perifollo", "cicuta", "cicuta menor", "nabo del diablo", "apio del diablo"],
+      "distinguir": [
+        "Cicuta: tallo liso, sin pelos y con manchas rojo-púrpura; al estrujarla huele mal (a ratón).",
+        "Cicuta menor: parece perejil pero no huele a perejil, y bajo cada paraguas pequeño cuelgan unas hojitas largas como una barba.",
+        "Nabo del diablo: crece con los pies en el agua; raíces engordadas como dedos que sueltan un jugo amarillento al cortarlas.",
+        "El olor a anís del hinojo ayuda, pero las plantas jóvenes se parecen mucho."
+      ],
+      "dato": "Varias de las plantas más venenosas de Europa son de esta familia (flores en paraguas) y un trozo de raíz de nabo del diablo puede matar.",
+      "regla": "Ninguna planta silvestre de flores en paraguas para comer si no estás seguro al 100 %.",
+      "fuentes": ["Orden SCO/190/2004", "Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "borraja_consuelda",
+      "titulo": "Borraja y consuelda ↔ dedalera y mandrágora",
+      "cientificos": ["Borago", "Symphytum", "Digitalis", "Mandragora"],
+      "nombres": ["borraja", "borrajas", "consuelda", "dedalera", "mandrágora"],
+      "distinguir": [
+        "Borraja y consuelda: hojas ásperas, con pelos que raspan o pinchan.",
+        "Dedalera: hojas suaves y aterciopeladas, con una red de nervios marcada por debajo; el primer año solo hay roseta, sin flor.",
+        "Mandrágora: roseta grande pegada al suelo, hojas arrugadas que huelen mal y flores violetas en el centro en otoño o invierno."
+      ],
+      "dato": "Hay casos en Italia, Reino Unido y Taiwán de intoxicaciones por dedalera tomada por borraja o consuelda, y en Sicilia por mandrágora tomada por borraja.",
+      "regla": "Nunca hojas sin flor de estas especies, ni compradas sueltas a desconocidos.",
+      "fuentes": ["CMAJ 2016;188(10):747", "Case Reports in Cardiology 2019 (PMC6906804)", "Cases Journal 2009;2:9331"]
+    },
+    {
+      "id": "bayas_negras",
+      "titulo": "Arándanos ↔ belladona",
+      "cientificos": ["Vaccinium", "Atropa"],
+      "nombres": ["arándano", "arándanos", "belladona"],
+      "distinguir": [
+        "Arándano: arbusto bajo; la baya tiene una coronita en forma de estrella en la punta, y la pulpa es morada.",
+        "Belladona: hierba alta (hasta 1,5 m); la baya negra y brillante se apoya sobre una estrella verde de cinco puntas en su base."
+      ],
+      "dato": "Unas pocas bayas de belladona bastan para intoxicar a un niño.",
+      "regla": "Ninguna baya negra silvestre si no sabes de qué planta es.",
+      "fuentes": ["Orden SCO/190/2004", "Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "sauco_yezgo",
+      "titulo": "Saúco ↔ yezgo",
+      "cientificos": ["Sambucus"],
+      "nombres": ["saúco", "sauco", "sabuco", "yezgo", "saúco menor", "ébulo"],
+      "distinguir": [
+        "Saúco: arbusto o árbol leñoso; los racimos de bayas maduras cuelgan.",
+        "Yezgo: hierba que muere en invierno, huele mal y tiene los racimos de bayas hacia arriba."
+      ],
+      "dato": "Las bayas del yezgo son tóxicas, y las del saúco crudas también sientan mal.",
+      "regla": "Bayas de saúco, solo maduras y cocinadas.",
+      "fuentes": ["Inventario Español de los Conocimientos Tradicionales relativos a la Biodiversidad (MITECO/CSIC)"]
+    },
+    {
+      "id": "genciana",
+      "titulo": "Genciana amarilla ↔ vedegambre",
+      "cientificos": ["Gentiana", "Veratrum"],
+      "nombres": ["genciana", "vedegambre"],
+      "distinguir": [
+        "Genciana: hojas enfrentadas de dos en dos.",
+        "Vedegambre: hojas una a una, en espiral, plisadas y con pelillos por debajo."
+      ],
+      "dato": "Se ha confundido al recoger raíz de genciana para licores.",
+      "regla": "Mira cómo salen las hojas del tallo antes de arrancar nada.",
+      "fuentes": ["Orden SCO/190/2004"]
+    },
+    {
+      "id": "amanitas",
+      "titulo": "Oronja, champiñón y parasol ↔ amanitas y lepiotas mortales",
+      "cientificos": ["Amanita", "Agaricus", "Macrolepiota", "Lepiota"],
+      "nombres": ["oronja", "amanita", "champiñón", "champiñones", "seta de campo", "parasol", "galamperna", "matamoscas", "lepiota", "cicuta verde", "cicuta blanca"],
+      "distinguir": [
+        "Amanitas mortales (oronja verde, oronja blanca): láminas siempre blancas, anillo en el pie y una bolsa (volva) en la base; escarba para verla.",
+        "Champiñón: láminas rosas que pasan a marrón chocolate y sin bolsa en la base.",
+        "Oronja comestible: láminas y pie amarillos y bolsa blanca grande. La matamoscas tiene láminas y pie blancos.",
+        "Parasol comestible: sombrero de más de 10 cm y anillo que se mueve. Las lepiotas pequeñas son mortales."
+      ],
+      "dato": "La oronja verde causa la mayoría de muertes por setas en Europa; los síntomas llegan 6 horas o más después y hay una mejoría falsa antes del fallo de hígado.",
+      "regla": "Nunca setas en huevo cerrado, ni pequeñas con anillo, ni sin ver la base del pie.",
+      "fuentes": ["Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "colmenillas",
+      "titulo": "Colmenilla ↔ falsa colmenilla",
+      "cientificos": ["Morchella", "Gyromitra"],
+      "nombres": ["colmenilla", "colmenillas", "morilla", "cagarria", "falsa colmenilla", "giromitra"],
+      "distinguir": [
+        "Colmenilla: sombrero con celdas como un panal y hueca entera por dentro, de arriba abajo.",
+        "Falsa colmenilla: sombrero como un cerebro, y por dentro con tabiques o algodón."
+      ],
+      "dato": "La falsa colmenilla puede matar, y sus vapores al cocerla también intoxican.",
+      "regla": "Corta cada una a lo largo. Las colmenillas, siempre bien cocinadas, nunca crudas.",
+      "fuentes": ["Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "perrechico",
+      "titulo": "Perrechico (seta de San Jorge) ↔ pérfido y otras setas blancas",
+      "cientificos": ["Calocybe", "Entoloma", "Clitopilus", "Inocybe", "Clitocybe"],
+      "nombres": ["perrechico", "seta de san jorge", "seta de primavera", "mansarón", "pérfido", "entoloma", "clitocibe"],
+      "distinguir": [
+        "Perrechico: sale en primavera, huele a harina y tiene láminas blancas muy apretadas.",
+        "Pérfido: láminas que se vuelven rosa salmón con la edad; sale sobre todo en otoño.",
+        "Setas blancas pequeñas de prado (clitocibes) y setas que enrojecen al tocarlas (inocibes): tóxicas."
+      ],
+      "dato": "El pérfido causa vómitos y diarrea fuertes en 30 minutos a 2 horas, a veces hasta 2 días.",
+      "regla": "Ninguna seta blanca sin la confirmación de alguien que sepa.",
+      "fuentes": ["Servicio de Información Toxicológica (INTCF)"]
+    },
+    {
+      "id": "laurel",
+      "titulo": "Laurel ↔ adelfa y laurel cerezo",
+      "cientificos": ["Laurus", "Nerium", "Prunus laurocerasus"],
+      "nombres": ["laurel", "adelfa", "laurel cerezo", "lauroceraso", "laurel real"],
+      "distinguir": [
+        "Laurel de cocina: hojas alternas que huelen a laurel al estrujarlas.",
+        "Adelfa: hojas estrechas y largas, en grupos de tres alrededor del tallo, sin olor a laurel.",
+        "Laurel cerezo: hojas grandes y brillantes que huelen a almendra amarga (cianuro)."
+      ],
+      "dato": "La adelfa es muy tóxica para el corazón.",
+      "regla": "Usa solo laurel que huela a laurel y venga de un laurel que conozcas.",
+      "fuentes": ["Orden SCO/190/2004"]
+    }
+  ],
+  "grupos_riesgo": [
+    {
+      "id": "embarazo",
+      "titulo": "Embarazo o lactancia",
+      "patrones": ["embaraz", "encinta", "lactanc", "dando (el )?pecho", "amamant"],
+      "aviso": "En el embarazo y la lactancia no tomes plantas medicinales por boca sin consejo sanitario: varias provocan abortos o pasan a la leche (ruda, poleo, ajenjo, aceites esenciales). La corteza de sauce está contraindicada en el último trimestre.",
+      "fuentes": ["EMA/HMPC, monografía Salicis cortex", "Ciganda y Laborde, J Toxicol Clin Toxicol 2003"]
+    },
+    {
+      "id": "ninos",
+      "titulo": "Niños",
+      "patrones": ["\\bbebe", "lactante", "\\bnin[oa]s?\\b", "\\bhij[oa]s?\\b", "\\bcrio", "recien nacido"],
+      "aviso": "En niños, una dosis de adulto puede ser tóxica. Antes de 1 año, nunca miel (botulismo). Niños y adolescentes, ni aspirina ni corteza de sauce (síndrome de Reye). Unos 5 ml de algunos aceites esenciales pueden intoxicar gravemente a un niño.",
+      "fuentes": ["Cochrane CD007094 (miel para la tos)", "FDA 21 CFR 201.314 (síndrome de Reye)", "Universidad de Sídney 2019 (aceites esenciales)"]
+    },
+    {
+      "id": "medicacion",
+      "titulo": "Si toma medicación",
+      "patrones": ["anticoagul", "sintrom", "acenocumarol", "warfarina", "anticonceptiv", "la pildora", "antirretrovir", "inmunosupres", "trasplant", "digoxina", "\\blitio\\b", "antidepresiv", "(tomo|toma|tomando) (medicacion|pastillas|medicamentos)"],
+      "aviso": "Algunas plantas cambian el efecto de los medicamentos. El hipérico anula anticonceptivos, antirretrovirales, inmunosupresores y otros; el ginkgo, el ajo en suplementos y la corteza de sauce aumentan el sangrado con anticoagulantes. No los mezcles sin consultar.",
+      "fuentes": ["NCCIH: interacciones entre plantas y medicamentos"]
+    },
+    {
+      "id": "higado_rinon",
+      "titulo": "Enfermedad de hígado o riñón",
+      "patrones": ["higado", "hepat", "cirrosis", "rinon", "renal", "dialisis"],
+      "aviso": "Con el hígado o el riñón enfermos, muchas plantas se acumulan o hacen más daño: consuelda, camedrio y poleo dañan el hígado, y la gayuba está contraindicada en la enfermedad del riñón.",
+      "fuentes": ["Stickel et al., Hepatotoxicity of botanicals, Public Health Nutrition 2000", "EMA/HMPC, monografía Uvae ursi folium"]
+    }
+  ],
+  "remedio": {
+    "patrones": ["remedio", "curar", "\\bcura\\b", "tratar", "tratamiento", "infusion", "medicinal", "medicina natural", "hierbas? para", "plantas? para", "cataplasma", "tisana", "sirve para", "es bueno para", "antibiotico natural", "que (le |me |te )?(doy|tomo|tomar|puedo tomar|puedo dar)", "para (la|el|las|los) (tos|fiebre|dolor|diarrea|heridas?|quemaduras?|infecci\\w*|gripe|resfriado|insomnio|nervios|ansiedad)"],
+    "aviso": "Que una planta se haya usado siempre no quiere decir que funcione ni que sea segura. Fíjate en la fuente de cada párrafo, y si es un uso tradicional, tómalo como tal."
+  },
+  "reglas": [
+    "No comas ni tomes ninguna planta que no hayas identificado con seguridad, a ser posible en flor y por varios rasgos; nunca solo por una foto o por el olor.",
+    "Ninguna seta silvestre sin que la vea alguien que sepa: las mortales no avisan por el sabor y los síntomas llegan tarde.",
+    "Cocer no quita el veneno a la mayoría de las plantas tóxicas.",
+    "Los aceites esenciales no se tragan.",
+    "La 'prueba de comestibilidad' de los manuales militares no protege de las plantas mortales de España (cicuta, cólquico, tejo): basta una pequeña cantidad.",
+    "Ninguna planta sustituye a los antibióticos en una infección grave, a la adrenalina en una alergia grave, al suero en una deshidratación grave, al torniquete en una hemorragia ni a los antipalúdicos en la malaria."
+  ]
+}

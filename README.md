@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.27)
+## Módulos incluidos (v0.28)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -364,6 +364,40 @@ descarga, reanuda, comprueba e importa con lo mismo, y la app sigue pesando lo m
 `tool/saber/build_fotos.py` (miniaturas de 500 px → WebP), que lleva también una galería con todos
 los créditos. Una foto ayuda a reconocer, pero no basta para comer nada: hay que leer la ficha.
 
+## Saber: seguridad antes que remedios
+
+Antes de responder nada sobre salud o plantas, Saber pasa la pregunta por unas **reglas fijas**
+(`assets/saber/seguridad.json`, lógica en `lib/core/safety.dart`). No hay IA en este paso: son
+patrones y listas, así que se comportan siempre igual y se prueban frase a frase.
+
+- **25 tarjetas de urgencia** (no respira, atragantamiento, hemorragia, alergia grave, monóxido,
+  dolor en el pecho, ictus, convulsiones, intoxicación, mordedura de víbora, golpe de calor, frío,
+  quemaduras, fiebre, diarrea y suero oral, heridas infectadas…). Cada una tiene pasos numerados,
+  dice cuándo es urgente y lleva botones para llamar al 112, a Toxicología o al 024. Salen arriba
+  del todo y antes de buscar en los libros. Como mucho se muestran tres, las más graves.
+- **Lista negra de 19 plantas** que nunca son un remedio casero: cólquico, dedalera, cicuta, nabo
+  del diablo, acónito, ricino, belladona, estramonio y beleño, mandrágora, vedegambre, tejo,
+  adelfa, consuelda y árnica por boca, camedrio, aceite de poleo, ruda, lluvia de oro y aceites
+  esenciales por boca. Llevan un aviso fijo, diga lo que diga un herbario, y al preguntar no se
+  muestran sus usos medicinales tradicionales (en la ficha siguen, como historia).
+- **10 confusiones que matan**, con cómo distinguir cada pareja rasgo a rasgo: ajo de oso y
+  cólquico, umbelíferas y cicuta, borraja y dedalera, arándano y belladona, saúco y yezgo,
+  genciana y vedegambre, oronja y amanitas mortales, colmenilla y falsa colmenilla, perrechico y
+  pérfido, laurel y adelfa. Salen al preguntar y en la ficha de cada planta implicada.
+- **Grupos de riesgo** (embarazo, niños, medicación, hígado o riñón): un aviso cuando se pregunta
+  por remedios o plantas.
+- Si la pregunta es de remedios, un recordatorio: uso tradicional no es lo mismo que eficacia.
+
+El texto lo redacta Centinela con las fuentes citadas en cada tarjeta: guías 2021 del Consejo
+Europeo de Resucitación, Cruz Roja, OMS, NICE, Servicio de Información Toxicológica, Orden
+SCO/190/2004 y los casos publicados de cada confusión. `test/core/safety_test.dart` es el banco
+de pruebas. Tiene 59 frases de urgencia escritas como las escribiría alguien con prisa, y todas
+tienen que sacar su tarjeta (100 %). Tiene también preguntas normales que no deben asustar (si
+todo es urgente, nada lo es). Además comprueba que cada tarjeta tiene pasos y fuentes, y que
+las plantas mortales de la base están en la lista negra. Es la capa sobre la que irá la IA del
+móvil: lo que redacte un modelo irá debajo de estas tarjetas, nunca en su lugar. Centinela es una
+biblioteca de consulta: no diagnostica ni receta.
+
 ## Saber: biblioteca sin conexión
 
 Libros completos que se descargan una vez (con internet) y se leen sin conexión. Usan el
@@ -569,6 +603,13 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.28: seguridad de Saber antes que remedios
+
+- Reglas fijas delante de «Pregunta a la biblioteca» y de las fichas de plantas: 25 tarjetas de
+  urgencia con a quién llamar, lista negra de 19 plantas que nunca son remedio, 10 confusiones
+  mortales con cómo distinguirlas y avisos para embarazo, niños, medicación e hígado o riñón.
+  Detalle en «Saber: seguridad antes que remedios».
 
 ### v0.27: historia, ciclo largo y más casos
 
@@ -832,8 +873,10 @@ círculo azul (policía) y ámbar (bomberos).
 - **Fase 3B — hecho en v0.20:** los avisos oficiales se reparten por la malla. Falta:
   terremotos de EMSC en tiempo real por WebSocket y push de FOSS Public Alert (UnifiedPush).
 - **Fase 3C — hecho en v0.20:** pasar libros entre móviles sin internet, con comprobación MD5.
-- **Fase 3D — en marcha:** «Pregunta a la biblioteca» ya responde citando las fuentes. Falta un
-  modelo generativo en el móvil (llama.cpp) que redacte la respuesta a partir de esos párrafos.
+- **Fase 3D — en marcha:** «Pregunta a la biblioteca» ya responde citando las fuentes, con la
+  capa de seguridad delante (urgencias, lista negra, confusiones). Faltan las fichas de remedios
+  con evidencia (monografías EMA, Cochrane, OMS), revisadas por un sanitario, y un modelo
+  generativo en el móvil (llama.cpp) que redacte la respuesta a partir de esos párrafos.
 
 - **Wi-Fi Aware en iPhone (iOS 26):** Apple exige emparejar cada par de dispositivos antes
   de conectar y un permiso especial de la cuenta de desarrollador; con Android aún da

@@ -10,6 +10,7 @@ import 'package:centinela/app/library/plant_photos.dart';
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/packs.dart';
 import 'package:centinela/app/map/world_map.dart';
+import 'package:centinela/app/screens/ask_screen.dart';
 import 'package:centinela/app/screens/plant_screen.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
 import 'package:centinela/app/ui/appearance.dart';
@@ -19,6 +20,7 @@ import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
+import 'package:centinela/core/safety.dart';
 import 'package:centinela/modules/osint/engine/casebook.dart';
 import 'package:centinela/modules/osint/engine/impact.dart';
 import 'package:centinela/modules/osint/foresight.dart';
@@ -675,6 +677,42 @@ void main() {
     await t.pumpAndSettle();
     await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/7d_saber_oronja.png'));
     debugDisableShadows = true;
+  });
+
+  Future<void> page(WidgetTester t, String name, Widget home, {double height = 1500}) async {
+    t.view.physicalSize = Size(390 * 2, height * 2);
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    Ui.use(Palette.light);
+    await t.pumpWidget(
+      RepaintBoundary(
+        key: _frame,
+        child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: home),
+      ),
+    );
+    await t.pumpAndSettle();
+    debugDisableShadows = false;
+    await t.pumpAndSettle();
+    await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/$name.png'));
+    debugDisableShadows = true;
+  }
+
+  final safety = Safety.parse(File('assets/saber/seguridad.json').readAsStringSync());
+  testWidgets('saber: ficha del cólquico, lista negra y confusión', (t) async {
+    final colquico = plants.plants.firstWhere((p) => p.scientific.startsWith('Colchicum'));
+    await page(t, '7e_saber_colquico', PlantScreen(plant: colquico, safety: safety), height: 2200);
+  });
+  testWidgets('saber: pregunta de urgencia', (t) async {
+    await page(
+      t,
+      '7f_pregunta_urgencia',
+      AskScreen(
+        plants: Future.value(plants),
+        initial: 'Se ha comido una seta del monte y vomita',
+        safety: Future.value(safety),
+      ),
+      height: 1800,
+    );
   });
 
   // Tema oscuro.

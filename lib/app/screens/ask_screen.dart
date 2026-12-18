@@ -5,16 +5,21 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/ask.dart';
 import '../../core/plants.dart';
+import '../../core/safety.dart';
 import '../library/library.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'book_screen.dart';
+import 'safety_cards.dart';
 
 /// Pregunta a la biblioteca: responde con párrafos de las plantas de Saber y de
 /// los libros descargados, cada uno con su fuente. Sin conexión y sin inventar.
 class AskScreen extends StatefulWidget {
-  const AskScreen({super.key, required this.plants, this.library, this.dial, this.initial});
+  const AskScreen({super.key, required this.plants, this.library, this.dial, this.initial, this.safety});
   final Future<PlantBook> plants;
+
+  /// Para tests; si no, assets/saber/seguridad.json.
+  final Future<Safety>? safety;
   final BookLibrary? library;
   final void Function(String number)? dial;
 
@@ -28,6 +33,10 @@ class AskScreen extends StatefulWidget {
 class _AskScreenState extends State<AskScreen> {
   final _q = TextEditingController();
   Future<AskAnswer>? _answer;
+  Safety? _safety;
+
+  /// La tarjeta de urgencia, en cuanto se sabe (antes de buscar en los libros).
+  SafetyCheck? _urgent;
 
   static const examples = [
     '¿Cómo potabilizo agua?',
@@ -55,12 +64,19 @@ class _AskScreenState extends State<AskScreen> {
     final q = _q.text.trim();
     if (q.isEmpty) return;
     FocusScope.of(context).unfocus();
-    setState(() => _answer = _run(q));
+    setState(() {
+      _urgent = null;
+      _answer = _run(q);
+    });
   }
 
   Future<AskAnswer> _run(String q) async {
     final books = <AskBook>[];
     final lib = widget.library;
+    // Sin las reglas de seguridad no se responde. Y las urgencias no esperan a abrir los libros.
+    final safety = _safety = await (widget.safety ?? SafetyAsset.load());
+    final early = safety.check(q);
+    if (early.urgent && mounted) setState(() => _urgent = early);
     if (lib != null) {
       await lib.load();
       final server = await lib.server();
@@ -78,7 +94,7 @@ class _AskScreenState extends State<AskScreen> {
     try {
       plants = await widget.plants;
     } catch (_) {}
-    return Ask.answer(q, plants: plants, books: books);
+    return Ask.answer(q, plants: plants, books: books, safety: safety);
   }
 
   void _dial(String n) => (widget.dial ?? (n) => launchUrl(Uri(scheme: 'tel', path: n)))(n);
@@ -145,12 +161,25 @@ class _AskScreenState extends State<AskScreen> {
                 final a = snap.data;
                 if (snap.hasError) return Text('No se pudo buscar: ${snap.error}', style: Txt.bodySoft);
                 if (a == null) {
-                  return const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Center(child: CircularProgressIndicator()),
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (_urgent case final u?) SafetyPanel(check: u, dial: _dial),
+                      const Padding(
+                        padding: EdgeInsets.all(32),
+                        child: Center(child: CircularProgressIndicator()),
+                      ),
+                    ],
                   );
                 }
-                return _AnswerView(answer: a, dial: _dial, open: _open, hasBooks: widget.library?.books.isNotEmpty ?? false);
+                return _AnswerView(
+                  answer: a,
+                  dial: _dial,
+                  open: _open,
+                  hasBooks: widget.library?.books.isNotEmpty ?? false,
+                  remedyNotice: _safety?.remedyNotice,
+                  notice: _safety?.notice,
+                );
               },
             ),
         ],
@@ -160,11 +189,22 @@ class _AskScreenState extends State<AskScreen> {
 }
 
 class _AnswerView extends StatelessWidget {
-  const _AnswerView({required this.answer, required this.dial, required this.open, required this.hasBooks});
+  const _AnswerView({
+    required this.answer,
+    required this.dial,
+    required this.open,
+    required this.hasBooks,
+    this.remedyNotice,
+    this.notice,
+  });
   final AskAnswer answer;
   final void Function(String) dial;
   final void Function(AskPassage) open;
   final bool hasBooks;
+  final String? remedyNotice;
+
+  /// "Centinela es una biblioteca de consulta: no diagnostica ni receta…"
+  final String? notice;
 
   @override
   Widget build(BuildContext context) {
@@ -172,25 +212,7 @@ class _AnswerView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (a.urgent) ...[
-          SurfaceCard(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const TagPill(icon: Icons.emergency_rounded, label: 'Urgencia', tone: Tone.red),
-                const SizedBox(height: 10),
-                Text('Si hay peligro para la vida, llama primero. Luego lee.', style: Txt.label),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  onPressed: () => dial('112'),
-                  icon: const Icon(Icons.call_rounded, size: 18),
-                  label: const Text('Llamar al 112'),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: Ui.gap),
-        ],
+        SafetyPanel(check: a.safety, dial: dial, remedyNotice: remedyNotice),
         for (final w in a.warnings) ...[
           SurfaceCard(
             child: Row(
@@ -251,6 +273,11 @@ class _AnswerView extends StatelessWidget {
             ),
             const SizedBox(height: 10),
           ],
+        if (notice != null && (!a.safety.isEmpty || a.safety.remedy))
+          Padding(
+            padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
+            child: Text(notice!, style: Txt.bodySoft.copyWith(fontSize: 12)),
+          ),
       ],
     );
   }
