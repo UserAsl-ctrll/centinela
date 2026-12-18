@@ -178,6 +178,7 @@ class OsintModule implements SurvivalModule {
     'power': Duration(hours: 6),
     'cycle': Duration(days: 7),
     'who': Duration(hours: 6),
+    'resp': Duration(hours: 24),
     'fao': Duration(hours: 24),
   };
 
@@ -225,6 +226,7 @@ class OsintModule implements SurvivalModule {
     'power': 'Energy-Charts · precio de la electricidad',
     'cycle': 'FMI y Banco Mundial · ciclo largo',
     'who': 'OMS · brotes de enfermedades',
+    'resp': 'ECDC · gripe y virus respiratorios en tu país',
     'fao': 'FAO · precio mundial de los alimentos',
   };
 
@@ -974,6 +976,14 @@ class OsintModule implements SurvivalModule {
           return (items: [?Power.assess(home, name, daily, now)], baselines: const <WorldBaseline>[]);
         }),
       one('who', () async => (items: Outbreaks.parse(await _fetcher.get(Outbreaks.uri), now), baselines: const <WorldBaseline>[])),
+      if (Countries.byCode(home) case final c?)
+        one('resp', () async {
+          final series = Respiratory.parseCsv(await _fetcher.text(Respiratory.uri), c.english);
+          if (series.isEmpty) throw const FeedError('Sin datos de tu país');
+          _book.putAll(SeriesMeta(id: 'ili:$home', label: 'Consultas por gripe', feed: 'resp', country: home), Respiratory.byDay(series));
+          if (Respiratory.trend(c.name, series, now) case final t?) _globalTrends['resp'] = t;
+          return (items: [?Respiratory.assess(home, c.name, series, now)], baselines: const <WorldBaseline>[]);
+        }),
       one('fao', () async {
         final link = FoodPrices.csvLink(await _fetcher.text(FoodPrices.pageUri));
         if (link == null) throw const FeedError('Sin enlace al índice');

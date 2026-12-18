@@ -28,6 +28,7 @@ abstract final class HomeSources {
       HomeTheme('cost', 'coste de la vida', '(inflation OR inflatie OR koopkracht OR indexation OR indexering)', IntelLayer.economy),
       HomeTheme('energy', 'energía y facturas', '(électricité OR elektriciteit OR énergie OR energie OR gasprijs)', IntelLayer.energy),
       HomeTheme('pharma', 'medicamentos y escasez', '("pénurie de médicaments" OR geneesmiddelentekort OR "medicine shortage" OR médicaments OR geneesmiddelen)', IntelLayer.social),
+      HomeTheme('epidemic', 'gripe y epidemias', '(grippe OR griep OR épidémie OR epidemie OR RSV OR VRS OR Sciensano)', IntelLayer.social),
       HomeTheme('food', 'alimentos y su precio', '("prix alimentaires" OR voedselprijzen OR "food prices" OR alimentation OR voeding)', IntelLayer.economy),
       HomeTheme(
         'eulaw',

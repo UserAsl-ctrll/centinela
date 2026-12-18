@@ -52,6 +52,7 @@ const knowledgeJson = r'''
     {"kinds": ["theme:cost"], "role": "home", "node": "home_cost_news", "label": "Se habla más del coste de la vida"},
     {"kinds": ["theme:eulaw"], "role": "home", "node": "eu_lawmaking", "label": "Leyes europeas en marcha"},
     {"kinds": ["theme:pharma"], "role": "home", "node": "home_medicine", "label": "Se habla más de medicamentos y escasez"},
+    {"kinds": ["theme:epidemic"], "role": "home", "node": "outbreak_near", "label": "Se habla más de gripe y epidemias"},
     {"kinds": ["theme:food"], "role": "home", "node": "home_food", "label": "Se habla más de los alimentos y su precio"},
     {"kinds": ["theme:energy"], "role": "home", "node": "home_energy_news", "label": "Se habla más de la energía y las facturas"},
     {"kinds": ["inflation"], "role": "home", "node": "inflation", "label": "La inflación sube"},
