@@ -27,6 +27,8 @@ abstract final class HomeSources {
       HomeTheme('security', 'terrorismo y amenaza', '(terrorisme OR terrorism OR OCAM OR attentat OR aanslag)', IntelLayer.security),
       HomeTheme('cost', 'coste de la vida', '(inflation OR inflatie OR koopkracht OR indexation OR indexering)', IntelLayer.economy),
       HomeTheme('energy', 'energía y facturas', '(électricité OR elektriciteit OR énergie OR energie OR gasprijs)', IntelLayer.energy),
+      HomeTheme('pharma', 'medicamentos y escasez', '("pénurie de médicaments" OR geneesmiddelentekort OR "medicine shortage" OR médicaments OR geneesmiddelen)', IntelLayer.social),
+      HomeTheme('food', 'alimentos y su precio', '("prix alimentaires" OR voedselprijzen OR "food prices" OR alimentation OR voeding)', IntelLayer.economy),
       HomeTheme(
         'eulaw',
         'leyes europeas',

@@ -932,6 +932,7 @@ class WorldSnapshot extends AppEvent {
     this.home,
     this.calibration = const [],
     this.trends = const [],
+    this.cycle = const [],
   });
 
   /// De más a menos grave y, a igual gravedad, del más reciente al más viejo.
@@ -981,6 +982,9 @@ class WorldSnapshot extends AppEvent {
 
   /// Tendencias lentas de tu país (población, envejecimiento, asilo…).
   final List<SlowTrend> trends;
+
+  /// Ciclo largo de las grandes potencias y de tu país: señales de desgaste.
+  final List<CycleCountry> cycle;
 
   /// Lo que puede afectarte: dentro de un aviso oficial o a menos de
   /// [WorldItem.nearKm]. Primero lo que te afecta, luego lo más grave.
@@ -1273,7 +1277,11 @@ class CaseResult {
     required this.lesson,
     this.homeDomains = const [],
     this.sources = const [],
+    this.historical = false,
   });
+
+  /// Caso anterior a Centinela: señales reconstruidas de fuentes históricas.
+  final bool historical;
   final String id;
   final String title;
   final String country;
@@ -1317,4 +1325,26 @@ class SlowTrend {
   final double? before;
   final String? beforePeriod;
   final SourceRef? source;
+}
+
+
+/// Una señal lenta de desgaste (deuda, natalidad, peso en el mundo…).
+class CycleCheck {
+  const CycleCheck({required this.label, required this.value, required this.stressed, this.source});
+  final String label;
+
+  /// El dato en palabras ("105 % del PIB en 2025; 99 % en 2015").
+  final String value;
+  final bool stressed;
+  final SourceRef? source;
+}
+
+/// Un país visto en ciclo largo.
+class CycleCountry {
+  const CycleCountry({required this.code, required this.name, required this.checks});
+  final String code;
+  final String name;
+  final List<CycleCheck> checks;
+
+  int get stress => checks.where((c) => c.stressed).length;
 }

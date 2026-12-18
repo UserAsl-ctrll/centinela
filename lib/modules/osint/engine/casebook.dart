@@ -33,6 +33,57 @@ const casebookJson = r'''
     ]
   },
   {
+    "id": "afghanistan-2021",
+    "title": "Caída de Kabul (2021)",
+    "country": "AF",
+    "target": "country",
+    "eventDate": "2021-08-15",
+    "event": "Los talibanes entran en Kabul y cae el Gobierno afgano.",
+    "lesson": "Avisaba casi cuatro meses antes: el 27 de abril EE. UU. ordenó salir de su embajada a todo el personal cuyo trabajo pudiera hacerse fuera. Las palabras oficiales decían lo contrario ('no es una reducción de nuestro compromiso'): los hechos mandan.",
+    "signals": [
+      {"date": "2021-04-27", "feed": "state", "id": "state:AF:od", "level": "high", "title": "EE. UU. ordena salir de su embajada en Kabul al personal no imprescindible", "source": "NPR", "url": "https://www.npr.org/2021/04/27/991260914/state-department-orders-departure-of-nonessential-personnel-from-kabul-embassy"}
+    ]
+  },
+  {
+    "id": "iran-2025",
+    "title": "Ataques israelíes contra Irán (2025)",
+    "country": "IR",
+    "countries": ["IR", "IQ", "IL", "BH", "KW"],
+    "target": "country",
+    "eventDate": "2025-06-13",
+    "event": "Israel ataca instalaciones nucleares y militares en Irán.",
+    "lesson": "Avisaba dos días antes, pero no en Irán: en Irak, donde EE. UU. ordenó salir al personal no imprescindible de su embajada en Bagdad el 11 de junio (y autorizó la salida en Baréin y Kuwait). Quien se protege lo hace donde espera la represalia, no donde cae el primer golpe: por eso este caso se mira por región.",
+    "signals": [
+      {"date": "2025-06-11", "feed": "state", "id": "state:IQ:od", "level": "high", "country": "IQ", "title": "EE. UU. ordena salir de su embajada en Bagdad al personal no imprescindible", "source": "PBS NewsHour", "url": "https://www.pbs.org/newshour/world/u-s-prepares-to-move-nonessential-personnel-from-baghdad-embassy-due-to-potential-regional-unrest"}
+    ]
+  },
+  {
+    "id": "niger-2023",
+    "title": "Golpe de Estado en Níger (2023)",
+    "country": "NE",
+    "target": "country",
+    "eventDate": "2023-07-26",
+    "event": "La guardia presidencial detiene al presidente Bazoum y toma el poder.",
+    "lesson": "No avisó antes: la salida ordenada de la embajada llegó una semana después. Igual que en Sudán, un golpe desde dentro no deja rastro en estas señales.",
+    "signals": [
+      {"date": "2023-08-02", "feed": "state", "id": "state:NE:od", "level": "high", "title": "EE. UU. ordena salir de Níger al personal no imprescindible y a sus familias", "source": "OSAC (Departamento de Estado)", "url": "https://www.osac.gov/Country/Niger/Content/Detail/Report/525b1764-4edf-4dd3-b1ff-2208a865e27e"}
+    ]
+  },
+  {
+    "id": "yomkippur-1973",
+    "title": "Guerra de Yom Kipur (1973)",
+    "country": "IL",
+    "countries": ["IL", "EG", "SY"],
+    "target": "country",
+    "historical": true,
+    "eventDate": "1973-10-06",
+    "event": "Egipto y Siria atacan a Israel por sorpresa.",
+    "lesson": "Señal reconstruida: Centinela no existía. La URSS empezó a evacuar a las familias de sus asesores de Egipto y Siria el 4 de octubre; Israel vio el indicio y no lo creyó. Es el mismo indicador que en Ucrania 2022 o Irán 2025, cincuenta años antes: quien sabe lo que viene, saca a los suyos.",
+    "signals": [
+      {"date": "1973-10-04", "feed": "state", "id": "state:SY:od", "level": "high", "country": "SY", "title": "La URSS evacúa a las familias de sus asesores en Egipto y Siria", "source": "CIA, memorando del 16 de octubre de 1973", "url": "https://www.cia.gov/readingroom/docs/1973-10-16B-CIA.pdf"}
+    ]
+  },
+  {
     "id": "sudan-2023",
     "title": "Guerra en Sudán (2023)",
     "country": "SD",
@@ -81,6 +132,8 @@ class CaseSignal {
 
 class CaseSpec {
   const CaseSpec({
+    this.countries = const {},
+    this.historical = false,
     required this.id,
     required this.title,
     required this.country,
@@ -98,6 +151,14 @@ class CaseSpec {
   final String event;
   final String lesson;
   final List<CaseSignal> signals;
+
+  /// Países que cuentan como acierto (la región del conflicto). Vacío = solo [country].
+  final Set<String> countries;
+
+  /// Señales reconstruidas de fuentes históricas, no de las fuentes de Centinela.
+  final bool historical;
+
+  Set<String> get region => countries.isEmpty ? {country} : countries;
 }
 
 abstract final class Casebook {
@@ -133,6 +194,8 @@ abstract final class Casebook {
     final event = DateTime.parse('${c['eventDate']}T12:00:00Z');
     final country = c['country'] as String;
     return CaseSpec(
+      countries: {for (final x in (c['countries'] as List? ?? const [])) '$x'},
+      historical: c['historical'] == true,
       id: c['id'] as String,
       title: c['title'] as String,
       country: country,
@@ -158,7 +221,7 @@ abstract final class Backtest {
     final sets = Foresight.evaluate(items, day);
     if (c.target == 'country') {
       return sets.any(
-        (s) => s.country == c.country && s.top.id != 'routine' && s.top.likelihood.index >= Likelihood.evenChance.index,
+        (s) => c.region.contains(s.country) && s.top.id != 'routine' && s.top.likelihood.index >= Likelihood.evenChance.index,
       );
     }
     final domain = ImpactDomain.values.byName(c.target.substring(5));
@@ -182,7 +245,7 @@ abstract final class Backtest {
       if (items.isEmpty) continue;
       if (warned == null && _warns(c, items, day, home)) warned = DateTime.utc(day.year, day.month, day.day);
       for (final s in Foresight.evaluate(items, day)) {
-        if (s.country == c.country && s.top.id != 'routine' && (peak == null || s.top.likelihood.index > peak.index)) {
+        if (c.region.contains(s.country) && s.top.id != 'routine' && (peak == null || s.top.likelihood.index > peak.index)) {
           peak = s.top.likelihood;
         }
       }
@@ -207,6 +270,7 @@ abstract final class Backtest {
       lesson: c.lesson,
       homeDomains: domains,
       sources: [for (final s in c.signals) s.source],
+      historical: c.historical,
     );
   }
 

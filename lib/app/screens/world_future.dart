@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/events.dart';
+import '../../core/precedents.dart';
+import 'world_home.dart' show openSource;
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'world_screen.dart' show fmtAgo, hazardIcon, levelName, toneOf;
@@ -488,6 +490,12 @@ class HypothesisSheet extends StatelessWidget {
             '${s.signals.length} tipos de señal en las últimas semanas: ${s.signals.map((k) => k.label.toLowerCase()).join(', ')}.',
             style: Txt.bodySoft,
           ),
+          const SizedBox(height: 4),
+          Text(
+            'Se apoya en ${s.signals.where((k) => k.isAction).length} hechos y ${s.signals.where((k) => !k.isAction).length} dichos o apuestas: '
+            'lo que se hace pesa más que lo que se dice.',
+            style: Txt.bodySoft.copyWith(fontSize: 12),
+          ),
           const SizedBox(height: 16),
           for (final h in s.hypotheses)
             Padding(
@@ -513,6 +521,25 @@ class HypothesisSheet extends StatelessWidget {
                 ),
               ),
             ),
+          if (Precedents.forKinds(s.signals) case final ps when ps.isNotEmpty) ...[
+            Text('LA HISTORIA YA LO VIO', style: Txt.caption),
+            const SizedBox(height: 4),
+            for (final p in ps)
+              InkWell(
+                onTap: () => openSource(p.url),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${p.title} (${p.year})', style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
+                      Text(p.text, style: Txt.bodySoft.copyWith(fontSize: 12)),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 12),
+          ],
           const Caption('Las señales'),
           const SizedBox(height: 8),
           for (final e in s.evidence)
