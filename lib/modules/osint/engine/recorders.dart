@@ -140,23 +140,35 @@ class FileEngineStore implements EngineStore {
 
 /// Lo que guarda el motor: series y patrones descubiertos.
 abstract final class EngineCodec {
-  static String encode(SeriesBook book, List<DiscoveredLink> links, DateTime? discoveredAt) => jsonEncode({
+  static String encode(
+    SeriesBook book,
+    List<DiscoveredLink> links,
+    DateTime? discoveredAt, {
+    Map<String, Map<int, int>> sky = const {},
+  }) => jsonEncode({
     'v': 1,
     'book': book.encode(),
     'links': [for (final l in links) l.toJson()],
     'at': ?discoveredAt?.millisecondsSinceEpoch,
+    'sky': {
+      for (final e in sky.entries) e.key: {for (final h in e.value.entries) '${h.key}': h.value},
+    },
   });
 
-  static ({SeriesBook book, List<DiscoveredLink> links, DateTime? at}) decode(String? raw) {
+  static ({SeriesBook book, List<DiscoveredLink> links, DateTime? at, Map<String, Map<int, int>> sky}) decode(String? raw) {
     try {
       final j = jsonDecode(raw!) as Map<String, dynamic>;
       return (
         book: SeriesBook.decode(j['book'] as String?),
         links: [for (final l in (j['links'] as List? ?? const [])) ?DiscoveredLink.fromJson(l)],
         at: j['at'] is int ? DateTime.fromMillisecondsSinceEpoch(j['at'] as int, isUtc: true) : null,
+        sky: {
+          for (final e in (j['sky'] as Map<String, dynamic>? ?? const {}).entries)
+            e.key: {for (final h in (e.value as Map<String, dynamic>).entries) int.parse(h.key): (h.value as num).toInt()},
+        },
       );
     } catch (_) {
-      return (book: SeriesBook(), links: const [], at: null);
+      return (book: SeriesBook(), links: const <DiscoveredLink>[], at: null, sky: <String, Map<int, int>>{});
     }
   }
 }

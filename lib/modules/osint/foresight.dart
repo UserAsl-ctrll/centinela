@@ -34,6 +34,8 @@ abstract final class Foresight {
     'ioda' => SignalKind.blackout,
     'poly' => SignalKind.forecast,
     'adsb' => SignalKind.militaryAir,
+    'sky' => SignalKind.airspace,
+    'ships' => SignalKind.shipping,
     'gdacs' || 'usgs' || 'emsc' || 'eonet' || 'cap' when i.level.index >= WorldLevel.high.index => SignalKind.disaster,
     _ => null,
   };
@@ -93,6 +95,7 @@ abstract final class Foresight {
       if (k.contains(SignalKind.travelBan)) said(SignalKind.travelBan),
       if (k.contains(SignalKind.blackout)) said(SignalKind.blackout),
       if (k.contains(SignalKind.militaryAir)) said(SignalKind.militaryAir),
+      if (k.contains(SignalKind.shipping)) said(SignalKind.shipping),
     ];
     if (t.accelerating) h1For.add('Las señales se aceleran: varias en menos de una semana.');
     if (t.sequence) h1For.add('Siguen el orden típico de una escalada: avisos, luego evacuación, luego cielo cerrado.');
@@ -109,6 +112,7 @@ abstract final class Foresight {
         (k.contains(SignalKind.travelBan) ? 1.0 : 0.0) +
         (k.contains(SignalKind.blackout) ? 1.5 : 0.0) +
         (k.contains(SignalKind.militaryAir) ? 2.0 : 0.0) +
+        (k.contains(SignalKind.shipping) ? 1.5 : 0.0) +
         (rising ? 1.0 : 0.0) +
         (t.accelerating ? 1.0 : 0.0) +
         (t.sequence ? 0.5 : 0.0) -

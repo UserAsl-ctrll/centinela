@@ -780,6 +780,9 @@ enum SignalKind {
   /// Se cae internet en buena parte del país (apagón, cable cortado o corte ordenado).
   blackout('Corte de internet', 2, true),
 
+  /// Las navieras evitan un estrecho o canal (caen los tránsitos).
+  shipping('Barcos que evitan la zona', 2, true),
+
   /// Mucha más actividad aérea militar de apoyo (cisternas, vigilancia,
   /// transporte pesado) de lo normal en una zona.
   militaryAir('Actividad aérea militar inusual', 2, true),

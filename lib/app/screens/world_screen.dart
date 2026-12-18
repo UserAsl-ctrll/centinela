@@ -718,6 +718,9 @@ class _ItemSheet extends StatelessWidget {
     'home' => 'GDELT (prensa de tu país por temas); el pico lo mide Centinela',
     'eurostat' => 'Eurostat (estadística oficial de la UE)',
     'adsb' => 'adsb.lol (red comunitaria ADS-B, ODbL); el recuento por zona es de Centinela',
+    'sky' => 'adsb.lol (red comunitaria ADS-B, ODbL); el recuento y lo normal son de Centinela',
+    'ships' => 'IMF PortWatch (tránsitos por estrechos a partir de AIS)',
+    'power' => 'Energy-Charts, Fraunhofer ISE (precio mayorista de la electricidad, CC BY 4.0)',
     'poly' => 'Polymarket (mercado de predicción): lo que se apuesta, no lo que pasa',
     _ => id,
   };

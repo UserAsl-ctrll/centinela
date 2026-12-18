@@ -150,6 +150,9 @@ class IntelBrief {
     'home': 'GDELT (prensa de tu país)',
     'eurostat': 'Eurostat',
     'adsb': 'adsb.lol (recuentos de aviones militares)',
+    'sky': 'adsb.lol (aviones en vuelo por zona)',
+    'ships': 'IMF PortWatch (barcos por estrechos)',
+    'power': 'Energy-Charts (Fraunhofer ISE)',
   };
 
   static String _num(double v) {

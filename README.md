@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.25)
+## Módulos incluidos (v0.26)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -569,6 +569,16 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.26: lo que hacen barcos, aerolíneas y mercados
+
+- **Barcos** (`osint/actions.dart`, IMF PortWatch): tránsitos diarios por Suez, Bab el-Mandeb,
+  Ormuz, Bósforo, Malaca, Taiwán, Panamá y Calais; una caída del 30 % frente a lo normal es
+  señal, y una subida en el cabo de Buena Esperanza indica desvíos. Llega con 5–7 días de retraso.
+- **Aerolíneas** (adsb.lol): aviones en vuelo en 16 zonas (Bruselas, Tel Aviv, Teherán, Moscú,
+  Taipéi…) frente a lo normal a esa hora; si el cielo se vacía a la mitad, señal de espacio aéreo.
+- **Electricidad** (Energy-Charts): precio mayorista en Bélgica; +50 % sobre lo normal es señal
+  que llega a energía y facturas.
 
 ### v0.25: actividad aérea militar por zona y tres capas
 
