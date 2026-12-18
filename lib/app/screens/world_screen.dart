@@ -51,6 +51,10 @@ class WorldScreen extends StatelessWidget {
           else ...[
             // Primero lo que puede venir y por qué; luego tu familia; después lo que ya pasa.
             FutureSection(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
+            if (snap.home != null) ...[
+              const SizedBox(height: Ui.gap),
+              RingsCard(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
+            ],
             if (snap.impacts.isNotEmpty) ...[const SizedBox(height: Ui.gap), HomeImpactSection(snapshot: snap, now: t)],
             if (snap.home != null) ...[const SizedBox(height: Ui.gap), BriefCard(snapshot: snap)],
             if (snap.family case final f?) ...[const SizedBox(height: Ui.gap), _FamilyCard(f)],
@@ -713,6 +717,7 @@ class _ItemSheet extends StatelessWidget {
     'ioda' => 'IODA, Georgia Tech (cortes de internet medidos desde fuera)',
     'home' => 'GDELT (prensa de tu país por temas); el pico lo mide Centinela',
     'eurostat' => 'Eurostat (estadística oficial de la UE)',
+    'adsb' => 'adsb.lol (red comunitaria ADS-B, ODbL); el recuento por zona es de Centinela',
     'poly' => 'Polymarket (mercado de predicción): lo que se apuesta, no lo que pasa',
     _ => id,
   };

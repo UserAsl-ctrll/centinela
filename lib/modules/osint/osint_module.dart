@@ -19,6 +19,7 @@ import 'feeds.dart';
 import 'foresight.dart';
 import 'fetcher.dart';
 import 'indicators.dart';
+import 'military.dart';
 import 'regional.dart';
 import 'store.dart';
 
@@ -52,6 +53,7 @@ class OsintModule implements SurvivalModule {
     IntelStore? history,
     EngineStore? engineStore,
     this.home = 'BE',
+    this.worldEvery = Duration.zero,
   }) : _fetcher = fetcher ?? HttpJsonFetcher(),
        _store = store ?? PrefsWorldStore(),
        _history = history ?? FileIntelStore.app(),
@@ -59,6 +61,12 @@ class OsintModule implements SurvivalModule {
 
   /// País donde vive el usuario (de momento, Bélgica).
   final String home;
+
+  /// Capa mundial (GDACS, USGS, EONET, NOAA): se baja como mucho así de a
+  /// menudo. Lo de cerca (avisos oficiales de tu zona, terremotos cercanos)
+  /// va en cada vuelta de 15 min. Cero = en cada vuelta (tests).
+  final Duration worldEvery;
+  final _worldCache = <String, ({DateTime at, List<WorldItem> items})>{};
 
   /// Series diarias y patrones descubiertos (motor de correlaciones).
   final EngineStore _engineStore;
@@ -132,6 +140,7 @@ class OsintModule implements SurvivalModule {
     'poly': Duration(hours: 1),
     'home': Duration(hours: 12),
     'eurostat': Duration(hours: 24),
+    'adsb': Duration(hours: 1),
   };
 
   static const patrolEvery = Duration(minutes: 15);
@@ -172,6 +181,7 @@ class OsintModule implements SurvivalModule {
     'poly': 'Polymarket · lo que se apuesta',
     'home': 'GDELT · prensa de tu país por temas',
     'eurostat': 'Eurostat · inflación y paro',
+    'adsb': 'adsb.lol · actividad aérea militar (recuentos por zona)',
   };
 
   /// Página de cada fuente, para cuando un dato no trae enlace propio.
@@ -192,6 +202,7 @@ class OsintModule implements SurvivalModule {
     'poly': 'https://polymarket.com',
     'home': 'https://www.gdeltproject.org',
     'eurostat': 'https://ec.europa.eu/eurostat',
+    'adsb': 'https://adsb.lol',
   };
 
   /// Lo último de cada fuente lenta: cuándo se bajó, qué dio y su línea base.
@@ -327,9 +338,16 @@ class OsintModule implements SurvivalModule {
     final status = <String, WorldFeedStatus>{};
     final byFeed = <String, List<WorldItem>>{};
 
-    Future<void> run(String id, Uri uri, List<WorldItem> Function(Object?) parse, {bool retry = false}) async {
+    Future<void> run(String id, Uri uri, List<WorldItem> Function(Object?) parse, {bool retry = false, bool world = false}) async {
+      final cached = _worldCache[id];
+      if (world && cached != null && now.difference(cached.at) < worldEvery) {
+        byFeed[id] = cached.items;
+        status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: true, count: cached.items.length);
+        return;
+      }
       try {
         final items = parse(await (retry ? _getRetry(uri) : _fetcher.get(uri)));
+        if (world) _worldCache[id] = (at: now, items: items);
         byFeed[id] = items;
         status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: true, count: items.length);
       } catch (e) {
@@ -344,10 +362,10 @@ class OsintModule implements SurvivalModule {
 
     // Todas a la vez: una fuente lenta o caída no frena a las demás.
     await Future.wait([
-      run('gdacs', Feeds.gdacsUri(now), Feeds.parseGdacs),
-      run('usgs', Feeds.usgsUri, Feeds.parseUsgs),
-      run('eonet', Feeds.eonetUri, Feeds.parseEonet, retry: true),
-      run('swpc', Feeds.swpcUri, (j) => Feeds.parseSwpc(j, now)),
+      run('gdacs', Feeds.gdacsUri(now), Feeds.parseGdacs, world: true),
+      run('usgs', Feeds.usgsUri, Feeds.parseUsgs, world: true),
+      run('eonet', Feeds.eonetUri, Feeds.parseEonet, retry: true, world: true),
+      run('swpc', Feeds.swpcUri, (j) => Feeds.parseSwpc(j, now), world: true),
       if (here != null) _regional(here, now, status, byFeed, run),
       if (earlyWarning) _earlyWarning(now, status, byFeed),
     ]);
@@ -789,6 +807,10 @@ class OsintModule implements SurvivalModule {
         final json = await _fetcher.get(Early.iodaUri(now));
         Recorders.ioda(_book, json, now);
         return (items: Early.parseIoda(json, now), baselines: const <WorldBaseline>[]);
+      }),
+      one('adsb', () async {
+        final counts = MilitaryAir.count(await _fetcher.get(MilitaryAir.uri));
+        return (items: MilitaryAir.assess(_book, counts, now), baselines: const <WorldBaseline>[]);
       }),
       one('eurostat', () async {
         final name = Countries.byCode(home)?.name ?? home;

@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.24)
+## Módulos incluidos (v0.25)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -569,6 +569,17 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.25: actividad aérea militar por zona y tres capas
+
+- **Actividad aérea militar inusual** (`osint/military.dart`): cada hora, cuántos aviones
+  militares de apoyo (cisternas, vigilancia y mando, transporte pesado) emiten su posición en 7
+  zonas (Golfo, Mediterráneo oriental, mar Rojo, mar Negro, Polonia y el Báltico, Taiwán, Corea),
+  frente a su normal (mediana de 60 días). Solo recuentos por zona: nunca posición, matrícula ni
+  indicativo de un avión. Se cruza con las demás señales de los países de la zona (sola no abre
+  caso) y entra en el mapa de causas (Golfo → petróleo y gas → Bélgica). Datos: adsb.lol (ODbL).
+- **Tres capas**: cerca de ti (150 km o todo el país, si es pequeño; cada 15 min), tu región
+  (Europa; para EE. UU., el país) y el mundo (cada hora). Configurable por país en `core/rings.dart`.
 
 ### v0.24: calibración con crisis pasadas, el tiempo, aprendizaje e informe
 
