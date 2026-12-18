@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.22)
+## Módulos incluidos (v0.23)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -569,6 +569,34 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.23: motor de correlaciones e impacto en tu país
+
+- **Memoria de series** (`osint/engine/series.dart`): todo lo medido (monedas, cortes de internet,
+  temas de la prensa de tu país, búsquedas de Wikipedia, ciberataques, recuentos de sucesos) se
+  guarda como un valor por día, hasta 400 días y 260 series.
+- **Descubridor** (`engine/discovery.dart`): cruza todas las series entre sí con retrasos de 0 a
+  14 días, sin que nadie le diga qué mirar. Compara cambios diarios (no niveles: evita la
+  correlación por tendencia), en escala robusta, quita el factor común de las monedas, corrige
+  por haber probado miles de parejas (Bonferroni por retrasos + Benjamini–Hochberg) y **valida
+  fuera de muestra**: un patrón nuevo pasa a «confirmado» solo si se repite con datos posteriores.
+  Corre en otro hilo cada 12 h. Un patrón confirmado cuya serie guía se acaba de mover sale como
+  «activo ahora».
+- **Grafo causal como datos** (`engine/knowledge.dart`): papeles de cada país para el tuyo
+  (proveedor de energía, socio comercial, origen de migración, diáspora, ruta marítima…),
+  entradas (señal × papel → nodo) y aristas con fuerza, retraso típico y porqué.
+- **Impacto en tu país** (`engine/impact.dart`), de momento Bélgica: cada señal recorre el grafo
+  hasta 9 ámbitos de la vida (seguridad, energía, precios, empleo, pensiones, leyes, migración,
+  salud, transporte y suministros) y se multiplica por la exposición del país, con fuentes. Las
+  causas independientes se juntan con un O lógico; «muy probable» exige dos orígenes.
+- **Fuentes de tu país** (`engine/home_sources.dart`): GDELT por temas en la prensa belga
+  (pensiones, huelgas, migración, seguridad, coste de la vida, energía, leyes europeas), con los
+  artículos como fuentes; Eurostat (inflación y paro).
+- **Fuentes visibles**: cada cadena causal y cada suceso enseña de dónde sale, cuándo, con qué
+  fiabilidad (A–E) y el enlace al original.
+
+Pendiente: calibración con crisis pasadas, orden temporal de las señales, más perfiles de país,
+Parlamento Europeo y Cámara belga directamente, y fuentes con clave (Cloudflare, ENTSO-E, ACLED).
 
 ### v0.22: «Lo que puede venir» arriba del todo y cortes de internet
 

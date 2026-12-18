@@ -1,0 +1,182 @@
+/// Base de conocimiento del motor, como DATOS (JSON), no como código.
+///
+/// Tres piezas que se pueden ampliar sin tocar el motor:
+///  - `roles`: qué papel tiene cada país para el tuyo (proveedor de energía,
+///    socio comercial, origen de migración, diáspora, ruta marítima…).
+///  - `entries`: qué señal, en un país con qué papel, pone en marcha qué nodo.
+///  - `nodes` y `edges`: el grafo causal. Cada arista dice «esto empuja a
+///    aquello», con qué fuerza (0–1), con qué retraso típico y por qué.
+///  - `profiles`: lo expuesto que está cada país en cada ámbito, con fuentes.
+///
+/// Las fuerzas son valoraciones expertas de partida: el descubridor de
+/// correlaciones y la calibración con crisis pasadas las irán corrigiendo.
+/// Más adelante este JSON podrá llegar actualizado sin sacar versión nueva.
+const knowledgeJson = r'''
+{
+  "version": 1,
+  "roles": {
+    "eu_east": ["UA", "BY", "RU", "MD", "GE", "RS", "AM", "AZ"],
+    "energy_supplier": ["RU", "NO", "QA", "DZ", "US", "AZ", "LY", "NG", "KZ", "SA", "AE"],
+    "gulf": ["IR", "IQ", "SA", "AE", "KW", "QA", "OM", "BH", "YE"],
+    "mideast": ["IL", "PS", "LB", "SY", "IR", "IQ", "JO", "YE"],
+    "chokepoint": ["EG", "YE", "IR", "OM", "DJ", "PA", "SG", "MY", "TR", "ER"],
+    "migration_origin": ["SY", "AF", "UA", "SD", "CD", "ER", "SO", "IQ", "TR", "MA", "GN", "PS", "VE", "LY", "TN", "ET", "NE", "ML", "BF"],
+    "chips": ["TW", "KR", "CN", "JP", "MY"],
+    "food": ["UA", "RU", "BR", "AR", "US", "IN", "KZ"],
+    "eu": ["AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE", "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE"]
+  },
+  "homeRoles": {
+    "BE": {
+      "trade": ["DE", "FR", "NL", "US", "GB", "IT", "CN", "IE", "IN", "ES"],
+      "diaspora": ["MA", "TR", "CD", "IT", "RO", "PL", "RW", "BI", "ES", "PT", "FR", "NL"]
+    }
+  },
+  "entries": [
+    {"kinds": ["evacuation", "airspace", "travelBan", "forecast", "blackout"], "role": "eu_east", "node": "conflict_near_eu", "label": "Crisis en {c}, a las puertas de la UE"},
+    {"kinds": ["evacuation", "airspace", "travelBan", "forecast", "blackout"], "role": "energy_supplier", "node": "energy_supplier_crisis", "label": "Crisis en {c}, proveedor de energía"},
+    {"kinds": ["evacuation", "airspace", "travelBan", "forecast", "blackout"], "role": "gulf", "node": "gulf_crisis", "label": "Crisis en {c} (Golfo Pérsico)"},
+    {"kinds": ["evacuation", "airspace", "forecast"], "role": "mideast", "node": "mideast_conflict", "label": "Conflicto en {c} (Oriente Medio)"},
+    {"kinds": ["evacuation", "airspace", "travelBan", "forecast", "disaster"], "role": "chokepoint", "node": "chokepoint_risk", "label": "Riesgo en una ruta marítima clave ({c})"},
+    {"kinds": ["evacuation", "airspace", "travelBan", "blackout", "currency", "disaster"], "role": "migration_origin", "node": "displacement", "label": "Crisis en {c}, país de origen de migración"},
+    {"kinds": ["evacuation", "airspace", "forecast", "disaster", "blackout"], "role": "chips", "node": "chip_risk", "label": "Riesgo en {c}, fabricante de chips"},
+    {"kinds": ["evacuation", "airspace", "disaster", "currency"], "role": "food", "node": "food_risk", "label": "Riesgo en {c}, gran productor de alimentos"},
+    {"kinds": ["evacuation", "airspace", "currency", "disaster", "blackout"], "role": "home:trade", "node": "trade_partner_crisis", "label": "Crisis en {c}, socio comercial"},
+    {"kinds": ["evacuation", "airspace", "disaster", "blackout", "currency"], "role": "home:diaspora", "node": "diaspora_crisis", "label": "Crisis en {c}, con mucha diáspora en tu país"},
+    {"kinds": ["currency"], "role": "any", "node": "financial_stress", "label": "La moneda de {c} se hunde"},
+    {"kinds": ["cyber"], "role": "any", "node": "cyber_wave", "label": "Oleada de ciberataques en curso"},
+    {"kinds": ["fear"], "role": "any", "node": "public_fear", "label": "Miedo colectivo en búsquedas de Wikipedia"},
+    {"kinds": ["theme:pensions"], "role": "home", "node": "home_pensions_debate", "label": "Se dispara el debate sobre pensiones"},
+    {"kinds": ["theme:strikes"], "role": "home", "node": "social_protest", "label": "Más noticias de huelgas y protestas"},
+    {"kinds": ["theme:migration"], "role": "home", "node": "home_migration_debate", "label": "Se dispara el debate sobre migración y asilo"},
+    {"kinds": ["theme:security"], "role": "home", "node": "terror_threat", "label": "Más noticias de terrorismo y amenaza"},
+    {"kinds": ["theme:cost"], "role": "home", "node": "home_cost_news", "label": "Se habla más del coste de la vida"},
+    {"kinds": ["theme:eulaw"], "role": "home", "node": "eu_lawmaking", "label": "Leyes europeas en marcha"},
+    {"kinds": ["theme:energy"], "role": "home", "node": "home_energy_news", "label": "Se habla más de la energía y las facturas"},
+    {"kinds": ["inflation"], "role": "home", "node": "inflation", "label": "La inflación sube"},
+    {"kinds": ["unemployment"], "role": "home", "node": "home_unemployment", "label": "El paro sube"}
+  ],
+  "nodes": {
+    "conflict_near_eu": "Conflicto cerca de la UE",
+    "energy_supplier_crisis": "Crisis en un proveedor de energía",
+    "gulf_crisis": "Crisis en el Golfo Pérsico",
+    "mideast_conflict": "Conflicto en Oriente Medio",
+    "chokepoint_risk": "Ruta marítima clave en riesgo",
+    "displacement": "Desplazamiento de población",
+    "chip_risk": "Riesgo para chips y electrónica",
+    "food_risk": "Riesgo para cereales y fertilizantes",
+    "trade_partner_crisis": "Crisis en un socio comercial",
+    "diaspora_crisis": "Crisis en un país de origen de vecinos tuyos",
+    "financial_stress": "Tensión financiera internacional",
+    "cyber_wave": "Oleada de ciberataques",
+    "public_fear": "Miedo colectivo",
+    "home_pensions_debate": "Debate sobre pensiones",
+    "home_migration_debate": "Debate sobre migración",
+    "home_cost_news": "Preocupación por el coste de la vida",
+    "home_energy_news": "Preocupación por la energía",
+    "home_unemployment": "Sube el paro",
+    "eu_lawmaking": "Leyes europeas en marcha",
+    "gas_price": "Sube el gas en Europa",
+    "oil_price": "Sube el petróleo",
+    "inflation": "Inflación",
+    "interest_rates": "Tipos de interés más altos",
+    "asylum_demand": "Más peticiones de asilo en la UE",
+    "defense_spending": "Más gasto en defensa",
+    "budget_pressure": "Presión sobre el presupuesto público",
+    "nato_alert": "Alerta en la OTAN",
+    "terror_threat": "Amenaza terrorista",
+    "supply_shortages": "Escasez y retrasos de productos",
+    "social_protest": "Huelgas y protestas",
+    "polarization": "Polarización política",
+    "out:security": "Seguridad",
+    "out:energy": "Energía y facturas",
+    "out:prices": "Precios y coste de vida",
+    "out:jobs": "Empleo y empresas",
+    "out:pensions": "Pensiones y ayudas",
+    "out:laws": "Leyes y derechos",
+    "out:migration": "Migración y población",
+    "out:health": "Salud y medicinas",
+    "out:infrastructure": "Transporte, internet y suministros"
+  },
+  "edges": [
+    {"f": "energy_supplier_crisis", "t": "gas_price", "w": 0.7, "lag": "días a semanas", "why": "Europa compra gas por gasoducto y en barco: si falla un proveedor, el resto se encarece."},
+    {"f": "energy_supplier_crisis", "t": "oil_price", "w": 0.5, "lag": "días", "why": "Menos oferta o sanciones suben el precio del crudo en todo el mundo."},
+    {"f": "gulf_crisis", "t": "oil_price", "w": 0.8, "lag": "horas a días", "why": "Por el estrecho de Ormuz pasa una parte enorme del petróleo del mundo."},
+    {"f": "gulf_crisis", "t": "gas_price", "w": 0.6, "lag": "días", "why": "El gas licuado de Catar también sale por Ormuz."},
+    {"f": "gulf_crisis", "t": "chokepoint_risk", "w": 0.6, "lag": "días", "why": "Un conflicto en el Golfo amenaza el tráfico marítimo de la zona."},
+    {"f": "mideast_conflict", "t": "terror_threat", "w": 0.3, "lag": "semanas", "why": "Los conflictos en Oriente Medio han coincidido otras veces con subidas del nivel de amenaza en Europa."},
+    {"f": "mideast_conflict", "t": "oil_price", "w": 0.4, "lag": "días", "why": "El mercado teme que el conflicto llegue a los productores de petróleo."},
+    {"f": "mideast_conflict", "t": "displacement", "w": 0.5, "lag": "semanas a meses", "why": "La guerra obliga a huir a la población civil."},
+    {"f": "mideast_conflict", "t": "polarization", "w": 0.3, "lag": "días", "why": "Divide a la opinión pública y llena las calles de manifestaciones."},
+    {"f": "chokepoint_risk", "t": "supply_shortages", "w": 0.5, "lag": "2 a 6 semanas", "why": "Los barcos dan la vuelta por África: más días, fletes y seguros más caros."},
+    {"f": "chokepoint_risk", "t": "inflation", "w": 0.3, "lag": "1 a 3 meses", "why": "El transporte más caro acaba en el precio de lo que compras."},
+    {"f": "conflict_near_eu", "t": "nato_alert", "w": 0.7, "lag": "días", "why": "La OTAN refuerza su flanco este cuando hay tensión en la frontera."},
+    {"f": "conflict_near_eu", "t": "defense_spending", "w": 0.6, "lag": "meses", "why": "Los gobiernos europeos responden subiendo el gasto militar."},
+    {"f": "conflict_near_eu", "t": "displacement", "w": 0.6, "lag": "días a semanas", "why": "La población huye hacia la UE."},
+    {"f": "conflict_near_eu", "t": "cyber_wave", "w": 0.4, "lag": "días", "why": "Los conflictos actuales vienen con ataques informáticos a infraestructuras."},
+    {"f": "conflict_near_eu", "t": "gas_price", "w": 0.3, "lag": "días", "why": "El mercado del gas europeo reacciona a cualquier tensión en el este."},
+    {"f": "gas_price", "t": "out:energy", "w": 0.9, "lag": "1 a 3 meses en la factura", "why": "La calefacción y la luz dependen del precio del gas."},
+    {"f": "gas_price", "t": "inflation", "w": 0.6, "lag": "1 a 3 meses", "why": "La energía cara se traslada a casi todos los precios."},
+    {"f": "gas_price", "t": "out:jobs", "w": 0.3, "lag": "meses", "why": "La industria química y del acero usa mucho gas: con gas caro, recorta."},
+    {"f": "oil_price", "t": "out:prices", "w": 0.6, "lag": "días en la gasolinera", "why": "Combustible y transporte suben enseguida."},
+    {"f": "oil_price", "t": "inflation", "w": 0.5, "lag": "1 a 3 meses", "why": "El petróleo está en el coste de casi todo lo que se mueve."},
+    {"f": "inflation", "t": "out:prices", "w": 0.9, "lag": "semanas", "why": "Es, literalmente, que las cosas cuestan más."},
+    {"f": "inflation", "t": "interest_rates", "w": 0.5, "lag": "meses", "why": "El Banco Central Europeo sube los tipos para frenar la inflación."},
+    {"f": "inflation", "t": "out:pensions", "w": 0.4, "lag": "meses", "why": "Donde las pensiones y ayudas se indexan, protege el poder de compra pero aprieta las cuentas públicas."},
+    {"f": "inflation", "t": "out:jobs", "w": 0.4, "lag": "meses", "why": "Donde los salarios se indexan automáticamente, a las empresas les sube el coste laboral."},
+    {"f": "interest_rates", "t": "budget_pressure", "w": 0.4, "lag": "meses a años", "why": "Pagar la deuda pública cuesta más."},
+    {"f": "interest_rates", "t": "out:jobs", "w": 0.3, "lag": "meses", "why": "Crédito más caro: menos inversión y menos contratación."},
+    {"f": "interest_rates", "t": "out:prices", "w": 0.3, "lag": "meses", "why": "Hipotecas y préstamos más caros."},
+    {"f": "defense_spending", "t": "budget_pressure", "w": 0.6, "lag": "meses a años", "why": "Cada euro en defensa sale de otras partidas o de más deuda."},
+    {"f": "budget_pressure", "t": "out:pensions", "w": 0.6, "lag": "meses a años", "why": "Las pensiones son el mayor gasto público: es donde se buscan ahorros."},
+    {"f": "budget_pressure", "t": "social_protest", "w": 0.4, "lag": "meses", "why": "Los recortes y reformas traen huelgas."},
+    {"f": "nato_alert", "t": "out:security", "w": 0.6, "lag": "días", "why": "Más alerta militar en Europa y en los países que acogen sus mandos."},
+    {"f": "displacement", "t": "asylum_demand", "w": 0.7, "lag": "semanas a meses", "why": "Parte de quienes huyen piden asilo en la UE."},
+    {"f": "asylum_demand", "t": "out:migration", "w": 0.8, "lag": "meses", "why": "Más llegadas y más presión sobre la acogida."},
+    {"f": "asylum_demand", "t": "polarization", "w": 0.3, "lag": "meses", "why": "La migración es uno de los temas que más divide el voto."},
+    {"f": "diaspora_crisis", "t": "out:migration", "w": 0.5, "lag": "semanas", "why": "Familiares que llegan, envíos de dinero, reagrupaciones."},
+    {"f": "diaspora_crisis", "t": "social_protest", "w": 0.3, "lag": "días", "why": "Manifestaciones de la comunidad en tu país."},
+    {"f": "trade_partner_crisis", "t": "out:jobs", "w": 0.6, "lag": "semanas a meses", "why": "Se vende menos a ese país: pedidos y empleos en riesgo."},
+    {"f": "trade_partner_crisis", "t": "supply_shortages", "w": 0.3, "lag": "semanas", "why": "Llegan menos piezas y productos de allí."},
+    {"f": "financial_stress", "t": "interest_rates", "w": 0.2, "lag": "semanas", "why": "Las crisis de moneda contagian a los mercados."},
+    {"f": "financial_stress", "t": "displacement", "w": 0.2, "lag": "meses", "why": "Una moneda hundida empobrece y empuja a emigrar."},
+    {"f": "chip_risk", "t": "supply_shortages", "w": 0.5, "lag": "semanas a meses", "why": "Sin chips se paran coches, móviles y maquinaria."},
+    {"f": "chip_risk", "t": "out:jobs", "w": 0.3, "lag": "meses", "why": "La industria que los usa frena su producción."},
+    {"f": "food_risk", "t": "inflation", "w": 0.4, "lag": "1 a 4 meses", "why": "Cereales, aceites y fertilizantes más caros acaban en la cesta de la compra."},
+    {"f": "supply_shortages", "t": "out:prices", "w": 0.5, "lag": "semanas", "why": "Lo escaso se encarece."},
+    {"f": "supply_shortages", "t": "out:health", "w": 0.2, "lag": "semanas a meses", "why": "Muchas medicinas y sus principios activos vienen de fuera."},
+    {"f": "supply_shortages", "t": "out:infrastructure", "w": 0.3, "lag": "semanas", "why": "Retrasos en puertos y repuestos."},
+    {"f": "cyber_wave", "t": "out:infrastructure", "w": 0.6, "lag": "horas a días", "why": "Bancos, hospitales, transporte y administraciones son objetivo."},
+    {"f": "cyber_wave", "t": "out:security", "w": 0.3, "lag": "días", "why": "Robo de datos y fraude a particulares."},
+    {"f": "public_fear", "t": "out:security", "w": 0.2, "lag": "días", "why": "Mucha gente buscando refugios o yodo es una señal de miedo colectivo, no un hecho: se vigila."},
+    {"f": "terror_threat", "t": "out:security", "w": 0.8, "lag": "días", "why": "Más riesgo en lugares concurridos y más controles."},
+    {"f": "social_protest", "t": "out:infrastructure", "w": 0.4, "lag": "días", "why": "Las huelgas paran trenes, aeropuertos y servicios."},
+    {"f": "social_protest", "t": "out:laws", "w": 0.2, "lag": "meses", "why": "La presión en la calle cambia leyes y reformas."},
+    {"f": "polarization", "t": "out:laws", "w": 0.4, "lag": "meses", "why": "Cambian las mayorías y con ellas las leyes."},
+    {"f": "home_pensions_debate", "t": "out:pensions", "w": 0.9, "lag": "meses", "why": "Cuando la prensa se llena del tema es que hay cambios sobre la mesa."},
+    {"f": "home_pensions_debate", "t": "social_protest", "w": 0.4, "lag": "semanas", "why": "Las reformas de pensiones suelen traer huelgas."},
+    {"f": "home_migration_debate", "t": "out:migration", "w": 0.7, "lag": "meses", "why": "Debate intenso suele ir antes de cambios en la acogida y las leyes."},
+    {"f": "home_migration_debate", "t": "polarization", "w": 0.3, "lag": "semanas", "why": "Es uno de los temas que más divide."},
+    {"f": "home_cost_news", "t": "out:prices", "w": 0.7, "lag": "semanas", "why": "La prensa refleja subidas que la gente ya nota."},
+    {"f": "home_energy_news", "t": "out:energy", "w": 0.7, "lag": "semanas", "why": "La prensa refleja subidas de facturas o problemas de suministro."},
+    {"f": "home_unemployment", "t": "out:jobs", "w": 0.9, "lag": "ya", "why": "Dato oficial de paro."},
+    {"f": "home_unemployment", "t": "budget_pressure", "w": 0.3, "lag": "meses", "why": "Menos cotizaciones y más prestaciones."},
+    {"f": "eu_lawmaking", "t": "out:laws", "w": 0.8, "lag": "meses a años", "why": "Los reglamentos europeos se aplican directamente y las directivas se trasladan a la ley nacional."}
+  ],
+  "profiles": {
+    "BE": {
+      "name": "Bélgica",
+      "exposure": {
+        "energy": {"w": 1.0, "why": "No produce gas: lo importa todo, por gasoducto (sobre todo de Noruega) y en barco por la terminal de gas licuado de Zeebrugge. Además está cerrando parte de sus centrales nucleares.", "refs": [{"n": "CREG · regulador de la energía", "u": "https://www.creg.be"}, {"n": "Fluxys · red de gas", "u": "https://www.fluxys.com"}]},
+        "prices": {"w": 0.9, "why": "Economía muy abierta: lo que pasa fuera entra rápido en los precios.", "refs": [{"n": "Statbel · estadística oficial", "u": "https://statbel.fgov.be"}]},
+        "jobs": {"w": 0.9, "why": "Vive de exportar (química, farmacia, puerto de Amberes-Brujas). Los salarios se indexan automáticamente a la inflación, lo que encarece a las empresas cuando suben los precios.", "refs": [{"n": "Banco Nacional de Bélgica", "u": "https://www.nbb.be"}, {"n": "Puerto de Amberes-Brujas", "u": "https://www.portofantwerpbruges.com"}]},
+        "pensions": {"w": 0.8, "why": "Población que envejece y cuentas públicas ajustadas. Pensiones y ayudas también se indexan a la inflación y su reforma es un debate político abierto.", "refs": [{"n": "Oficina Federal de Planificación", "u": "https://www.plan.be"}]},
+        "laws": {"w": 0.8, "why": "Las leyes europeas se aplican directamente o se trasladan a la ley belga, y Bruselas es la sede de las instituciones de la UE.", "refs": [{"n": "Parlamento Europeo", "u": "https://www.europarl.europa.eu"}, {"n": "Cámara de Representantes", "u": "https://www.lachambre.be"}]},
+        "migration": {"w": 0.7, "why": "Destino de asilo en la UE, con grandes comunidades de origen marroquí, turco y congoleño.", "refs": [{"n": "Fedasil · acogida de solicitantes de asilo", "u": "https://www.fedasil.be"}, {"n": "Statbel · población", "u": "https://statbel.fgov.be"}]},
+        "security": {"w": 0.7, "why": "Acoge la sede de la OTAN en Bruselas y el mando militar SHAPE cerca de Mons. El OCAM fija el nivel de amenaza terrorista.", "refs": [{"n": "OCAM · nivel de amenaza", "u": "https://cuta.belgium.be"}, {"n": "OTAN", "u": "https://www.nato.int"}]},
+        "health": {"w": 0.4, "why": "Gran productor farmacéutico, pero muchos principios activos vienen de Asia.", "refs": [{"n": "AFMPS · agencia del medicamento", "u": "https://www.afmps.be"}]},
+        "infrastructure": {"w": 0.6, "why": "Nudo logístico y de datos del norte de Europa; las huelgas paran trenes y aeropuertos con frecuencia.", "refs": [{"n": "Puerto de Amberes-Brujas", "u": "https://www.portofantwerpbruges.com"}]}
+      }
+    }
+  }
+}
+''';

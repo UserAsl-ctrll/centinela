@@ -1,0 +1,323 @@
+import 'dart:convert';
+import 'dart:math';
+
+import '../../../core/countries.dart';
+import '../../../core/events.dart';
+import '../foresight.dart';
+import 'knowledge.dart';
+import 'series.dart';
+
+/// Una arista del grafo causal.
+class CausalEdge {
+  const CausalEdge({required this.from, required this.to, required this.weight, required this.lag, required this.why});
+  final String from;
+  final String to;
+  final double weight;
+  final String lag;
+  final String why;
+}
+
+/// Qué señal, en un país con qué papel, pone en marcha qué nodo.
+class CausalEntry {
+  const CausalEntry({required this.kinds, required this.role, required this.node, required this.label});
+  final Set<String> kinds;
+  final String role;
+  final String node;
+  final String label;
+}
+
+/// Exposición de un país en un ámbito.
+class Exposure {
+  const Exposure({required this.weight, required this.why, this.refs = const []});
+  final double weight;
+  final String why;
+  final List<SourceRef> refs;
+}
+
+/// La base de conocimiento ([knowledgeJson]) ya leída.
+class Knowledge {
+  Knowledge._(this.roles, this.homeRoles, this.entries, this.nodes, this.edges, this.profiles);
+
+  factory Knowledge.parse(String raw) {
+    final j = jsonDecode(raw) as Map<String, dynamic>;
+    Set<String> codes(Object? l) => {for (final c in (l as List? ?? const [])) '$c'};
+    final roles = {for (final e in (j['roles'] as Map<String, dynamic>).entries) e.key: codes(e.value)};
+    final homeRoles = {
+      for (final e in (j['homeRoles'] as Map<String, dynamic>? ?? const {}).entries)
+        e.key: {for (final r in (e.value as Map<String, dynamic>).entries) r.key: codes(r.value)},
+    };
+    final entries = [
+      for (final e in (j['entries'] as List).cast<Map<String, dynamic>>())
+        CausalEntry(
+          kinds: codes(e['kinds']),
+          role: e['role'] as String,
+          node: e['node'] as String,
+          label: e['label'] as String,
+        ),
+    ];
+    final nodes = (j['nodes'] as Map<String, dynamic>).cast<String, String>();
+    final edges = <String, List<CausalEdge>>{};
+    for (final e in (j['edges'] as List).cast<Map<String, dynamic>>()) {
+      final edge = CausalEdge(
+        from: e['f'] as String,
+        to: e['t'] as String,
+        weight: (e['w'] as num).toDouble(),
+        lag: e['lag'] as String? ?? '',
+        why: e['why'] as String? ?? '',
+      );
+      edges.putIfAbsent(edge.from, () => []).add(edge);
+    }
+    final profiles = <String, ({String name, Map<ImpactDomain, Exposure> exposure})>{};
+    for (final p in (j['profiles'] as Map<String, dynamic>).entries) {
+      final v = p.value as Map<String, dynamic>;
+      profiles[p.key] = (
+        name: v['name'] as String,
+        exposure: {
+          for (final e in (v['exposure'] as Map<String, dynamic>).entries)
+            ImpactDomain.values.byName(e.key): Exposure(
+              weight: ((e.value as Map)['w'] as num).toDouble(),
+              why: (e.value as Map)['why'] as String,
+              refs: [for (final r in ((e.value as Map)['refs'] as List? ?? const [])) SourceRef(name: r['n'] as String, url: r['u'] as String?)],
+            ),
+        },
+      );
+    }
+    return Knowledge._(roles, homeRoles, entries, nodes, edges, profiles);
+  }
+
+  static Knowledge? _builtIn;
+  static Knowledge get builtIn => _builtIn ??= Knowledge.parse(knowledgeJson);
+
+  final Map<String, Set<String>> roles;
+  final Map<String, Map<String, Set<String>>> homeRoles;
+  final List<CausalEntry> entries;
+  final Map<String, String> nodes;
+  final Map<String, List<CausalEdge>> edges;
+  final Map<String, ({String name, Map<ImpactDomain, Exposure> exposure})> profiles;
+
+  String label(String node) => nodes[node] ?? node;
+
+  /// ¿Tiene [country] el papel [role] para alguien que vive en [home]?
+  bool hasRole(String role, String? country, String home) {
+    if (role == 'any') return true;
+    if (country == null) return false;
+    if (role == 'home') return country == home;
+    if (country == home) return false; // lo de tu país entra por sus propios temas
+    if (role.startsWith('home:')) return homeRoles[home]?[role.substring(5)]?.contains(country) ?? false;
+    return roles[role]?.contains(country) ?? false;
+  }
+
+  /// Camino más corto de [from] a [to] en el grafo (null = no hay).
+  List<String>? path(String from, String to, {int maxDepth = 5}) {
+    final prev = <String, String>{};
+    var frontier = [from];
+    final seen = {from};
+    for (var d = 0; d < maxDepth && frontier.isNotEmpty; d++) {
+      final next = <String>[];
+      for (final n in frontier) {
+        for (final e in edges[n] ?? const <CausalEdge>[]) {
+          if (!seen.add(e.to)) continue;
+          prev[e.to] = n;
+          if (e.to == to) {
+            final out = [to];
+            var c = to;
+            while (prev.containsKey(c)) {
+              c = prev[c]!;
+              out.add(c);
+            }
+            return out.reversed.toList();
+          }
+          next.add(e.to);
+        }
+      }
+      frontier = next;
+    }
+    return null;
+  }
+}
+
+/// Propaga lo que pasa en el mundo por el grafo causal hasta tu país.
+///
+/// 1. Cada suceso con señal se traduce en un «tipo» (evacuación, apagón,
+///    tema de prensa de tu país, inflación…) y, según el papel de su país
+///    para el tuyo, entra en uno o varios nodos del grafo.
+/// 2. Fuerza de entrada = gravedad del suceso × peso de su tipo (más si en
+///    ese país ya se cruzan varias señales).
+/// 3. Se recorre el grafo multiplicando por la fuerza de cada arista
+///    (se para por debajo de [minStrength] o a [maxDepth] pasos).
+/// 4. Al llegar a un ámbito de tu vida (`out:*`) se multiplica por lo
+///    expuesto que está tu país en él.
+/// 5. Por ámbito, se junta lo de orígenes distintos con un O lógico
+///    (1 − Π(1 − fuerza)): dos causas independientes suman, pero nunca
+///    pasan de 1. «Muy probable» exige al menos dos orígenes distintos.
+abstract final class Impact {
+  static const maxDepth = 6;
+  static const minStrength = 0.03;
+  static const maxChains = 4;
+
+  static double _levelWeight(WorldLevel l) => switch (l) {
+    WorldLevel.low => 0.2,
+    WorldLevel.elevated => 0.4,
+    WorldLevel.high => 0.7,
+    WorldLevel.critical => 1.0,
+  };
+
+  /// Tipo de señal de un suceso para el grafo (null = no entra).
+  static ({String kind, double weight})? kindOf(WorldItem i) {
+    final k = Foresight.kindOf(i);
+    if (k != null) return (kind: k.name, weight: k.weight / 3);
+    return switch (i.feed) {
+      'kev' => (kind: 'cyber', weight: 0.6),
+      'wiki' => (kind: 'fear', weight: 0.5),
+      'home' => (kind: 'theme:${i.id.split(':').last}', weight: 0.8),
+      'eurostat' when i.id.endsWith(':hicp') => (kind: 'inflation', weight: 1.0),
+      'eurostat' when i.id.endsWith(':unemp') => (kind: 'unemployment', weight: 1.0),
+      _ => null,
+    };
+  }
+
+  static Likelihood _words(double score, int origins) {
+    if (score >= 0.7 && origins >= 2) return Likelihood.veryLikely;
+    if (score >= 0.45) return Likelihood.likely;
+    if (score >= 0.25) return Likelihood.evenChance;
+    if (score >= 0.1) return Likelihood.unlikely;
+    return Likelihood.veryUnlikely;
+  }
+
+  static List<HomeImpact> evaluate(
+    List<WorldItem> items,
+    List<WorldHypothesisSet> sets,
+    String home,
+    DateTime now, {
+    Knowledge? knowledge,
+    String Function(String feed)? feedName,
+  }) {
+    final k = knowledge ?? Knowledge.builtIn;
+    final profile = k.profiles[home];
+    if (profile == null) return const [];
+    final crossed = {for (final s in sets) s.country};
+    String name(String feed) => feedName?.call(feed) ?? feed;
+
+    // Entradas: (nodo, etiqueta de origen) → fuerza y pruebas.
+    final starts = <String, ({String node, String origin, double strength, List<WorldItem> items})>{};
+    for (final i in items) {
+      if (now.difference(i.at) > Foresight.window && i.feed != 'state' && i.feed != 'easa') continue;
+      final kind = kindOf(i);
+      if (kind == null) continue;
+      for (final e in k.entries) {
+        if (!e.kinds.contains(kind.kind) || !k.hasRole(e.role, i.country, home)) continue;
+        final country = i.country == null ? '' : (Countries.byCode(i.country!)?.name ?? i.country!);
+        final origin = e.label.replaceAll('{c}', country);
+        var s = _levelWeight(i.level) * kind.weight;
+        if (crossed.contains(i.country)) s = min(1.0, s * 1.25);
+        final key = '${e.node}|$origin';
+        final had = starts[key];
+        starts[key] = (
+          node: e.node,
+          origin: origin,
+          strength: max(s, had?.strength ?? 0.0),
+          items: [...?had?.items, i],
+        );
+      }
+    }
+
+    // Propagación.
+    final chains = <ImpactDomain, List<ImpactChain>>{};
+    for (final st in starts.values) {
+      final sources = [
+        for (final i in st.items) ...[
+          SourceRef(name: name(i.feed), url: i.url, at: i.at, verification: i.verification),
+          ...i.refs,
+        ],
+      ];
+      void walk(String node, double s, List<ImpactStep> steps, Set<String> seen) {
+        if (node.startsWith('out:')) {
+          final domain = ImpactDomain.values.byName(node.substring(4));
+          final exp = profile.exposure[domain]?.weight ?? 0.5;
+          final total = s * exp;
+          if (total < minStrength) return;
+          chains
+              .putIfAbsent(domain, () => [])
+              .add(
+                ImpactChain(
+                  origin: st.origin,
+                  steps: steps,
+                  strength: total,
+                  sources: sources,
+                  evidence: [for (final i in st.items) i.id],
+                ),
+              );
+          return;
+        }
+        if (steps.length >= maxDepth) return;
+        for (final e in k.edges[node] ?? const <CausalEdge>[]) {
+          final ns = s * e.weight;
+          if (ns < minStrength || seen.contains(e.to)) continue;
+          walk(e.to, ns, [...steps, ImpactStep(label: k.label(e.to), why: e.why, lag: e.lag)], {...seen, e.to});
+        }
+      }
+
+      walk(st.node, st.strength, [ImpactStep(label: k.label(st.node))], {st.node});
+    }
+
+    final out = <HomeImpact>[];
+    for (final domain in ImpactDomain.values) {
+      final list = chains[domain] ?? const <ImpactChain>[];
+      // Por origen, la cadena más fuerte; luego O lógico entre orígenes.
+      final best = <String, ImpactChain>{};
+      for (final c in list) {
+        final had = best[c.origin];
+        if (had == null || c.strength > had.strength) best[c.origin] = c;
+      }
+      final top = best.values.toList()..sort((a, b) => b.strength.compareTo(a.strength));
+      final score = 1 - top.fold<double>(1, (p, c) => p * (1 - c.strength));
+      final exp = profile.exposure[domain];
+      out.add(
+        HomeImpact(
+          domain: domain,
+          score: score,
+          likelihood: _words(score, top.length),
+          chains: top.take(maxChains).toList(),
+          exposure: exp?.why ?? '',
+          exposureSources: exp?.refs ?? const [],
+        ),
+      );
+    }
+    out.sort((a, b) => b.score.compareTo(a.score));
+    return out;
+  }
+
+  /// Nodo del grafo que representa una serie (para explicar correlaciones).
+  static String? nodeOfSeries(SeriesMeta m, String home, Knowledge k) {
+    final id = m.id;
+    if (id.startsWith('home:')) {
+      final theme = id.split(':').last;
+      for (final e in k.entries) {
+        if (e.kinds.contains('theme:$theme')) return e.node;
+      }
+    }
+    if (id.startsWith('wiki:')) return 'public_fear';
+    if (id.startsWith('kev:')) return 'cyber_wave';
+    if (id.startsWith('fx:')) return 'financial_stress';
+    if (id.startsWith('gdelt:conflict')) return 'conflict_near_eu';
+    if (id.startsWith('ioda:') || id.startsWith('evt:')) {
+      for (final e in k.entries) {
+        if (e.role != 'any' && e.role != 'home' && k.hasRole(e.role, m.country, home)) return e.node;
+      }
+    }
+    return null;
+  }
+
+  /// Explica una correlación descubierta con un camino del grafo, si lo hay.
+  static String? explain(DiscoveredLink l, SeriesBook book, String home, {Knowledge? knowledge}) {
+    final k = knowledge ?? Knowledge.builtIn;
+    final ma = book.meta[l.a], mb = book.meta[l.b];
+    if (ma == null || mb == null) return null;
+    final a = nodeOfSeries(ma, home, k), b = nodeOfSeries(mb, home, k);
+    if (a == null || b == null) return null;
+    if (a == b) return 'Miden lo mismo visto desde dos fuentes: ${k.label(a)}.';
+    final p = k.path(a, b) ?? k.path(b, a);
+    if (p == null) return null;
+    return p.map(k.label).join(' → ');
+  }
+}

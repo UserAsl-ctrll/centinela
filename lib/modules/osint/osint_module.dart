@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:isolate';
 
+import '../../core/countries.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../../core/module.dart';
@@ -7,6 +9,11 @@ import 'anomaly.dart';
 import 'codec.dart';
 import 'delta.dart';
 import 'early.dart';
+import 'engine/discovery.dart';
+import 'engine/home_sources.dart';
+import 'engine/impact.dart';
+import 'engine/recorders.dart';
+import 'engine/series.dart';
 import 'feeds.dart';
 import 'foresight.dart';
 import 'fetcher.dart';
@@ -42,9 +49,34 @@ class OsintModule implements SurvivalModule {
     this.autoSchedule = true,
     this.earlyWarning = true,
     IntelStore? history,
+    EngineStore? engineStore,
+    this.home = 'BE',
   }) : _fetcher = fetcher ?? HttpJsonFetcher(),
        _store = store ?? PrefsWorldStore(),
-       _history = history ?? FileIntelStore.app();
+       _history = history ?? FileIntelStore.app(),
+       _engineStore = engineStore ?? FileEngineStore();
+
+  /// País donde vive el usuario (de momento, Bélgica).
+  final String home;
+
+  /// Series diarias y patrones descubiertos (motor de correlaciones).
+  final EngineStore _engineStore;
+  SeriesBook _book = SeriesBook();
+  List<DiscoveredLink> _links = const [];
+  DateTime? _discoveredAt;
+  bool _engineLoaded = false;
+
+  /// Cada cuánto se buscan correlaciones nuevas entre todas las series.
+  static const discoverEvery = Duration(hours: 12);
+
+  /// La memoria de series se guarda como mucho así de a menudo.
+  static const engineSaveEvery = Duration(hours: 1);
+  DateTime? _engineSavedAt;
+
+  /// Los temas de la prensa de tu país van en segundo plano (GDELT es lento).
+  bool _homeRunning = false;
+  DateTime? _homeFailedAt;
+  String? _homeError;
 
   final JsonFetcher _fetcher;
   final WorldStore _store;
@@ -88,6 +120,8 @@ class OsintModule implements SurvivalModule {
     'fx': Duration(hours: 12),
     'ioda': Duration(hours: 1),
     'poly': Duration(hours: 1),
+    'home': Duration(hours: 12),
+    'eurostat': Duration(hours: 24),
   };
 
   static const patrolEvery = Duration(minutes: 15);
@@ -126,6 +160,28 @@ class OsintModule implements SurvivalModule {
     'fx': 'BCE · monedas que se hunden',
     'ioda': 'IODA · cortes de internet',
     'poly': 'Polymarket · lo que se apuesta',
+    'home': 'GDELT · prensa de tu país por temas',
+    'eurostat': 'Eurostat · inflación y paro',
+  };
+
+  /// Página de cada fuente, para cuando un dato no trae enlace propio.
+  static const feedPages = {
+    'gdacs': 'https://www.gdacs.org',
+    'usgs': 'https://earthquake.usgs.gov',
+    'eonet': 'https://eonet.gsfc.nasa.gov',
+    'swpc': 'https://www.swpc.noaa.gov',
+    'gdelt': 'https://www.gdeltproject.org',
+    'emsc': 'https://www.emsc-csem.org',
+    'firms': 'https://firms.modaps.eosdis.nasa.gov',
+    'state': 'https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html',
+    'easa': 'https://www.easa.europa.eu/en/domains/air-operations/czibs',
+    'kev': 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
+    'wiki': 'https://pageviews.wmcloud.org',
+    'fx': 'https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html',
+    'ioda': 'https://ioda.inetintel.cc.gatech.edu',
+    'poly': 'https://polymarket.com',
+    'home': 'https://www.gdeltproject.org',
+    'eurostat': 'https://ec.europa.eu/eurostat',
   };
 
   /// Lo último de cada fuente lenta: cuándo se bajó, qué dio y su línea base.
@@ -184,6 +240,7 @@ class OsintModule implements SurvivalModule {
         if (i.claim != Claim.fact) i,
     ];
     unawaited(_quietly(() => _history.prune(ctx.now().subtract(historyKeep))));
+    if (earlyWarning) await _loadEngine();
 
     _subs
       ..add(ctx.bus.on<WorldRefresh>().listen((_) => unawaited(sweep())))
@@ -285,6 +342,7 @@ class OsintModule implements SurvivalModule {
       if (earlyWarning) _earlyWarning(now, status, byFeed),
     ]);
     if (_stopped) return;
+    if (earlyWarning) await _engineStep(now, byFeed);
 
     final prevIndex = _mem.index;
     // Primera vuelta propia aunque ya haya llegado algo por la malla: lo de
@@ -407,6 +465,10 @@ class OsintModule implements SurvivalModule {
   /// última foto. Lo siguiente se aprende de cero.
   Future<void> _clearHistory(ModuleContext ctx) async {
     await _quietly(_history.clear);
+    await _quietly(_engineStore.clear);
+    _book = SeriesBook();
+    _links = const [];
+    _discoveredAt = null;
     _mem = const WorldMemory();
     _signals = const [];
     _baselines = const [];
@@ -506,6 +568,7 @@ class OsintModule implements SurvivalModule {
     final index = WorldIndex.score(items, pulse, now);
     final sets = Foresight.evaluate(items, now, here: here);
     final family = Foresight.family(items, sets);
+    final impacts = Impact.evaluate(items, sets, home, now, feedName: (f) => feedNames[f] ?? f);
     final calmed = calmedBefore + delta.calmed;
 
     ctx.bus.publish(
@@ -525,6 +588,9 @@ class OsintModule implements SurvivalModule {
         baselines: [..._baselines, for (final e in _early.values) ...e.baselines],
         hypotheses: sets,
         family: family,
+        impacts: impacts,
+        discoveries: _links,
+        home: (code: home, name: Countries.byCode(home)?.name ?? home),
       ),
     );
     _familyAlert(ctx, family, now);
@@ -546,6 +612,79 @@ class OsintModule implements SurvivalModule {
       /* sin poder guardar, sigue funcionando en memoria */
     }
     return calmed;
+  }
+
+  /// Temas de la prensa de tu país (pensiones, huelgas, migración…): volumen
+  /// de 3 meses, pico frente a lo normal y, si hay pico, los artículos.
+  Future<void> _loadHome(DateTime now) async {
+    final items = <WorldItem>[];
+    final name = Countries.byCode(home)?.name ?? home;
+    var ok = 0;
+    String? error;
+    for (final t in HomeSources.themes[home]!) {
+      if (_stopped) return;
+      try {
+        if (gdeltGap > Duration.zero) await Future<void>.delayed(gdeltGap);
+        final daily = HomeSources.parseDaily(await _fetcher.get(HomeSources.themeUri(home, t)));
+        if (daily.isEmpty) continue;
+        ok++;
+        Recorders.themes(_book, home, t.id, 'Prensa de $name: ${t.label}', daily);
+        final spike = HomeSources.spike(daily, now);
+        if (spike == null || spike.z < 3 || spike.ratio < 1.5) continue;
+        var articles = const <WorldHeadline>[];
+        try {
+          if (gdeltGap > Duration.zero) await Future<void>.delayed(gdeltGap);
+          articles = HomeSources.parseArticles(await _fetcher.get(HomeSources.articlesUri(home, t)));
+        } catch (_) {
+          // El pico vale aunque no lleguen los artículos.
+        }
+        items.addAll([?HomeSources.themeItem(home, name, t, daily, articles, now)]);
+      } catch (e) {
+        error = _errorText(e);
+      }
+    }
+    if (ok == 0) {
+      _homeFailedAt = now;
+      _homeError = error ?? 'Sin datos';
+      return;
+    }
+    _homeError = null;
+    _early['home'] = (at: now, items: items, baselines: const <WorldBaseline>[]);
+  }
+
+  /// Motor de correlaciones: apunta las series del día, busca relaciones
+  /// nuevas cada [discoverEvery] (en otro hilo) y valida las ya vistas.
+  Future<void> _engineStep(DateTime now, Map<String, List<WorldItem>> byFeed) async {
+    Recorders.events(_book, [for (final l in byFeed.values) ...l], now);
+    _book.prune(now);
+    var changed = false;
+    if (_discoveredAt == null || now.difference(_discoveredAt!) >= discoverEvery) {
+      final fresh = await _quietly(() => _discoverApart(_book, now)) ?? const <DiscoveredLink>[];
+      final updated = Discovery.update(_links, fresh, _book, now);
+      _links = [
+        for (final l in updated)
+          if (Impact.explain(l, _book, home) case final why?) l.copyWith(explanation: why) else l,
+      ];
+      _discoveredAt = now;
+      changed = true;
+    }
+    if (changed || _engineSavedAt == null || now.difference(_engineSavedAt!) >= engineSaveEvery) {
+      _engineSavedAt = now;
+      await _quietly(() => _engineStore.write(EngineCodec.encode(_book, _links, _discoveredAt)));
+    }
+  }
+
+  /// Estática: así el cierre que viaja al otro hilo solo lleva las series.
+  static Future<List<DiscoveredLink>> _discoverApart(SeriesBook book, DateTime now) =>
+      Isolate.run(() => Discovery.discover(book, now));
+
+  Future<void> _loadEngine() async {
+    if (_engineLoaded) return;
+    _engineLoaded = true;
+    final d = EngineCodec.decode(await _quietly(_engineStore.read));
+    _book = d.book;
+    _links = d.links;
+    _discoveredAt = d.at;
   }
 
   /// Fuentes lentas de alerta temprana: cada una a su ritmo ([earlyEvery]); entre
@@ -572,11 +711,28 @@ class OsintModule implements SurvivalModule {
       }
     }
 
+    // Prensa de tu país: en segundo plano; entra en la vuelta siguiente.
+    final cachedHome = _early['home'];
+    if (cachedHome != null) {
+      byFeed['home'] = cachedHome.items;
+      status['home'] = WorldFeedStatus(id: 'home', name: feedNames['home']!, ok: true, count: cachedHome.items.length);
+    } else if (_homeError != null) {
+      status['home'] = WorldFeedStatus(id: 'home', name: feedNames['home']!, ok: false, error: _homeError);
+    }
+    final homeStale = cachedHome == null || now.difference(cachedHome.at) >= earlyEvery['home']!;
+    final homeRetry = _homeFailedAt == null || now.difference(_homeFailedAt!) >= const Duration(hours: 1);
+    if (homeStale && homeRetry && !_homeRunning && HomeSources.themes.containsKey(home)) {
+      _homeRunning = true;
+      unawaited(_loadHome(now).whenComplete(() => _homeRunning = false));
+    }
+
     await Future.wait([
       one('state', () async => (items: Early.parseState(await _fetcher.text(Early.stateUri), now), baselines: const <WorldBaseline>[])),
       one('easa', () async => (items: Early.parseEasa(await _fetcher.text(Early.easaUri), now), baselines: const <WorldBaseline>[])),
       one('kev', () async {
-        final r = Early.parseKev(await _fetcher.get(Early.kevUri), now);
+        final json = await _fetcher.get(Early.kevUri);
+        Recorders.kev(_book, json, now);
+        final r = Early.parseKev(json, now);
         return (items: [?r.signal], baselines: [r.baseline]);
       }),
       one('wiki', () async {
@@ -594,14 +750,43 @@ class OsintModule implements SurvivalModule {
             }
           }
           if (byDay.isEmpty) throw const FeedError('Sin datos');
+          Recorders.wiki(_book, lang, byDay);
           final r = Early.fearSignal(lang, byDay, now);
           baselines.add(r.baseline);
           items.addAll([?r.signal]);
         }
         return (items: items, baselines: baselines);
       }),
-      one('fx', () async => (items: Early.parseFx(await _fetcher.get(Early.fxUri(now)), now), baselines: const <WorldBaseline>[])),
-      one('ioda', () async => (items: Early.parseIoda(await _fetcher.get(Early.iodaUri(now)), now), baselines: const <WorldBaseline>[])),
+      one('fx', () async {
+        if (_book.lastDay('fx:USD') == null) {
+          try {
+            Recorders.fx(_book, await _fetcher.get(Recorders.fxHistoryUri(now)));
+          } on FeedError {
+            // Sin historia larga: se irá formando día a día.
+          }
+        }
+        final json = await _fetcher.get(Early.fxUri(now));
+        Recorders.fx(_book, json);
+        return (items: Early.parseFx(json, now), baselines: const <WorldBaseline>[]);
+      }),
+      one('ioda', () async {
+        final json = await _fetcher.get(Early.iodaUri(now));
+        Recorders.ioda(_book, json, now);
+        return (items: Early.parseIoda(json, now), baselines: const <WorldBaseline>[]);
+      }),
+      one('eurostat', () async {
+        final name = Countries.byCode(home)?.name ?? home;
+        final hicp = HomeSources.parseJsonStat(await _fetcher.get(HomeSources.hicpUri(home)));
+        final unemp = HomeSources.parseJsonStat(await _fetcher.get(HomeSources.unempUri(home)));
+        if (hicp.isEmpty && unemp.isEmpty) throw const FeedError('Sin datos');
+        return (
+          items: [
+            ?HomeSources.hicpItem(home, name, hicp, now),
+            ?HomeSources.unempItem(home, name, unemp, now),
+          ],
+          baselines: const <WorldBaseline>[],
+        );
+      }),
       one('poly', () async => (items: Early.parsePolymarket(await _fetcher.get(Early.polymarketUri), now), baselines: const <WorldBaseline>[])),
     ]);
   }

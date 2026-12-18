@@ -11,6 +11,7 @@ import '../map/world_map.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'world_future.dart';
+import 'world_home.dart';
 
 /// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
 /// cifra, mapa de lo que pasa, lo nuevo, el pulso de la prensa y las fuentes.
@@ -50,6 +51,7 @@ class WorldScreen extends StatelessWidget {
           else ...[
             // Primero lo que puede venir y por qué; luego tu familia; después lo que ya pasa.
             FutureSection(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
+            if (snap.impacts.isNotEmpty) ...[const SizedBox(height: Ui.gap), HomeImpactSection(snapshot: snap, now: t)],
             if (snap.family case final f?) ...[const SizedBox(height: Ui.gap), _FamilyCard(f)],
             const SizedBox(height: Ui.gap),
             _StatusCard(snap, t),
@@ -74,6 +76,7 @@ class WorldScreen extends StatelessWidget {
               const SizedBox(height: Ui.gap),
               _PulseCard(snap, t),
             ],
+            if (snap.home != null) ...[const SizedBox(height: Ui.gap), DiscoveriesSection(snapshot: snap, now: t)],
             const SizedBox(height: Ui.gap),
             _FeedsCard(snap, onClear: () => bus.publish(WorldClearHistory(source: 'ui', at: now()))),
           ],
@@ -676,6 +679,10 @@ class _ItemSheet extends StatelessWidget {
               style: Txt.bodySoft.copyWith(fontSize: 12),
             ),
             if (i.url case final url?) ...[const SizedBox(height: 12), _LinkRow(url)],
+            if (i.refs.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              SourcesList(sources: i.refs, now: now, title: 'ARTÍCULOS Y DOCUMENTOS'),
+            ],
           ],
         ),
       ),
@@ -698,6 +705,8 @@ class _ItemSheet extends StatelessWidget {
     'wiki' => 'Wikimedia (lecturas de Wikipedia); la medida es de Centinela',
     'fx' => 'Banco Central Europeo (tipos de referencia, vía Frankfurter)',
     'ioda' => 'IODA, Georgia Tech (cortes de internet medidos desde fuera)',
+    'home' => 'GDELT (prensa de tu país por temas); el pico lo mide Centinela',
+    'eurostat' => 'Eurostat (estadística oficial de la UE)',
     'poly' => 'Polymarket (mercado de predicción): lo que se apuesta, no lo que pasa',
     _ => id,
   };

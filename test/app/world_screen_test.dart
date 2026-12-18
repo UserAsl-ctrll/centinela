@@ -298,4 +298,98 @@ void main() {
     await tester.scrollUntilVisible(find.text('Más ciberataques de lo normal').first, 200);
     expect(find.text('SE VIGILA'), findsOneWidget);
   });
+
+  testWidgets('qué significa para tu país, con el camino causal y sus fuentes; y los patrones de la máquina', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final now = DateTime.utc(2026, 12, 18, 9);
+    final bus = EventBus();
+    final board = Blackboard(bus);
+    addTearDown(board.dispose);
+    final chain = ImpactChain(
+      origin: 'Crisis en Bielorrusia, a las puertas de la UE',
+      steps: const [
+        ImpactStep(label: 'Conflicto cerca de la UE'),
+        ImpactStep(label: 'Alerta en la OTAN', why: 'La OTAN refuerza su flanco este.', lag: 'días'),
+        ImpactStep(label: 'Seguridad', why: 'Más alerta en los países que acogen sus mandos.', lag: 'días'),
+      ],
+      strength: 0.3,
+      sources: [SourceRef(name: 'Departamento de Estado de EE. UU.', url: 'https://travel.state.gov/x', at: now)],
+    );
+    bus.publish(
+      WorldSnapshot(
+        source: 'osint',
+        at: now,
+        checkedAt: now,
+        items: const [],
+        feeds: const [],
+        index: 20,
+        trend: WorldTrend.steady,
+        home: (code: 'BE', name: 'Bélgica'),
+        impacts: [
+          HomeImpact(
+            domain: ImpactDomain.security,
+            score: 0.3,
+            likelihood: Likelihood.evenChance,
+            chains: [chain],
+            exposure: 'Acoge la sede de la OTAN.',
+            exposureSources: const [SourceRef(name: 'OTAN', url: 'https://www.nato.int')],
+          ),
+          const HomeImpact(domain: ImpactDomain.energy, score: 0, likelihood: Likelihood.veryUnlikely, chains: [], exposure: 'Importa todo su gas.'),
+        ],
+        discoveries: [
+          DiscoveredLink(
+            a: 'ioda:BY',
+            b: 'kev:week',
+            aLabel: 'Cortes de internet en Bielorrusia',
+            bLabel: 'Ciberataques nuevos (7 días)',
+            lagDays: 3,
+            r: 0.52,
+            n: 120,
+            q: 0.004,
+            discoveredAt: now.subtract(const Duration(days: 40)),
+            status: LinkStatus.confirmed,
+            explanation: 'Conflicto cerca de la UE → Oleada de ciberataques',
+          ),
+        ],
+      ),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: Scaffold(
+          body: ListenableBuilder(
+            listenable: board,
+            builder: (_, _) => WorldScreen(board: board, bus: bus, now: () => now),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('QUÉ SIGNIFICA PARA BÉLGICA'), findsOneWidget);
+    expect(find.text('Seguridad'), findsOneWidget);
+    expect(find.text('Medio'), findsOneWidget);
+    expect(find.textContaining('Por: Crisis en Bielorrusia'), findsOneWidget);
+    expect(find.text('Energía y facturas'), findsNothing, reason: 'sin efecto: no se enseña');
+
+    await tester.ensureVisible(find.text('Seguridad'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Seguridad'));
+    await tester.pumpAndSettle();
+    expect(find.text('Seguridad en Bélgica'), findsOneWidget);
+    expect(find.text('POR QUÉ TE PUEDE AFECTAR'), findsOneWidget);
+    expect(find.text('Alerta en la OTAN'), findsOneWidget);
+    expect(find.text('Retraso típico: días'), findsNWidgets(2));
+    expect(find.text('Departamento de Estado de EE. UU.'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Seguridad en Bélgica'))).pop();
+    await tester.pumpAndSettle();
+
+    final sentence = find.text(
+      'Cuando cambia «Cortes de internet en Bielorrusia», «Ciberataques nuevos (7 días)» suele moverse en el mismo sentido 3 días después.',
+    );
+    await tester.scrollUntilVisible(sentence, 300);
+    expect(find.text('PATRONES QUE HA VISTO LA MÁQUINA'), findsOneWidget);
+    expect(find.text('Confirmado · fuerza 52 % · 120 días · explicado'), findsOneWidget);
+  });
 }

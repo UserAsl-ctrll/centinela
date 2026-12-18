@@ -634,6 +634,7 @@ class WorldItem {
     this.verification = Verification.confirmed,
     this.claim = Claim.fact,
     this.country,
+    this.refs = const [],
   });
 
   /// Estable entre vueltas (p. ej. `gdacs:EQ:1503321`): así se sabe si es nuevo.
@@ -678,6 +679,9 @@ class WorldItem {
   /// juntar señales de un mismo país en hipótesis.
   final String? country;
 
+  /// Fuentes concretas (artículos, documentos) además de [url].
+  final List<SourceRef> refs;
+
   /// A menos de esta distancia un suceso se considera "cerca de ti".
   static const nearKm = 300.0;
   bool get isNear => distanceKm != null && distanceKm! <= nearKm;
@@ -710,6 +714,7 @@ class WorldItem {
     verification: verification ?? this.verification,
     claim: claim,
     country: country,
+    refs: refs,
   );
 }
 
@@ -915,6 +920,9 @@ class WorldSnapshot extends AppEvent {
     this.baselines = const [],
     this.hypotheses = const [],
     this.family,
+    this.impacts = const [],
+    this.discoveries = const [],
+    this.home,
   });
 
   /// De más a menos grave y, a igual gravedad, del más reciente al más viejo.
@@ -949,6 +957,15 @@ class WorldSnapshot extends AppEvent {
 
   /// Nivel de alerta para tu familia, con qué hacer. Null = sin datos.
   final FamilyAlert? family;
+
+  /// Qué puede suponer lo que pasa en el mundo para tu país, por ámbitos.
+  final List<HomeImpact> impacts;
+
+  /// Relaciones entre series que la máquina ha encontrado sola.
+  final List<DiscoveredLink> discoveries;
+
+  /// País donde vives (ISO 3166-1 alfa-2) y su nombre.
+  final ({String code, String name})? home;
 
   /// Lo que puede afectarte: dentro de un aviso oficial o a menos de
   /// [WorldItem.nearKm]. Primero lo que te afecta, luego lo más grave.
@@ -986,4 +1003,238 @@ enum EnergyMode {
 class EnergyModeChanged extends AppEvent {
   const EnergyModeChanged({required super.source, required super.at, required this.mode});
   final EnergyMode mode;
+}
+
+
+// ------------------------------------------------- motor de correlaciones --
+
+/// De dónde sale un dato: nombre de la fuente, enlace al original y hora.
+class SourceRef {
+  const SourceRef({required this.name, this.url, this.at, this.verification});
+  final String name;
+  final String? url;
+  final DateTime? at;
+  final Verification? verification;
+
+  Map<String, Object?> toJson() => {
+    'n': name,
+    'u': ?url,
+    't': ?at?.millisecondsSinceEpoch,
+    'v': ?verification?.index,
+  };
+
+  static SourceRef? fromJson(Object? j) {
+    if (j is! Map || j['n'] is! String) return null;
+    final v = j['v'];
+    return SourceRef(
+      name: j['n'] as String,
+      url: j['u'] as String?,
+      at: j['t'] is int ? DateTime.fromMillisecondsSinceEpoch(j['t'] as int, isUtc: true) : null,
+      verification: v is int && v >= 0 && v < Verification.values.length ? Verification.values[v] : null,
+    );
+  }
+}
+
+/// Ámbitos de la vida diaria donde se mide el impacto en tu país.
+enum ImpactDomain {
+  security('Seguridad'),
+  energy('Energía y facturas'),
+  prices('Precios y coste de vida'),
+  jobs('Empleo y empresas'),
+  pensions('Pensiones y ayudas'),
+  laws('Leyes y derechos'),
+  migration('Migración y población'),
+  health('Salud y medicinas'),
+  infrastructure('Transporte, internet y suministros');
+
+  const ImpactDomain(this.label);
+  final String label;
+}
+
+/// Un paso de una cadena causal: «sube el gas en Europa», con el porqué y el
+/// retraso típico respecto al paso anterior.
+class ImpactStep {
+  const ImpactStep({required this.label, this.why = '', this.lag = ''});
+  final String label;
+  final String why;
+  final String lag;
+}
+
+/// Cómo llega un suceso del mundo hasta tu vida: origen → pasos → ámbito.
+class ImpactChain {
+  const ImpactChain({
+    required this.origin,
+    required this.steps,
+    required this.strength,
+    this.sources = const [],
+    this.evidence = const [],
+  });
+
+  /// Lo que lo pone en marcha («Evacuación y cierre aéreo en Bielorrusia»).
+  final String origin;
+  final List<ImpactStep> steps;
+
+  /// 0–1: fuerza de la señal por la de cada eslabón y tu exposición.
+  final double strength;
+  final List<SourceRef> sources;
+
+  /// Ids de los sucesos que la originan.
+  final List<String> evidence;
+}
+
+/// Impacto posible en un ámbito de tu país.
+class HomeImpact {
+  const HomeImpact({
+    required this.domain,
+    required this.score,
+    required this.likelihood,
+    required this.chains,
+    required this.exposure,
+    this.exposureSources = const [],
+  });
+  final ImpactDomain domain;
+
+  /// 0–1 (O lógico de todas las cadenas).
+  final double score;
+  final Likelihood likelihood;
+  final List<ImpactChain> chains;
+
+  /// Por qué tu país es sensible en este ámbito.
+  final String exposure;
+  final List<SourceRef> exposureSources;
+
+  /// 0 nada · 1 bajo · 2 medio · 3 alto.
+  int get level => score >= 0.5
+      ? 3
+      : score >= 0.25
+      ? 2
+      : score >= 0.1
+      ? 1
+      : 0;
+
+  String get levelLabel => const ['Sin efecto visible', 'Bajo', 'Medio', 'Alto'][level];
+}
+
+/// Estado de una relación descubierta.
+enum LinkStatus {
+  /// Encontrada una vez; puede ser casualidad.
+  fresh('Nuevo patrón'),
+
+  /// Se ha vuelto a cumplir con datos posteriores al descubrimiento.
+  confirmed('Confirmado'),
+
+  /// Con datos nuevos ya no se cumple.
+  refuted('Descartado');
+
+  const LinkStatus(this.label);
+  final String label;
+}
+
+/// Dos series que se mueven juntas: [a] se adelanta [lagDays] días a [b].
+class DiscoveredLink {
+  const DiscoveredLink({
+    required this.a,
+    required this.b,
+    required this.aLabel,
+    required this.bLabel,
+    required this.lagDays,
+    required this.r,
+    required this.n,
+    required this.q,
+    required this.discoveredAt,
+    this.status = LinkStatus.fresh,
+    this.checkedR,
+    this.checkedN = 0,
+    this.explanation,
+    this.activeNow = false,
+  });
+  final String a;
+  final String b;
+  final String aLabel;
+  final String bLabel;
+  final int lagDays;
+
+  /// Correlación de los cambios diarios (−1…1).
+  final double r;
+
+  /// Días comparados.
+  final int n;
+
+  /// Probabilidad de que sea casualidad, corregida por todas las parejas probadas.
+  final double q;
+  final DateTime discoveredAt;
+  final LinkStatus status;
+
+  /// Correlación con los datos posteriores al descubrimiento.
+  final double? checkedR;
+  final int checkedN;
+
+  /// Camino del grafo causal que lo explicaría (null = sin explicar).
+  final String? explanation;
+
+  /// [a] acaba de moverse de forma anómala: [b] podría seguirle.
+  final bool activeNow;
+
+  String get key => '$a>$b@$lagDays';
+
+  DiscoveredLink copyWith({
+    LinkStatus? status,
+    double? checkedR,
+    int? checkedN,
+    String? explanation,
+    bool? activeNow,
+  }) => DiscoveredLink(
+    a: a,
+    b: b,
+    aLabel: aLabel,
+    bLabel: bLabel,
+    lagDays: lagDays,
+    r: r,
+    n: n,
+    q: q,
+    discoveredAt: discoveredAt,
+    status: status ?? this.status,
+    checkedR: checkedR ?? this.checkedR,
+    checkedN: checkedN ?? this.checkedN,
+    explanation: explanation ?? this.explanation,
+    activeNow: activeNow ?? this.activeNow,
+  );
+
+  Map<String, Object?> toJson() => {
+    'a': a,
+    'b': b,
+    'al': aLabel,
+    'bl': bLabel,
+    'lag': lagDays,
+    'r': r,
+    'n': n,
+    'q': q,
+    'at': discoveredAt.millisecondsSinceEpoch,
+    's': status.index,
+    'cr': ?checkedR,
+    'cn': checkedN,
+  };
+
+  static DiscoveredLink? fromJson(Object? j) {
+    if (j is! Map) return null;
+    try {
+      final s = j['s'] as int? ?? 0;
+      return DiscoveredLink(
+        a: j['a'] as String,
+        b: j['b'] as String,
+        aLabel: j['al'] as String,
+        bLabel: j['bl'] as String,
+        lagDays: j['lag'] as int,
+        r: (j['r'] as num).toDouble(),
+        n: j['n'] as int,
+        q: (j['q'] as num).toDouble(),
+        discoveredAt: DateTime.fromMillisecondsSinceEpoch(j['at'] as int, isUtc: true),
+        status: LinkStatus.values[s.clamp(0, LinkStatus.values.length - 1)],
+        checkedR: (j['cr'] as num?)?.toDouble(),
+        checkedN: j['cn'] as int? ?? 0,
+      );
+    } catch (_) {
+      return null;
+    }
+  }
 }
