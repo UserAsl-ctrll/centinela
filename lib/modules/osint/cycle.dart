@@ -15,7 +15,7 @@ abstract final class Cycle {
 
   static Map<String, String> countries(String home) => {
     ...powers,
-    if (_iso3[home] case final h?) home: h,
+    home: ?_iso3[home],
   };
 
   static const _iso3 = {'BE': 'BEL', 'US': 'USA', 'FR': 'FRA', 'NL': 'NLD', 'DE': 'DEU', 'ES': 'ESP', 'IT': 'ITA'};
