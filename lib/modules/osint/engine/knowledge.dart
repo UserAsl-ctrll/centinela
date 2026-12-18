@@ -54,7 +54,14 @@ const knowledgeJson = r'''
     {"kinds": ["theme:energy"], "role": "home", "node": "home_energy_news", "label": "Se habla más de la energía y las facturas"},
     {"kinds": ["inflation"], "role": "home", "node": "inflation", "label": "La inflación sube"},
     {"kinds": ["unemployment"], "role": "home", "node": "home_unemployment", "label": "El paro sube"},
-    {"kinds": ["asylum"], "role": "home", "node": "asylum_demand", "label": "Suben las peticiones de asilo"}
+    {"kinds": ["asylum"], "role": "home", "node": "asylum_demand", "label": "Suben las peticiones de asilo"},
+    {"kinds": ["militaryAir:gulf"], "role": "any", "node": "gulf_crisis", "label": "Actividad aérea militar inusual en el Golfo Pérsico"},
+    {"kinds": ["militaryAir:eastmed"], "role": "any", "node": "mideast_conflict", "label": "Actividad aérea militar inusual en el Mediterráneo oriental"},
+    {"kinds": ["militaryAir:redsea"], "role": "any", "node": "chokepoint_risk", "label": "Actividad aérea militar inusual en el mar Rojo"},
+    {"kinds": ["militaryAir:blacksea"], "role": "any", "node": "conflict_near_eu", "label": "Actividad aérea militar inusual en el mar Negro"},
+    {"kinds": ["militaryAir:eastflank"], "role": "any", "node": "conflict_near_eu", "label": "Actividad aérea militar inusual en Polonia y el Báltico"},
+    {"kinds": ["militaryAir:taiwan"], "role": "any", "node": "chip_risk", "label": "Actividad aérea militar inusual en el estrecho de Taiwán"},
+    {"kinds": ["militaryAir:korea"], "role": "any", "node": "chip_risk", "label": "Actividad aérea militar inusual en Corea"}
   ],
   "nodes": {
     "conflict_near_eu": "Conflicto cerca de la UE",

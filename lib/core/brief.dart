@@ -149,6 +149,7 @@ class IntelBrief {
     'poly': 'Polymarket',
     'home': 'GDELT (prensa de tu país)',
     'eurostat': 'Eurostat',
+    'adsb': 'adsb.lol (recuentos de aviones militares)',
   };
 
   static String _num(double v) {

@@ -50,7 +50,7 @@ abstract final class Indicators {
     // Lo que se apuesta no es lo que pasa.
     'poly' => Verification.unverified,
     // Medidas de Centinela sobre datos públicos: indicios.
-    'kev' || 'wiki' || 'ioda' => Verification.provisional,
+    'kev' || 'wiki' || 'ioda' || 'adsb' => Verification.provisional,
     _ => Verification.confirmed,
   };
 

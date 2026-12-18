@@ -28,7 +28,7 @@ List<SurvivalModule> buildModules() {
     NavigationModule(),
     EmergencyModule(),
     CompassModule(),
-    OsintModule(),
+    OsintModule(worldEvery: const Duration(hours: 1)),
     BackgroundModule(),
   ];
 }

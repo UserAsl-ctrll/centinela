@@ -4,10 +4,11 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/brief.dart';
 import '../../core/events.dart';
+import '../../core/rings.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'world_future.dart' show LikelihoodMeter, likelihoodTone;
-import 'world_screen.dart' show fmtAgo;
+import 'world_screen.dart' show fmtAgo, levelName, toneOf;
 
 IconData domainIcon(ImpactDomain d) => switch (d) {
   ImpactDomain.security => Icons.shield_outlined,
@@ -696,6 +697,85 @@ class BriefSheet extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           SelectableText(text, style: Txt.body.copyWith(fontSize: 13, height: 1.45)),
+        ],
+      ),
+    );
+  }
+}
+
+// ------------------------------------------------------------------ capas --
+
+/// Lo que pasa en tres capas: cerca de ti, tu región (Europa) y el mundo.
+/// Cada una con lo peor que hay, cuántos sucesos y el más grave.
+class RingsCard extends StatelessWidget {
+  const RingsCard({super.key, required this.snapshot, required this.now, required this.onItem});
+  final WorldSnapshot snapshot;
+  final DateTime now;
+  final void Function(WorldItem) onItem;
+
+  @override
+  Widget build(BuildContext context) {
+    final home = snapshot.home!;
+    final cfg = Rings.of(home.code);
+    final by = {for (final r in Ring.values) r: <WorldItem>[]};
+    for (final i in snapshot.items) {
+      by[Rings.ringOf(i, home.code, here: snapshot.here)]!.add(i);
+    }
+    String name(Ring r) => switch (r) {
+      Ring.near => cfg.homeIsNear ? 'Cerca de ti · ${home.name}' : 'Cerca de ti',
+      Ring.region => cfg.regionName,
+      Ring.world => 'Mundo',
+    };
+    String every(Ring r) => r == Ring.near ? 'cada 15 min' : 'cada hora';
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CardHeader(tag: TagPill(icon: Icons.layers_outlined, label: 'Por capas', tone: Tone.neutral)),
+          for (final r in Ring.values) () {
+            final list = by[r]!..sort((a, b) => b.level.index - a.level.index);
+            final top = list.firstOrNull;
+            final tone = top == null ? Tone.green : toneOf(top.level);
+            return InkWell(
+              onTap: top == null ? null : () => onItem(top),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      margin: const EdgeInsets.only(top: 5, right: 10),
+                      decoration: BoxDecoration(color: tone.fg, shape: BoxShape.circle),
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(child: Text(name(r), style: Txt.label.copyWith(fontSize: 14))),
+                              Text(
+                                top == null ? 'En calma' : '${list.length} · ${levelName(top.level).toLowerCase()}',
+                                style: Txt.caption.copyWith(color: tone.fg, letterSpacing: 0),
+                              ),
+                            ],
+                          ),
+                          Text(
+                            top == null ? 'Nada activo · se revisa ${every(r)}' : '${top.title} · se revisa ${every(r)}',
+                            style: Txt.bodySoft.copyWith(fontSize: 12),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }(),
         ],
       ),
     );

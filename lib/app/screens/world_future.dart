@@ -58,6 +58,7 @@ IconData kindIcon(SignalKind k) => switch (k) {
   SignalKind.disaster => Icons.warning_amber_rounded,
   SignalKind.forecast => Icons.query_stats_rounded,
   SignalKind.words => Icons.campaign_outlined,
+  SignalKind.militaryAir => Icons.flight_rounded,
 };
 
 /// Tipo de señal de un suceso, como lo cuenta el motor (aquí, para pintar).
@@ -68,6 +69,7 @@ SignalKind? kindOfItem(WorldItem i) => switch (i.feed) {
   'fx' => SignalKind.currency,
   'ioda' => SignalKind.blackout,
   'poly' => SignalKind.forecast,
+  'adsb' => SignalKind.militaryAir,
   'gdelt' => SignalKind.words,
   _ => i.claim == Claim.fact ? SignalKind.disaster : null,
 };

@@ -1,6 +1,7 @@
 import '../../core/countries.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
+import 'military.dart';
 
 /// Motor de hipótesis: junta las señales de cada país y propone explicaciones
 /// que compiten entre sí (análisis de hipótesis competitivas, Heuer), siempre
@@ -32,6 +33,7 @@ abstract final class Foresight {
     'fx' => SignalKind.currency,
     'ioda' => SignalKind.blackout,
     'poly' => SignalKind.forecast,
+    'adsb' => SignalKind.militaryAir,
     'gdacs' || 'usgs' || 'emsc' || 'eonet' || 'cap' when i.level.index >= WorldLevel.high.index => SignalKind.disaster,
     _ => null,
   };
@@ -46,6 +48,14 @@ abstract final class Foresight {
         continue;
       }
       byCountry.putIfAbsent(c, () => []).add(i);
+    }
+    // La actividad aérea militar es de una zona, no de un país: se suma a los
+    // países de la zona que ya tienen otra señal (sola no abre caso).
+    for (final i in items.where((i) => i.feed == 'adsb' && now.difference(i.at) <= window)) {
+      final t = MilitaryAir.theater(i.id.split(':')[1]);
+      for (final c in t?.countries ?? const <String>{}) {
+        byCountry[c]?.add(i);
+      }
     }
     final out = <WorldHypothesisSet>[];
     for (final MapEntry(key: code, value: list) in byCountry.entries) {
@@ -82,6 +92,7 @@ abstract final class Foresight {
       if (k.contains(SignalKind.forecast)) said(SignalKind.forecast),
       if (k.contains(SignalKind.travelBan)) said(SignalKind.travelBan),
       if (k.contains(SignalKind.blackout)) said(SignalKind.blackout),
+      if (k.contains(SignalKind.militaryAir)) said(SignalKind.militaryAir),
     ];
     if (t.accelerating) h1For.add('Las señales se aceleran: varias en menos de una semana.');
     if (t.sequence) h1For.add('Siguen el orden típico de una escalada: avisos, luego evacuación, luego cielo cerrado.');
@@ -97,6 +108,7 @@ abstract final class Foresight {
         (k.contains(SignalKind.forecast) ? 1.0 : 0.0) +
         (k.contains(SignalKind.travelBan) ? 1.0 : 0.0) +
         (k.contains(SignalKind.blackout) ? 1.5 : 0.0) +
+        (k.contains(SignalKind.militaryAir) ? 2.0 : 0.0) +
         (rising ? 1.0 : 0.0) +
         (t.accelerating ? 1.0 : 0.0) +
         (t.sequence ? 0.5 : 0.0) -
