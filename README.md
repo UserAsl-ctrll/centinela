@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.32)
+## Módulos incluidos (v0.33)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -652,7 +652,7 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   copiada de la fuente, cuándo no usarlas, cuándo no bastan y su nivel de evidencia. Detalle en
   «Saber: fichas de remedios con evidencia». Pendientes de revisión por un sanitario.
 
-### v0.31: lo mejor de los proyectos abiertos de OSINT, adaptado
+### v0.33: lo mejor de los proyectos abiertos de OSINT, adaptado
 
 Ideas estudiadas en World Monitor (koala73/worldmonitor, AGPL-3.0), Bellingcat y awesome-osint, y
 reescritas para Centinela (no se ha copiado código):
