@@ -722,6 +722,8 @@ class _ItemSheet extends StatelessWidget {
     'sky' => 'adsb.lol (red comunitaria ADS-B, ODbL); el recuento y lo normal son de Centinela',
     'ships' => 'IMF PortWatch (tránsitos por estrechos a partir de AIS)',
     'power' => 'Energy-Charts, Fraunhofer ISE (precio mayorista de la electricidad, CC BY 4.0)',
+    'who' => 'Organización Mundial de la Salud (Disease Outbreak News)',
+    'fao' => 'FAO (índice de precios de los alimentos)',
     'poly' => 'Polymarket (mercado de predicción): lo que se apuesta, no lo que pasa',
     _ => id,
   };

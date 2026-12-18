@@ -153,6 +153,8 @@ class IntelBrief {
     'sky': 'adsb.lol (aviones en vuelo por zona)',
     'ships': 'IMF PortWatch (barcos por estrechos)',
     'power': 'Energy-Charts (Fraunhofer ISE)',
+    'who': 'OMS',
+    'fao': 'FAO',
   };
 
   static String _num(double v) {

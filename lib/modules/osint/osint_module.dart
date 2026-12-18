@@ -23,6 +23,7 @@ import 'fetcher.dart';
 import 'indicators.dart';
 import 'military.dart';
 import 'regional.dart';
+import 'slow_world.dart';
 import 'store.dart';
 
 /// Vigía mundial (OSINT): revisa fuentes abiertas de todo el mundo cada
@@ -89,6 +90,9 @@ class OsintModule implements SurvivalModule {
   /// Tendencias lentas de tu país (Eurostat).
   List<SlowTrend> _trends = const [];
 
+  /// Tendencias del mundo (alimentos, ciberataques).
+  final _globalTrends = <String, SlowTrend>{};
+
   /// Ciclo largo de las grandes potencias y de tu país (FMI y Banco Mundial).
   List<CycleCountry> _cycle = const [];
 
@@ -153,6 +157,8 @@ class OsintModule implements SurvivalModule {
     'ships': Duration(hours: 12),
     'power': Duration(hours: 6),
     'cycle': Duration(days: 7),
+    'who': Duration(hours: 6),
+    'fao': Duration(hours: 24),
   };
 
   static const patrolEvery = Duration(minutes: 15);
@@ -198,6 +204,8 @@ class OsintModule implements SurvivalModule {
     'ships': 'IMF PortWatch · barcos por estrechos y canales',
     'power': 'Energy-Charts · precio de la electricidad',
     'cycle': 'FMI y Banco Mundial · ciclo largo',
+    'who': 'OMS · brotes de enfermedades',
+    'fao': 'FAO · precio mundial de los alimentos',
   };
 
   /// Página de cada fuente, para cuando un dato no trae enlace propio.
@@ -223,6 +231,8 @@ class OsintModule implements SurvivalModule {
     'ships': 'https://portwatch.imf.org',
     'power': 'https://www.energy-charts.info',
     'cycle': 'https://www.imf.org/external/datamapper',
+    'who': 'https://www.who.int/emergencies/disease-outbreak-news',
+    'fao': 'https://www.fao.org/worldfoodsituation/foodpricesindex/en/',
   };
 
   /// Lo último de cada fuente lenta: cuándo se bajó, qué dio y su línea base.
@@ -643,7 +653,7 @@ class OsintModule implements SurvivalModule {
         discoveries: _links,
         home: (code: home, name: Countries.byCode(home)?.name ?? home),
         calibration: calibration,
-        trends: _trends,
+        trends: [..._trends, ..._globalTrends.values],
         cycle: _cycle,
       ),
     );
@@ -789,6 +799,7 @@ class OsintModule implements SurvivalModule {
       one('kev', () async {
         final json = await _fetcher.get(Early.kevUri);
         Recorders.kev(_book, json, now);
+        if (CyberTrend.fromKev(json, now) case final t?) _globalTrends['cyber'] = t;
         final r = Early.parseKev(json, now);
         return (items: [?r.signal], baselines: [r.baseline]);
       }),
@@ -868,6 +879,15 @@ class OsintModule implements SurvivalModule {
           final name = Countries.byCode(home)?.name ?? home;
           return (items: [?Power.assess(home, name, daily, now)], baselines: const <WorldBaseline>[]);
         }),
+      one('who', () async => (items: Outbreaks.parse(await _fetcher.get(Outbreaks.uri), now), baselines: const <WorldBaseline>[])),
+      one('fao', () async {
+        final link = FoodPrices.csvLink(await _fetcher.text(FoodPrices.pageUri));
+        if (link == null) throw const FeedError('Sin enlace al índice');
+        final series = FoodPrices.parseCsv(await _fetcher.text(link));
+        if (series.isEmpty) throw const FeedError('Sin datos');
+        if (FoodPrices.trend(series) case final t?) _globalTrends['food'] = t;
+        return (items: [?FoodPrices.assess(series, now)], baselines: const <WorldBaseline>[]);
+      }),
       one('cycle', () async {
         final iso = Cycle.countries(home);
         Future<Map<String, Map<int, double>>> imf(String ind) async {

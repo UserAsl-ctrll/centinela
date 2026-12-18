@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.28)
+## Módulos incluidos (v0.29)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -603,6 +603,16 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.29: brotes, alimentos y ciberataques en años
+
+- **Brotes** (OMS, Disease Outbreak News): avisos oficiales de los últimos 45 días, con país y
+  gravedad (ébola, Marburgo, Nipah, gripe aviar, enfermedades nuevas…); un brote en Europa o en tu
+  país pesa mucho más en la salud que uno lejano.
+- **Alimentos** (índice FAO): +15 % en un año es señal; entra por el riesgo alimentario hasta la
+  cesta de la compra. También como tendencia.
+- **Ciberataques en años** (CISA): fallos explotados nuevos de los últimos 12 meses frente a los
+  12 anteriores, para medir con datos si la oleada se normaliza.
 
 ### v0.28: seguridad de Saber antes que remedios
 
