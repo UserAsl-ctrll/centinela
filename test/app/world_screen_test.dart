@@ -294,7 +294,7 @@ void main() {
     expect(find.textContaining('hechos y'), findsOneWidget);
     final sheet = find.byType(Scrollable).last;
     await tester.scrollUntilVisible(find.text('LA HISTORIA YA LO VIO'), 200, scrollable: sheet);
-    expect(find.text('Kabul (2021)'), findsOneWidget);
+    expect(find.text('Yom Kipur (1973)'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Las señales'.toUpperCase()), 200, scrollable: sheet);
     Navigator.of(tester.element(find.text('Las señales'.toUpperCase()))).pop();
     await tester.pumpAndSettle();
