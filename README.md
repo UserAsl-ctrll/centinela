@@ -635,6 +635,20 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   copiada de la fuente, cuándo no usarlas, cuándo no bastan y su nivel de evidencia. Detalle en
   «Saber: fichas de remedios con evidencia». Pendientes de revisión por un sanitario.
 
+### v0.31: lo mejor de los proyectos abiertos de OSINT, adaptado
+
+Ideas estudiadas en World Monitor (koala73/worldmonitor, AGPL-3.0), Bellingcat y awesome-osint, y
+reescritas para Centinela (no se ha copiado código):
+
+- **Índice de inestabilidad por país** (`osint/risk.dart`): 0–100 con fórmula a la vista (aviso
+  de viaje, evacuación, cielo, actividad aérea militar, apagón, barcos, moneda, desastre, apuestas,
+  prensa y señales cruzadas), desglose por hechos y cambio en 24 h.
+- **Convergencia para "muy probable"**: hacen falta al menos dos tipos de actos distintos.
+- **Cortacircuitos por fuente**: tras 3 fallos seguidos, pausa de 5 min que se duplica (hasta 1 h);
+  sin conexión no cuenta.
+- **Copia archivada de cada fuente** (método Bellingcat): enlace al Internet Archive junto a cada
+  fuente, por si el original desaparece.
+
 ### v0.30: hechos frente a palabras
 
 - Para cada país con señales cruzadas, Centinela mide en segundo plano (cada 6 h, GDELT) cuánto

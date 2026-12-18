@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:isolate';
 
 import '../../core/countries.dart';
@@ -24,6 +25,7 @@ import 'indicators.dart';
 import 'military.dart';
 import 'press.dart';
 import 'regional.dart';
+import 'risk.dart';
 import 'slow_world.dart';
 import 'store.dart';
 
@@ -96,6 +98,17 @@ class OsintModule implements SurvivalModule {
   final _press = <String, ({DateTime at, double ratio})>{};
   bool _pressRunning = false;
   static const pressEvery = Duration(hours: 6);
+
+  /// Índice de inestabilidad de cada país en las últimas 48 h (para el cambio en 24 h).
+  final _riskHistory = <String, List<(DateTime, double)>>{};
+
+  /// Fuentes que fallan seguido: se dejan en pausa un rato (como un
+  /// cortacircuitos) en vez de insistir en cada vuelta.
+  final _fails = <String, ({int n, DateTime until})>{};
+
+  /// Fallos seguidos antes de la pausa, y pausa inicial (se duplica, hasta 1 h).
+  static const breakerAfter = 3;
+  static const breakerBase = Duration(minutes: 5);
 
   /// Tendencias del mundo (alimentos, ciberataques).
   final _globalTrends = <String, SlowTrend>{};
@@ -633,15 +646,18 @@ class OsintModule implements SurvivalModule {
     );
     final items = [...delta.items]..sort(compareItems);
     final index = WorldIndex.score(items, pulse, now);
-    final sets = Foresight.evaluate(
-      items,
-      now,
-      here: here,
-      press: {
-        for (final e in _press.entries)
-          if (now.difference(e.value.at) < const Duration(hours: 24)) e.key: e.value.ratio,
-      },
-    );
+    final pressNow = {
+      for (final e in _press.entries)
+        if (now.difference(e.value.at) < const Duration(hours: 24)) e.key: e.value.ratio,
+    };
+    final sets = Foresight.evaluate(items, now, here: here, press: pressNow);
+    final risk = Risk.evaluate(items, sets, now, press: pressNow, dayAgo: _riskDayAgo(now));
+    for (final r in risk) {
+      (_riskHistory[r.code] ??= []).add((now, r.score));
+    }
+    for (final h in _riskHistory.values) {
+      h.removeWhere((e) => now.difference(e.$1) > const Duration(hours: 48));
+    }
     if (earlyWarning) _measurePress(sets, now);
     final family = Foresight.family(items, sets);
     final impacts = Impact.evaluate(items, sets, home, now, knowledge: _knowledge, feedName: (f) => feedNames[f] ?? f);
@@ -671,6 +687,7 @@ class OsintModule implements SurvivalModule {
         calibration: calibration,
         trends: [..._trends, ..._globalTrends.values],
         cycle: _cycle,
+        risk: risk,
       ),
     );
     _familyAlert(ctx, family, now);
@@ -692,6 +709,23 @@ class OsintModule implements SurvivalModule {
       /* sin poder guardar, sigue funcionando en memoria */
     }
     return calmed;
+  }
+
+  /// La puntuación de cada país hace unas 24 h (la más cercana con 20–30 h).
+  Map<String, double> _riskDayAgo(DateTime now) {
+    final out = <String, double>{};
+    for (final e in _riskHistory.entries) {
+      (DateTime, double)? best;
+      for (final p in e.value) {
+        final age = now.difference(p.$1);
+        if (age < const Duration(hours: 20) || age > const Duration(hours: 30)) continue;
+        if (best == null || (age - const Duration(hours: 24)).abs() < (now.difference(best.$1) - const Duration(hours: 24)).abs()) {
+          best = p;
+        }
+      }
+      if (best != null) out[e.key] = best.$2;
+    }
+    return out;
   }
 
   /// Mide en segundo plano la prensa sobre los países con señales cruzadas
@@ -814,12 +848,26 @@ class OsintModule implements SurvivalModule {
         status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: true, count: cached.items.length);
         return;
       }
+      final fail = _fails[id];
+      if (fail != null && now.isBefore(fail.until)) {
+        status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: false, error: 'En pausa tras ${fail.n} fallos seguidos');
+        return;
+      }
       try {
         final r = await load();
+        _fails.remove(id);
         _early[id] = (at: now, items: r.items, baselines: r.baselines);
         byFeed[id] = r.items;
         status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: true, count: r.items.length);
       } catch (e) {
+        // Sin conexión no es culpa de la fuente: no cuenta para la pausa.
+        if (e is! FeedError || e.message != 'Sin conexión') {
+          final n = (fail?.n ?? 0) + 1;
+          final pause = n < breakerAfter
+              ? Duration.zero
+              : breakerBase * (1 << min(n - breakerAfter, 4));
+          _fails[id] = (n: n, until: now.add(pause > const Duration(hours: 1) ? const Duration(hours: 1) : pause));
+        }
         status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: false, error: _errorText(e));
       }
     }

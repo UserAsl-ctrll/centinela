@@ -90,6 +90,14 @@ class SourcesList extends StatelessWidget {
                       ],
                     ),
                   ),
+                  // Copia en el Internet Archive, por si el original desaparece (método Bellingcat).
+                  if (s.url case final u?)
+                    IconButton(
+                      tooltip: 'Copia archivada',
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.inventory_2_outlined, size: 16, color: Ui.inkSoft),
+                      onPressed: () => openSource('https://web.archive.org/web/$u'),
+                    ),
                 ],
               ),
             ),
@@ -924,6 +932,127 @@ class CycleSheet extends StatelessWidget {
               SourceRef(name: 'Banco Mundial · indicadores', url: 'https://data.worldbank.org'),
             ],
             now: now,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ---------------------------------------------------------- inestabilidad --
+
+/// Países más inestables ahora, con su puntuación (0–100) y el cambio en 24 h.
+class RiskCard extends StatelessWidget {
+  const RiskCard({super.key, required this.risk, required this.items, required this.now, required this.onItem});
+  final List<CountryRisk> risk;
+  final List<WorldItem> items;
+  final DateTime now;
+  final void Function(WorldItem) onItem;
+
+  @override
+  Widget build(BuildContext context) {
+    return SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const CardHeader(tag: TagPill(icon: Icons.leaderboard_outlined, label: 'Inestabilidad por país', tone: Tone.red)),
+          const SizedBox(height: 4),
+          Text('De 0 a 100, sumando hechos de las últimas semanas. Toca un país para ver de qué sale.',
+              style: Txt.bodySoft.copyWith(fontSize: 12)),
+          for (final r in risk.take(8))
+            InkWell(
+              onTap: () => RiskSheet.show(context, r, items, now, onItem),
+              child: Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 34,
+                      child: Text(r.score.round().toString(), style: Txt.label.copyWith(fontSize: 16, color: _tone(r).fg)),
+                    ),
+                    Expanded(child: Text('${r.name} · ${r.band.toLowerCase()}', style: Txt.body)),
+                    if (r.delta case final d? when d.abs() >= 1)
+                      Text(
+                        '${d > 0 ? '▲' : '▼'} ${d.abs().round()} en 24 h',
+                        style: Txt.caption.copyWith(letterSpacing: 0, color: d > 0 ? Tone.red.fg : Tone.green.fg),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  static Tone _tone(CountryRisk r) => r.score >= 70
+      ? Tone.red
+      : r.score >= 45
+      ? Tone.amber
+      : r.score >= 25
+      ? Tone.blue
+      : Tone.neutral;
+}
+
+class RiskSheet extends StatelessWidget {
+  const RiskSheet({super.key, required this.risk, required this.items, required this.now, required this.onItem});
+  final CountryRisk risk;
+  final List<WorldItem> items;
+  final DateTime now;
+  final void Function(WorldItem) onItem;
+
+  static Future<void> show(BuildContext context, CountryRisk r, List<WorldItem> items, DateTime now, void Function(WorldItem) onItem) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Ui.bg,
+        builder: (_) => RiskSheet(risk: r, items: items, now: now, onItem: onItem),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final byId = {for (final i in items) i.id: i};
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.7,
+      builder: (context, scroll) => ListView(
+        controller: scroll,
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+        children: [
+          Text('${risk.name}: ${risk.score.round()} de 100', style: Txt.headline.copyWith(fontSize: 22)),
+          const SizedBox(height: 4),
+          Text(
+            '${risk.band}${risk.delta == null ? '' : ' · ${risk.delta! >= 0 ? '+' : '−'}${risk.delta!.abs().round()} en 24 h'}',
+            style: Txt.bodySoft,
+          ),
+          const SizedBox(height: 16),
+          Text('DE QUÉ SALE', style: Txt.caption),
+          for (final p in risk.parts)
+            InkWell(
+              onTap: byId[p.itemId] == null ? null : () => onItem(byId[p.itemId]!),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Row(
+                  children: [
+                    SizedBox(width: 40, child: Text('+${p.points.round()}', style: Txt.label)),
+                    Expanded(
+                      child: Text(
+                        byId[p.itemId]?.title ?? p.label,
+                        style: Txt.body,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          const SizedBox(height: 12),
+          Text(
+            'Fórmula a la vista: aviso de no viajar 25; evacuación 25; cielo cerrado o vaciándose, actividad aérea militar '
+            'o apagón 15; barcos que evitan la zona, moneda hundida o desastre grave 10; apuestas 5; prensa sobre conflicto '
+            'hasta 10; señales cruzadas probables 10. Por gravedad del suceso; lo crónico cuenta la mitad. Tope 100.',
+            style: Txt.bodySoft.copyWith(fontSize: 12),
           ),
         ],
       ),
