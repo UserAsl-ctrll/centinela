@@ -848,9 +848,17 @@ class WorldHypothesisSet {
     required this.hypotheses,
     this.evidence = const [],
     this.distanceKm,
+    this.press,
   });
   final String country;
   final String countryName;
+
+  /// Cuánto habla la prensa mundial de conflicto en este país frente a lo
+  /// normal (×1 = como siempre). Null = sin medir.
+  final double? press;
+
+  /// Hechos (acciones) frente a palabras: ¿van por delante los actos?
+  PressReading? get reading => press == null ? null : PressReading.of(signals, press!);
 
   /// Tipos de señal distintos que hay (al menos dos para que haya hipótesis).
   final Set<SignalKind> signals;
@@ -1347,4 +1355,30 @@ class CycleCountry {
   final List<CycleCheck> checks;
 
   int get stress => checks.where((c) => c.stressed).length;
+}
+
+
+/// Lectura de hechos frente a palabras en un país.
+enum PressReading {
+  /// Varios hechos y la prensa casi no habla: los actos van por delante.
+  silence('Los hechos van por delante de la prensa'),
+
+  /// Hechos y prensa suben juntos.
+  aligned('Hechos y prensa coinciden'),
+
+  /// Mucho ruido y casi ningún hecho.
+  noise('Mucho ruido, pocos hechos');
+
+  const PressReading(this.label);
+  final String label;
+
+  static const silenceMax = 1.3;
+  static const noiseMin = 2.5;
+
+  static PressReading of(Set<SignalKind> kinds, double press) {
+    final acts = kinds.where((k) => k.isAction).length;
+    if (acts >= 2 && press < silenceMax) return silence;
+    if (acts == 0 && press >= noiseMin) return noise;
+    return aligned;
+  }
 }

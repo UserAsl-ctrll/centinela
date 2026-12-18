@@ -496,6 +496,19 @@ class HypothesisSheet extends StatelessWidget {
             'lo que se hace pesa más que lo que se dice.',
             style: Txt.bodySoft.copyWith(fontSize: 12),
           ),
+          if (s.reading case final r?)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                '${r.label}: la prensa mundial habla de conflicto en ${s.countryName} '
+                '×${s.press!.toStringAsFixed(1).replaceAll('.', ',')} de lo normal.',
+                style: Txt.body.copyWith(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: r == PressReading.silence ? Tone.red.fg : Ui.ink,
+                ),
+              ),
+            ),
           const SizedBox(height: 16),
           for (final h in s.hypotheses)
             Padding(

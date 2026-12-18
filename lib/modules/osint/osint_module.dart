@@ -22,6 +22,7 @@ import 'foresight.dart';
 import 'fetcher.dart';
 import 'indicators.dart';
 import 'military.dart';
+import 'press.dart';
 import 'regional.dart';
 import 'slow_world.dart';
 import 'store.dart';
@@ -89,6 +90,12 @@ class OsintModule implements SurvivalModule {
 
   /// Tendencias lentas de tu país (Eurostat).
   List<SlowTrend> _trends = const [];
+
+  /// Prensa sobre conflicto en los países con señales cruzadas (hechos
+  /// frente a palabras), cada 6 h como mucho y en segundo plano.
+  final _press = <String, ({DateTime at, double ratio})>{};
+  bool _pressRunning = false;
+  static const pressEvery = Duration(hours: 6);
 
   /// Tendencias del mundo (alimentos, ciberataques).
   final _globalTrends = <String, SlowTrend>{};
@@ -626,7 +633,16 @@ class OsintModule implements SurvivalModule {
     );
     final items = [...delta.items]..sort(compareItems);
     final index = WorldIndex.score(items, pulse, now);
-    final sets = Foresight.evaluate(items, now, here: here);
+    final sets = Foresight.evaluate(
+      items,
+      now,
+      here: here,
+      press: {
+        for (final e in _press.entries)
+          if (now.difference(e.value.at) < const Duration(hours: 24)) e.key: e.value.ratio,
+      },
+    );
+    if (earlyWarning) _measurePress(sets, now);
     final family = Foresight.family(items, sets);
     final impacts = Impact.evaluate(items, sets, home, now, knowledge: _knowledge, feedName: (f) => feedNames[f] ?? f);
     final calibration = _calibration ??= Backtest.runAll(home: home);
@@ -676,6 +692,36 @@ class OsintModule implements SurvivalModule {
       /* sin poder guardar, sigue funcionando en memoria */
     }
     return calmed;
+  }
+
+  /// Mide en segundo plano la prensa sobre los países con señales cruzadas
+  /// (como mucho 5 por vez); entra en la vuelta siguiente.
+  void _measurePress(List<WorldHypothesisSet> sets, DateTime now) {
+    if (_pressRunning || _stopped) return;
+    final todo = [
+      for (final s in sets)
+        if (_press[s.country] == null || now.difference(_press[s.country]!.at) >= pressEvery) s.country,
+    ].take(5).toList();
+    if (todo.isEmpty) return;
+    _pressRunning = true;
+    unawaited(() async {
+      try {
+        for (final cc in todo) {
+          if (_stopped) return;
+          final english = Countries.byCode(cc)?.english;
+          if (english == null) continue;
+          try {
+            if (gdeltGap > Duration.zero) await Future<void>.delayed(gdeltGap);
+            final r = Press.ratio(await _fetcher.get(Press.uri(english)), now);
+            if (r != null) _press[cc] = (at: now, ratio: r);
+          } catch (_) {
+            // Sin prensa no hay lectura de palabras; los hechos siguen valiendo.
+          }
+        }
+      } finally {
+        _pressRunning = false;
+      }
+    }());
   }
 
   /// Temas de la prensa de tu país (pensiones, huelgas, migración…): volumen

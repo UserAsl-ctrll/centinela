@@ -75,6 +75,7 @@ class IntelBrief {
             '${h.countryName}: ${h.top.title} — ${h.top.likelihood.label.toLowerCase()}. '
                 'Señales: ${h.signals.map((k) => k.label.toLowerCase()).join(', ')}.'
                 '${cite(h.evidence.map(refOf))}'
+                '${h.reading == null ? '' : ' ${h.reading!.label} (prensa ×${h.press!.toStringAsFixed(1).replaceAll('.', ',')}).'}'
                 '${h.top.missing.isEmpty ? '' : ' Lo confirmaría: ${h.top.missing.first}'}',
         ],
       ));
