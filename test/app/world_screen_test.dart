@@ -292,11 +292,13 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('FALTA PARA CONFIRMARLO'), findsOneWidget);
     expect(find.textContaining('hechos y'), findsOneWidget);
-    final sheet = find.descendant(of: find.byType(DraggableScrollableSheet), matching: find.byType(Scrollable)).first;
-    await tester.scrollUntilVisible(find.text('LA HISTORIA YA LO VIO'), 200, scrollable: sheet);
-    await tester.scrollUntilVisible(find.text('Yom Kipur (1973)'), 200, scrollable: sheet);
+    // La hoja es la última lista (va en una capa encima de la pantalla).
+    final sheet = find.byType(ListView).last;
+    await tester.dragUntilVisible(find.text('Yom Kipur (1973)'), sheet, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(find.text('LA HISTORIA YA LO VIO'), findsOneWidget);
     expect(find.text('Yom Kipur (1973)'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Las señales'.toUpperCase()), 200, scrollable: sheet);
+    await tester.dragUntilVisible(find.text('Las señales'.toUpperCase()), sheet, const Offset(0, -200));
     Navigator.of(tester.element(find.text('Las señales'.toUpperCase()))).pop();
     await tester.pumpAndSettle();
 
