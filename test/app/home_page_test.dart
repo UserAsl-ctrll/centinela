@@ -27,6 +27,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(theme: buildTheme(), home: HomePage(host: host)));
     expect(find.text('Vigía mundial'), findsOneWidget);
     expect(find.byTooltip('Mapa'), findsNothing, reason: 'las secciones de Campo no salen en Mundo');
+    expect(find.byTooltip('Buscar en Centinela'), findsOneWidget, reason: 'el buscador va junto a la barra');
 
     // Campo abre el Panel y despliega sus secciones.
     await tester.tap(find.byTooltip('Campo'));

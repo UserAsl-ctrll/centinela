@@ -52,6 +52,28 @@ flowchart LR
 
 Descartados: los pesos de Pl@ntNet (no son públicos) y los YOLO de Ultralytics (AGPL-3.0).
 
+## El buscador (v0.42)
+
+Una sola caja para todo lo que hay en el móvil: plantas, remedios y libros de Saber; avisos y titulares del vigía;
+la tensión social; los precedentes históricos. Se abre con la lupa junto a la barra (en Mundo y Saber) y desde la
+tarjeta de búsqueda de Saber.
+
+- **Por palabras, siempre.** BM25 (como Lucene o Kiwix), sin tildes ni plurales; el título pesa doble. Sin modelo y al instante.
+- **Por significado, con EmbeddingGemma 2 (270M, 157 MB, Apache-2.0).** Cada ficha, aviso y párrafo se convierte en un
+  vector; la pregunta también, y se compara por coseno. Encuentra lo que dice lo mismo con otras palabras
+  («me arde la garganta» → la tos). La primera vez prepara la biblioteca por tandas, con su progreso; los vectores se
+  guardan en el móvil (`ai/vectores-*.json`, float32) y solo se calculan los de textos nuevos o cambiados.
+- **Las dos listas se funden por puestos** (Reciprocal Rank Fusion, k = 60): sin pesos inventados. Lo que solo
+  encontró el modelo se marca «por significado».
+- **Respuesta con la IA**, si está el modelo de inteligencia: lee los 6 mejores fragmentos numerados, cita [E1]…, y
+  las cifras que no estén en ellos salen como «sin verificar». Nunca dice que una planta o alimento es comestible;
+  ante una urgencia, primero el 112. La capa de seguridad de Saber (urgencias, lista negra) va siempre encima.
+- **Relacionado con lo que vigila Centinela.** Sin pregunta, el buscador cruza los riesgos que te tocan (en tu zona,
+  tu país o graves) y la tensión social con qué leer: inundación → agua potable; disturbios → gas lacrimógeno;
+  gripe en aumento → fiebre y deshidratación.
+- Los libros ZIM no se indexan enteros (son enormes): se buscan por palabras al preguntar y sus párrafos entran en la
+  ordenación por significado.
+
 ## Requisitos
 
 - Android 11 o más (`minSdk 30`) y procesador de 64 bits: lo pide LiteRT-LM.

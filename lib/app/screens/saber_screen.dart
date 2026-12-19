@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/plants.dart';
 import '../../core/remedies.dart';
 import '../../core/safety.dart';
+import '../../core/search.dart';
 import '../library/library.dart';
 import '../library/plant_photos.dart';
 import '../ui/components.dart';
@@ -21,7 +22,10 @@ import 'safety_cards.dart';
 /// agua, cultivo, supervivencia) y las plantas silvestres de España (qué se come, qué es
 /// tóxico y con qué se confunde), con el aviso de qué hacer si alguien se intoxica.
 class SaberScreen extends StatefulWidget {
-  const SaberScreen({super.key, this.book, this.dial, this.library, this.safety});
+  const SaberScreen({super.key, this.book, this.dial, this.library, this.safety, this.onSearch});
+
+  /// Abre el buscador de todo Centinela; sin él (tests) no sale la tarjeta.
+  final void Function({SearchSection? section})? onSearch;
 
   /// Libros ZIM; sin ella (en algunos tests) no se muestra la tarjeta de la biblioteca.
   final BookLibrary? library;
@@ -119,6 +123,10 @@ class _SaberScreenState extends State<SaberScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
+                    if (widget.onSearch case final search?) ...[
+                      _SearchCard(onTap: () => search(section: SearchSection.saber)),
+                      const SizedBox(height: Ui.gap),
+                    ],
                     _PoisonCard(dial: _dial),
                     const SizedBox(height: Ui.gap),
                     if (widget.library case final library?) ...[
@@ -254,6 +262,41 @@ class _PoisonCard extends StatelessWidget {
 
 /// Acceso a la biblioteca: cuántos libros hay y si se está descargando alguno.
 /// Pregunta a la biblioteca (plantas y libros), sin conexión.
+/// La entrada al buscador: plantas, remedios, libros y lo que vigila Centinela.
+class _SearchCard extends StatelessWidget {
+  const _SearchCard({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Ui.card,
+    borderRadius: BorderRadius.circular(99),
+    child: InkWell(
+      key: const Key('saber-search'),
+      borderRadius: BorderRadius.circular(99),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
+        child: Row(
+          children: [
+            Icon(Icons.search_rounded, color: Ui.inkSoft),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(
+                'Buscar plantas, remedios, libros, avisos…',
+                style: Txt.body.copyWith(color: Ui.inkFaint),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Icon(Icons.auto_awesome_rounded, size: 16, color: Ui.inkSoft),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _AskCard extends StatelessWidget {
   const _AskCard({required this.onAsk});
   final void Function(String? question) onAsk;

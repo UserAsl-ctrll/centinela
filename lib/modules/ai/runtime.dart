@@ -16,6 +16,11 @@ abstract class AiRuntime {
   /// Genera texto con [modelId] y lo devuelve a trozos.
   Stream<String> generate(String modelId, {required String system, required String prompt, int maxOutputTokens = 600});
 
+  /// Vectores de [texts] con el modelo de búsqueda [modelId], en orden.
+  /// [query]: true para la pregunta, false para los documentos (los modelos
+  /// de búsqueda las tratan distinto).
+  Future<List<List<double>>> embed(String modelId, List<String> texts, {required bool query});
+
   /// Libera la memoria del modelo cargado.
   Future<void> unload();
 }

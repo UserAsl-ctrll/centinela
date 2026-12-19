@@ -12,6 +12,8 @@ class EdgeAiRuntime implements AiRuntime {
   bool _ready = false;
   InferenceModel? _model;
   String? _loaded;
+  EmbeddingModel? _embedder;
+  String? _embedderId;
 
   /// Modelos del catálogo de Centinela → variante exacta (fichero, versión y
   /// suma de comprobación fijados por el catálogo del paquete).
@@ -20,13 +22,21 @@ class EdgeAiRuntime implements AiRuntime {
     'qwen3.5-0.8b': LiteRtLmModels.qwen3_5_0_8b.mixed48H1024,
   };
 
+  /// Modelos de búsqueda (vectores).
+  static final _embedders = <String, LiteRtEmbedderVariant>{
+    'embeddinggemma-270m': LiteRtEmbedders.embeddinggemma2Text270m.generic,
+  };
+
   LiteRtLmVariant _variant(String id) => _variants[id] ?? (throw AiUnsupported('Modelo desconocido: $id'));
 
   @override
   Future<void> init() async {
     if (_ready) return;
     try {
-      await FlutterEdgeAi.initialize(inferenceEngines: const [LiteRtLmEngine()]);
+      await FlutterEdgeAi.initialize(
+        inferenceEngines: const [LiteRtLmEngine()],
+        embeddingBackends: const [LiteRtEmbeddingBackend()],
+      );
       _ready = true;
     } catch (e) {
       throw AiUnsupported('Este móvil no puede ejecutar modelos locales ($e)');
@@ -34,9 +44,12 @@ class EdgeAiRuntime implements AiRuntime {
   }
 
   Future<InstallationInfo?> _installation(String id) async {
-    final v = _variant(id);
-    final all = await FlutterEdgeAi.listInstallations(type: ModelManagementType.inference);
-    return all.where((i) => i.catalogVariant == v.id && i.state == InstallationState.installed).firstOrNull;
+    final embedder = _embedders[id];
+    final variantId = embedder?.id ?? _variant(id).id;
+    final all = await FlutterEdgeAi.listInstallations(
+      type: embedder == null ? ModelManagementType.inference : ModelManagementType.embedding,
+    );
+    return all.where((i) => i.catalogVariant == variantId && i.state == InstallationState.installed).firstOrNull;
   }
 
   @override
@@ -47,9 +60,13 @@ class EdgeAiRuntime implements AiRuntime {
     final out = StreamController<int>();
     () async {
       try {
-        await FlutterEdgeAi.installModelFromCatalog(_variant(modelId))
-            .withProgress(out.add)
-            .install(activate: false);
+        if (_embedders[modelId] case final v?) {
+          await FlutterEdgeAi.installEmbedder().fromCatalog(v).withProgress(out.add).install(activate: false);
+        } else {
+          await FlutterEdgeAi.installModelFromCatalog(_variant(modelId))
+              .withProgress(out.add)
+              .install(activate: false);
+        }
         out.add(100);
       } catch (e, st) {
         out.addError(e, st);
@@ -94,10 +111,30 @@ class EdgeAiRuntime implements AiRuntime {
   }
 
   @override
+  Future<List<List<double>>> embed(String modelId, List<String> texts, {required bool query}) async {
+    if (_embedderId != modelId || _embedder == null) {
+      await unload();
+      final i = await _installation(modelId);
+      if (i == null) throw const AiUnsupported('El modelo de búsqueda no está instalado');
+      await FlutterEdgeAi.activateEmbedder(i.installationId);
+      _embedder = await FlutterEdgeAi.getActiveEmbedder(preferredBackend: PreferredBackend.cpu);
+      _embedderId = modelId;
+    }
+    return _embedder!.embedAll(
+      [for (final t in texts) EmbeddingInput.text(t)],
+      taskType: query ? TaskType.retrievalQuery : TaskType.retrievalDocument,
+    );
+  }
+
+  @override
   Future<void> unload() async {
     final m = _model;
+    final e = _embedder;
     _model = null;
     _loaded = null;
+    _embedder = null;
+    _embedderId = null;
     if (m != null) await m.close();
+    if (e != null) await e.close();
   }
 }
