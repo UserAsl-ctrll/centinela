@@ -66,8 +66,8 @@ void main() {
           bus: bus,
           now: () => now,
           plants: Future.value(book),
-          remedies: Future<Remedies>.error('sin fichas'),
-          safety: Future<Safety>.error('sin reglas'),
+          remedies: Future<Remedies>.error('sin fichas')..ignore(),
+          safety: Future<Safety>.error('sin reglas')..ignore(),
         ),
       ),
     );
@@ -114,8 +114,8 @@ void main() {
           bus: bus,
           now: () => now,
           plants: Future.value(book),
-          remedies: Future<Remedies>.error('sin fichas'),
-          safety: Future<Safety>.error('sin reglas'),
+          remedies: Future<Remedies>.error('sin fichas')..ignore(),
+          safety: Future<Safety>.error('sin reglas')..ignore(),
         ),
       ),
     );

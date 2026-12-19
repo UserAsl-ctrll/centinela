@@ -132,25 +132,29 @@ class _HomePageState extends State<HomePage> {
                 right: 0,
                 bottom: 16 + MediaQuery.paddingOf(context).bottom,
                 child: Center(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      HomeNavBar(
-                        items: HomePage.tabs,
-                        index: _tab,
-                        lastField: _field,
-                        areas: HomePage.areas,
-                        onSelect: (i) => setState(() {
-                          _tab = i;
-                          if (!HomePage.areas.contains(i)) _field = i;
-                        }),
-                      ),
-                      // En Mundo y Saber la barra es corta: cabe el buscador al lado.
-                      if (HomePage.areas.contains(_tab)) ...[
-                        const SizedBox(width: 8),
-                        _SearchButton(onTap: _search),
+                  // En un móvil estrecho se encoge un poco antes que desbordarse.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        HomeNavBar(
+                          items: HomePage.tabs,
+                          index: _tab,
+                          lastField: _field,
+                          areas: HomePage.areas,
+                          onSelect: (i) => setState(() {
+                            _tab = i;
+                            if (!HomePage.areas.contains(i)) _field = i;
+                          }),
+                        ),
+                        // En Mundo y Saber la barra es corta: cabe el buscador al lado.
+                        if (HomePage.areas.contains(_tab)) ...[
+                          const SizedBox(width: 8),
+                          _SearchButton(onTap: _search),
+                        ],
                       ],
-                    ],
+                    ),
                   ),
                 ),
               ),
@@ -177,8 +181,8 @@ class _SearchButton extends StatelessWidget {
         customBorder: const CircleBorder(),
         onTap: onTap,
         child: SizedBox(
-          width: 54,
-          height: 54,
+          width: 50,
+          height: 50,
           child: Icon(Icons.search_rounded, size: 22, color: Ui.palette.navIcon),
         ),
       ),
