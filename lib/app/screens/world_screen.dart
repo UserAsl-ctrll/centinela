@@ -7,6 +7,7 @@ import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/personal.dart';
+import '../../core/tension.dart';
 import '../../core/track_record.dart';
 import '../map/map_view.dart';
 import '../map/world_map.dart';
@@ -15,6 +16,7 @@ import '../ui/tokens.dart';
 import 'world_future.dart';
 import 'world_home.dart';
 import 'world_personal.dart';
+import 'world_tension.dart';
 
 /// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
 /// cifra, mapa de lo que pasa, lo nuevo, el pulso de la prensa y las fuentes.
@@ -78,6 +80,10 @@ class WorldScreen extends StatelessWidget {
               RiskCard(risk: snap.risk, items: snap.items, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
             ],
             if (snap.impacts.isNotEmpty) ...[const SizedBox(height: Ui.gap), HomeImpactSection(snapshot: snap, now: t)],
+            if (board.latest<TensionReport>() case final tr?) ...[
+              const SizedBox(height: Ui.gap),
+              TensionCard(report: tr, board: board, bus: bus, now: now),
+            ],
             if (snap.home != null) ...[
               const SizedBox(height: Ui.gap),
               PersonalCard(board: board, bus: bus, now: now, home: snap.home?.name),

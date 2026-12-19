@@ -23,6 +23,12 @@ abstract final class HomeSources {
     'BE': [
       HomeTheme('pensions', 'pensiones', '(pension OR pensions OR pensioen OR retraite)', IntelLayer.economy),
       HomeTheme('strikes', 'huelgas y protestas', '(grève OR staking OR strike OR manifestation OR betoging)', IntelLayer.social),
+      HomeTheme(
+        'unrest',
+        'altercados y disturbios',
+        '(émeutes OR rellen OR affrontements OR "canon à eau" OR waterkanon OR lacrymogène OR traangas OR casseurs)',
+        IntelLayer.social,
+      ),
       HomeTheme('migration', 'migración y asilo', '(asile OR asiel OR asylum OR migrants OR migratie OR Fedasil)', IntelLayer.social),
       HomeTheme('security', 'terrorismo y amenaza', '(terrorisme OR terrorism OR OCAM OR attentat OR aanslag)', IntelLayer.security),
       HomeTheme('cost', 'coste de la vida', '(inflation OR inflatie OR koopkracht OR indexation OR indexering)', IntelLayer.economy),

@@ -8,6 +8,7 @@ import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../../core/module.dart';
 import '../../core/personal.dart';
+import '../../core/tension.dart';
 import '../../core/track_record.dart';
 import 'anomaly.dart';
 import 'codec.dart';
@@ -21,6 +22,7 @@ import 'engine/home_sources.dart';
 import 'engine/impact.dart';
 import 'engine/recorders.dart';
 import 'engine/series.dart';
+import 'engine/tension.dart';
 import 'feeds.dart';
 import 'foresight.dart';
 import 'fetcher.dart';
@@ -75,6 +77,10 @@ class OsintModule implements SurvivalModule {
   final WorldStore _personalStore;
   PersonalProfile _personal = const PersonalProfile();
   List<Forecast> _forecasts = const [];
+
+  /// Lo último leído para la tensión social (redes, tren, amenaza, tiempo).
+  ({List<TensionPost> posts, List<RailNotice> rail, int? threat, List<DayWeather> weather})? _tensionRaw;
+  int _tensionNotified = 0;
 
   /// Último nivel avisado de cada ámbito que te importa (aviso combinado).
   final _notifiedDomain = <ImpactDomain, int>{};
@@ -193,6 +199,7 @@ class OsintModule implements SurvivalModule {
     'cycle': Duration(days: 7),
     'who': Duration(hours: 6),
     'resp': Duration(hours: 24),
+    'tension': Duration(minutes: 30),
     'fao': Duration(hours: 24),
   };
 
@@ -241,6 +248,7 @@ class OsintModule implements SurvivalModule {
     'cycle': 'FMI y Banco Mundial · ciclo largo',
     'who': 'OMS · brotes de enfermedades',
     'resp': 'ECDC · gripe y virus respiratorios en tu país',
+    'tension': 'Tensión social · redes abiertas, tren, amenaza y tiempo',
     'fao': 'FAO · precio mundial de los alimentos',
   };
 
@@ -698,8 +706,9 @@ class OsintModule implements SurvivalModule {
     }
     if (earlyWarning) _measurePress(sets, now);
     final family = Foresight.family(items, sets);
+    final tension = _assessTension(items, now);
     final impacts = Impact.evaluate(
-      items,
+      [...items, ?(tension == null ? null : Tension.item(tension))],
       sets,
       home,
       now,
@@ -740,6 +749,10 @@ class OsintModule implements SurvivalModule {
     _familyAlert(ctx, family, now);
     _alert(ctx, items.where((i) => delta.alerting.contains(i.id)), now);
     _personalAlert(ctx, impacts, now);
+    if (tension != null) {
+      ctx.bus.publish(tension);
+      _tensionAlert(ctx, tension, now);
+    }
     _publishPersonal(ctx);
     await _quietly(_savePersonal);
 
@@ -1024,6 +1037,11 @@ class OsintModule implements SurvivalModule {
           return (items: [?Power.assess(home, name, daily, now)], baselines: const <WorldBaseline>[]);
         }),
       one('who', () async => (items: Outbreaks.parse(await _fetcher.get(Outbreaks.uri), now), baselines: const <WorldBaseline>[])),
+      if (BlueskySource.queries.containsKey(home) || _personal.watchers.isNotEmpty)
+        one('tension', () async {
+          _tensionRaw = await _fetchTension(now);
+          return (items: const <WorldItem>[], baselines: const <WorldBaseline>[]);
+        }),
       if (Countries.byCode(home) case final c?)
         one('resp', () async {
           final series = Respiratory.parseCsv(await _fetcher.text(Respiratory.uri), c.english);
@@ -1326,6 +1344,105 @@ class OsintModule implements SurvivalModule {
       }
     }
     return out.isNotEmpty ? out : [?general];
+  }
+
+  /// Vecinos cuyo malestar se contagia (Granovetter: el umbral baja si ves
+  /// que al lado ya se movilizan).
+  static const _neighbours = {
+    'BE': {'FR', 'NL', 'DE', 'LU'},
+  };
+
+  Future<({List<TensionPost> posts, List<RailNotice> rail, int? threat, List<DayWeather> weather})> _fetchTension(
+    DateTime now,
+  ) async {
+    final posts = <TensionPost>[];
+    var answered = 0;
+    for (final q in BlueskySource.queries[home] ?? const <String>[]) {
+      try {
+        posts.addAll(BlueskySource.parseSearch(await _fetcher.get(BlueskySource.searchUri(q))));
+        answered++;
+      } catch (_) {
+        // Una búsqueda que falla no tumba las demás.
+      }
+    }
+    for (final w in _personal.watchers) {
+      final name = w.split(':').last;
+      try {
+        if (w.startsWith('tg:')) {
+          posts.addAll(TelegramSource.parse(await _fetcher.text(TelegramSource.uri(name)), name));
+        } else {
+          posts.addAll(BlueskySource.parseAuthor(await _fetcher.get(BlueskySource.authorUri(name)), name));
+        }
+        answered++;
+      } catch (_) {
+        // Canal privado, borrado o mal escrito: se ignora.
+      }
+    }
+    Future<T?> soft<T>(Future<T> Function() f) async {
+      try {
+        return await f();
+      } catch (_) {
+        return null;
+      }
+    }
+
+    final be = home == 'BE';
+    final rail = be ? await soft(() async => RailSource.parse(await _fetcher.get(RailSource.uri))) : null;
+    final threat = be ? await soft(() async => ThreatSource.parse(await _fetcher.text(ThreatSource.uri))) : null;
+    final center = Countries.byCode(home)?.center;
+    final weather = center == null ? null : await soft(() async => WeatherSource.parse(await _fetcher.get(WeatherSource.uri(center))));
+    if (answered == 0 && rail == null && weather == null) throw const FeedError('Sin respuesta de redes, tren ni tiempo');
+    return (posts: posts, rail: rail ?? const <RailNotice>[], threat: threat, weather: weather ?? const <DayWeather>[]);
+  }
+
+  TensionReport? _assessTension(List<WorldItem> items, DateTime now) {
+    final raw = _tensionRaw;
+    if (raw == null) return null;
+    final near = _neighbours[home] ?? const <String>{};
+    final seen = <String>{};
+    final mobilizing = [
+      for (final p in raw.posts)
+        if (seen.add(p.url) &&
+            now.difference(p.at) <= Tension.window &&
+            (p.tags.contains('protest') || p.tags.contains('strike')))
+          p,
+    ].length;
+    final id = 'bsky:protest:$home';
+    final today = SeriesBook.dayOf(now);
+    final past = [for (final v in _book.aligned(id, today - 14, today - 1)) ?v];
+    _book.put(SeriesMeta(id: id, label: 'Publicaciones sobre protestas y huelgas', feed: 'tension', country: home), now, mobilizing.toDouble(), keepMax: true);
+    return Tension.assess(
+      home: home,
+      homeName: Countries.byCode(home)?.name ?? home,
+      now: now,
+      posts: raw.posts,
+      rail: raw.rail,
+      threat: raw.threat,
+      weather: raw.weather,
+      press: _early['home']?.items ?? const <WorldItem>[],
+      neighbours: [
+        for (final i in items)
+          if (near.contains(i.country) && i.hazard == WorldHazard.unrest) i,
+      ],
+      pastDailyCounts: past,
+    );
+  }
+
+  /// Aviso cuando la tensión sube a alta o muy alta (una vez por subida).
+  void _tensionAlert(ModuleContext ctx, TensionReport r, DateTime now) {
+    if (r.level < _tensionNotified) _tensionNotified = r.level;
+    if (r.level < 3 || r.level <= _tensionNotified) return;
+    _tensionNotified = r.level;
+    ctx.bus.publish(
+      Alert(
+        source: id,
+        at: now,
+        ruleId: 'tension:${r.country}',
+        level: r.level >= 4 ? AlertLevel.critical : AlertLevel.warning,
+        title: '${r.headline} (tensión ${r.levelLabel.toLowerCase()})',
+        body: [r.stage.description, ...r.advice.take(2)].join(' '),
+      ),
+    );
   }
 
   Future<void> _onProfile(ModuleContext ctx, PersonalProfile p) async {

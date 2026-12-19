@@ -93,7 +93,13 @@ class PersonalProfile {
     this.countries = const {},
     this.deps = const {},
     this.onlyMine = false,
+    this.watchers = const [],
   });
+
+  /// Vigías que sigues: canales públicos de Telegram (`tg:canal`) o cuentas
+  /// de Bluesky (`bsky:usuario.bsky.social`). Gente que vigila redes y avisa;
+  /// sus publicaciones entran en la tensión social.
+  final List<String> watchers;
 
   /// Ámbitos que quieres vigilar (vacío = todos por igual).
   final Set<ImpactDomain> domains;
@@ -133,19 +139,41 @@ class PersonalProfile {
       if ((dep.weights[d] ?? 1) > 1) dep.label,
   ];
 
-  PersonalProfile copyWith({Set<ImpactDomain>? domains, Set<String>? countries, Set<Dependency>? deps, bool? onlyMine}) =>
-      PersonalProfile(
-        domains: domains ?? this.domains,
-        countries: countries ?? this.countries,
-        deps: deps ?? this.deps,
-        onlyMine: onlyMine ?? this.onlyMine,
-      );
+  PersonalProfile copyWith({
+    Set<ImpactDomain>? domains,
+    Set<String>? countries,
+    Set<Dependency>? deps,
+    bool? onlyMine,
+    List<String>? watchers,
+  }) => PersonalProfile(
+    domains: domains ?? this.domains,
+    countries: countries ?? this.countries,
+    deps: deps ?? this.deps,
+    onlyMine: onlyMine ?? this.onlyMine,
+    watchers: watchers ?? this.watchers,
+  );
+
+  /// Normaliza lo que escribe la persona: «t.me/canal», «@canal» o
+  /// «usuario.bsky.social» → `tg:canal` / `bsky:usuario.bsky.social`.
+  static String? watcherOf(String raw) {
+    var s = raw.trim();
+    if (s.isEmpty) return null;
+    s = s.replaceAll(RegExp(r'^https?://'), '');
+    if (s.startsWith('t.me/')) s = 'tg:${s.substring(5).replaceFirst('s/', '')}';
+    if (s.startsWith('bsky.app/profile/')) s = 'bsky:${s.substring(17)}';
+    if (s.startsWith('@')) s = s.substring(1);
+    if (!s.startsWith('tg:') && !s.startsWith('bsky:')) s = s.contains('.') ? 'bsky:$s' : 'tg:$s';
+    final name = s.split(':').last.split('/').first;
+    if (!RegExp(r'^[A-Za-z0-9_.\-]{3,64}$').hasMatch(name)) return null;
+    return '${s.split(':').first}:$name';
+  }
 
   Map<String, Object?> toJson() => {
     'domains': [for (final d in domains) d.name],
     'countries': [...countries],
     'deps': [for (final d in deps) d.name],
     'onlyMine': onlyMine,
+    if (watchers.isNotEmpty) 'watchers': watchers,
   };
 
   static PersonalProfile fromJson(Object? raw) {
@@ -162,6 +190,10 @@ class PersonalProfile {
       countries: {for (final c in (raw['countries'] as List? ?? const [])) '$c'.toUpperCase()},
       deps: {for (final n in (raw['deps'] as List? ?? const [])) ?byName(Dependency.values, n)},
       onlyMine: raw['onlyMine'] == true,
+      watchers: [
+        for (final w in (raw['watchers'] as List? ?? const []))
+          if (watcherOf('$w') case final v?) v,
+      ],
     );
   }
 
