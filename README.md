@@ -672,6 +672,18 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   napellus…»), se quitan cabeceras de página del PDF que se colaban en el texto y una especie
   parecida ya no vuelve tóxica a la principal (*Genista hirsuta* no lo es).
 
+### v0.39: inteligencia personal
+
+Ver [docs/INTELIGENCIA_PERSONAL.md](docs/INTELIGENCIA_PERSONAL.md). La tarjeta **Lo tuyo**, en Mundo, reúne cuatro cosas:
+- Qué vigilas (ámbitos y países) y de qué depende tu día a día, guardado solo en el móvil.
+- Tus puntos débiles, con las caídas en cadena y qué tener preparado.
+- **¿Y si…?**, con diez escenarios propagados por el mapa de causas.
+- El **historial de aciertos**: cada previsión probable se juzga a los 30 días.
+
+Cuando varias señales apuntan a un ámbito tuyo, llega un solo aviso con la explicación. Cada hipótesis dice qué la
+descartaría. En Grupo está el **Plan familiar**, con punto de encuentro, contacto fuera de la zona y simulacros por la
+malla.
+
 ### v0.35: qué dicen los estudios de cada remedio
 
 - Las 37 fichas de remedios dicen qué han encontrado los ensayos y revisiones en personas: 5

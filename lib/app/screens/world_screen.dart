@@ -6,12 +6,15 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
+import '../../core/personal.dart';
+import '../../core/track_record.dart';
 import '../map/map_view.dart';
 import '../map/world_map.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'world_future.dart';
 import 'world_home.dart';
+import 'world_personal.dart';
 
 /// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
 /// cifra, mapa de lo que pasa, lo nuevo, el pulso de la prensa y las fuentes.
@@ -50,7 +53,22 @@ class WorldScreen extends StatelessWidget {
             const _Waiting()
           else ...[
             // Primero lo que puede venir y por qué; luego tu familia; después lo que ya pasa.
-            FutureSection(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
+            FutureSection(
+              snapshot: snap,
+              now: t,
+              onItem: (i) => _ItemSheet.show(context, i, t),
+              links: FutureLinks(
+                track: TrackRecord.stats(board.latest<PersonalState>()?.forecasts ?? const []),
+                onWhatIf: (ctx, set) => WhatIfSheet.show(
+                  ctx,
+                  board,
+                  bus,
+                  now,
+                  snap.home?.name,
+                  initial: countryScenario(set.country, set.countryName),
+                ),
+              ),
+            ),
             if (snap.home != null) ...[
               const SizedBox(height: Ui.gap),
               RingsCard(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
@@ -60,6 +78,10 @@ class WorldScreen extends StatelessWidget {
               RiskCard(risk: snap.risk, items: snap.items, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
             ],
             if (snap.impacts.isNotEmpty) ...[const SizedBox(height: Ui.gap), HomeImpactSection(snapshot: snap, now: t)],
+            if (snap.home != null) ...[
+              const SizedBox(height: Ui.gap),
+              PersonalCard(board: board, bus: bus, now: now, home: snap.home?.name),
+            ],
             if (snap.home != null) ...[const SizedBox(height: Ui.gap), BriefCard(snapshot: snap)],
             if (snap.family case final f?) ...[const SizedBox(height: Ui.gap), _FamilyCard(f)],
             const SizedBox(height: Ui.gap),

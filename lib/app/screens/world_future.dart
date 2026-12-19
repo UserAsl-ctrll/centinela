@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/events.dart';
+import '../../core/track_record.dart';
 import '../../core/precedents.dart';
 import 'world_home.dart' show openSource;
 import '../ui/components.dart';
@@ -12,8 +13,9 @@ import 'world_screen.dart' show fmtAgo, hazardIcon, levelName, toneOf;
 /// un país, qué explicaciones compiten y qué falta para confirmarlo. Debajo,
 /// los indicios y previsiones sueltos que se vigilan.
 class FutureSection extends StatelessWidget {
-  const FutureSection({super.key, required this.snapshot, required this.now, required this.onItem});
+  const FutureSection({super.key, required this.snapshot, required this.now, required this.onItem, this.links = const FutureLinks()});
   final WorldSnapshot snapshot;
+  final FutureLinks links;
   final DateTime now;
   final void Function(WorldItem item) onItem;
 
@@ -34,8 +36,8 @@ class FutureSection extends StatelessWidget {
         if (sets.isEmpty)
           _Calm(snapshot: snapshot)
         else ...[
-          _FutureHero(set: sets.first, now: now, onItem: onItem),
-          for (final s in sets.skip(1).take(3)) ...[const SizedBox(height: 10), _FutureRow(set: s, now: now, onItem: onItem)],
+          _FutureHero(set: sets.first, now: now, onItem: onItem, links: links),
+          for (final s in sets.skip(1).take(3)) ...[const SizedBox(height: 10), _FutureRow(set: s, now: now, onItem: onItem, links: links)],
         ],
         if (watch.isNotEmpty) ...[const SizedBox(height: Ui.gap), _Watchlist(items: watch.take(5).toList(), now: now, onItem: onItem)],
       ],
@@ -120,7 +122,8 @@ class LikelihoodMeter extends StatelessWidget {
 /// La hipótesis más sólida, a lo grande: país, confianza, la cadena de señales
 /// que se cruzan hasta la conclusión, las alternativas y qué la confirmaría.
 class _FutureHero extends StatelessWidget {
-  const _FutureHero({required this.set, required this.now, required this.onItem});
+  const _FutureHero({required this.set, required this.now, required this.onItem, required this.links});
+  final FutureLinks links;
   final WorldHypothesisSet set;
   final DateTime now;
   final void Function(WorldItem) onItem;
@@ -201,7 +204,7 @@ class _FutureHero extends StatelessWidget {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               style: TextButton.styleFrom(foregroundColor: fg, padding: EdgeInsets.zero),
-              onPressed: () => HypothesisSheet.show(context, set, now, onItem),
+              onPressed: () => HypothesisSheet.show(context, set, now, onItem, links: links),
               icon: const Icon(Icons.account_tree_outlined, size: 18),
               label: const Text('Ver el razonamiento completo'),
             ),
@@ -308,7 +311,8 @@ class _Chain extends StatelessWidget {
 
 /// Otros países con señales cruzadas, en una línea.
 class _FutureRow extends StatelessWidget {
-  const _FutureRow({required this.set, required this.now, required this.onItem});
+  const _FutureRow({required this.set, required this.now, required this.onItem, required this.links});
+  final FutureLinks links;
   final WorldHypothesisSet set;
   final DateTime now;
   final void Function(WorldItem) onItem;
@@ -318,7 +322,7 @@ class _FutureRow extends StatelessWidget {
     final h = set.top;
     final tone = likelihoodTone(h.likelihood);
     return SurfaceCard(
-      onTap: () => HypothesisSheet.show(context, set, now, onItem),
+      onTap: () => HypothesisSheet.show(context, set, now, onItem, links: links),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -439,18 +443,24 @@ class _Watchlist extends StatelessWidget {
 /// El razonamiento entero de un país: señales, y cada hipótesis con lo que la
 /// apoya, lo que la contradice y lo que falta.
 class HypothesisSheet extends StatelessWidget {
-  const HypothesisSheet({super.key, required this.s, required this.now, required this.onItem});
+  const HypothesisSheet({super.key, required this.s, required this.now, required this.onItem, this.links = const FutureLinks()});
+  final FutureLinks links;
   final WorldHypothesisSet s;
   final DateTime now;
   final void Function(WorldItem) onItem;
 
-  static Future<void> show(BuildContext context, WorldHypothesisSet s, DateTime now, void Function(WorldItem) onItem) =>
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Ui.bg,
-        builder: (_) => HypothesisSheet(s: s, now: now, onItem: onItem),
-      );
+  static Future<void> show(
+    BuildContext context,
+    WorldHypothesisSet s,
+    DateTime now,
+    void Function(WorldItem) onItem, {
+    FutureLinks links = const FutureLinks(),
+  }) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Ui.bg,
+    builder: (_) => HypothesisSheet(s: s, now: now, onItem: onItem, links: links),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -523,6 +533,10 @@ class HypothesisSheet extends StatelessWidget {
                         SizedBox(width: 110, child: LikelihoodMeter(likelihood: h.likelihood, color: likelihoodTone(h.likelihood).fg, track: Ui.track)),
                       ],
                     ),
+                    if (links.calibration(h.likelihood) case final c?) ...[
+                      const SizedBox(height: 4),
+                      Text(c, style: Txt.bodySoft.copyWith(fontSize: 11)),
+                    ],
                     const SizedBox(height: 8),
                     Text(h.title, style: Txt.label),
                     const SizedBox(height: 4),
@@ -530,10 +544,22 @@ class HypothesisSheet extends StatelessWidget {
                     list('A FAVOR', Icons.add_circle_outline_rounded, Tone.green.fg, h.forIt),
                     list('EN CONTRA', Icons.remove_circle_outline_rounded, Tone.red.fg, h.against),
                     list('FALTA PARA CONFIRMARLO', Icons.help_outline_rounded, Ui.inkSoft, h.missing),
+                    list('LO DESCARTARÍA', Icons.block_rounded, Ui.inkSoft, h.refutedBy),
                   ],
                 ),
               ),
             ),
+          if (links.onWhatIf case final go?) ...[
+            Align(
+              alignment: Alignment.centerLeft,
+              child: SoftChip(
+                icon: Icons.science_outlined,
+                label: '¿Y si pasa? Qué llegaría a tu vida',
+                onTap: () => go(context, s),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           if (Precedents.forKinds(s.signals) case final ps when ps.isNotEmpty) ...[
             Text('LA HISTORIA YA LO VIO', style: Txt.caption),
             const SizedBox(height: 4),
@@ -572,5 +598,24 @@ class HypothesisSheet extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+/// Lo que une «Lo que puede venir» con lo personal: abrir «¿Y si…?» con el
+/// país de la hipótesis y decir cuánto acierta Centinela con cada grado de
+/// confianza (del historial de aciertos).
+class FutureLinks {
+  const FutureLinks({this.onWhatIf, this.track = const []});
+  final void Function(BuildContext context, WorldHypothesisSet set)? onWhatIf;
+  final List<TrackStats> track;
+
+  /// Con al menos 5 previsiones juzgadas de ese grado.
+  String? calibration(Likelihood l) {
+    for (final t in track) {
+      if (t.likelihood != l || t.resolved < 5) continue;
+      return 'Cuando Centinela dice «${l.label.toLowerCase()}», ha pasado ${t.hits} de ${t.resolved} veces '
+          '(${(t.rate! * 100).round()} %; debería ser ~${(t.expected * 100).round()} %).';
+    }
+    return null;
   }
 }

@@ -170,6 +170,11 @@ abstract final class Foresight {
             'Cierre de espacio aéreo o de fronteras anunciado por el propio país.',
             'Movilización o toque de queda anunciados oficialmente.',
           ],
+          refutedBy: const [
+            'Los gobiernos que evacuaron devuelven a su personal o rebajan el aviso de viaje.',
+            'Las aerolíneas vuelven a volar sobre el país.',
+            'Dos semanas sin ningún acto nuevo, aunque la prensa siga hablando.',
+          ],
         ),
       ),
       if (h2Score > 0)
@@ -186,6 +191,7 @@ abstract final class Foresight {
               if (k.contains(SignalKind.evacuation)) 'Evacuar embajadas es raro en una crisis solo económica.',
             ],
             missing: const ['Controles de capital, corralito o racionamiento anunciados.', 'Protestas masivas confirmadas.'],
+            refutedBy: const ['La moneda se recupera y el internet vuelve.', 'Aparecen actos militares: entonces es conflicto, no crisis interna.'],
           ),
         ),
       if (h3Score > 0)
@@ -199,6 +205,7 @@ abstract final class Foresight {
             forIt: [if (k.contains(SignalKind.disaster)) said(SignalKind.disaster)],
             against: [if (k.contains(SignalKind.airspace)) 'Los avisos de espacio aéreo son por conflicto, no por desastres.'],
             missing: const ['Que los avisos oficiales citen el desastre como motivo.'],
+            refutedBy: const ['Los avisos oficiales hablan de seguridad o de conflicto, no del desastre.'],
           ),
         ),
       (
@@ -215,6 +222,7 @@ abstract final class Foresight {
           ],
           against: [if (rising) 'Algo ha cambiado hace poco.'],
           missing: const ['Que en unos días todo siga igual.'],
+          refutedBy: const ['Aparece un acto nuevo: evacuación, cielo cerrado, corte de internet o la moneda hundiéndose.'],
         ),
       ),
     ]..sort((a, b) => b.$1.compareTo(a.$1));

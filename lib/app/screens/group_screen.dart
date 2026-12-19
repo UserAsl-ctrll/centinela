@@ -5,6 +5,7 @@ import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'family_plan_sheet.dart';
 import 'group_settings_sheet.dart';
 import 'people_sheet.dart';
 
@@ -268,6 +269,11 @@ class _GroupScreenState extends State<GroupScreen> {
             icon: Icons.fact_check_outlined,
             label: 'Pasar lista',
             onTap: () => widget.bus.publish(MeshRollCall(source: 'ui', at: widget.now())),
+          ),
+          SoftChip(
+            icon: Icons.family_restroom_rounded,
+            label: 'Plan familiar',
+            onTap: () => FamilyPlanSheet.show(context, widget.board, widget.bus, widget.now),
           ),
           SoftChip(
             icon: Icons.timer_outlined,

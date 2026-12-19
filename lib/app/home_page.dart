@@ -1,9 +1,11 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/family_plan.dart';
 import '../core/module_host.dart';
 import 'library/library.dart';
 import 'map/packs.dart';
+import 'screens/family_plan_sheet.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/group_screen.dart';
 import 'screens/map_screen.dart';
@@ -71,6 +73,10 @@ class _HomePageState extends State<HomePage> {
     // Tras el primer frame, para que los diálogos de permisos puedan mostrarse.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.host.startAll();
+      // El plan familiar, para que las reglas lo tengan a mano ante un SOS.
+      FamilyPlanStore.load().then((p) {
+        if (!p.isEmpty) widget.host.bus.publish(FamilyPlanChanged(source: 'ui', at: widget.now(), plan: p));
+      });
       _packs.load(); // el Panel también los usa (hospital, farmacia… más cercanos)
       _books.load();
     });

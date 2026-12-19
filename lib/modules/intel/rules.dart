@@ -1,6 +1,7 @@
 import '../../core/blackboard.dart';
 import '../../core/daylight.dart';
 import '../../core/events.dart';
+import '../../core/family_plan.dart';
 import '../../core/geo.dart';
 
 /// Una regla convierte un evento (más el contexto de la pizarra) en alerta.
@@ -127,7 +128,10 @@ class PeerAlertRule implements Rule {
       ruleId: 'peer:${e.fromName}:${e.title}',
       level: e.level,
       title: '${e.fromName}: ${e.title}',
-      body: '${e.body}\n(vía grupo, ${e.hops} ${e.hops == 1 ? 'salto' : 'saltos'})',
+      body: [
+        '${e.body}\n(vía grupo, ${e.hops} ${e.hops == 1 ? 'salto' : 'saltos'})',
+        if (e.sos && e.title == 'SOS') ...FamilyPlanRule.planLines(board, e.fromName, e.point),
+      ].join('\n'),
       confidence: 0.7,
     );
   }
@@ -282,4 +286,82 @@ List<Rule> defaultRules() => [
   PeerAlertRule(),
   ReturnRule(),
   DarknessRule(),
+  FamilyPlanRule(),
+  DrillDueRule(),
 ];
+
+/// Alguien contesta «necesito ayuda» al pase de lista → aviso urgente con
+/// el plan familiar a mano. (Un SOS ya avisa por [PeerAlertRule], que añade
+/// el plan al mismo aviso: una notificación, no dos.)
+class FamilyPlanRule implements Rule {
+  @override
+  Duration get cooldown => const Duration(minutes: 10);
+
+  @override
+  Alert? evaluate(AppEvent e, Blackboard board, DateTime now) {
+    if (e is! MeshRollCallReply || e.ok) return null;
+    final plan = planLines(board, e.byName, null);
+    return Alert(
+      source: _src,
+      at: now,
+      ruleId: 'plan:${e.byName}',
+      level: AlertLevel.critical,
+      title: '${e.byName} necesita ayuda',
+      body: plan.isEmpty ? 'Ha contestado «Necesito ayuda» a tu pase de lista.' : plan.join(' '),
+    );
+  }
+
+  /// El plan familiar aplicado a este momento: dónde os juntáis y a qué
+  /// distancia estás, dónde está quien pide ayuda, cuándo ir y a quién
+  /// avisar fuera. Cruza el plan, los puntos marcados, el GPS y la malla.
+  static List<String> planLines(Blackboard board, String who, GeoPoint? where) {
+    final plan = board.latest<FamilyPlanChanged>()?.plan;
+    final here = board.latest<LocationFix>()?.point;
+    final whereLine = here != null && where != null ? '$who está ${Geo.relative(here, where)}.' : null;
+    if (plan == null || plan.isEmpty) return [?whereLine];
+    final meetingPoint = _waypointNamed(board, plan.meeting);
+    return [
+      ?whereLine,
+      if (plan.meeting.trim().isNotEmpty)
+        'Plan: encuentro en ${plan.meeting.trim()}'
+            '${here != null && meetingPoint != null ? ' (${Geo.relative(here, meetingPoint)}, ${Geo.walkMinutes(Geo.distanceM(here, meetingPoint))} min andando)' : ''}.',
+      if (plan.backup.trim().isNotEmpty) 'Si no se puede: ${plan.backup.trim()}.',
+      'Cuándo: ${plan.when.text}.',
+      if (plan.outsideContact.trim().isNotEmpty) 'Avisa a ${plan.outsideContact.trim()}.',
+    ];
+  }
+
+  static GeoPoint? _waypointNamed(Blackboard board, String name) {
+    final n = name.trim().toLowerCase();
+    if (n.isEmpty) return null;
+    for (final w in board.latest<WaypointsChanged>()?.waypoints ?? const <Waypoint>[]) {
+      if (w.name.trim().toLowerCase() == n) return w.point;
+    }
+    return null;
+  }
+}
+
+/// El grupo está junto (varios móviles al alcance) y hace tiempo que no
+/// ensayáis el plan → buen momento para un simulacro. Una vez por semana
+/// como mucho.
+class DrillDueRule implements Rule {
+  @override
+  Duration get cooldown => const Duration(days: 7);
+
+  @override
+  Alert? evaluate(AppEvent e, Blackboard board, DateTime now) {
+    if (e is! MeshPeers || e.count < 2) return null;
+    final plan = board.latest<FamilyPlanChanged>()?.plan;
+    if (plan == null || plan.isEmpty || !plan.drillDue(now)) return null;
+    return Alert(
+      source: _src,
+      at: now,
+      ruleId: 'plan:drill',
+      level: AlertLevel.info,
+      title: 'Estáis juntos: buen momento para un simulacro',
+      body: plan.lastDrill == null
+          ? 'Aún no habéis ensayado el plan familiar. Tarda dos minutos: Grupo → Plan familiar → Hacer un simulacro.'
+          : 'El último fue hace ${now.difference(plan.lastDrill!).inDays} días. Grupo → Plan familiar → Hacer un simulacro.',
+    );
+  }
+}

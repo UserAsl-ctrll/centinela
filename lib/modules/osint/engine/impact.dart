@@ -3,6 +3,7 @@ import 'dart:math';
 
 import '../../../core/countries.dart';
 import '../../../core/events.dart';
+import '../../../core/personal.dart';
 import '../foresight.dart';
 import 'knowledge.dart';
 import 'series.dart';
@@ -249,10 +250,10 @@ abstract final class Impact {
     DateTime now, {
     Knowledge? knowledge,
     String Function(String feed)? feedName,
+    PersonalProfile? personal,
   }) {
     final k = knowledge ?? Knowledge.builtIn;
-    final profile = k.profiles[home];
-    if (profile == null) return const [];
+    if (k.profiles[home] == null) return const [];
     final crossed = {for (final s in sets) s.country};
     String name(String feed) => feedName?.call(feed) ?? feed;
 
@@ -281,20 +282,88 @@ abstract final class Impact {
       }
     }
 
-    // Propagación.
+    return _propagate(
+      [
+        for (final st in starts.values)
+          (
+            node: st.node,
+            origin: st.origin,
+            strength: st.strength,
+            sources: [
+              for (final i in st.items) ...[
+                SourceRef(name: name(i.feed), url: i.url, at: i.at, verification: i.verification),
+                ...i.refs,
+              ],
+            ],
+            evidence: [for (final i in st.items) i.id],
+          ),
+      ],
+      home,
+      k,
+      personal,
+    );
+  }
+
+  /// Qué pasaría en tu país si se enciende [node] con esta fuerza (0–1).
+  /// Es un escenario con hipótesis a la vista, no una predicción.
+  static List<HomeImpact> simulate(
+    String node,
+    double strength,
+    String home, {
+    Knowledge? knowledge,
+    PersonalProfile? personal,
+    String? label,
+  }) {
+    return simulateMany([(node: node, label: label)], strength, home, knowledge: knowledge, personal: personal);
+  }
+
+  /// Varias causas a la vez (un país con varios papeles: proveedor de energía
+  /// y vecino de la UE, por ejemplo). Se suman como orígenes distintos.
+  static List<HomeImpact> simulateMany(
+    List<({String node, String? label})> nodes,
+    double strength,
+    String home, {
+    Knowledge? knowledge,
+    PersonalProfile? personal,
+  }) {
+    final k = knowledge ?? Knowledge.builtIn;
+    final ok = [
+      for (final n in nodes)
+        if (k.nodes.containsKey(n.node)) n,
+    ];
+    if (k.profiles[home] == null || ok.isEmpty) return const [];
+    return _propagate(
+      [
+        for (final n in ok)
+          (
+            node: n.node,
+            origin: n.label ?? k.label(n.node),
+            strength: strength.clamp(0, 1).toDouble(),
+            sources: const <SourceRef>[],
+            evidence: const <String>[],
+          ),
+      ],
+      home,
+      k,
+      personal,
+    );
+  }
+
+  static List<HomeImpact> _propagate(
+    List<({String node, String origin, double strength, List<SourceRef> sources, List<String> evidence})> starts,
+    String home,
+    Knowledge k,
+    PersonalProfile? personal,
+  ) {
+    final profile = k.profiles[home]!;
+    double exposureOf(ImpactDomain d) => min(1.0, (profile.exposure[d]?.weight ?? 0.5) * (personal?.factor(d) ?? 1.0));
     final chains = <ImpactDomain, List<ImpactChain>>{};
-    for (final st in starts.values) {
-      final sources = [
-        for (final i in st.items) ...[
-          SourceRef(name: name(i.feed), url: i.url, at: i.at, verification: i.verification),
-          ...i.refs,
-        ],
-      ];
+    for (final st in starts) {
+      final sources = st.sources;
       void walk(String node, double s, List<ImpactStep> steps, Set<String> seen) {
         if (node.startsWith('out:')) {
           final domain = ImpactDomain.values.byName(node.substring(4));
-          final exp = profile.exposure[domain]?.weight ?? 0.5;
-          final total = s * exp;
+          final total = s * exposureOf(domain);
           if (total < minStrength) return;
           chains
               .putIfAbsent(domain, () => [])
@@ -304,7 +373,7 @@ abstract final class Impact {
                   steps: steps,
                   strength: total,
                   sources: sources,
-                  evidence: [for (final i in st.items) i.id],
+                  evidence: st.evidence,
                 ),
               );
           return;
@@ -340,6 +409,7 @@ abstract final class Impact {
           chains: top.take(maxChains).toList(),
           exposure: exp?.why ?? '',
           exposureSources: exp?.refs ?? const [],
+          personal: personal?.because(domain) ?? const [],
         ),
       );
     }

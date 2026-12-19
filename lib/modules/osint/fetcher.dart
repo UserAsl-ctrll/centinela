@@ -96,6 +96,20 @@ class PrefsWorldStore implements WorldStore {
   }
 }
 
+/// Otro dato del vigía en las preferencias, con su propia clave.
+class PrefsKeyStore implements WorldStore {
+  const PrefsKeyStore(this.key);
+  final String key;
+
+  @override
+  Future<String?> read() async => (await SharedPreferences.getInstance()).getString(key);
+
+  @override
+  Future<void> write(String data) async {
+    await (await SharedPreferences.getInstance()).setString(key, data);
+  }
+}
+
 class MemoryWorldStore implements WorldStore {
   String? data;
 
