@@ -530,6 +530,7 @@ class HypothesisSheet extends StatelessWidget {
                     list('A FAVOR', Icons.add_circle_outline_rounded, Tone.green.fg, h.forIt),
                     list('EN CONTRA', Icons.remove_circle_outline_rounded, Tone.red.fg, h.against),
                     list('FALTA PARA CONFIRMARLO', Icons.help_outline_rounded, Ui.inkSoft, h.missing),
+                    list('LO DESCARTARÍA', Icons.block_rounded, Ui.inkSoft, h.refutedBy),
                   ],
                 ),
               ),

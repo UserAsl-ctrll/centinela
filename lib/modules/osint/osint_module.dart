@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 import 'dart:isolate';
 
@@ -6,6 +7,8 @@ import '../../core/countries.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../../core/module.dart';
+import '../../core/personal.dart';
+import '../../core/track_record.dart';
 import 'anomaly.dart';
 import 'codec.dart';
 import 'cycle.dart';
@@ -58,12 +61,23 @@ class OsintModule implements SurvivalModule {
     this.earlyWarning = true,
     IntelStore? history,
     EngineStore? engineStore,
+    WorldStore? personalStore,
     this.home = 'BE',
     this.worldEvery = Duration.zero,
   }) : _fetcher = fetcher ?? HttpJsonFetcher(),
        _store = store ?? PrefsWorldStore(),
        _history = history ?? FileIntelStore.app(),
-       _engineStore = engineStore ?? FileEngineStore();
+       _engineStore = engineStore ?? FileEngineStore(),
+       _personalStore = personalStore ?? const PrefsKeyStore('osint.personal.v1');
+
+  /// Tu perfil (lo que vigilas y de qué dependes) y el historial de aciertos.
+  /// Solo en el móvil.
+  final WorldStore _personalStore;
+  PersonalProfile _personal = const PersonalProfile();
+  List<Forecast> _forecasts = const [];
+
+  /// Último nivel avisado de cada ámbito que te importa (aviso combinado).
+  final _notifiedDomain = <ImpactDomain, int>{};
 
   /// País donde vive el usuario (de momento, Bélgica).
   final String home;
@@ -314,12 +328,35 @@ class OsintModule implements SurvivalModule {
     ];
     unawaited(_quietly(() => _history.prune(ctx.now().subtract(historyKeep))));
     if (earlyWarning) await _loadEngine();
+    await _loadPersonal();
+    _publishPersonal(ctx);
 
     _subs
       ..add(ctx.bus.on<WorldRefresh>().listen((_) => unawaited(sweep())))
       ..add(ctx.bus.on<MeshWorldItem>().listen((e) => unawaited(_onRelayed(ctx, e))))
       ..add(ctx.bus.on<WorldClearHistory>().listen((_) => unawaited(_clearHistory(ctx))))
-      ..add(ctx.bus.on<LocationFix>().listen(_onFix));
+      ..add(ctx.bus.on<LocationFix>().listen(_onFix))
+      ..add(ctx.bus.on<PersonalProfileChanged>().listen((e) => unawaited(_onProfile(ctx, e.profile))))
+      ..add(
+        ctx.bus.on<WhatIfRequest>().listen(
+          (e) => ctx.bus.publish(
+            WhatIfResult(
+              source: id,
+              at: ctx.now(),
+              scenario: e.scenario,
+              strength: e.strength,
+              impacts: Impact.simulate(
+                e.scenario.node,
+                e.strength,
+                home,
+                knowledge: _knowledge,
+                personal: _personal,
+                label: e.scenario.label,
+              ),
+            ),
+          ),
+        ),
+      );
     ctx.energyMode.addListener(_onEnergyMode);
     if (autoSchedule) _scheduleIn(Duration.zero);
   }
@@ -662,7 +699,16 @@ class OsintModule implements SurvivalModule {
     }
     if (earlyWarning) _measurePress(sets, now);
     final family = Foresight.family(items, sets);
-    final impacts = Impact.evaluate(items, sets, home, now, knowledge: _knowledge, feedName: (f) => feedNames[f] ?? f);
+    final impacts = Impact.evaluate(
+      items,
+      sets,
+      home,
+      now,
+      knowledge: _knowledge,
+      feedName: (f) => feedNames[f] ?? f,
+      personal: _personal,
+    );
+    _forecasts = TrackRecord.update(_forecasts, sets, now);
     final calibration = _calibration ??= Backtest.runAll(home: home);
     final calmed = calmedBefore + delta.calmed;
 
@@ -694,6 +740,9 @@ class OsintModule implements SurvivalModule {
     );
     _familyAlert(ctx, family, now);
     _alert(ctx, items.where((i) => delta.alerting.contains(i.id)), now);
+    _personalAlert(ctx, impacts, now);
+    _publishPersonal(ctx);
+    await _quietly(_savePersonal);
 
     _mem = WorldMemory(
       items: items,
@@ -1171,7 +1220,7 @@ class OsintModule implements SurvivalModule {
   void _alert(ModuleContext ctx, Iterable<WorldItem> changed, DateTime now) {
     final hot = [
       for (final i in changed)
-        if (WorldTier.of(i) != WorldTier.routine) (i, WorldTier.of(i)),
+        if (personalTier(i, _personal) case final t when t != WorldTier.routine) (i, t),
     ]..sort((a, b) => a.$2 != b.$2 ? a.$2.index - b.$2.index : compareItems(a.$1, b.$1));
 
     for (final (i, tier) in hot.take(maxAlertsPerSweep)) {
@@ -1204,6 +1253,87 @@ class OsintModule implements SurvivalModule {
       );
     }
   }
+
+  /// El nivel de aviso según lo que vigilas: lo de tus países sube a aviso
+  /// normal; con «solo lo mío», lo de fuera que no es crítico ni cercano
+  /// se queda en la pestaña. Lo crítico avisa siempre.
+  static WorldTier personalTier(WorldItem i, PersonalProfile p) {
+    final t = WorldTier.of(i);
+    final mine = i.country != null && p.countries.contains(i.country);
+    if (mine && t == WorldTier.routine && i.change != WorldChange.none && i.level.index >= WorldLevel.elevated.index) {
+      return WorldTier.priority;
+    }
+    if (p.onlyMine && t == WorldTier.priority && !mine && !i.isNear) return WorldTier.routine;
+    return t;
+  }
+
+  /// Un solo aviso cuando varias señales distintas apuntan a un ámbito que te
+  /// importa, con la explicación, en vez de un aviso por señal.
+  void _personalAlert(ModuleContext ctx, List<HomeImpact> impacts, DateTime now) {
+    if (_personal.isEmpty) return;
+    final cares = _personal.caresAbout;
+    for (final imp in impacts) {
+      if (!cares.contains(imp.domain)) continue;
+      final before = _notifiedDomain[imp.domain] ?? 0;
+      if (imp.level < 2 || imp.chains.length < 2) {
+        if (imp.level < before) _notifiedDomain[imp.domain] = imp.level;
+        continue;
+      }
+      if (imp.level <= before) continue;
+      _notifiedDomain[imp.domain] = imp.level;
+      final origins = [for (final c in imp.chains.take(3)) c.origin];
+      final first = imp.chains.first;
+      ctx.bus.publish(
+        Alert(
+          source: id,
+          at: now,
+          ruleId: 'personal:${imp.domain.name}',
+          level: imp.level >= 3 ? AlertLevel.critical : AlertLevel.warning,
+          title: '${imp.domain.label}: ${origins.length} señales apuntan a lo mismo',
+          body: [
+            '${origins.join(' · ')}.',
+            'Cómo te llega: ${[for (final st in first.steps) st.label].join(' → ')}.',
+            if (imp.personal.isNotEmpty) 'Te toca más porque: ${imp.personal.join(', ').toLowerCase()}.',
+            '${imp.likelihood.label} que lo notes.',
+          ].join(' '),
+        ),
+      );
+    }
+  }
+
+  Future<void> _onProfile(ModuleContext ctx, PersonalProfile p) async {
+    _personal = p;
+    _notifiedDomain.clear();
+    _publishPersonal(ctx);
+    await _quietly(_savePersonal);
+    unawaited(sweep());
+  }
+
+  void _publishPersonal(ModuleContext ctx) =>
+      ctx.bus.publish(PersonalState(source: id, at: ctx.now(), profile: _personal, forecasts: _forecasts));
+
+  Future<void> _loadPersonal() async {
+    try {
+      final j = jsonDecode((await _personalStore.read())!) as Map<String, dynamic>;
+      _personal = PersonalProfile.fromJson(j['profile']);
+      _forecasts = [for (final f in (j['forecasts'] as List? ?? const [])) ?Forecast.fromJson(f)];
+      for (final e in (j['notified'] as Map<String, dynamic>? ?? const {}).entries) {
+        for (final d in ImpactDomain.values) {
+          if (d.name == e.key) _notifiedDomain[d] = (e.value as num).toInt();
+        }
+      }
+    } catch (_) {
+      // Nada guardado aún.
+    }
+  }
+
+  Future<void> _savePersonal() => _personalStore.write(
+    jsonEncode({
+      'profile': _personal.toJson(),
+      'forecasts': [for (final f in _forecasts) f.toJson()],
+      'notified': {for (final e in _notifiedDomain.entries) e.key.name: e.value},
+    }),
+  );
 
   static String alertTitle(WorldItem i) {
     final prefix = [

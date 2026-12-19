@@ -827,9 +827,13 @@ class WorldHypothesis {
     this.forIt = const [],
     this.against = const [],
     this.missing = const [],
+    this.refutedBy = const [],
   });
   final String id;
   final String title;
+
+  /// Lo que la descartaría: qué tendría que pasar (o no pasar) para dejar de creerla.
+  final List<String> refutedBy;
 
   /// Por qué pasaría: "escalada militar", "crisis económica", "precaución".
   final String mechanism;
@@ -1126,8 +1130,12 @@ class HomeImpact {
     required this.chains,
     required this.exposure,
     this.exposureSources = const [],
+    this.personal = const [],
   });
   final ImpactDomain domain;
+
+  /// Por qué te toca más a ti (lo vigilas, dependes de ello…).
+  final List<String> personal;
 
   /// 0–1 (O lógico de todas las cadenas).
   final double score;
