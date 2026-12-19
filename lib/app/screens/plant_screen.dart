@@ -119,11 +119,21 @@ class PlantScreen extends StatelessWidget {
               ConfusionCard(confusion: c),
               const SizedBox(height: Ui.gap),
             ],
-            if (p.description case final d?)
+            if (p.recognize.isNotEmpty)
               SpecimenSection(
                 index: ++n,
                 label: 'Reconocerla',
-                title: 'Cómo es',
+                title: 'Cómo reconocerla',
+                note: 'Comprueba todos los rasgos, no solo uno. Si dudas, no la comas.',
+                child: TraitList(traits: p.recognize),
+              ),
+            if (p.description case final d?)
+              SpecimenSection(
+                index: ++n,
+                label: p.recognize.isEmpty ? 'Reconocerla' : 'Descripción',
+                title: p.recognize.isEmpty ? 'Cómo es' : 'La descripción completa',
+                folded: p.recognize.isNotEmpty,
+                summary: 'Con las medidas exactas, tal como la da la ficha.',
                 child: Text(d, style: sheetText),
               ),
             if (p.habitat case final h?)
@@ -132,6 +142,17 @@ class PlantScreen extends StatelessWidget {
                 label: 'Dónde y cuándo',
                 title: 'Dónde vive y cuándo florece',
                 child: Text(h, style: sheetText),
+              ),
+            if (p.related.isNotEmpty)
+              SpecimenSection(
+                index: ++n,
+                label: 'Parecidas',
+                labelColor: p.related.any((r) => r.danger > 0) ? Tone.amber.fg : null,
+                title: p.related.length == 1 ? 'Otra especie de la misma ficha' : 'Otras ${p.related.length} especies de la misma ficha',
+                note: _relatedNote(p.related),
+                folded: true,
+                summary: p.related.map((r) => r.names.isEmpty ? _binomial(r.scientific) : r.names.first).join(', '),
+                child: _Related(related: p.related),
               ),
             if (p.general case final g?)
               SpecimenSection(
@@ -205,6 +226,12 @@ String _binomial(String scientific) {
   return w.take(n).join(' ');
 }
 
+String? _relatedNote(List<RelatedPlant> related) {
+  final toxic = related.where((r) => r.danger > 0).length;
+  if (toxic == 0) return null;
+  return toxic == 1 ? 'Una es tóxica: mira cuál.' : '$toxic son tóxicas: mira cuáles.';
+}
+
 String _summary(List<PlantPart> parts) =>
     parts.map((p) => _tidy(p.title)).where((t) => t.isNotEmpty).toSet().join(', ');
 
@@ -225,6 +252,47 @@ class _Parts extends StatelessWidget {
             const SizedBox(height: 4),
           ],
           Text(part.text, style: sheetText),
+        ],
+      ],
+    );
+  }
+}
+
+/// Especies parecidas: nombre, nombre científico, cómo es y, si es tóxica, el aviso de la ficha.
+class _Related extends StatelessWidget {
+  const _Related({required this.related});
+  final List<RelatedPlant> related;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (i, r) in related.indexed) ...[
+          if (i > 0) const SizedBox(height: 18),
+          Text.rich(
+            TextSpan(
+              children: [
+                if (r.names.isNotEmpty) TextSpan(text: '${r.names.take(3).join(', ')}  '),
+                TextSpan(
+                  text: _binomial(r.scientific),
+                  style: const TextStyle(fontStyle: FontStyle.italic, fontWeight: FontWeight.w400),
+                ),
+              ],
+            ),
+            style: Txt.label.copyWith(fontWeight: FontWeight.w600, fontSize: 14),
+          ),
+          if (r.danger > 0) ...[
+            const SizedBox(height: 6),
+            TagPill(
+              icon: r.danger == 2 ? Icons.dangerous_outlined : Icons.warning_amber_rounded,
+              label: r.danger == 2 ? 'Muy tóxica' : 'Tóxica',
+              tone: r.danger == 2 ? Tone.red : Tone.amber,
+            ),
+            if (r.warning?.isNotEmpty ?? false) ...[const SizedBox(height: 6), Text('«${r.warning}»', style: Txt.bodySoft)],
+          ],
+          const SizedBox(height: 4),
+          Text(r.description, style: sheetText),
         ],
       ],
     );

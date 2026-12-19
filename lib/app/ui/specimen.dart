@@ -200,3 +200,46 @@ class _SpecimenSectionState extends State<SpecimenSection> {
 
 /// Texto de lectura de la lámina: algo más grande y aireado que el cuerpo normal.
 TextStyle get sheetText => Txt.body.copyWith(fontSize: 15, height: 1.5, color: Ui.ink.withValues(alpha: 0.82));
+
+/// Rasgos en dos columnas: la etiqueta en monoespaciada ("CLAVE", "HOJAS") y el texto,
+/// separados por filetes. El primero va destacado: es el que mejor la distingue.
+class TraitList extends StatelessWidget {
+  const TraitList({super.key, required this.traits});
+  final List<({String title, String text})> traits;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (i, t) in traits.indexed)
+          Container(
+            padding: EdgeInsets.only(top: i == 0 ? 2 : 10, bottom: 10),
+            decoration: i == 0
+                ? null
+                : BoxDecoration(
+                    border: Border(top: BorderSide(color: Ui.sheetRule)),
+                  ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                SizedBox(
+                  width: 78,
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(t.title.toUpperCase(), style: Txt.mono.copyWith(color: Ui.sheetIndex, fontSize: 11)),
+                  ),
+                ),
+                Expanded(
+                  child: Text(
+                    t.text,
+                    style: i == 0 ? sheetText.copyWith(color: Ui.ink, fontWeight: FontWeight.w600) : sheetText,
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+}

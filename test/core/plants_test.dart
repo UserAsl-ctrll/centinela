@@ -131,6 +131,77 @@ void main() {
     });
   });
 
+  group('reconocerla y especies parecidas', () {
+    final keys = PlantBook.parseKeys(File('assets/saber/reconocer.json').readAsStringSync());
+    final full = PlantBook.fromAssets(
+      plants: File('assets/saber/plantas.json').readAsStringSync(),
+      poisons: File('assets/saber/venenosas.json').readAsStringSync(),
+      keys: File('assets/saber/reconocer.json').readAsStringSync(),
+    );
+    Plant of(String scientific) => full.plants.firstWhere((p) => p.scientific.startsWith(scientific));
+
+    test('todas las especies tienen su clave y dónde vive, y no sobra ninguna', () {
+      expect(full.plants.length, book.plants.length + poisons.plants.length);
+      expect(keys.length, full.plants.length);
+      for (final p in full.plants) {
+        expect(p.recognize, isNotEmpty, reason: p.scientific);
+        expect(p.recognize.first.title, 'Clave', reason: p.scientific);
+        expect(p.recognize.last.title, 'Dónde', reason: p.scientific);
+        expect(p.recognize.every((r) => r.text.trim().isNotEmpty), isTrue, reason: p.scientific);
+      }
+    });
+
+    test('la clave de las mortales lo dice', () {
+      for (final s in ['Conium maculatum', 'Taxus baccata', 'Amanita phalloides', 'Nerium oleander', 'Datura stramonium']) {
+        expect(of(s).recognize.first.text, matches(RegExp('[Mm]ortal|[Vv]enen|[Tt]óxic')), reason: s);
+      }
+    });
+
+    test('las especies relacionadas van aparte, con su aviso si son tóxicas', () {
+      final daphne = of('Daphne gnidium');
+      expect(daphne.related.map((r) => r.scientific), contains(startsWith('Daphne mezereum')));
+      final mezereum = daphne.related.firstWhere((r) => r.scientific.startsWith('Daphne mezereum'));
+      expect(mezereum.danger, 2);
+      expect(mezereum.warning, startsWith('Al igual que D. gnidium'));
+      // Antes el aviso de una aulaga relacionada se colaba en esta, que no es tóxica.
+      final genista = of('Genista hirsuta');
+      expect(genista.toxic, isFalse);
+      expect(genista.description, isNot(contains('\n')));
+    });
+
+    test('los avisos son frases enteras, no cortadas tras una abreviatura', () {
+      for (final p in full.plants) {
+        for (final w in [p.warning, for (final r in p.related) r.warning].whereType<String>()) {
+          expect(w[0], isNot(matches(RegExp('[a-zñ]'))), reason: '${p.scientific}: $w');
+        }
+      }
+    });
+
+    test('un nombre de una especie parecida lleva a su ficha', () {
+      expect(full.search('acebiño').map((p) => p.scientific), contains(startsWith('Ilex aquifolium')));
+    });
+
+    testWidgets('la ficha empieza por cómo reconocerla y pliega las parecidas', (t) async {
+      Ui.use(Palette.light);
+      t.view.physicalSize = const Size(390 * 2, 844 * 2);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(MaterialApp(home: PlantScreen(plant: of('Daphne gnidium'))));
+      await t.pumpAndSettle();
+      final list = find.byType(Scrollable).last;
+      await t.scrollUntilVisible(find.text('Cómo reconocerla'), 300, scrollable: list);
+      expect(find.text('CLAVE'), findsOneWidget);
+      expect(find.textContaining('Muy tóxica.'), findsWidgets);
+      await t.scrollUntilVisible(find.text('Otras 2 especies de la misma ficha'), 300, scrollable: list);
+      expect(find.text('2 son tóxicas: mira cuáles.'), findsOneWidget);
+      expect(find.textContaining('Al igual que D. gnidium'), findsNothing);
+      await t.tap(find.text('Otras 2 especies de la misma ficha'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('Al igual que D. gnidium'), findsOneWidget);
+      expect(find.text('MUY TÓXICA'), findsWidgets);
+    });
+  });
+
   group('búsqueda', () {
     test('sin tildes ni mayúsculas, primero por nombre', () {
       expect(book.search('SAUCO').first.scientific, startsWith('Sambucus'));

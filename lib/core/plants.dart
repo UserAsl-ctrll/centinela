@@ -11,6 +11,10 @@ import 'dart:convert';
 /// Un apartado de la ficha con su título ("Comestibles-Verduras y hortalizas") y su texto.
 typedef PlantPart = ({String title, String text});
 
+/// Otra especie descrita en la misma ficha («Especies relacionadas» del inventario): se parece o
+/// se usa igual. Con su aviso si la ficha la da por tóxica.
+typedef RelatedPlant = ({String scientific, List<String> names, String description, int danger, String? warning});
+
 class Plant {
   Plant({
     required this.scientific,
@@ -33,6 +37,8 @@ class Plant {
     this.warning,
     this.confusions = const [],
     this.links = const [],
+    this.recognize = const [],
+    this.related = const [],
   });
 
   final String scientific;
@@ -79,6 +85,13 @@ class Plant {
   /// Dónde comprobar lo que dice la ficha (fichas de Centinela).
   final List<String> links;
 
+  /// Cómo reconocerla, del rasgo más útil («Clave») al sitio donde vive («Dónde»):
+  /// assets/saber/reconocer.json, redactado solo con la descripción y el hábitat de la ficha.
+  final List<PlantPart> recognize;
+
+  /// Especies parecidas que la misma ficha describe aparte.
+  final List<RelatedPlant> related;
+
   /// Con remedios populares documentados, y sin ser muy tóxica: que la ficha recoja remedios de
   /// una planta mortal (la cicuta, el acónito) no la hace medicinal.
   bool get medicinal => medicine.isNotEmpty && danger < 2;
@@ -105,7 +118,8 @@ class Plant {
       general,
       warning,
       ...confusions,
-      for (final p in [...food, ...poison, ...medicine, ...uses]) '${p.title} ${p.text}',
+      for (final p in [...food, ...poison, ...medicine, ...uses, ...recognize]) '${p.title} ${p.text}',
+      for (final r in related) '${r.scientific} ${r.names.join(' ')}',
     ].whereType<String>().join(' '),
   );
 
@@ -113,7 +127,19 @@ class Plant {
     for (final p in (raw as List?) ?? const []) (title: (p as Map)['t'] as String? ?? '', text: p['x'] as String),
   ];
 
-  factory Plant.fromJson(Map<String, dynamic> j) {
+  static List<RelatedPlant> _related(Object? raw) => [
+    for (final r in (raw as List?) ?? const [])
+      (
+        scientific: (r as Map)['cientifico'] as String,
+        names: [...?(r['nombres'] as List?)?.cast<String>()],
+        description: r['descripcion'] as String? ?? '',
+        danger: r['peligro'] as int? ?? 0,
+        warning: r['aviso'] as String?,
+      ),
+  ];
+
+  /// [recognize]: los rasgos de reconocer.json para esta especie, si los hay.
+  factory Plant.fromJson(Map<String, dynamic> j, {List<PlantPart> recognize = const []}) {
     final src = j['fuente'] as Map<String, dynamic>;
     return Plant(
       scientific: j['cientifico'] as String,
@@ -135,6 +161,8 @@ class Plant {
       warning: j['aviso'] as String?,
       confusions: [...?(j['confusiones'] as List?)?.cast<String>()],
       links: [...?(j['enlaces'] as List?)?.cast<String>()],
+      recognize: recognize,
+      related: _related(j['relacionadas']),
       source: (work: src['obra'] as String, page: src['pagina'] as int, authors: src['autores'] as String? ?? ''),
     );
   }
@@ -165,11 +193,25 @@ class PlantBook {
   /// Cita de la obra de la que salen las fichas.
   final String source;
 
-  factory PlantBook.parse(String json) {
+  /// [keys]: los rasgos para reconocer cada especie, por nombre científico ([parseKeys]).
+  factory PlantBook.parse(String json, {Map<String, List<PlantPart>> keys = const {}}) {
     final j = jsonDecode(json) as Map<String, dynamic>;
     return PlantBook([
-      for (final p in j['especies'] as List) Plant.fromJson(p as Map<String, dynamic>),
+      for (final p in (j['especies'] as List).cast<Map<String, dynamic>>())
+        Plant.fromJson(p, recognize: keys[p['cientifico']] ?? const []),
     ], source: j['fuente'] as String? ?? '');
+  }
+
+  /// assets/saber/reconocer.json: {"especies": {"Sambucus nigra L.": [{"t": "Clave", "x": "…"}, …]}}.
+  static Map<String, List<PlantPart>> parseKeys(String json) {
+    final j = jsonDecode(json) as Map<String, dynamic>;
+    return {for (final e in (j['especies'] as Map<String, dynamic>).entries) e.key: Plant._parts(e.value)};
+  }
+
+  /// Las tres bases de assets/saber juntas: inventario, venenosas y cómo reconocerlas.
+  factory PlantBook.fromAssets({required String plants, required String poisons, required String keys}) {
+    final k = parseKeys(keys);
+    return PlantBook.merge(PlantBook.parse(plants, keys: k), PlantBook.parse(poisons, keys: k));
   }
 
   /// Junta dos bases (la del inventario y la de venenosas), en orden alfabético.

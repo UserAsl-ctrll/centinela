@@ -26,7 +26,7 @@ class SaberScreen extends StatefulWidget {
   /// Libros ZIM; sin ella (en algunos tests) no se muestra la tarjeta de la biblioteca.
   final BookLibrary? library;
 
-  /// Para tests y capturas; si no, se lee de assets/saber/plantas.json y venenosas.json.
+  /// Para tests y capturas; si no, se lee de assets/saber/plantas.json, venenosas.json y reconocer.json.
   final Future<PlantBook>? book;
 
   /// Para los tests; por defecto abre el marcador del teléfono.
@@ -38,16 +38,17 @@ class SaberScreen extends StatefulWidget {
   static PlantBook? _ready;
   static Future<PlantBook>? _loading;
 
-  /// La base se lee una vez (≈2,5 MB de JSON, fuera del hilo de la interfaz); luego sale al instante.
+  /// La base se lee una vez (≈2,7 MB de JSON, fuera del hilo de la interfaz); luego sale al instante.
   static Future<PlantBook> load() {
     if (_ready case final book?) return SynchronousFuture(book);
     return _loading ??= Future.wait([
       rootBundle.loadString('assets/saber/plantas.json'),
       rootBundle.loadString('assets/saber/venenosas.json'),
-    ]).then((s) => compute(_parseBoth, s)).then((book) => _ready = book);
+      rootBundle.loadString('assets/saber/reconocer.json'),
+    ]).then((s) => compute(_parseAll, s)).then((book) => _ready = book);
   }
 
-  static PlantBook _parseBoth(List<String> s) => PlantBook.merge(PlantBook.parse(s[0]), PlantBook.parse(s[1]));
+  static PlantBook _parseAll(List<String> s) => PlantBook.fromAssets(plants: s[0], poisons: s[1], keys: s[2]);
 
   /// Para tests y capturas: la base ya leída, sin pasar por el isolate.
   static void preload(PlantBook book) => _ready = book;

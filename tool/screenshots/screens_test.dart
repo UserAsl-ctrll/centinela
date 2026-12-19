@@ -488,9 +488,10 @@ void main() {
     File('test/fixtures/cabo_de_gata.cwp').copySync('${dir.path}/cabo_de_gata.cwp');
     packs = PackLibrary(directory: () async => dir);
     await packs.load();
-    plants = PlantBook.merge(
-      PlantBook.parse(File('assets/saber/plantas.json').readAsStringSync()),
-      PlantBook.parse(File('assets/saber/venenosas.json').readAsStringSync()),
+    plants = PlantBook.fromAssets(
+      plants: File('assets/saber/plantas.json').readAsStringSync(),
+      poisons: File('assets/saber/venenosas.json').readAsStringSync(),
+      keys: File('assets/saber/reconocer.json').readAsStringSync(),
     );
     SaberScreen.preload(plants);
     // Biblioteca: el manual instalado y la Wikipedia médica descargada a medias.

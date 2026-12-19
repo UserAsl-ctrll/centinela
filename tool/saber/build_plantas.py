@@ -151,7 +151,7 @@ def noise(b, w):
 
 
 def heading(b):
-    t = ' '.join(b['lines']).strip()
+    t = re.sub(r'\s*/\s*', ' / ', ' '.join(b['lines']).strip())  # «DESCRIPCIÓN /HÁBITAT» también
     if t in HEADINGS:
         return t
     # A veces dos títulos seguidos salen en un bloque ("DESCRIPCIÓN / HÁBITAT..."): vale el primero.
@@ -248,6 +248,28 @@ def feed(f, b):
         return
     if f['sec'] == 'REFERENCIAS':  # la ficha acaba aquí; lo que siga (ecosistemas, minerales…) no es suyo
         return
+    # «ESPECIES RELACIONADAS»: lo que sigue son otras especies, cada una con su nombre (línea de ≈13 pt) y
+    # sus apartados. Van aparte, en `relacionadas`: no son de la especie de la ficha.
+    if heading(b) == 'ESPECIES RELACIONADAS' and 'rel' not in f:
+        f['rel'] = []
+        return
+    if 'rel' in f:
+        if heading(b) == 'REFERENCIAS':
+            f['sec'] = 'REFERENCIAS'
+            return
+        if len(b['lines']) == 1 and 12.4 <= b['lh'] <= 13.6 and RELATED.match(t):
+            f['rel'].append(dict(cientifico=clean(t), sections={}, sec=None, sub=None, nombres=''))
+            return
+        if f['rel']:
+            feed_section(f['rel'][-1], b, t)
+        return
+    feed_section(f, b, t)
+
+
+RELATED = re.compile(r'^[A-Z][a-z]+ (?:×\s?)?[a-z][a-z-]+(?: .*)?$')
+
+
+def feed_section(f, b, t):
     h = heading(b)
     if h:
         f['sec'], f['sub'] = h, None
@@ -270,6 +292,19 @@ def feed(f, b):
     # Un bloque que empieza en minúscula o con cifras sigue el párrafo anterior (salto de columna o página).
     cont = last[1] and (t[:1].islower() or re.match(r'^[\d\]\),;]', t) or last[1].rstrip().endswith('-'))
     last[1] = glue(last[1], t) if cont or not last[1] else last[1] + '\n' + t
+
+
+def related(r):
+    """Especie relacionada: nombre, nombres en castellano, cómo es (para distinguirla) y, si su texto
+    habla de toxicidad, el aviso (con las mismas reglas que la especie de la ficha)."""
+    full = finish(dict(r, familia='', comunes=[], fuente={}, autores='', sinonimos=[]))
+    out = dict(cientifico=r['cientifico'], nombres=full['nombres'] if r['nombres'] else [])
+    for key in ('descripcion', 'habitat'):
+        if full.get(key):
+            out[key] = full[key]
+    if full['toxica']:
+        out.update(toxica=True, peligro=full['peligro'], aviso=full['aviso'])
+    return out
 
 
 def finish(f):
@@ -300,6 +335,9 @@ def finish(f):
     if 'general' in out and any(k in out for k in ('comer', 'toxico', 'medicina', 'usos')):
         del out['general']  # con apartados, el texto suelto habla de especies parecidas
     flags(out)
+    rel = [r for r in map(related, f.get('rel', [])) if r.get('descripcion')]
+    if rel:
+        out['relacionadas'] = rel
     out['fuente'] = dict(f['fuente'], autores=f['autores'])
     return out
 
@@ -313,8 +351,19 @@ TOXIC_WORD = re.compile(r'tóxic|venenos', re.I)
 CONFUSE = re.compile(r'[^.]*\bconfund[^.]*\.')
 
 
+# Fin de frase: punto seguido de mayúscula. No corta tras una inicial ("A. napellus", "P. broteri")
+# ni ante minúscula, cifra o paréntesis ("subsp. mariana", "c. 1 cm", "(Boiss.) Hinz").
+END = re.compile(r'(?<![\s(][A-ZÁÉÍÓÚ])[.!?](?=\s+[¿¡"“«(]?[A-ZÁÉÍÓÚÑ])')
+
+
 def sentences(t):
-    return [x.strip() for x in re.findall(r'[^.!?]+[.!?]?', t.replace('\n', ' ')) if len(x.strip()) > 3]
+    t = t.replace('\n', ' ')
+    out, start = [], 0
+    for m in END.finditer(t):
+        out.append(t[start:m.end()])
+        start = m.end()
+    out.append(t[start:])
+    return [x.strip() for x in out if len(x.strip()) > 3]
 
 
 def texts(f):
@@ -351,6 +400,24 @@ def flags(f):
         f['confusiones'] = conf
 
 
+def drop_headers(fichas):
+    """Quita la cabecera de página ("Sonchus oleraceus L.") que el PDF a veces deja en mitad de una
+    frase: un nombre científico completo entre dos palabras en minúscula."""
+    names = sorted({f['cientifico'] for f in fichas}, key=len, reverse=True)
+    header = re.compile(r'(?<=[a-záéíóúñ,;]) (?:' + '|'.join(map(re.escape, names)) + r') (?=[a-záéíóúñ(])')
+
+    def walk(o, key=None):
+        if isinstance(o, str):
+            return o if key in ('cientifico', 'obra', 'autores') else header.sub(' ', o)
+        if isinstance(o, dict):
+            return {k: walk(v, k) for k, v in o.items()}
+        if isinstance(o, list):
+            return [walk(v, key) for v in o]
+        return o
+
+    return [walk(f) for f in fichas]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--cache', default=os.path.join(HERE, '.cache'))
@@ -363,6 +430,7 @@ def main():
         print(f'{work}: {len(got)} fichas', file=sys.stderr)
         fichas += got
     fichas.sort(key=lambda f: (f['nombres'][0] if f['nombres'] else f['cientifico']).lower())
+    fichas = drop_headers(fichas)
     os.makedirs(os.path.join(ROOT, 'assets', 'saber'), exist_ok=True)
     dst = os.path.join(ROOT, 'assets', 'saber', 'plantas.json')
     with open(dst, 'w', encoding='utf-8') as fh:

@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.35)
+## Módulos incluidos (v0.38)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -318,9 +318,14 @@ el nivel de detalle. La tabla de declinación se regenera con `pip install pygeo
 ## Saber: plantas silvestres
 
 Una base de **335 especies** (332 plantas, 2 hongos y 1 liquen) que va dentro de la app
-(`assets/saber/plantas.json`, 2,4 MB) y funciona sin conexión. Cada ficha dice:
+(`assets/saber/plantas.json`, 2,5 MB) y funciona sin conexión. Cada ficha dice:
 
-- **Cómo reconocerla** y **dónde y cuándo** sale.
+- **Cómo reconocerla**, en fichas cortas: primero el rasgo que más ayuda (la **clave**), luego
+  porte, hojas, flores, fruto (o sombrero, láminas y pie en las setas) y dónde vive. En las
+  tóxicas, la clave dice con qué se confunde. Debajo, plegada, la descripción completa con las
+  medidas exactas.
+- **Especies parecidas:** las que la misma ficha del inventario describe junto a ella (322 en
+  116 fichas), con su aviso si son tóxicas: el torvisco lleva al **mezereón**, que es muy tóxico.
 - **Qué se come y cómo:** verdura, fruto, condimento, bebida… 164 especies.
 - **Si es tóxica:** 159 especies, 29 de ellas descritas como muy tóxicas o mortales. Se cita
   la frase exacta de la ficha, para que se vea si el peligro es para las personas o para el
@@ -354,6 +359,11 @@ hacer. Las redacta Centinela con sus palabras y las contrasta con Wikipedia; en 
 «ficha de Centinela» con los enlaces para comprobarlas. Las genera
 `tool/saber/build_venenosas.py`. Se buscan también por aquello con lo que se confunden: «gurumelo»,
 «ajo de oso» o «colmenilla» llevan a la que mata.
+
+**Cómo reconocerla** (`assets/saber/reconocer.json`): lo redacta Centinela solo con la
+descripción y el hábitat de cada ficha, sin añadir nada que no diga la fuente. Se ha revisado
+especie a especie: todas las cifras (tamaños, altitudes, meses) coinciden con la ficha original, y
+las tóxicas avisan en la clave. Un test comprueba que las 357 tienen clave y lugar.
 
 **Fotos** (libro `centinela_plantas_fotos` de la biblioteca, 17 MB): una foto por especie,
 **345 de las 357** (de las otras 12 no hay foto con licencia libre), para reconocerlas sin conexión. Se descarga una vez desde la propia ficha
@@ -650,6 +660,17 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
   solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
   plazo venció, el SOS sale enseguida.
+
+### v0.38: cómo reconocer cada planta y seta
+
+- Las 357 fichas empiezan por **«Cómo reconocerla»**: la clave en negrita y después porte,
+  hojas, flores, fruto y dónde vive, en frases cortas sacadas de la descripción de la ficha. Las
+  medidas son las de la fuente; la descripción completa sigue debajo, plegada.
+- **«Parecidas»**: las especies que la ficha describe junto a la principal, con nombre, aviso de
+  toxicidad y descripción (322 especies en 116 fichas). Se encuentran también al buscar.
+- Arreglos de datos: los avisos ya no se cortan tras una abreviatura («al igual que A.
+  napellus…»), se quitan cabeceras de página del PDF que se colaban en el texto y una especie
+  parecida ya no vuelve tóxica a la principal (*Genista hirsuta* no lo es).
 
 ### v0.35: qué dicen los estudios de cada remedio
 
