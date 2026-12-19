@@ -1,6 +1,5 @@
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/family_plan.dart';
-import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/personal.dart';
 import 'package:centinela/modules/intel/intel_module.dart';
