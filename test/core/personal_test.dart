@@ -46,7 +46,7 @@ void main() {
     test('gemelo: la luz es el punto más débil, con las caídas en cadena', () {
       final w = p.weakPoints();
       expect(w.first.service, LifeService.power);
-      expect(w.first.dependents, hasLength(3), reason: 'calefacción, trabajo por internet y pagos con tarjeta');
+      expect(w.first.dependents, hasLength(4), reason: 'calefacción, trabajo, pagos y, a través de la farmacia, la medicación');
       expect(w.first.via, containsAll([LifeService.internet, LifeService.payments]));
       expect(w.map((x) => x.service), contains(LifeService.pharmacy));
       expect(const PersonalProfile().weakPoints(), isEmpty);
@@ -124,10 +124,11 @@ void main() {
       expect(r.single.outcome, ForecastOutcome.happened);
       expect(r.single.newActs, {SignalKind.evacuation});
 
-      // Otro país: no aparece nada nuevo → no pasó; y vuelve a apuntarse Irán.
+      // Otro país: no aparece nada nuevo → no pasó.
       var q = TrackRecord.update(const [], [set('LB', {SignalKind.airspace})], now);
       q = TrackRecord.update(q, [set('LB', {SignalKind.airspace, SignalKind.words})], now.add(const Duration(days: 30)));
-      expect(q.single.outcome, ForecastOutcome.didNot, reason: 'la prensa no es un acto');
+      expect(q.where((f) => f.outcome != ForecastOutcome.open).single.outcome, ForecastOutcome.didNot, reason: 'la prensa no es un acto');
+      expect(q.where((f) => f.outcome == ForecastOutcome.open), hasLength(1), reason: 'sigue siendo probable: se apunta otra vez');
 
       final all = [...r, ...q];
       final likely = TrackRecord.stats(all).first;
