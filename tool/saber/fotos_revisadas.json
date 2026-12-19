@@ -1,0 +1,583 @@
+{
+ "nota": "Fotos elegidas a mano, mirándolas una a una, cuando la de Wikidata era un dibujo, un pliego de herbario, una mata lejana, otra especie o no enseñaba lo que distingue a la planta. «extra»: fotos de una parte (flores, fruto, hojas…). Autor y licencia, de los metadatos de Wikimedia Commons; si faltan, build_fotos.py los lee de la página del archivo.",
+ "especies": {
+  "abies_alba": {
+   "archivo": "Abies alba Silesian Beskids.jpg",
+   "motivo": "Árbol entero con su porte cónico; antes era un dibujo.",
+   "autor": "Crusier",
+   "licencia": "CC BY-SA 3.0"
+  },
+  "aethusa_cynapium": {
+   "archivo": "Aethusa cynapium 002.JPG",
+   "motivo": "Umbela blanca de cerca; antes era un dibujo.",
+   "autor": "H. Zell",
+   "licencia": "CC BY-SA 3.0"
+  },
+  "allium_ampeloprasum": {
+   "archivo": "A.ampeloprasum 1.jpg",
+   "motivo": "Cabeza de flores rosadas viva y de cerca; antes, cabezas secas sobre blanco.",
+   "autor": "Philmarin",
+   "licencia": "CC BY-SA 3.0"
+  },
+  "angelica_sylvestris": {
+   "archivo": "* Berg-Wald-Engelwurz - Angelica sylvestris montana.jpg",
+   "motivo": "Umbela grande en flor, nítida; antes era un dibujo.",
+   "autor": "Haeferl",
+   "licencia": "CC BY-SA 3.0"
+  },
+  "anthemis_arvensis": {
+   "archivo": "20140419Anthemis arvensis1.jpg",
+   "motivo": "Flores de margarita de cerca con sus hojas; antes era un dibujo.",
+   "autor": "AnRo0002",
+   "licencia": "CC0"
+  },
+  "artemisia_campestris": {
+   "archivo": "Artemisia campestris kz09.jpg",
+   "motivo": "Tallo rojizo con las cabezuelas de cerca; antes era un dibujo.",
+   "autor": "Krzysztof Ziarnek, Kenraiz",
+   "licencia": "CC BY-SA 4.0"
+  },
+  "artemisia_vulgaris": {
+   "archivo": "20170410Artemisia vulgaris1.jpg",
+   "motivo": "La mata con sus hojas muy divididas, lo que más se ve; antes era un dibujo.",
+   "autor": "AnRo0002",
+   "licencia": "CC0"
+  },
+  "arum_italicum": {
+   "archivo": "Aronfrucht3962.jpg",
+   "motivo": "Espiga de bayas rojas (tóxicas) y la hoja con nervios claros; antes era un pliego de herbario.",
+   "autor": "Erbanor",
+   "licencia": "Public domain"
+  },
+  "arundo_donax": {
+   "archivo": "Arundo donax (Πελοπόννησος).jpg",
+   "motivo": "Cañaveral con sus penachos y una persona al lado para ver el tamaño; antes era un dibujo.",
+   "autor": "Opzwartbeek",
+   "licencia": "CC BY-SA 4.0"
+  },
+  "betula_alba": {
+   "archivo": "0 Betula pubescens - Vecquée - Xhoffraix (2).JPG",
+   "motivo": "Abedul de tronco blanco, lo que se ve de lejos; antes no tenía foto (es Betula pubescens).",
+   "autor": "Jean-Pol GRANDMONT",
+   "licencia": "CC BY 3.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "BehaarungBetulaPub.jpg",
+     "autor": "Elke Freese",
+     "licencia": "CC BY-SA 3.0"
+    }
+   ]
+  },
+  "bryonia_dioica": {
+   "archivo": "20170512Bryonia dioica1.jpg",
+   "motivo": "Flor verdosa, capullos y hoja de cerca; antes era un dibujo.",
+   "autor": "AnRo0002",
+   "licencia": "CC0"
+  },
+  "carduncellus_mitissimus": {
+   "archivo": null,
+   "motivo": "La foto que había tiene tallo alto y hojas enteras, no las hojas recortadas de esta especie enana; en Commons no hay otra fiable. Mejor sin foto que con una dudosa."
+  },
+  "carthamus_tinctorius": {
+   "archivo": "Carthamus tinctorius 050709a.JPG",
+   "motivo": "Cabezuela de flores amarillo anaranjadas con brácteas espinosas; antes no tenía foto.",
+   "autor": "Pseudoanas",
+   "licencia": "Public domain"
+  },
+  "chamaemelum_fuscatum": {
+   "archivo": "Chamaemelum fuscatum kz01.jpg",
+   "motivo": "Flor de margarita de cerca en su prado; antes era un pliego de herbario.",
+   "autor": "Krzysztof Ziarnek, Kenraiz",
+   "licencia": "CC BY-SA 4.0"
+  },
+  "chamomilla_recutita": {
+   "archivo": "20160520Matricaria chamomilla1.jpg",
+   "motivo": "Cabezuelas con el botón amarillo abombado y los pétalos blancos doblados hacia abajo; antes no tenía foto.",
+   "autor": "AnRo0002",
+   "licencia": "CC0"
+  },
+  "cichorium_intybus": {
+   "archivo": "20120624Cichorium intybus5.jpg",
+   "motivo": "Flor azul de cerca con el tallo; antes era un dibujo.",
+   "autor": "AnRo0002",
+   "licencia": "CC0"
+  },
+  "citrullus_colocynthis": {
+   "archivo": "88790 bitter gourd vine of sodom, bitter apple PikiWiki Israel.jpg",
+   "motivo": "Frutos redondos rayados en el suelo, lo que se reconoce; antes era un dibujo.",
+   "autor": "עוזי פז",
+   "licencia": "CC BY 2.5"
+  },
+  "conium_maculatum": {
+   "archivo": "Atlas roslin pl Szczwół plamisty 10779 6741.jpg",
+   "motivo": "Tallo con las manchas púrpura, lo que la distingue del perejil y el hinojo; antes era un prado lejano.",
+   "autor": "Joanna Boisse",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "Atlas roslin pl Szczwół plamisty 10782 6741.jpg",
+     "autor": "Joanna Boisse",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "hojas",
+     "archivo": "Atlas roslin pl Szczwół plamisty 10781 6741.jpg",
+     "autor": "Joanna Boisse",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "datura_stramonium": {
+   "archivo": "20160729Datura stramonium3.jpg",
+   "motivo": "Fruto erizado de espinas y la hoja dentada: lo que la delata; antes era un dibujo.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "20150606Datura stramonium1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
+  "delphinium_staphisagria": {
+   "archivo": "Delphinium staphisagria 002.JPG",
+   "motivo": "Flor azul violeta de cerca; antes era un dibujo.",
+   "autor": "H. Zell",
+   "licencia": "CC BY-SA 3.0"
+  },
+  "digitalis_purpurea": {
+   "archivo": "Digitale pourpre (Digitalis purpurea) (9).jpg",
+   "motivo": "La espiga entera en flor, de un lado; antes solo frutos verdes sin flor.",
+   "autor": "Gzen92",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "Common Foxglove (50020593372).jpg",
+     "autor": "Mark AC Photos",
+     "licencia": "CC BY-SA 2.0"
+    }
+   ]
+  },
+  "dryopteris_filix-mas": {
+   "archivo": "1024 Echter Wurmfarn (Dryopteris filix-mas)-2192.jpg",
+   "motivo": "Frondes de cerca con sus pinnas; antes era un dibujo.",
+   "autor": "Hedwig Storch",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "esporas",
+     "archivo": "2016.08.26 14.37.55 DSC05702 - Flickr - andrey zharkikh.jpg",
+     "autor": "Andrey Zharkikh from Salt Lake City, USA",
+     "licencia": "CC BY 2.0"
+    }
+   ]
+  },
+  "ecballium_elaterium": {
+   "archivo": "Cobrómbols amargs.JPG",
+   "motivo": "Fruto peludo colgante y hojas ásperas, lo que la distingue; antes era un pliego de herbario.",
+   "autor": "Chixoy",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "(ALB) E. elaterium-fl-m-1.jpg",
+     "autor": "Philmarin",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "eruca_vesicaria": {
+   "archivo": "Eruca versicaria FlowersCloseup 12April2009 CampodeCalatrava.jpg",
+   "motivo": "Flores blancas con venas oscuras y hojas recortadas, en el campo; antes era un pliego de herbario.",
+   "autor": "Javier martin",
+   "licencia": "Public domain",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "Atlas roslin pl Rokietta siewna 123 6958.jpg",
+     "autor": "Michał",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "filipendula_ulmaria": {
+   "archivo": "20140627Filipendula ulmaria.jpg",
+   "motivo": "Ramillete de flores blanco crema de cerca; la de antes tenía flores amarillas.",
+   "autor": "AnRo0002",
+   "licencia": "CC0"
+  },
+  "foeniculum_vulgare": {
+   "archivo": "Adas.jpg",
+   "motivo": "Umbelas amarillas: lo que la separa de la cicuta, que las tiene blancas; antes salía sin umbelas.",
+   "autor": "Bayu Nugroho",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "Anise2000px.JPG",
+     "autor": "FASTILY",
+     "licencia": "CC BY-SA 3.0"
+    }
+   ]
+  },
+  "glycyrrhiza_glabra": {
+   "archivo": "Atlas roslin pl Lukrecja gładka 571 7092.jpg",
+   "motivo": "Espigas de flores y hojas compuestas de cerca; antes era un dibujo.",
+   "autor": "Joanna Boisse",
+   "licencia": "CC BY-SA 4.0"
+  },
+  "halogeton_sativus": {
+   "archivo": "Halogeton sativus20210728 094909.jpg",
+   "motivo": "La mata con sus hojitas carnosas y tallos rojizos; antes era un dibujo.",
+   "autor": "Nanosanchez",
+   "licencia": "CC BY-SA 4.0"
+  },
+  "ilex_aquifolium": {
+   "archivo": "20170109Ilex aquifolium1.jpg",
+   "motivo": "Hojas con pinchos y bayas rojas (tóxicas) de cerca; antes era un dibujo.",
+   "autor": "AnRo0002",
+   "licencia": "CC0"
+  },
+  "isoplexis_canariensis": {
+   "archivo": "Cresta de Gallo (Isoplexis canariensis).JPG",
+   "motivo": "Espiga de flores anaranjadas sobre la roseta de hojas; antes no tenía foto.",
+   "autor": "Javier Sanchez Portero",
+   "licencia": "CC BY-SA 3.0"
+  },
+  "lonicera_etrusca": {
+   "archivo": "Lonicera etrusca 2c.JPG",
+   "motivo": "Bayas rojas sobre las hojas redondeadas, de cerca; antes era un pliego de herbario.",
+   "autor": "Consultaplantas",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "2026-04-12 Honeysuckles in Parque Natural das Serras de Aire e Candeeiros 2.jpg",
+     "autor": "Alexkom000",
+     "licencia": "CC BY 4.0"
+    }
+   ]
+  },
+  "lonicera_implexa": {
+   "archivo": "Evergreen Honeysuckle (Lonicera implexa) fruits ... (44557232805).jpg",
+   "motivo": "Frutos sobre las hojas soldadas alrededor del tallo, lo que la distingue; antes era un pliego de herbario.",
+   "autor": "Bernard DUPONT from FRANCE",
+   "licencia": "CC BY-SA 2.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "Bedarieux fg12.jpg",
+     "autor": "Fritz Geller-Grimm and Felix Grimm",
+     "licencia": "CC BY-SA 3.0"
+    }
+   ]
+  },
+  "macrochloa_tenacissima": {
+   "archivo": "Stipa tenacissima kz08.jpg",
+   "motivo": "Macolla de esparto con sus hojas enrolladas como juncos; antes no tenía foto.",
+   "autor": "Krzysztof Ziarnek, Kenraiz",
+   "licencia": "CC BY-SA 4.0"
+  },
+  "malva_sylvestris": {
+   "archivo": "2014.05.31.-04-See Pfingstberg Mannheim-Rheinau-Wilde Malve.jpg",
+   "motivo": "La planta en flor con sus hojas; antes era un pliego de herbario.",
+   "autor": "Andreas Eichler",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "(MAD) M. sylvestris-flow-2.jpg",
+     "autor": "Philmarin",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "marrubium_vulgare": {
+   "archivo": "2015.05.13 13.28.01 IMG 2165 - Flickr - andrey zharkikh.jpg",
+   "motivo": "Tallo con verticilos de flores blancas y hojas arrugadas y peludas; antes era un dibujo.",
+   "autor": "Andrey Zharkikh from Salt Lake City, USA",
+   "licencia": "CC BY 2.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "Andorn Roscheiderhof h3.jpg",
+     "autor": "Helge Klaus Rieder",
+     "licencia": "CC0"
+    }
+   ]
+  },
+  "medicago_sativa": {
+   "archivo": "Alfalfa-12a.JPG",
+   "motivo": "Racimo de flores violeta con sus hojas de tres foliolos; antes era un dibujo.",
+   "autor": "Philmarin",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "Alfalfa frutos-1.JPG",
+     "autor": "Philmarin",
+     "licencia": "CC BY-SA 3.0"
+    }
+   ]
+  },
+  "merendera_montana": {
+   "archivo": "2026-09-16 False Meadow Saffron in Serra de Santa Luzia 1.jpg",
+   "motivo": "Flor rosa de seis pétalos sueltos que sale del suelo sin tallo ni hojas; antes no tenía foto.",
+   "autor": "Alexkom000",
+   "licencia": "CC BY 4.0"
+  },
+  "myrtus_communis": {
+   "archivo": "Blue myrtle berries sardinia.JPG",
+   "motivo": "Bayas negro azuladas entre las hojas lustrosas; antes era un dibujo.",
+   "autor": "Japs 88",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "Arrayan - Myrtus communis (9611744016).jpg",
+     "autor": "jacilluch",
+     "licencia": "CC BY-SA 2.0"
+    }
+   ]
+  },
+  "neochamaelea_pulverulenta": {
+   "archivo": "Cneorum pulverulentum (Rutaceae) (1).jpg",
+   "motivo": "Flor amarilla de pétalos estrechos entre las hojas grises; antes no tenía foto.",
+   "autor": "Daniel Cahen",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "Cneorum pulverulentum kz02.jpg",
+     "autor": "Krzysztof Ziarnek, Kenraiz",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "nepeta_cataria": {
+   "archivo": "2015.08.22 10.39.41 IMG 0246 - Flickr - andrey zharkikh.jpg",
+   "motivo": "Hojas dentadas y grisáceas con las espigas de flor; antes era un dibujo.",
+   "autor": "Andrey Zharkikh from Salt Lake City, USA",
+   "licencia": "CC BY 2.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "2015.08.22 10.39.20 IMG 0245 - Flickr - andrey zharkikh.jpg",
+     "autor": "Andrey Zharkikh from Salt Lake City, USA",
+     "licencia": "CC BY 2.0"
+    }
+   ]
+  },
+  "papaver_dubium": {
+   "archivo": "20190525Papaver dubium2.jpg",
+   "motivo": "Flor roja de amapola de cerca con sus hojas; antes era un dibujo.",
+   "autor": "AnRo0002",
+   "licencia": "CC0"
+  },
+  "phyllitis_scolopendrium": {
+   "archivo": "2020107Asplenium scolopendrium2.jpg",
+   "motivo": "Hojas enteras en forma de lengua saliendo de un muro; antes no tenía foto.",
+   "autor": "AnRo0002",
+   "licencia": "CC0"
+  },
+  "pistacia_lentiscus": {
+   "archivo": "Casares (2875213008).jpg",
+   "motivo": "Rama con hojas de foliolos y frutillos rojos; antes era un pliego de herbario.",
+   "autor": "Alex Lomas",
+   "licencia": "CC BY 2.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "02 2020 Greece photo Paolo Villa (Olympia archaeological park - mastic or Pistacia lentiscus).jpg",
+     "autor": "Paolo Villa",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "plumbago_europaea": {
+   "archivo": "Dentelaria -Plumbago europaea (10247210236).jpg",
+   "motivo": "Flores violeta con los cálices pegajosos, de cerca; antes era un dibujo. Las de Israel y la India parecían otras especies de Plumbago.",
+   "autor": "jacilluch",
+   "licencia": "CC BY-SA 2.0"
+  },
+  "rosmarinus_officinalis": {
+   "archivo": "1224.24madaya.jpg",
+   "motivo": "Mata en flor con sus hojas de aguja; antes era un dibujo.",
+   "autor": "Mabdmtmm",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "AlecrimDSC5074.jpg",
+     "autor": "CostaPPPR",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "ruscus_aculeatus": {
+   "archivo": "Butcher's Broom (Ruscus aculeatus) (15720526217).jpg",
+   "motivo": "Baya roja sobre las falsas hojas pinchudas; antes era un dibujo.",
+   "autor": "Bernard DUPONT from FRANCE",
+   "licencia": "CC BY-SA 2.0",
+   "extra": [
+    {
+     "parte": "porte",
+     "archivo": "Butcher's Broom (Ruscus aculeatus) (15720512577).jpg",
+     "autor": "Bernard DUPONT from FRANCE",
+     "licencia": "CC BY-SA 2.0"
+    }
+   ]
+  },
+  "sambucus_ebulus": {
+   "archivo": "20150621Sambucus ebulus1.jpg",
+   "motivo": "Hierba con flores blancas de anteras rojizas y hojas grandes: no es arbusto como el saúco; antes era un pliego de herbario.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "20200823Sambucus ebulus1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
+  "sambucus_nigra": {
+   "archivo": "00 3775 Schwarzer Hollunder (Sambucus nigra).jpg",
+   "motivo": "Ramillete plano de flores blancas de cerca; antes, una mata lejana.",
+   "autor": "W. Bulach",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "20130817Sambucus nigra1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
+  "sideritis_subgénero": {
+   "archivo": "Sideritis ferrensis kz1.JPG",
+   "motivo": "Arbusto blanquecino con sus espigas de flores; es Sideritis ferrensis, una de las especies canarias que describe la ficha (de S. canariensis no hay foto libre). Antes no tenía foto.",
+   "autor": "Krzysztof Ziarnek, Kenraiz",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "Sideritis ferrensis kz2.JPG",
+     "autor": "Krzysztof Ziarnek, Kenraiz",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "solanum_dulcamara": {
+   "archivo": "'Solanum dulcamara' - Bittersweet or Woody Nightshade at Shipley, West Sussex, England 02.JPG",
+   "motivo": "Flores violeta con el cono amarillo y hojas; antes era un pliego de herbario.",
+   "autor": "Acabashi",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "-2018-08-19 Fruit of bittersweet nightshade (Solanum dulcamara), Gimingham.JPG",
+     "autor": "Kolforn",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "solanum_nigrum": {
+   "archivo": "(ms) Solanum nigrum 3.jpg",
+   "motivo": "Flores blancas con el cono amarillo, bayas y hoja: así se reconoce; antes era un pliego de herbario.",
+   "autor": "Hladac",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "(ms) Solanum nigrum 4.jpg",
+     "autor": "Hladac",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "taxus_baccata": {
+   "archivo": "20130903Taxus baccata6.jpg",
+   "motivo": "Arilos rojos (la semilla de dentro es mortal) entre las hojas planas en dos filas; antes, un árbol lejano.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "tronco",
+     "archivo": "20130903Taxus baccata4.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
+  "ulmus_minor": {
+   "archivo": "20140420Ulmus minor1.jpg",
+   "motivo": "Hojas dentadas y asimétricas en la base, de cerca; antes era un dibujo.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "20140323Ulmus minor Neulussheim01.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
+  "urginea_maritima": {
+   "archivo": "Beit Weizmann WLM 2013 ovedc C - 10.JPG",
+   "motivo": "Las varas altas de flores blancas que salen en otoño, sin hojas; antes no tenía foto.",
+   "autor": "Ovedc",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "Drimia maritima EnfoqueFrutos 2010-10-03 SierraMadrona.jpg",
+     "autor": "Javier martin",
+     "licencia": "Public domain"
+    }
+   ]
+  },
+  "vaccinium_myrtillus": {
+   "archivo": "\"Афина\".jpg",
+   "motivo": "Mata con arándanos negro azulados y sus hojitas; antes era un dibujo.",
+   "autor": "ІваннаКеречанин",
+   "licencia": "CC BY-SA 4.0"
+  },
+  "veratrum_album": {
+   "archivo": "Atlas roslin pl Ciemiężyca biała 8997 8153.jpg",
+   "motivo": "Planta entera con las hojas plisadas en espiral alrededor del tallo: lo que la distingue de la genciana (hojas opuestas); antes, de lejos.",
+   "autor": "Lidia W",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "Baraïre.jpg",
+     "autor": "Jmp48",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "viburnum_tinus": {
+   "archivo": "2026-02-28 Laurustinus Viburnum in Bombarral 1.jpg",
+   "motivo": "Ramillete de flores blancas con sus hojas lustrosas; antes era un pliego de herbario.",
+   "autor": "Alexkom000",
+   "licencia": "CC BY 4.0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "Caprifoliaceae - Viburnum tinus-1 (2).JPG",
+     "autor": "Hectonichus",
+     "licencia": "CC BY-SA 3.0"
+    }
+   ]
+  }
+ }
+}

@@ -4,7 +4,7 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
-## Módulos incluidos (v0.38)
+## Módulos incluidos (v0.40)
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
@@ -365,14 +365,21 @@ descripción y el hábitat de cada ficha, sin añadir nada que no diga la fuente
 especie a especie: todas las cifras (tamaños, altitudes, meses) coinciden con la ficha original, y
 las tóxicas avisan en la clave. Un test comprueba que las 357 tienen clave y lugar.
 
-**Fotos** (libro `centinela_plantas_fotos` de la biblioteca, 17 MB): una foto por especie,
-**345 de las 357** (de las otras 12 no hay foto con licencia libre), para reconocerlas sin conexión. Se descarga una vez desde la propia ficha
-(«Descargar fotos») y desde entonces salen en la lista y en cada ficha, con su autor y licencia; al
-tocarla se amplía. Son la imagen que Wikidata da a cada especie, de Wikimedia Commons, y solo con
-licencia libre (dominio público, CC0, CC BY o CC BY-SA). Es un ZIM como los demás libros, así que se
-descarga, reanuda, comprueba e importa con lo mismo, y la app sigue pesando lo mismo. Lo genera
-`tool/saber/build_fotos.py` (miniaturas de 500 px → WebP), que lleva también una galería con todos
-los créditos. Una foto ayuda a reconocer, pero no basta para comer nada: hay que leer la ficha.
+**Fotos** (libro `centinela_plantas_fotos` de la biblioteca, 26 MB): una foto por especie,
+**354 de las 357** (de *Sideritis tragoriganum* y *Ziziphora hispanica* no hay foto con licencia libre, y la
+que había de *Carduncellus mitissimus* no era fiable), para reconocerlas sin conexión. Se descarga una vez
+desde la propia ficha («Descargar fotos») y desde entonces salen en la lista y en cada ficha, con su autor y
+licencia; al tocarla se amplía. La base es la imagen que Wikidata da a cada especie, de Wikimedia Commons, y
+solo con licencia libre (dominio público, CC0, CC BY o CC BY-SA). Las venenosas, las que se confunden con
+ellas y las que salían borrosas, lejanas o de herbario se han revisado **una a una** frente a las candidatas
+de Commons: 57 cambiadas por una más clara (cicuta con el tallo manchado de púrpura, tejo con sus arilos,
+dedalera en flor, acebo con bayas y pinchos…) y **30 fotos de partes** (flores, hojas, fruto, tallo, esporas)
+que salen en una fila debajo de la principal, cada una con su nombre y ampliable. Esa elección está en
+`tool/saber/fotos_revisadas.json`, con su motivo, autor y licencia. Es un ZIM como los demás libros, así
+que se descarga, reanuda, comprueba e importa con lo mismo, y la app sigue pesando lo mismo. Lo genera
+`tool/saber/build_fotos.py` (WebP de 500 px, 960 en las revisadas, con 1100 px de lado largo como mucho para
+caber en los 25 MiB por archivo del worker), que lleva también una galería con todos los créditos. Una foto
+ayuda a reconocer, pero no basta para comer nada: hay que leer la ficha.
 
 ## Saber: seguridad antes que remedios
 
@@ -683,6 +690,15 @@ Ver [docs/INTELIGENCIA_PERSONAL.md](docs/INTELIGENCIA_PERSONAL.md). La tarjeta *
 Cuando varias señales apuntan a un ámbito tuyo, llega un solo aviso con la explicación. Cada hipótesis dice qué la
 descartaría. En Grupo está el **Plan familiar**, con punto de encuentro, contacto fuera de la zona y simulacros por la
 malla.
+
+### v0.40: fotos revisadas una a una, y fotos de partes
+
+- Las fotos de las venenosas, de sus confusiones y de las que no servían se han revisado a mano frente a
+  las de Commons: 57 cambiadas por una en la que se ve lo que distingue a la planta, y 10 especies que no
+  tenían foto ahora la tienen (354 de 357).
+- Hasta tres **fotos de partes** debajo de la principal (30 en 29 especies: umbela y hoja de la cicuta,
+  esporas del helecho macho, fruto del saúco y del yezgo…), con su nombre y ampliables.
+- Más resolución: 960 px en las revisadas. El libro pasa de 17 a 26 MB y ya está publicado.
 
 ### v0.35: qué dicen los estudios de cada remedio
 

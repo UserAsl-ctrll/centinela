@@ -8,7 +8,8 @@ import 'package:centinela/core/plants.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// El libro de fotos en pequeño (tool/saber/make_test_zim.py): saúco y oronja verde.
+/// El libro de fotos en pequeño (tool/saber/make_test_zim.py): saúco y oronja verde, con dos fotos
+/// de partes de la oronja (volva y láminas).
 const fixture = 'test/fixtures/plantas_fotos_mini.zim';
 
 final poisons = PlantBook.parse(File('assets/saber/venenosas.json').readAsStringSync());
@@ -66,6 +67,13 @@ void main() {
     expect(await photos.photo(ricino.photoKey), isNull, reason: 'especie sin foto');
     expect(identical(await photos.photo(phalloides.photoKey), await photos.photo(phalloides.photoKey)), isTrue);
 
+    // Fotos de partes, con su propio crédito.
+    final parts = await photos.parts(phalloides.photoKey);
+    expect([for (final x in parts) x.part], ['volva', 'láminas']);
+    expect(parts.first.credit, 'Eva Prueba · CC0');
+    expect(String.fromCharCodes(parts.first.bytes.sublist(8, 12)), 'WEBP');
+    expect(await photos.parts('sambucus_nigra'), isEmpty);
+
     // Si se borra el libro, deja de dar fotos (y lo cierra).
     await library.remove(library.installed(PlantPhotos.bookId)!);
     expect(await photos.photo(phalloides.photoKey), isNull);
@@ -93,14 +101,33 @@ void main() {
     testWidgets('con el libro: la foto con su crédito', (t) async {
       await t.runAsync(install);
       final photos = PlantPhotos(library);
-      // Leída fuera del reloj falso del test (E/S real); la ficha la toma de la caché.
+      // Leídas fuera del reloj falso del test (E/S real); la ficha las toma de la caché.
       await t.runAsync(() => photos.photo(phalloides.photoKey));
+      await t.runAsync(() => photos.parts(phalloides.photoKey));
       await open(t, phalloides, photos);
       expect(find.text('Foto: Luis Prueba · CC BY 3.0'), findsOneWidget);
       expect(find.bySemanticsLabel('Foto de oronja verde'), findsOneWidget);
-      // Bajo la foto, la cifra del peligro.
+      // Bajo la foto (y las de partes), la cifra del peligro.
+      await t.scrollUntilVisible(find.text('Muy'), 200, scrollable: find.byType(Scrollable).last);
       expect(find.text('Muy'), findsOneWidget);
       expect(find.text('TÓXICA, SEGÚN LA FICHA'), findsOneWidget);
+      await t.runAsync(photos.close);
+    });
+
+    testWidgets('con fotos de partes: una fila debajo, y al tocarla se amplía', (t) async {
+      await t.runAsync(install);
+      final photos = PlantPhotos(library);
+      await t.runAsync(() => photos.photo(phalloides.photoKey));
+      await t.runAsync(() => photos.parts(phalloides.photoKey));
+      await open(t, phalloides, photos);
+      expect(find.text('VOLVA'), findsOneWidget);
+      expect(find.text('LÁMINAS'), findsOneWidget);
+      await t.tap(find.bySemanticsLabel('Foto de oronja verde: volva'));
+      for (var i = 0; i < 3; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.text('Oronja verde · volva'), findsOneWidget);
+      expect(find.textContaining('Foto: Eva Prueba · CC0'), findsOneWidget);
       await t.runAsync(photos.close);
     });
 

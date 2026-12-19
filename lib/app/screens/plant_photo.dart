@@ -114,7 +114,7 @@ class PlantPhotoCard extends StatelessWidget {
           plant: plant,
           builder: (context, photo) {
             if (photo == null) return const SizedBox.shrink();
-            return Padding(
+            final main = Padding(
               padding: const EdgeInsets.only(bottom: Ui.gap),
               child: Semantics(
                 image: true,
@@ -154,9 +154,103 @@ class PlantPhotoCard extends StatelessWidget {
                 ),
               ),
             );
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [main, _PartPhotos(photos: photos, plant: plant)],
+            );
           },
         );
       },
+    );
+  }
+}
+
+/// Fila de fotos de partes (flores, fruto, hojas…) debajo de la foto grande; al tocar una se amplía.
+class _PartPhotos extends StatefulWidget {
+  const _PartPhotos({required this.photos, required this.plant});
+  final PlantPhotos photos;
+  final Plant plant;
+
+  @override
+  State<_PartPhotos> createState() => _PartPhotosState();
+}
+
+class _PartPhotosState extends State<_PartPhotos> {
+  late Future<List<PlantPhoto>> _parts = widget.photos.parts(widget.plant.photoKey);
+
+  @override
+  void didUpdateWidget(_PartPhotos old) {
+    super.didUpdateWidget(old);
+    if (old.plant.photoKey != widget.plant.photoKey) _parts = widget.photos.parts(widget.plant.photoKey);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<PlantPhoto>>(
+      future: _parts,
+      builder: (context, snap) {
+        final parts = snap.data ?? const <PlantPhoto>[];
+        if (parts.isEmpty) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.only(bottom: Ui.gap),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final (i, part) in parts.indexed) ...[
+                if (i > 0) const SizedBox(width: 10),
+                Expanded(child: _PartTile(photo: part, plant: widget.plant)),
+              ],
+              // Con una o dos, que no se estiren a todo el ancho.
+              for (var i = parts.length; i < 3; i++) ...[const SizedBox(width: 10), const Expanded(child: SizedBox())],
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PartTile extends StatelessWidget {
+  const _PartTile({required this.photo, required this.plant});
+  final PlantPhoto photo;
+  final Plant plant;
+
+  @override
+  Widget build(BuildContext context) {
+    final part = photo.part ?? '';
+    return Semantics(
+      image: true,
+      button: true,
+      label: 'Foto de ${plant.name}: $part',
+      child: GestureDetector(
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => _PhotoViewer(photo: photo, title: '${plant.name} · $part'),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(Ui.rInner),
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: Image.memory(
+                  photo.bytes,
+                  fit: BoxFit.cover,
+                  cacheWidth: (160 * MediaQuery.devicePixelRatioOf(context)).round(),
+                  gaplessPlayback: true,
+                  excludeFromSemantics: true,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            ExcludeSemantics(
+              child: Text(part.toUpperCase(), style: Txt.mono.copyWith(fontSize: 11, color: Ui.sheetIndex)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -6,10 +6,13 @@ import 'library.dart';
 
 /// Una foto de una especie, con su autor y licencia (hay que citarlos).
 class PlantPhoto {
-  const PlantPhoto({required this.bytes, required this.author, required this.license, this.url});
+  const PlantPhoto({required this.bytes, required this.author, required this.license, this.url, this.part});
   final Uint8List bytes;
   final String author;
   final String license;
+
+  /// Qué enseña, si es la foto de una parte: «flores», «fruto», «hojas»…
+  final String? part;
 
   /// Ficha del archivo en Wikimedia Commons.
   final String? url;
@@ -37,6 +40,7 @@ class PlantPhotos {
   Future<_Pack?>? _pack;
   String? _packFile;
   final _cache = <String, PlantPhoto?>{};
+  final _parts = <String, Future<List<PlantPhoto>>>{};
 
   bool get installed => library.installed(bookId) != null;
 
@@ -72,6 +76,42 @@ class PlantPhotos {
     return out;
   }
 
+  /// Fotos de partes de la especie (flores, fruto, hojas…), elegidas a mano en las especies que lo
+  /// necesitan para reconocerlas; vacío si no hay.
+  Future<List<PlantPhoto>> parts(String key) {
+    final hit = _parts.remove(key);
+    final out = _parts[key] = hit ?? _readParts(key); // al final: usada hace poco
+    while (_parts.length > 12) {
+      _parts.remove(_parts.keys.first);
+    }
+    return out;
+  }
+
+  Future<List<PlantPhoto>> _readParts(String key) async {
+    final pack = await _open();
+    final extra = pack?.credits[key]?['extra'];
+    if (pack == null || extra is! List) return const [];
+    final out = <PlantPhoto>[];
+    for (final x in extra.whereType<Map<Object?, Object?>>()) {
+      try {
+        final e = await pack.zim.find(pack.zim.articleNamespace, x['ruta'] as String? ?? '');
+        if (e == null) continue;
+        out.add(
+          PlantPhoto(
+            bytes: await pack.zim.content(await pack.zim.resolve(e)),
+            author: x['autor'] as String? ?? '',
+            license: x['licencia'] as String? ?? '',
+            url: x['url'] as String?,
+            part: x['parte'] as String?,
+          ),
+        );
+      } catch (_) {
+        // una foto dañada no rompe la ficha
+      }
+    }
+    return out;
+  }
+
   /// Abre el libro una vez; lo vuelve a abrir si se ha descargado de nuevo o se ha borrado.
   Future<_Pack?> _open() {
     final file = library.installed(bookId)?.file.path;
@@ -79,6 +119,7 @@ class PlantPhotos {
       final old = _pack;
       _pack = null;
       _cache.clear();
+      _parts.clear();
       old?.then((p) => p?.zim.close()).ignore();
       _packFile = file;
     }

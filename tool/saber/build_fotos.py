@@ -9,12 +9,16 @@ Una foto por especie de assets/saber/plantas.json y assets/saber/venenosas.json:
      (las API de Wikimedia limitan mucho a las IP compartidas; las páginas, no tanto). Solo
      licencias libres: dominio público, CC0, CC BY o CC BY-SA. Van en `fotos.json` y en la
      página de créditos.
-  3. Miniatura de 500 px de Commons → WebP de calidad 60 sin metadatos (≈30 KB).
+  3. Miniatura de 500 px de Commons → WebP de calidad 60 sin metadatos (≈30 KB); 960 px en las
+     revisadas a mano (y en las que ya estén en la caché a ese tamaño); lado largo de 1100 px
+     como mucho.
 
 Dentro del ZIM:
   fotos/<clave>.webp   la foto (clave: género y especie en minúsculas con «_», p. ej.
                        «sambucus_nigra»; solo el género si la ficha es de un género)
-  fotos.json           {"<clave>": {"autor", "licencia", "url", "archivo"}}
+  fotos/<clave>-<n>.webp  fotos de una parte (flores, fruto, hojas…) de las especies revisadas
+  fotos.json           {"<clave>": {"autor", "licencia", "url", "archivo",
+                                    "extra": [{"parte", "ruta", "autor", "licencia", "url", "archivo"}]}}
   index.html           galería con los créditos (se puede abrir en el lector)
 
 La app lo busca como libro instalado `centinela_plantas_fotos` (lib/app/library/plant_photos.dart).
@@ -24,8 +28,13 @@ Uso:
   python3 tool/saber/build_fotos.py --solo clave,clave… SALIDA.zim   (solo esas especies, de la
       caché: así se hace test/fixtures/fotos_capturas.zim para las capturas del README)
 
+Fotos revisadas a mano (tool/saber/fotos_revisadas.json): cuando la de Wikidata es un dibujo, un
+pliego de herbario, una mata lejana o no se ve lo que distingue a la especie, se elige otra de
+Commons mirándolas una a una. Esas se bajan a 960 px; las demás, a 500.
+
 Descargas en tool/saber/.cache/fotos (se reutilizan). Requiere python-libzim y Pillow.
-El .zim se publica en el worker de Cloudflare (saber/centinela_plantas_fotos.zim).
+El .zim se publica en el worker de Cloudflare (saber/centinela_plantas_fotos.zim). Los assets
+de un worker no pueden pasar de 25 MiB por archivo: si el ZIM crece más, el script avisa.
 """
 import hashlib
 import html
@@ -50,6 +59,9 @@ SOURCES = [os.path.join(ROOT, 'assets', 'saber', f) for f in ('plantas.json', 'v
 UA = {'User-Agent': 'CentinelaBuild/0.19 (https://centinela-mapas.omkdevelopers.workers.dev/; '
                     'offline survival app photo pack, run once) python-urllib'}
 WIDTH = 500  # tamaño estándar de miniatura de Commons
+WIDE = 960   # el de las revisadas a mano (también estándar)
+LONG = 1100  # lado largo máximo: las verticales de 960 de ancho se quedan en 733x1100
+REVIEWED = os.path.join(ROOT, 'tool', 'saber', 'fotos_revisadas.json')
 FREE = re.compile(r'^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?)', re.I)
 
 _ctx = None
@@ -185,13 +197,25 @@ def commons_info(name):
     return {'autor': author, 'licencia': free[0], 'url': url}
 
 
-def thumb_urls(name):
-    """Miniatura estándar de 500 px y, si la foto es más pequeña (no hay miniatura), el original."""
+def thumb_urls(name, width=WIDTH):
+    """Miniatura estándar del ancho pedido y, si la foto es más pequeña (no hay miniatura), el original."""
     n = name.replace(' ', '_')
     h = hashlib.md5(n.encode('utf-8')).hexdigest()
     q = urllib.parse.quote(n)
     base = 'https://upload.wikimedia.org/wikipedia/commons'
-    return [f'{base}/thumb/{h[0]}/{h[:2]}/{q}/{WIDTH}px-{q}', f'{base}/{h[0]}/{h[:2]}/{q}']
+    return [f'{base}/thumb/{h[0]}/{h[:2]}/{q}/{width}px-{q}', f'{base}/{h[0]}/{h[:2]}/{q}']
+
+
+def reviewed():
+    """{clave: {archivo, motivo, autor, licencia, extra}}: la foto elegida a mano para cada especie
+    revisada («archivo» null: ninguna es fiable y la especie se queda sin foto)."""
+    if not os.path.exists(REVIEWED):
+        return {}
+    return json.load(open(REVIEWED, encoding='utf-8'))['especies']
+
+
+def commons_url(name):
+    return 'https://commons.wikimedia.org/wiki/File:' + urllib.parse.quote(name.replace(' ', '_'))
 
 
 def resolve(spp):
@@ -202,15 +226,25 @@ def resolve(spp):
     for v in chosen.values():
         if v:
             v['autor'] = AUTHORS.get(v['archivo']) or clean_author(v['autor'])
+    # Las revisadas a mano mandan: si cambió el archivo, se olvida la foto anterior.
+    for k, r in reviewed().items():
+        if k not in spp or (chosen.get(k) and chosen[k]['archivo'] == r['archivo']):
+            continue
+        if os.path.exists(os.path.join(CACHE, k + '.webp')):
+            os.remove(os.path.join(CACHE, k + '.webp'))
+        chosen[k] = r['archivo'] and {'archivo': r['archivo'], 'autor': r.get('autor') or '',
+                                      'licencia': r.get('licencia') or '', 'url': commons_url(r['archivo'])}
     # Las que se guardaron sin un autor claro se vuelven a leer (con las reglas de commons_info).
     todo = [k for k in spp if k not in chosen or (chosen[k] and not credited(chosen[k]['autor']))]
     if not todo:
         json.dump(chosen, open(meta_path, 'w'), ensure_ascii=False, indent=1)
         return {k: v for k, v in chosen.items() if v}
     names = {k: spp[k][0] for k in todo}
-    new = [k for k in todo if not chosen.get(k)]
+    picked = reviewed()
+    new = [k for k in todo if not chosen.get(k) and k not in picked]
     got = wikidata_images(sorted({names[k] for k in new})) if new else {}
     got.update({names[k]: [chosen[k]['archivo']] for k in todo if chosen.get(k)})
+    got.update({names[k]: [picked[k]['archivo']] for k in todo if k in picked})
     os.makedirs(CACHE, exist_ok=True)
     for i, k in enumerate(todo):
         chosen[k] = None
@@ -230,28 +264,74 @@ def resolve(spp):
     return {k: v for k, v in chosen.items() if v}
 
 
-def download(chosen):
+def extras(chosen):
+    """{clave: [{parte, archivo, autor, licencia, url, ruta}]}: las fotos de partes (flores, fruto…)
+    de las especies revisadas. Van en fotos/<clave>-<n>.webp."""
     out = {}
+    for k, r in reviewed().items():
+        if k in chosen and r.get('extra'):
+            out[k] = [{'parte': x['parte'], 'archivo': x['archivo'], 'autor': x.get('autor') or 'Autor desconocido',
+                       'licencia': x['licencia'], 'url': commons_url(x['archivo']), 'ruta': f'fotos/{k}-{i + 1}.webp'}
+                      for i, x in enumerate(r['extra'])]
+    return out
+
+
+def fetch_webp(name, dst, width):
+    """Baja la miniatura de Commons y la guarda como WebP; False si no hay ninguna."""
+    raw = None
+    for u in thumb_urls(name, width):
+        try:
+            raw = fetch(u, binary=True, tries=40, wait=15)  # el límite va a rachas
+            break
+        except urllib.error.HTTPError as e:
+            if e.code not in (400, 404):  # 400/404: no hay miniatura de ese tamaño
+                raise
+    if raw is None:
+        return False
+    save_webp(Image.open(io.BytesIO(raw)), dst, width)
+    time.sleep(3)
+    return True
+
+
+def save_webp(im, dst, width):
+    """WebP de calidad 60, sin pasar de `width` de ancho ni de LONG de lado largo."""
+    im = im.convert('RGB')
+    r = min(1, width / im.width, LONG / max(im.size))
+    if r < 1:
+        im = im.resize((round(im.width * r), round(im.height * r)), Image.LANCZOS)
+    im.save(dst, 'WEBP', quality=60, method=6)
+
+
+def download_extras(more):
+    out = {}
+    for k, xs in sorted(more.items()):
+        for x in xs:
+            dst = os.path.join(CACHE, os.path.basename(x['ruta']))
+            # La caché guarda de qué archivo salió cada extra, por si cambia la elección.
+            tag = dst + '.archivo'
+            if os.path.exists(dst) and (not os.path.exists(tag) or open(tag).read() != x['archivo']):
+                os.remove(dst)
+            if os.path.exists(dst) or fetch_webp(x['archivo'], dst, WIDE):
+                open(tag, 'w').write(x['archivo'])
+                out[x['ruta']] = cached(dst)
+    return out
+
+
+def download(chosen):
+    out, picked = {}, reviewed()
     for k, c in sorted(chosen.items()):
         dst = os.path.join(CACHE, k + '.webp')
-        if not os.path.exists(dst):
-            raw = None
-            for u in thumb_urls(c['archivo']):
-                try:
-                    raw = fetch(u, binary=True, tries=40, wait=15)  # el límite va a rachas
-                    break
-                except urllib.error.HTTPError as e:
-                    if e.code not in (400, 404):  # 400/404: no hay miniatura de ese tamaño
-                        raise
-            if raw is None:
-                continue
-            im = Image.open(io.BytesIO(raw)).convert('RGB')
-            if im.width > WIDTH:
-                im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
-            im.save(dst, 'WEBP', quality=60, method=6)
-            time.sleep(3)
-        out[k] = open(dst, 'rb').read()
+        if os.path.exists(dst) or fetch_webp(c['archivo'], dst, WIDE if k in picked else WIDTH):
+            out[k] = cached(dst)
     return out
+
+
+def cached(path):
+    """Los bytes de una foto de la caché; si es de antes del tope LONG, la recorta antes."""
+    im = Image.open(path)
+    if max(im.size) > LONG:
+        save_webp(im, path, im.width)
+    return open(path, 'rb').read()
 
 
 class Page(Item):
@@ -314,7 +394,13 @@ def main():
     print('Sin foto:', ', '.join(sorted(spp[k][0] for k in spp if k not in chosen)), file=sys.stderr)
     images = download(chosen)
     chosen = {k: chosen[k] for k in images}
+    more = extras(chosen)
+    parts = download_extras(more)
     credits = {k: {f: chosen[k][f] for f in ('archivo', 'autor', 'licencia', 'url')} for k in chosen}
+    for k, xs in more.items():
+        got = [x for x in xs if x['ruta'] in parts]
+        if got:
+            credits[k]['extra'] = got
     if os.path.exists(dst):
         os.remove(dst)
     with Creator(dst).config_indexing(False, 'spa') as c:
@@ -332,8 +418,12 @@ def main():
         c.add_item(Page('fotos.json', 'Créditos', 'application/json', json.dumps(credits, ensure_ascii=False)))
         for k, data in images.items():
             c.add_item(Page(f'fotos/{k}.webp', spp[k][0], 'image/webp', data))
-    total = sum(len(d) for d in images.values())
-    print(f'{dst}: {len(images)} fotos, {total / 1e6:.1f} MB de imágenes', file=sys.stderr)
+        for path, data in parts.items():
+            c.add_item(Page(path, path, 'image/webp', data))
+    total = sum(len(d) for d in images.values()) + sum(len(d) for d in parts.values())
+    print(f'{dst}: {len(images)} fotos y {len(parts)} de partes, {total / 1e6:.1f} MB de imágenes', file=sys.stderr)
+    if os.path.getsize(dst) > 25 * 2**20:
+        print('Aviso: pasa de 25 MiB, el límite por archivo de los assets del worker', file=sys.stderr)
 
 
 if __name__ == '__main__':
