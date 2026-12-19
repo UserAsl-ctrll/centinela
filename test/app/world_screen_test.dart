@@ -292,7 +292,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('FALTA PARA CONFIRMARLO'), findsOneWidget);
     expect(find.textContaining('hechos y'), findsOneWidget);
-    final sheet = find.byType(Scrollable).last;
+    final sheet = find.descendant(of: find.byType(DraggableScrollableSheet), matching: find.byType(Scrollable)).first;
     await tester.scrollUntilVisible(find.text('LA HISTORIA YA LO VIO'), 200, scrollable: sheet);
     await tester.scrollUntilVisible(find.text('Yom Kipur (1973)'), 200, scrollable: sheet);
     expect(find.text('Yom Kipur (1973)'), findsOneWidget);
