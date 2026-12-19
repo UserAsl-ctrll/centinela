@@ -55,7 +55,7 @@ enum Dependency {
   elderly('Cuido de personas mayores', {ImpactDomain.health: 1.5, ImpactDomain.pensions: 1.2}, {LifeService.care, LifeService.pharmacy}),
   pension('Cobro pensión o ayudas', {ImpactDomain.pensions: 1.6, ImpactDomain.prices: 1.1}, {LifeService.bank}),
   variableDebt('Tengo hipoteca o deudas a tipo variable', {ImpactDomain.prices: 1.4, ImpactDomain.jobs: 1.1}, {LifeService.bank}),
-  privateJob('Trabajo en una empresa privada o que exporta', {ImpactDomain.jobs: 1.3}, const {}),
+  privateJob('Trabajo en una empresa privada o que exporta', {ImpactDomain.jobs: 1.3}, {}),
   familyAbroad('Tengo familia en otro país', {ImpactDomain.security: 1.2, ImpactDomain.migration: 1.1}, {LifeService.mobile, LifeService.internet}),
   highFloor('Vivo en un piso alto (agua y ascensor con bomba)', {ImpactDomain.infrastructure: 1.2}, {LifeService.water, LifeService.power});
 
