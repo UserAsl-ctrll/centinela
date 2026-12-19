@@ -292,10 +292,7 @@ class AiModule implements SurvivalModule {
       }
       final q = (await _rt.embed(modelId, [e.query], query: true).timeout(timeout)).first;
       final byKey = {for (final d in e.docs) d.key: d.id};
-      final ranked = Search.semantic(q, {
-        for (final d in e.docs)
-          if (_vectors[d.key] case final v?) d.key: v,
-      });
+      final ranked = Search.semantic(q, {for (final d in e.docs) d.key: ?_vectors[d.key]});
       return out([for (final r in ranked) ?byKey[r.id]], total: total, indexed: total);
     } catch (err) {
       return out(const [], failed: err is TimeoutException ? 'El modelo de búsqueda tardó demasiado.' : 'Falló la búsqueda por significado: $err');
