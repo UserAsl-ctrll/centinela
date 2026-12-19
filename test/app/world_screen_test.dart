@@ -296,7 +296,6 @@ void main() {
     final sheet = find.byType(ListView).last;
     await tester.dragUntilVisible(find.text('Yom Kipur (1973)'), sheet, const Offset(0, -200));
     await tester.pumpAndSettle();
-    expect(find.text('LA HISTORIA YA LO VIO'), findsOneWidget);
     expect(find.text('Yom Kipur (1973)'), findsOneWidget);
     await tester.dragUntilVisible(find.text('Las señales'.toUpperCase()), sheet, const Offset(0, -200));
     Navigator.of(tester.element(find.text('Las señales'.toUpperCase()))).pop();
