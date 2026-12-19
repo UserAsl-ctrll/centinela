@@ -26,6 +26,15 @@ enum LifeService {
   /// Qué tener preparado por si falla.
   final String backup;
 
+  /// Ámbitos del impacto en tu país que dicen si este servicio está en riesgo.
+  Set<ImpactDomain> get domains => switch (this) {
+    power => {ImpactDomain.energy, ImpactDomain.infrastructure},
+    fuel || gas => {ImpactDomain.energy},
+    pharmacy || care => {ImpactDomain.health},
+    bank => {ImpactDomain.prices, ImpactDomain.pensions},
+    internet || mobile || payments || transport || water => {ImpactDomain.infrastructure},
+  };
+
   /// De qué otros servicios depende este para funcionar.
   Set<LifeService> get needs => switch (this) {
     internet => {power},
@@ -197,6 +206,32 @@ class PersonalProfile {
   }
 }
 
+/// Un punto débil tuyo que el mundo está poniendo en riesgo ahora.
+class RiskNow {
+  const RiskNow({required this.point, required this.impact});
+  final WeakPoint point;
+  final HomeImpact impact;
+}
+
+extension PersonalRisk on PersonalProfile {
+  /// Tus puntos débiles cuyo ámbito está ahora en impacto medio o alto, del
+  /// más grave al menos. Une el gemelo (de qué dependes) con el motor (qué
+  /// está pasando): es lo que convierte un aviso en «qué tener preparado».
+  List<RiskNow> atRisk(List<HomeImpact> impacts, {int minLevel = 2}) {
+    final out = <RiskNow>[];
+    for (final w in weakPoints()) {
+      HomeImpact? worst;
+      for (final i in impacts) {
+        if (!w.service.domains.contains(i.domain) || i.level < minLevel) continue;
+        if (worst == null || i.score > worst.score) worst = i;
+      }
+      if (worst != null) out.add(RiskNow(point: w, impact: worst));
+    }
+    out.sort((a, b) => b.impact.score.compareTo(a.impact.score));
+    return out;
+  }
+}
+
 /// La interfaz cambia el perfil; el vigía lo guarda y vuelve a calcular.
 class PersonalProfileChanged extends AppEvent {
   const PersonalProfileChanged({required super.source, required super.at, required this.profile});
@@ -234,6 +269,11 @@ const whatIfScenarios = [
   WhatIfScenario('finance', 'Crisis financiera internacional', 'financial_stress'),
   WhatIfScenario('taiwan', 'Bloqueo de Taiwán (chips y electrónica)', 'chip_risk'),
 ];
+
+/// «¿Y si pasa?» desde un país con señales: el vigía busca en el mapa de
+/// causas qué papel tiene ese país (proveedor de energía, Golfo, frontera
+/// este…) y enciende ese nodo.
+WhatIfScenario countryScenario(String code, String name) => WhatIfScenario('country:$code', 'Escalada en $name', '');
 
 /// Pide al vigía que simule un escenario con una intensidad (0–1).
 class WhatIfRequest extends AppEvent {

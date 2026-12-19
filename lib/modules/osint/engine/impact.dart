@@ -314,10 +314,35 @@ abstract final class Impact {
     PersonalProfile? personal,
     String? label,
   }) {
+    return simulateMany([(node: node, label: label)], strength, home, knowledge: knowledge, personal: personal);
+  }
+
+  /// Varias causas a la vez (un país con varios papeles: proveedor de energía
+  /// y vecino de la UE, por ejemplo). Se suman como orígenes distintos.
+  static List<HomeImpact> simulateMany(
+    List<({String node, String? label})> nodes,
+    double strength,
+    String home, {
+    Knowledge? knowledge,
+    PersonalProfile? personal,
+  }) {
     final k = knowledge ?? Knowledge.builtIn;
-    if (k.profiles[home] == null || !k.nodes.containsKey(node)) return const [];
+    final ok = [
+      for (final n in nodes)
+        if (k.nodes.containsKey(n.node)) n,
+    ];
+    if (k.profiles[home] == null || ok.isEmpty) return const [];
     return _propagate(
-      [(node: node, origin: label ?? k.label(node), strength: strength.clamp(0, 1).toDouble(), sources: const <SourceRef>[], evidence: const <String>[])],
+      [
+        for (final n in ok)
+          (
+            node: n.node,
+            origin: n.label ?? k.label(n.node),
+            strength: strength.clamp(0, 1).toDouble(),
+            sources: const <SourceRef>[],
+            evidence: const <String>[],
+          ),
+      ],
       home,
       k,
       personal,

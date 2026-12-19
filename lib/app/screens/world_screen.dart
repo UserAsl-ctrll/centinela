@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
+import '../../core/personal.dart';
+import '../../core/track_record.dart';
 import '../map/map_view.dart';
 import '../map/world_map.dart';
 import '../ui/components.dart';
@@ -51,7 +53,22 @@ class WorldScreen extends StatelessWidget {
             const _Waiting()
           else ...[
             // Primero lo que puede venir y por qué; luego tu familia; después lo que ya pasa.
-            FutureSection(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
+            FutureSection(
+              snapshot: snap,
+              now: t,
+              onItem: (i) => _ItemSheet.show(context, i, t),
+              links: FutureLinks(
+                track: TrackRecord.stats(board.latest<PersonalState>()?.forecasts ?? const []),
+                onWhatIf: (ctx, set) => WhatIfSheet.show(
+                  ctx,
+                  board,
+                  bus,
+                  now,
+                  snap.home?.name,
+                  initial: countryScenario(set.country, set.countryName),
+                ),
+              ),
+            ),
             if (snap.home != null) ...[
               const SizedBox(height: Ui.gap),
               RingsCard(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),

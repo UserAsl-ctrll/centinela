@@ -112,3 +112,13 @@ class DrillResult {
     );
   }
 }
+
+/// El plan familiar ha cambiado (o se ha cargado al arrancar). Lo leen las
+/// reglas de inteligencia para responder a un SOS con el plan a mano.
+class FamilyPlanChanged extends AppEvent {
+  const FamilyPlanChanged({required super.source, required super.at, required this.plan});
+  final FamilyPlan plan;
+
+  @override
+  bool get keepHistory => false;
+}

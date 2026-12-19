@@ -92,9 +92,12 @@ class _FamilyPlanSheetState extends State<FamilyPlanSheet> {
 
   FamilyPlan get _current => _plan.copyWith(meeting: _meeting.text, backup: _backup.text, outsideContact: _outside.text);
 
+  void _announce() => widget.bus.publish(FamilyPlanChanged(source: 'ui', at: widget.now(), plan: _plan));
+
   Future<void> _save() async {
     _plan = _current;
     await FamilyPlanStore.save(_plan);
+    _announce();
     if (mounted) setState(() => _note = 'Guardado en este móvil.');
   }
 
@@ -107,6 +110,7 @@ class _FamilyPlanSheetState extends State<FamilyPlanSheet> {
   Future<void> _drill() async {
     _plan = _current.copyWith(lastDrill: widget.now());
     await FamilyPlanStore.save(_plan);
+    _announce();
     widget.bus
       ..publish(
         MeshSendText(

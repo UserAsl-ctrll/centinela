@@ -345,13 +345,12 @@ class OsintModule implements SurvivalModule {
               at: ctx.now(),
               scenario: e.scenario,
               strength: e.strength,
-              impacts: Impact.simulate(
-                e.scenario.node,
+              impacts: Impact.simulateMany(
+                e.scenario.node.isNotEmpty ? [(node: e.scenario.node, label: e.scenario.label)] : _countryStarts(e.scenario.id),
                 e.strength,
                 home,
                 knowledge: _knowledge,
                 personal: _personal,
-                label: e.scenario.label,
               ),
             ),
           ),
@@ -1220,7 +1219,7 @@ class OsintModule implements SurvivalModule {
   void _alert(ModuleContext ctx, Iterable<WorldItem> changed, DateTime now) {
     final hot = [
       for (final i in changed)
-        if (personalTier(i, _personal) case final t when t != WorldTier.routine) (i, t),
+        if (personalTier(i, _personal, saving: ctx.energyMode.value == EnergyMode.saver) case final t when t != WorldTier.routine) (i, t),
     ]..sort((a, b) => a.$2 != b.$2 ? a.$2.index - b.$2.index : compareItems(a.$1, b.$1));
 
     for (final (i, tier) in hot.take(maxAlertsPerSweep)) {
@@ -1257,13 +1256,16 @@ class OsintModule implements SurvivalModule {
   /// El nivel de aviso según lo que vigilas: lo de tus países sube a aviso
   /// normal; con «solo lo mío», lo de fuera que no es crítico ni cercano
   /// se queda en la pestaña. Lo crítico avisa siempre.
-  static WorldTier personalTier(WorldItem i, PersonalProfile p) {
+  /// En modo ahorro (batería baja) se aplica «solo lo mío» aunque no lo hayas
+  /// pedido, si tienes perfil: cada notificación gasta.
+  static WorldTier personalTier(WorldItem i, PersonalProfile p, {bool saving = false}) {
     final t = WorldTier.of(i);
+    final quiet = p.onlyMine || (saving && !p.isEmpty);
     final mine = i.country != null && p.countries.contains(i.country);
     if (mine && t == WorldTier.routine && i.change != WorldChange.none && i.level.index >= WorldLevel.elevated.index) {
       return WorldTier.priority;
     }
-    if (p.onlyMine && t == WorldTier.priority && !mine && !i.isNear) return WorldTier.routine;
+    if (quiet && t == WorldTier.priority && !mine && !i.isNear) return WorldTier.routine;
     return t;
   }
 
@@ -1272,6 +1274,7 @@ class OsintModule implements SurvivalModule {
   void _personalAlert(ModuleContext ctx, List<HomeImpact> impacts, DateTime now) {
     if (_personal.isEmpty) return;
     final cares = _personal.caresAbout;
+    final risks = _personal.atRisk(impacts);
     for (final imp in impacts) {
       if (!cares.contains(imp.domain)) continue;
       final before = _notifiedDomain[imp.domain] ?? 0;
@@ -1294,11 +1297,35 @@ class OsintModule implements SurvivalModule {
             '${origins.join(' · ')}.',
             'Cómo te llega: ${[for (final st in first.steps) st.label].join(' → ')}.',
             if (imp.personal.isNotEmpty) 'Te toca más porque: ${imp.personal.join(', ').toLowerCase()}.',
+            for (final r in risks.where((r) => r.impact.domain == imp.domain).take(2))
+              '${r.point.service.label} en riesgo: ${r.point.service.backup}',
             '${imp.likelihood.label} que lo notes.',
           ].join(' '),
         ),
       );
     }
+  }
+
+  /// Lo que enciende una escalada en un país en el mapa de causas: cada papel
+  /// que tiene (proveedor de energía, Golfo, frontera este, socio comercial…),
+  /// con su etiqueta. «Cualquier país» solo si no tiene ningún papel concreto.
+  List<({String node, String? label})> _countryStarts(String scenarioId) {
+    if (!scenarioId.startsWith('country:')) return const [];
+    final code = scenarioId.substring(8);
+    final name = Countries.byCode(code)?.name ?? code;
+    final out = <({String node, String? label})>[];
+    final seen = <String>{};
+    ({String node, String? label})? general;
+    for (final e in _knowledge.entries) {
+      if (!e.kinds.contains('evacuation') || !_knowledge.hasRole(e.role, code, home)) continue;
+      final start = (node: e.node, label: e.label.replaceAll('{c}', name));
+      if (e.role == 'any') {
+        general ??= start;
+      } else if (seen.add(e.node)) {
+        out.add(start);
+      }
+    }
+    return out.isNotEmpty ? out : [?general];
   }
 
   Future<void> _onProfile(ModuleContext ctx, PersonalProfile p) async {

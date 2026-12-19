@@ -32,6 +32,36 @@ salgan del móvil.
 | 4b. Lo descartaría | Cada hipótesis lleva qué tendría que pasar para dejar de creerla. | `WorldHypothesis.refutedBy` |
 | 5. Plan familiar y simulacros | Punto de encuentro, sitio de reserva, contacto fuera de la zona y cuándo ir. Se comparte por la malla y se ensaya con un pase de lista marcado como simulacro, que mide quién contesta y cuánto tarda. Pasados 90 días, toca repetirlo. | `core/family_plan.dart`, `FamilyPlanSheet` |
 
+## Cómo se entrelazan
+
+Los módulos no se llaman entre sí: publican y escuchan eventos del bus, y la pizarra guarda el último de cada tipo.
+Las funciones nuevas se unen a las de siempre así:
+
+```mermaid
+flowchart LR
+  UI[Lo tuyo · Plan familiar] -- PersonalProfileChanged --> OSINT[Vigía]
+  UI -- FamilyPlanChanged --> BOARD[(Pizarra)]
+  UI -- WhatIfRequest --> OSINT
+  OSINT -- PersonalState · WhatIfResult --> UI
+  OSINT -- impacto con tu perfil --> ALERT[Aviso único con qué tener preparado]
+  ENERGY[Energía · modo ahorro] --> OSINT
+  MESH[Malla · SOS, pase de lista, móviles cerca] --> INTEL[Reglas]
+  NAV[GPS · puntos marcados] --> BOARD
+  BOARD --> INTEL
+  INTEL --> PLAN[Aviso con el plan: encuentro, distancia, contacto]
+```
+
+| Cruce | Qué hace | Dónde |
+|---|---|---|
+| Gemelo × impacto | Si un ámbito llega a nivel medio, tus servicios que dependen de él salen «ahora en riesgo», con qué tener preparado. Va en la tarjeta, en Puntos débiles y dentro del aviso único. | `PersonalRisk.atRisk`, `_personalAlert` |
+| Perfil × motor | Tus dependencias multiplican la exposición del país en cada ámbito; «¿Y si…?» usa el mismo perfil. | `Impact._propagate` |
+| Energía × avisos | En modo ahorro, con perfil, se aplica «solo lo mío»: cada notificación gasta batería. | `personalTier(saving:)` |
+| Hipótesis × ¿Y si…? | Desde un país con señales, «¿Y si pasa?» enciende cada papel que tiene en el mapa de causas (proveedor de energía, Golfo, frontera este, socio comercial…) y suma sus caminos. | `countryScenario`, `_countryStarts` |
+| Historial × hipótesis | Con al menos 5 previsiones juzgadas de un grado, cada hipótesis dice cuánto ha acertado Centinela con ese grado. | `FutureLinks.calibration` |
+| SOS × plan × GPS × puntos | Un SOS del grupo trae en el mismo aviso dónde está quien lo manda, a qué distancia y cuántos minutos andando está el punto de encuentro (si es un punto marcado con ese nombre), el sitio de reserva y a quién avisar. | `PeerAlertRule`, `FamilyPlanRule.planLines` |
+| Pase de lista × plan | «Necesito ayuda» en un pase de lista ya es un aviso urgente, con el plan. | `FamilyPlanRule` |
+| Malla × simulacro | Con dos o más móviles del grupo al alcance y el simulacro vencido, se propone uno (una vez por semana como mucho). | `DrillDueRule` |
+
 ## Lo que necesita servidor (siguiente etapa)
 
 | Idea | Por qué no va en el móvil | Condición para hacerlo |

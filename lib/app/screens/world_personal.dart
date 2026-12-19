@@ -40,6 +40,8 @@ class PersonalCard extends StatelessWidget {
     final p = state?.profile ?? const PersonalProfile();
     final forecasts = state?.forecasts ?? const <Forecast>[];
     final weak = p.weakPoints();
+    final impacts = board.latest<WorldSnapshot>()?.impacts ?? const <HomeImpact>[];
+    final risks = p.atRisk(impacts);
     final resolved = forecasts.where((f) => f.outcome != ForecastOutcome.open).toList();
     final hits = resolved.where((f) => f.outcome == ForecastOutcome.happened).length;
     final open = forecasts.length - resolved.length;
@@ -68,7 +70,15 @@ class PersonalCard extends StatelessWidget {
               ].join(' '),
               style: Txt.body.copyWith(fontSize: 13),
             ),
-            if (weak.isNotEmpty) ...[
+            if (risks.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Ahora en riesgo: ${[for (final r in risks.take(2)) r.point.service.label.toLowerCase()].join(' y ')}, '
+                'por ${risks.first.impact.chains.firstOrNull?.origin.toLowerCase() ?? risks.first.impact.domain.label.toLowerCase()}. '
+                '${risks.first.point.service.backup}',
+                style: Txt.body.copyWith(fontSize: 13, color: impactTone(risks.first.impact).fg),
+              ),
+            ] else if (weak.isNotEmpty) ...[
               const SizedBox(height: 8),
               Text(
                 'Tu punto más débil: ${weak.first.service.label.toLowerCase()}. '
@@ -97,7 +107,7 @@ class PersonalCard extends StatelessWidget {
                 onTap: () => PersonalSheet.show(context, bus, p, now),
               ),
               if (weak.isNotEmpty)
-                SoftChip(icon: Icons.hub_outlined, label: 'Puntos débiles', onTap: () => TwinSheet.show(context, p)),
+                SoftChip(icon: Icons.hub_outlined, label: 'Puntos débiles', onTap: () => TwinSheet.show(context, p, impacts)),
               SoftChip(icon: Icons.science_outlined, label: '¿Y si…?', onTap: () => WhatIfSheet.show(context, board, bus, now, home)),
               SoftChip(icon: Icons.fact_check_outlined, label: 'Aciertos', onTap: () => TrackSheet.show(context, forecasts, now())),
             ],
@@ -244,19 +254,24 @@ class _PersonalSheetState extends State<PersonalSheet> {
 /// El gemelo de tu día a día: qué servicio sostiene más cosas tuyas y qué
 /// tener preparado si falla.
 class TwinSheet extends StatelessWidget {
-  const TwinSheet({super.key, required this.profile});
+  const TwinSheet({super.key, required this.profile, this.impacts = const []});
   final PersonalProfile profile;
 
-  static Future<void> show(BuildContext context, PersonalProfile p) => showModalBottomSheet<void>(
-    context: context,
-    isScrollControlled: true,
-    backgroundColor: Ui.bg,
-    builder: (_) => TwinSheet(profile: p),
-  );
+  /// Impacto actual en tu país: marca lo que está en riesgo ahora.
+  final List<HomeImpact> impacts;
+
+  static Future<void> show(BuildContext context, PersonalProfile p, [List<HomeImpact> impacts = const []]) =>
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Ui.bg,
+        builder: (_) => TwinSheet(profile: p, impacts: impacts),
+      );
 
   @override
   Widget build(BuildContext context) {
     final weak = profile.weakPoints();
+    final now = {for (final r in profile.atRisk(impacts)) r.point.service: r.impact};
     return DraggableScrollableSheet(
       expand: false,
       initialChildSize: 0.85,
@@ -288,6 +303,14 @@ class TwinSheet extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (now[w.service] case final i?) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        'AHORA EN RIESGO · ${i.domain.label.toUpperCase()} ${i.levelLabel.toUpperCase()}'
+                        '${i.chains.firstOrNull == null ? '' : ' · ${i.chains.first.origin.toUpperCase()}'}',
+                        style: Txt.caption.copyWith(color: impactTone(i).fg),
+                      ),
+                    ],
                     const SizedBox(height: 6),
                     for (final d in w.dependents) Text('• ${d.label}', style: Txt.body.copyWith(fontSize: 13)),
                     if (w.via.isNotEmpty) ...[
@@ -314,26 +337,39 @@ class TwinSheet extends StatelessWidget {
 // ---------------------------------------------------------------- ¿y si? --
 
 class WhatIfSheet extends StatefulWidget {
-  const WhatIfSheet({super.key, required this.board, required this.bus, required this.now, this.home});
+  const WhatIfSheet({super.key, required this.board, required this.bus, required this.now, this.home, this.initial});
   final Blackboard board;
+
+  /// Escenario con el que abrir (p. ej. la escalada de un país con señales).
+  final WhatIfScenario? initial;
   final EventBus bus;
   final DateTime Function() now;
   final String? home;
 
-  static Future<void> show(BuildContext context, Blackboard board, EventBus bus, DateTime Function() now, String? home) =>
-      showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        backgroundColor: Ui.bg,
-        builder: (_) => WhatIfSheet(board: board, bus: bus, now: now, home: home),
-      );
+  static Future<void> show(
+    BuildContext context,
+    Blackboard board,
+    EventBus bus,
+    DateTime Function() now,
+    String? home, {
+    WhatIfScenario? initial,
+  }) => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Ui.bg,
+    builder: (_) => WhatIfSheet(board: board, bus: bus, now: now, home: home, initial: initial),
+  );
 
   @override
   State<WhatIfSheet> createState() => _WhatIfSheetState();
 }
 
 class _WhatIfSheetState extends State<WhatIfSheet> {
-  WhatIfScenario _scenario = whatIfScenarios.first;
+  late WhatIfScenario _scenario = widget.initial ?? whatIfScenarios.first;
+  late final List<WhatIfScenario> _options = [
+    if (widget.initial case final i? when !whatIfScenarios.any((s) => s.id == i.id)) i,
+    ...whatIfScenarios,
+  ];
   double _strength = 0.7;
 
   static const _levels = [(0.4, 'Leve'), (0.7, 'Grave'), (1.0, 'Extremo')];
@@ -377,7 +413,7 @@ class _WhatIfSheetState extends State<WhatIfSheet> {
                 spacing: 8,
                 runSpacing: 4,
                 children: [
-                  for (final s in whatIfScenarios)
+                  for (final s in _options)
                     ChoiceChip(
                       label: Text(s.label),
                       selected: s.id == _scenario.id,
@@ -407,7 +443,12 @@ class _WhatIfSheetState extends State<WhatIfSheet> {
               if (mine == null)
                 Text('Calculando…', style: Txt.bodySoft)
               else if (hit.isEmpty)
-                Text('Con esta intensidad no llega con fuerza a ningún ámbito de tu vida.', style: Txt.bodySoft)
+                Text(
+                  _scenario.node.isEmpty && (mine.impacts.isEmpty)
+                      ? 'Este país no tiene un papel en el mapa de causas que llegue hasta ti (ni energía, ni rutas, ni socio comercial).'
+                      : 'Con esta intensidad no llega con fuerza a ningún ámbito de tu vida.',
+                  style: Txt.bodySoft,
+                )
               else
                 for (final i in hit)
                   Padding(
