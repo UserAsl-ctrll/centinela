@@ -1,5 +1,7 @@
 import '../core/ble_scan_hub.dart';
 import '../core/module.dart';
+import '../modules/ai/ai_module.dart';
+import '../modules/ai/edge_runtime.dart';
 import '../modules/background/background_module.dart';
 import '../modules/compass/compass_module.dart';
 import '../modules/pdr/pdr_module.dart';
@@ -31,6 +33,7 @@ List<SurvivalModule> buildModules() {
     CompassModule(),
     PdrModule(),
     OsintModule(worldEvery: const Duration(hours: 1)),
+    AiModule(runtime: EdgeAiRuntime()),
     BackgroundModule(),
   ];
 }

@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/ai.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
@@ -13,6 +14,7 @@ import '../map/map_view.dart';
 import '../map/world_map.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'ai_sheet.dart';
 import 'world_future.dart';
 import 'world_home.dart';
 import 'world_personal.dart';
@@ -80,6 +82,10 @@ class WorldScreen extends StatelessWidget {
               RiskCard(risk: snap.risk, items: snap.items, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
             ],
             if (snap.impacts.isNotEmpty) ...[const SizedBox(height: Ui.gap), HomeImpactSection(snapshot: snap, now: t)],
+            if (board.latest<AiState>() != null) ...[
+              const SizedBox(height: Ui.gap),
+              AiCard(board: board, bus: bus, now: now),
+            ],
             if (board.latest<TensionReport>() case final tr?) ...[
               const SizedBox(height: Ui.gap),
               TensionCard(report: tr, board: board, bus: bus, now: now),
