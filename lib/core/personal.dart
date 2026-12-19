@@ -191,8 +191,7 @@ class PersonalProfile {
       deps: {for (final n in (raw['deps'] as List? ?? const [])) ?byName(Dependency.values, n)},
       onlyMine: raw['onlyMine'] == true,
       watchers: [
-        for (final w in (raw['watchers'] as List? ?? const []))
-          if (watcherOf('$w') case final v?) v,
+        for (final w in (raw['watchers'] as List? ?? const [])) ?watcherOf('$w'),
       ],
     );
   }
