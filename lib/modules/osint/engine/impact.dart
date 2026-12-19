@@ -221,6 +221,9 @@ abstract final class Impact {
     if (i.feed == 'power') return (kind: 'power', weight: 1.0);
     if (i.feed == 'who' || i.feed == 'resp') return (kind: 'outbreak', weight: 1.0);
     if (i.feed == 'fao') return (kind: 'foodprices', weight: 1.0);
+    if (i.feed == 'tension') {
+      return (kind: 'theme:strikes', weight: i.level == WorldLevel.critical ? 1.0 : (i.level == WorldLevel.high ? 0.85 : 0.6));
+    }
     if (i.feed == 'adsb') return (kind: 'militaryAir:${i.id.split(':')[1]}', weight: SignalKind.militaryAir.weight / 3);
     final k = Foresight.kindOf(i);
     if (k != null) return (kind: k.name, weight: k.weight / 3);
