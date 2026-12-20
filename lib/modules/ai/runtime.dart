@@ -21,8 +21,16 @@ abstract class AiRuntime {
   /// de búsqueda las tratan distinto).
   Future<List<List<double>>> embed(String modelId, List<String> texts, {required bool query});
 
-  /// Libera la memoria del modelo cargado.
-  Future<void> unload();
+  /// Carga [modelId] ya, para que su primer uso no espere.
+  Future<void> warm(String modelId);
+
+  /// Dónde corre [modelId] si está cargado: `cpu`, `gpu` o `npu`.
+  String? backendOf(String modelId);
+
+  /// Libera la memoria: el modelo de texto ([chat]) y/o el de búsqueda
+  /// ([embedder]). Pueden estar los dos cargados a la vez (el de búsqueda
+  /// ocupa ~400 MB): así buscar no obliga a recargar el de texto.
+  Future<void> unload({bool chat = true, bool embedder = true});
 }
 
 class AiUnsupported implements Exception {
