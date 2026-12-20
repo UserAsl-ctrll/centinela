@@ -4,6 +4,7 @@ import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/watch.dart';
 import '../../core/watch_cases.dart';
+import '../../core/watch_east.dart';
 import '../../core/watch_sweep.dart';
 import '../../core/watch_voices.dart';
 import '../battery_exemption.dart';
@@ -11,6 +12,8 @@ import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'watch_brief.dart';
 import 'watch_cases.dart';
+import 'watch_dims.dart';
+import 'watch_east.dart';
 import 'watch_sweep.dart';
 import 'watch_voices.dart';
 import 'world_home.dart' show openSource;
@@ -167,7 +170,11 @@ class IntelHubScreen extends StatelessWidget {
 
   /// Tarjetas de las partes que se van sumando (Flanco Este, dimensiones,
   /// satélite): las rellena la integración de cada parte.
-  static List<Widget> extraCards(Blackboard board, DateTime now) => const [];
+  static List<Widget> extraCards(Blackboard board, DateTime now) => [
+    if (board.latest<EastFlankBoard>() case final e?) ...[EastFlankCard(board: e, now: now), const SizedBox(height: Ui.gap)],
+    DimensionsSection(board: board, now: now),
+    const SizedBox(height: Ui.gap),
+  ];
 }
 
 class _BatteryRow extends StatefulWidget {
