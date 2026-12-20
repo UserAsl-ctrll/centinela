@@ -97,19 +97,33 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
     return (before, after);
   }
 
+  /// Luces de noche: Black Marble (sin nubes, corregida de luna) si ya está
+  /// publicada para ese día; si no, la diaria casi en tiempo real (ENCC).
+  Future<SatImage> _night(DateTime day, double km) async {
+    final w = widget;
+    final px = Gibs.pixels(Gibs.nightLights, km) ?? 256;
+    final filled = await _svc.gibs(
+      Gibs.wms(Gibs.nightLights, w.lat, w.lon, day, km: km, size: px),
+      caption: 'Noche · ${_d(day)} · Black Marble',
+    );
+    if (filled.ok) return filled;
+    final rpx = Gibs.pixels(Gibs.nightLightsRaw, km) ?? 256;
+    return _svc.gibs(
+      Gibs.wms(Gibs.nightLightsRaw, w.lat, w.lon, day, km: km, size: rpx),
+      caption: 'Noche · ${_d(day)} · VIIRS diaria (las nubes pueden tapar)',
+    );
+  }
+
   Future<(SatImage, SatImage, SatImage)> _loadWide() async {
     final w = widget;
     final yesterday = w.now.subtract(const Duration(days: 1));
     const km = 200.0;
     final px = Gibs.pixels(Gibs.trueColorDaily, km) ?? 512;
-    final npx = Gibs.pixels(Gibs.nightLights, km) ?? 256;
     final fire = Gibs.wms('${Gibs.trueColorDaily},${Gibs.fires}', w.lat, w.lon, yesterday, km: km, size: px);
-    final night0 = Gibs.wms(Gibs.nightLights, w.lat, w.lon, w.event.subtract(const Duration(days: 14)), km: km, size: npx);
-    final night1 = Gibs.wms(Gibs.nightLights, w.lat, w.lon, yesterday, km: km, size: npx);
     final r = await Future.wait([
       _svc.gibs(fire, caption: 'Ayer · ${_d(yesterday)} · color e incendios activos'),
-      _svc.gibs(night0, caption: 'Noche · ${_d(w.event.subtract(const Duration(days: 14)))}'),
-      _svc.gibs(night1, caption: 'Noche · ${_d(yesterday)}'),
+      _night(w.event.subtract(const Duration(days: 14)), km),
+      _night(yesterday, km),
     ]);
     return (r[0], r[1], r[2]);
   }
@@ -323,9 +337,22 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
             'no tanques ni tropas (eso es satélite de pago).',
           ),
           _section('EL SITIO · MOSAICO SIN NUBES 2025 · 10 M'),
-          _frame(
-            TileMap(base: EoxCloudless.current, lat: w.lat, lon: w.lon, zoom: 13, pin: (w.lat, w.lon), maxZoom: 15),
-            height: 240,
+          // Dentro de la hoja no se arrastra (se movería el mapa en vez de la
+          // hoja): un toque abre el mapa del mundo en este punto.
+          GestureDetector(
+            onTap: () => WorldMapScreen.open(context, lat: w.lat, lon: w.lon, zoom: 12, now: w.now),
+            child: _frame(
+              TileMap(
+                base: EoxCloudless.current,
+                lat: w.lat,
+                lon: w.lon,
+                zoom: 13,
+                pin: (w.lat, w.lon),
+                maxZoom: 15,
+                interactive: false,
+              ),
+              height: 240,
+            ),
           ),
           Align(
             alignment: Alignment.centerLeft,
@@ -370,7 +397,7 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
                   ),
                   const SizedBox(height: 6),
                   _note(
-                    'Luces de noche Black Marble (corregidas de luna y con huecos de nubes rellenos). Una ciudad que se '
+                    'Luces de noche (Black Marble si ya está publicada: sin nubes y corregida de luna). Una ciudad que se '
                     'apaga puede ser un apagón (ataques a la red, cortes).',
                   ),
                 ],

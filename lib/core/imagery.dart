@@ -274,7 +274,7 @@ abstract final class EoxCloudless {
 
   static String attribution(int year) =>
       'EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH '
-      '(Contains modified Copernicus Sentinel data ${year - 1} & $year)';
+      '(Contains modified Copernicus Sentinel data $year)';
 
   static TileSource year(int year, {TileSource? fallback}) => TileSource(
     id: 'eox$year',
