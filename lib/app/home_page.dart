@@ -81,6 +81,8 @@ class _HomePageState extends State<HomePage> {
       });
       _packs.load(); // el Panel también los usa (hospital, farmacia… más cercanos)
       _books.load();
+      // Saber a la IA: prepara la biblioteca por significado por detrás.
+      SearchScreen.publishCorpus(widget.host.bus, widget.now);
     });
   }
 

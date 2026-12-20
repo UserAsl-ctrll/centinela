@@ -9,6 +9,8 @@ import 'package:centinela/core/tension.dart';
 import 'package:centinela/modules/ai/ai_module.dart';
 import 'package:centinela/modules/ai/intel_prompt.dart';
 import 'package:centinela/modules/ai/runtime.dart';
+import 'package:centinela/modules/ai/search_prompt.dart';
+import 'package:centinela/modules/ai/scheduler.dart';
 import 'package:centinela/modules/ai/vector_cache.dart';
 import 'package:centinela/modules/osint/engine/impact.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -66,18 +68,30 @@ class FakeRuntime implements AiRuntime {
   @override
   Future<List<List<double>>> embed(String modelId, List<String> texts, {required bool query}) async {
     embedCalls++;
+    calls.add(query ? 'query' : 'docs:${texts.length}');
+    if (gate case final g?) await g.future;
     if (!query) embedded += texts.length;
     return [
       for (final t in texts)
         [
-          for (final c in concepts) c.where((w) => t.toLowerCase().contains(w)).length.toDouble(),
+          for (final c in concepts) c.where(t.toLowerCase().split(RegExp('[^a-záéíóúñü]+')).toSet().contains).length.toDouble(),
           0.01,
         ],
     ];
   }
 
+  /// Para comprobar el orden: cada llamada deja su rastro.
+  final calls = <String>[];
+  Completer<void>? gate;
+
   @override
-  Future<void> unload() async => unloads++;
+  Future<void> warm(String modelId) async => calls.add('warm:$modelId');
+
+  @override
+  String? backendOf(String modelId) => 'cpu';
+
+  @override
+  Future<void> unload({bool chat = true, bool embedder = true}) async => unloads++;
 }
 
 WorldSnapshot world({String hyp = 'escalation', Likelihood l = Likelihood.likely}) => WorldSnapshot(
@@ -158,7 +172,13 @@ void main() {
 
     Future<void> boot({FakeRuntime? runtime, VectorCache? cache}) async {
       rt = runtime ?? FakeRuntime();
-      m = AiModule(runtime: rt, vectors: cache, autoEvery: const Duration(hours: 3));
+      m = AiModule(
+        runtime: rt,
+        vectors: cache,
+        autoEvery: const Duration(hours: 3),
+        keepWarm: Duration.zero,
+        startDelay: Duration.zero,
+      );
       host = ModuleHost(modules: [m], clock: () => now);
       briefs = [];
       host.bus.on<AiBrief>().listen(briefs.add);
@@ -198,7 +218,8 @@ void main() {
       expect(b.unverified, ['45']);
       expect(b.evidence.first.ref, 'E1');
       expect(rt.prompts.single, contains('[E1]'));
-      expect(rt.unloads, greaterThanOrEqualTo(1), reason: 'libera la memoria al terminar');
+      await pumpEventQueue();
+      expect(rt.unloads, greaterThanOrEqualTo(1), reason: 'libera la memoria al rato de terminar');
       expect(host.blackboard.latest<AiState>()!.of('qwen3.5-2b').status, AiModelStatus.ready);
     });
 
@@ -234,6 +255,7 @@ void main() {
   group('buscador con IA', () {
     late FakeRuntime rt;
     late ModuleHost host;
+    late MemoryVectorCache cache;
 
     SearchDoc doc(String id, String title, String text) =>
         SearchDoc(id: id, section: SearchSection.saber, kind: SearchKind.remedy, title: title, text: text);
@@ -242,10 +264,16 @@ void main() {
       doc('agua', 'Agua potable', 'Hervir el agua un minuto la hace segura para beber.'),
       doc('humo', 'Humo de incendio', 'Con humo, agáchate: el aire limpio está abajo.'),
     ];
+    SearchCorpus corpus() => SearchCorpus(source: 'ui', at: now, name: 'saber', docs: docs);
+    final historyKeys = {for (final d in Search.history()) d.key};
 
-    Future<void> boot(Set<String> models, {VectorCache? cache}) async {
+    Future<void> boot(Set<String> models, {MemoryVectorCache? vectors}) async {
       rt = FakeRuntime()..installed.addAll(models);
-      host = ModuleHost(modules: [AiModule(runtime: rt, vectors: cache)], clock: () => now);
+      cache = vectors ?? MemoryVectorCache();
+      host = ModuleHost(
+        modules: [AiModule(runtime: rt, vectors: cache, startDelay: Duration.zero)],
+        clock: () => now,
+      );
       await host.startAll();
       await pumpEventQueue();
     }
@@ -257,26 +285,87 @@ void main() {
       expect(host.blackboard.latest<AiState>()!.active[AiTask.search], 'embeddinggemma-270m');
     });
 
-    test('encuentra por significado lo que no comparte palabras y guarda los vectores', () async {
-      final cache = MemoryVectorCache();
-      await boot({'embeddinggemma-270m'}, cache: cache);
+    test('prepara la biblioteca sola, por detrás, sin que nadie busque, y la guarda', () async {
+      await boot({'embeddinggemma-270m'});
+      host.bus.publish(corpus());
+      await pumpEventQueue(times: 200);
+      final st = host.blackboard.latest<SearchIndexState>()!;
+      expect(st.ready, isTrue);
+      expect(st.total, docs.length + historyKeys.length);
+      expect(st.building, isFalse);
+      expect(st.msPerDoc, isNotNull);
+      expect(st.backend, 'cpu');
+      expect(rt.calls.where((c) => c == 'query'), isEmpty, reason: 'nadie ha preguntado');
+      expect((await cache.load('embeddinggemma-270m')).length, st.total);
+    });
+
+    test('al volver a arrancar no recalcula nada', () async {
+      final saved = MemoryVectorCache();
+      await boot({'embeddinggemma-270m'}, vectors: saved);
+      host.bus.publish(corpus());
+      await pumpEventQueue(times: 200);
+      await host.dispose();
+      await boot({'embeddinggemma-270m'}, vectors: saved);
+      host.bus.publish(corpus());
+      await pumpEventQueue(times: 200);
+      expect(rt.embedded, 0);
+      expect(host.blackboard.latest<SearchIndexState>()!.ready, isTrue);
+    });
+
+    test('encuentra por significado lo que no comparte palabras', () async {
+      await boot({'embeddinggemma-270m'});
+      host.bus.publish(corpus());
+      await pumpEventQueue(times: 200);
       final results = <AiSearchResult>[];
       host.bus.on<AiSearchResult>().listen(results.add);
-      host.bus.publish(AiSearchRequest(source: 'ui', at: now, query: 'me arde la garganta', docs: docs));
+      host.bus.publish(AiSearchRequest(source: 'ui', at: now, query: 'me arde la garganta', docs: const []));
       await pumpEventQueue();
-      final last = results.last;
-      expect(last.done, isTrue);
-      expect(last.failed, isNull);
-      expect(last.ids.first, 'miel');
+      expect(results.last.failed, isNull);
+      expect(results.last.ids.first, 'miel');
       expect(Search.lexical(docs, 'me arde la garganta'), isEmpty, reason: 'por palabras no sale');
-      expect(rt.embedded, 3);
-      expect((await cache.load('embeddinggemma-270m')).length, 3);
-
-      // La segunda vez no recalcula los documentos.
-      host.bus.publish(AiSearchRequest(source: 'ui', at: now, query: 'beber', docs: docs));
+      host.bus.publish(AiSearchRequest(source: 'ui', at: now, query: 'beber', docs: const []));
       await pumpEventQueue();
-      expect(rt.embedded, 3);
       expect(results.last.ids.first, 'agua');
+    });
+
+    test('una pregunta pasa delante de la preparación de fondo', () async {
+      await boot({'embeddinggemma-270m'});
+      rt.gate = Completer<void>();
+      final many = [...docs, for (var i = 0; i < 20; i++) doc('f$i', 'Ficha $i', 'Texto de la ficha número $i.')];
+      host.bus.publish(SearchCorpus(source: 'ui', at: now, name: 'saber', docs: many));
+      await pumpEventQueue(); // una tanda de fondo en marcha, esperando
+      final mark = rt.calls.length;
+      expect(rt.calls.last, startsWith('docs'));
+      host.bus.publish(AiSearchRequest(source: 'ui', at: now, query: 'tos', docs: const []));
+      await pumpEventQueue();
+      rt.gate!.complete();
+      rt.gate = null;
+      await pumpEventQueue(times: 200);
+      expect(rt.calls[mark], 'query', reason: 'justo después de la tanda que ya estaba en marcha');
+      expect(rt.calls.skip(mark + 1).any((c) => c.startsWith('docs')), isTrue, reason: 'luego sigue el fondo');
+      expect(host.blackboard.latest<SearchIndexState>()!.ready, isTrue);
+    });
+
+    test('en modo ahorro la biblioteca espera y lo dice', () async {
+      await boot({'embeddinggemma-270m'});
+      host.setEnergyMode(EnergyMode.saver);
+      final before = rt.embedded;
+      host.bus.publish(corpus());
+      await pumpEventQueue(times: 50);
+      final st = host.blackboard.latest<SearchIndexState>()!;
+      expect(st.paused, contains('ahorro'));
+      expect(st.ready, isFalse);
+      expect(rt.embedded, before);
+      host.setEnergyMode(EnergyMode.patrol);
+      await pumpEventQueue(times: 200);
+      expect(host.blackboard.latest<SearchIndexState>()!.ready, isTrue);
+    });
+
+    test('abrir el buscador carga el modelo antes de la primera pregunta', () async {
+      await boot({'embeddinggemma-270m'});
+      host.bus.publish(AiWarmUp(source: 'ui', at: now, task: AiTask.search));
+      await pumpEventQueue();
+      expect(rt.calls, contains('warm:embeddinggemma-270m'));
     });
 
     test('sin modelo de búsqueda lo dice (y la pantalla busca solo por palabras)', () async {
@@ -305,6 +394,23 @@ void main() {
       expect(rt.prompts.single, contains('PREGUNTA: tos'));
     });
 
+    test('si la IA está con otra cosa, la respuesta espera su turno (no «ocupada»)', () async {
+      await boot({'qwen3.5-2b', 'embeddinggemma-270m'});
+      rt.gate = Completer<void>();
+      host.bus.publish(corpus());
+      await pumpEventQueue();
+      final answers = <AiAnswer>[];
+      host.bus.on<AiAnswer>().listen(answers.add);
+      host.bus.publish(AiAnswerRequest(source: 'ui', at: now, query: 'tos', docs: docs));
+      await pumpEventQueue();
+      expect(answers.first.queued, isTrue);
+      rt.gate!.complete();
+      rt.gate = null;
+      await pumpEventQueue(times: 200);
+      expect(answers.last.failed, isNull);
+      expect(answers.last.text, isNotEmpty);
+    });
+
     test('sin modelo de inteligencia no contesta y dice qué descargar', () async {
       await boot({});
       final answers = <AiAnswer>[];
@@ -313,6 +419,64 @@ void main() {
       await pumpEventQueue();
       expect(answers.single.failed, contains('modelo de inteligencia'));
     });
+  });
+
+  group('planificador', () {
+    test('lo urgente primero; a igualdad, por orden; la búsqueda nueva sustituye a la vieja', () async {
+      final s = AiScheduler();
+      final order = <String>[];
+      final gate = Completer<void>();
+      final first = s.run(AiPriority.background, () async {
+        await gate.future;
+        order.add('fondo1');
+      });
+      final f2 = s.run(AiPriority.background, () async => order.add('fondo2'));
+      final old = s.run(AiPriority.interactive, () async => order.add('vieja'), key: 'query');
+      final neu = s.run(AiPriority.interactive, () async => order.add('nueva'), key: 'query');
+      final ans = s.run(AiPriority.answer, () async => order.add('respuesta'));
+      await expectLater(old, throwsA(isA<AiSuperseded>()));
+      gate.complete();
+      await Future.wait([first, f2, neu, ans]);
+      expect(order, ['fondo1', 'nueva', 'respuesta', 'fondo2']);
+      expect(s.idle, isTrue);
+    });
+  });
+
+  group('almacén de vectores', () {
+    test('normaliza, ordena por parecido y respeta el umbral', () {
+      final v = VectorStore()
+        ..put('a', [3, 4])
+        ..put('b', [0, 1])
+        ..put('c', [-1, 0]);
+      expect(VectorStore.dot(v.all['a']!, v.all['a']!), closeTo(1, 1e-6));
+      final top = v.top(VectorStore.normalize([0, 1]), ['a', 'b', 'c']);
+      expect(top.map((t) => t.key), ['b', 'a']);
+    });
+
+    test('el formato binario vuelve igual', () {
+      final m = {
+        'k1': [0.5, -0.25, 1.0],
+        'ñandú': [1.0, 2.0],
+      };
+      final back = FileVectorCache.decode(FileVectorCache.encode(m));
+      expect(back.keys, m.keys);
+      expect(back['k1'], [0.5, -0.25, 1.0]);
+      expect(back['ñandú'], [1.0, 2.0]);
+    });
+  });
+
+  test('el fragmento para la IA se queda con lo que habla de la pregunta', () {
+    final long = [
+      'Arbusto de hasta 6 metros de los bosques húmedos.',
+      'Las flores en infusión alivian la tos y el catarro.',
+      'Los frutos crudos causan vómitos.',
+      ...List.filled(12, 'Texto de relleno sobre el hábitat y la floración en primavera.'),
+    ].join(' ');
+    final s = SearchPrompt.snippet(long, 'tengo tos');
+    expect(s, contains('tos'));
+    expect(s.length, lessThanOrEqualTo(SearchPrompt.maxChars));
+    expect(s, isNot(contains('relleno')));
+    expect(SearchPrompt.snippet('corto', 'x'), 'corto');
   });
 
   test('el catálogo solo ofrece modelos con licencia abierta y tamaño conocido', () {

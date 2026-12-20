@@ -126,7 +126,7 @@ void main() {
     expect(requests.single.query, 'me arde la garganta');
     expect(find.text('Saúco'), findsNothing, reason: 'por palabras no sale');
 
-    bus.publish(AiSearchResult(source: 'ai', at: now, query: 'me arde la garganta', ids: const ['plant:Sambucus nigra'], done: true));
+    bus.publish(AiSearchResult(source: 'ai', at: now, query: 'me arde la garganta', ids: const ['plant:Sambucus nigra']));
     await tester.pumpAndSettle();
     expect(find.text('Saúco'), findsOneWidget);
     expect(find.textContaining('por significado'), findsWidgets);

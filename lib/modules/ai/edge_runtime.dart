@@ -79,14 +79,14 @@ class EdgeAiRuntime implements AiRuntime {
 
   @override
   Future<void> remove(String modelId) async {
-    if (_loaded == modelId) await unload();
+    if (_loaded == modelId || _embedderId == modelId) await unload();
     final i = await _installation(modelId);
     if (i != null) await FlutterEdgeAi.uninstallModel(i.installationId);
   }
 
   Future<InferenceModel> _open(String modelId) async {
     if (_loaded == modelId && _model != null) return _model!;
-    await unload();
+    await unload(embedder: false);
     final i = await _installation(modelId);
     if (i == null) throw AiUnsupported('El modelo no está instalado');
     await FlutterEdgeAi.activateModel(i.installationId);
@@ -110,30 +110,58 @@ class EdgeAiRuntime implements AiRuntime {
     }
   }
 
+  /// EmbeddingGemma 2 genérico corre en la CPU en Android: LiteRT-LM no
+  /// ofrece GPU para él en móviles y la NPU exige el modelo compilado para
+  /// cada chip (y vectores distintos). Ver docs/IA_LOCAL.md.
+  Future<EmbeddingModel> _openEmbedder(String modelId) async {
+    if (_embedderId == modelId && _embedder != null) return _embedder!;
+    await unload(chat: false);
+    final i = await _installation(modelId);
+    if (i == null) throw const AiUnsupported('El modelo de búsqueda no está instalado');
+    await FlutterEdgeAi.activateEmbedder(i.installationId);
+    final e = await FlutterEdgeAi.getActiveEmbedder(preferredBackend: PreferredBackend.cpu);
+    _embedder = e;
+    _embedderId = modelId;
+    return e;
+  }
+
+  @override
+  Future<void> warm(String modelId) async {
+    if (_embedders.containsKey(modelId)) {
+      await _openEmbedder(modelId);
+    } else {
+      await _open(modelId);
+    }
+  }
+
+  @override
+  String? backendOf(String modelId) {
+    if (_embedderId == modelId) return _embedder?.activeBackend?.name ?? 'cpu';
+    if (_loaded == modelId) return _model?.activeBackend?.name ?? 'cpu';
+    return null;
+  }
+
   @override
   Future<List<List<double>>> embed(String modelId, List<String> texts, {required bool query}) async {
-    if (_embedderId != modelId || _embedder == null) {
-      await unload();
-      final i = await _installation(modelId);
-      if (i == null) throw const AiUnsupported('El modelo de búsqueda no está instalado');
-      await FlutterEdgeAi.activateEmbedder(i.installationId);
-      _embedder = await FlutterEdgeAi.getActiveEmbedder(preferredBackend: PreferredBackend.cpu);
-      _embedderId = modelId;
-    }
-    return _embedder!.embedAll(
+    final embedder = await _openEmbedder(modelId);
+    return embedder.embedAll(
       [for (final t in texts) EmbeddingInput.text(t)],
       taskType: query ? TaskType.retrievalQuery : TaskType.retrievalDocument,
     );
   }
 
   @override
-  Future<void> unload() async {
-    final m = _model;
-    final e = _embedder;
-    _model = null;
-    _loaded = null;
-    _embedder = null;
-    _embedderId = null;
+  Future<void> unload({bool chat = true, bool embedder = true}) async {
+    final m = chat ? _model : null;
+    final e = embedder ? _embedder : null;
+    if (chat) {
+      _model = null;
+      _loaded = null;
+    }
+    if (embedder) {
+      _embedder = null;
+      _embedderId = null;
+    }
     if (m != null) await m.close();
     if (e != null) await e.close();
   }

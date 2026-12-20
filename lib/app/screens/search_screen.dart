@@ -13,6 +13,7 @@ import '../../core/remedies.dart';
 import '../../core/safety.dart';
 import '../../core/search.dart';
 import '../../core/tension.dart';
+import '../../core/warning.dart';
 import '../library/library.dart';
 import '../library/plant_photos.dart';
 import '../ui/components.dart';
@@ -72,6 +73,29 @@ class SearchScreen extends StatefulWidget {
     ),
   );
 
+  /// Al arrancar la app: plantas y remedios a la IA, para que prepare la
+  /// biblioteca por significado por detrás (sin abrir el buscador).
+  static Future<void> publishCorpus(EventBus bus, DateTime Function() now) async {
+    try {
+      final plants = await SaberScreen.load();
+      final remedies = await RemedyAsset.load();
+      Safety? safety;
+      try {
+        safety = await SafetyAsset.load();
+      } catch (_) {}
+      bus.publish(
+        SearchCorpus(
+          source: 'ui',
+          at: now(),
+          name: 'saber',
+          docs: [...Search.plants(plants, safety: safety), ...Search.remedies(remedies)],
+        ),
+      );
+    } catch (_) {
+      // Sin fichas no hay nada que preparar; el buscador por palabras sigue.
+    }
+  }
+
   static const examples = ['Me arde la garganta', 'Agua potable sin hervir', 'Gas lacrimógeno', 'Setas venenosas'];
 
   @override
@@ -83,6 +107,8 @@ class _SearchScreenState extends State<SearchScreen> {
   Timer? _debounce;
   StreamSubscription<AiSearchResult>? _semSub;
   StreamSubscription<AiAnswer>? _ansSub;
+  StreamSubscription<SearchIndexState>? _idxSub;
+  bool _warmedIntel = false;
 
   PlantBook? _plants;
   Remedies? _remedies;
@@ -95,7 +121,8 @@ class _SearchScreenState extends State<SearchScreen> {
   List<SearchHit> _lexical = const [];
   List<SearchDoc> _bookDocs = const [];
   List<String> _semantic = const [];
-  AiSearchResult? _progress;
+  late SearchIndexState? _index = widget.board.latest<SearchIndexState>();
+  String? _semFailed;
   AiAnswer? _answer;
   SafetyCheck _check = SafetyCheck.none;
   bool _loading = true;
@@ -106,10 +133,15 @@ class _SearchScreenState extends State<SearchScreen> {
     _semSub = widget.bus.on<AiSearchResult>().listen((r) {
       if (!mounted || r.query != _query) return;
       setState(() {
-        _progress = r;
-        if (r.done && r.failed == null) _semantic = r.ids;
+        _semFailed = r.failed;
+        if (r.failed == null) _semantic = r.ids;
       });
     });
+    _idxSub = widget.bus.on<SearchIndexState>().listen((s) {
+      if (mounted) setState(() => _index = s);
+    });
+    // Que el modelo de búsqueda se cargue ya: la primera pregunta no espera.
+    if (_hasSearchModel) widget.bus.publish(AiWarmUp(source: 'ui', at: widget.now(), task: AiTask.search));
     _ansSub = widget.bus.on<AiAnswer>().listen((a) {
       if (mounted && a.query == _query) setState(() => _answer = a);
     });
@@ -150,6 +182,7 @@ class _SearchScreenState extends State<SearchScreen> {
       if (_remedies case final r?) ...Search.remedies(r),
       if (b.latest<WorldSnapshot>() case final w?) ...Search.world(w),
       if (b.latest<TensionReport>() case final t?) ...Search.tension(t),
+      if (b.latest<WarningBoard>() case final w?) ...Search.warnings(w),
       ...Search.history(),
     ]);
   }
@@ -170,14 +203,18 @@ class _SearchScreenState extends State<SearchScreen> {
       _lexical = q.isEmpty ? const [] : Search.lexical(_corpus, q, limit: 60);
       _bookDocs = const [];
       _semantic = const [];
-      _progress = null;
+      _semFailed = null;
       _answer = null;
       _check = q.isEmpty ? SafetyCheck.none : (_safety?.check(q) ?? SafetyCheck.none);
     });
     if (q.isEmpty) return;
     unawaited(_searchBooks(q));
-    if (_hasSearchModel) {
-      widget.bus.publish(AiSearchRequest(source: 'ui', at: widget.now(), query: q, docs: _corpus));
+    // La biblioteca ya la tiene la IA (se prepara sola): solo va la pregunta.
+    if (_hasSearchModel) widget.bus.publish(AiSearchRequest(source: 'ui', at: widget.now(), query: q, docs: const []));
+    // Quien busca suele acabar preguntando: el modelo de texto, cargándose ya.
+    if (_hasIntelModel && !_warmedIntel) {
+      _warmedIntel = true;
+      widget.bus.publish(AiWarmUp(source: 'ui', at: widget.now(), task: AiTask.intel));
     }
   }
 
@@ -206,7 +243,7 @@ class _SearchScreenState extends State<SearchScreen> {
       final docs = [for (final h in a.hits) Search.passage(h.passage)];
       setState(() => _bookDocs = docs);
       if (_hasSearchModel && docs.isNotEmpty) {
-        widget.bus.publish(AiSearchRequest(source: 'ui', at: widget.now(), query: q, docs: [..._corpus, ...docs]));
+        widget.bus.publish(AiSearchRequest(source: 'ui', at: widget.now(), query: q, docs: docs));
       }
     } catch (_) {
       // Un libro dañado no deja sin resultados.
@@ -284,6 +321,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _debounce?.cancel();
     unawaited(_semSub?.cancel());
     unawaited(_ansSub?.cancel());
+    unawaited(_idxSub?.cancel());
     _q.dispose();
     super.dispose();
   }
@@ -330,7 +368,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          _ModeLine(semantic: _hasSearchModel, progress: _progress, onSetup: () => AiSheet.show(context, widget.board, widget.bus, widget.now)),
+          _ModeLine(semantic: _hasSearchModel, index: _index, failed: _semFailed, onSetup: () => AiSheet.show(context, widget.board, widget.bus, widget.now)),
           const SizedBox(height: Ui.gap),
           if (_loading)
             const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
@@ -387,23 +425,27 @@ class _SearchScreenState extends State<SearchScreen> {
 }
 
 class _ModeLine extends StatelessWidget {
-  const _ModeLine({required this.semantic, required this.progress, required this.onSetup});
+  const _ModeLine({required this.semantic, required this.index, required this.failed, required this.onSetup});
   final bool semantic;
-  final AiSearchResult? progress;
+  final SearchIndexState? index;
+  final String? failed;
   final VoidCallback onSetup;
 
   @override
   Widget build(BuildContext context) {
-    final p = progress;
+    final i = index;
     final String text;
     if (!semantic) {
       text = 'Busca por palabras. Descarga el modelo de búsqueda para que entienda frases y sinónimos.';
-    } else if (p != null && !p.done && p.total > 0) {
-      text = 'Preparando la búsqueda por significado: ${p.indexed} de ${p.total} (solo la primera vez)…';
-    } else if (p?.failed case final f?) {
+    } else if (failed case final f?) {
       text = f;
+    } else if (i?.paused case final p?) {
+      text = '$p Mientras, por palabras y con lo ya preparado.';
+    } else if (i != null && !i.ready && i.total > 0) {
+      text = 'Preparando la biblioteca por detrás: ${i.indexed} de ${i.total}. Ya puedes buscar.';
     } else {
-      text = 'Por palabras y por significado, sin conexión.';
+      final speed = i?.msPerDoc == null ? '' : ' · ${(i!.backend ?? 'cpu').toUpperCase()} ${i.msPerDoc} ms/ficha';
+      text = 'Por palabras y por significado, sin conexión${i == null ? '' : ' · ${i.total} fichas'}$speed.';
     }
     return InkWell(
       onTap: semantic ? null : onSetup,
@@ -501,7 +543,14 @@ class _AnswerBox extends StatelessWidget {
           if (a.failed case final f?)
             Text(f, style: Txt.bodySoft)
           else
-            Text(a.text.isEmpty ? 'Leyendo los fragmentos…' : a.text, style: Txt.prose),
+            Text(
+              a.text.isNotEmpty
+                  ? a.text
+                  : a.queued
+                  ? 'En cola: la IA termina otra cosa y sigue contigo…'
+                  : 'Leyendo los fragmentos…',
+              style: Txt.prose,
+            ),
           if (a.unverified.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(

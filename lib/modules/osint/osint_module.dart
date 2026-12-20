@@ -9,6 +9,7 @@ import '../../core/geo.dart';
 import '../../core/module.dart';
 import '../../core/personal.dart';
 import '../../core/tension.dart';
+import '../../core/warning.dart';
 import '../../core/track_record.dart';
 import 'anomaly.dart';
 import 'codec.dart';
@@ -25,6 +26,8 @@ import 'engine/series.dart';
 import 'engine/tension.dart';
 import 'feeds.dart';
 import 'foresight.dart';
+import 'warning.dart';
+import 'night.dart';
 import 'fetcher.dart';
 import 'indicators.dart';
 import 'military.dart';
@@ -66,11 +69,15 @@ class OsintModule implements SurvivalModule {
     WorldStore? personalStore,
     this.home = 'BE',
     this.worldEvery = Duration.zero,
+    this.night,
   }) : _fetcher = fetcher ?? HttpJsonFetcher(),
        _store = store ?? PrefsWorldStore(),
        _history = history ?? FileIntelStore.app(),
        _engineStore = engineStore ?? FileEngineStore(),
        _personalStore = personalStore ?? const PrefsKeyStore('osint.personal.v1');
+
+  /// Mide la luz de noche de una imagen de satélite (sin ella, no se mira).
+  final NightProbe? night;
 
   /// Tu perfil (lo que vigilas y de qué dependes) y el historial de aciertos.
   /// Solo en el móvil.
@@ -116,6 +123,13 @@ class OsintModule implements SurvivalModule {
   /// Prensa sobre conflicto en los países con señales cruzadas (hechos
   /// frente a palabras), cada 6 h como mucho y en segundo plano.
   final _press = <String, ({DateTime at, double ratio})>{};
+
+  /// Señales previas a una guerra: prensa por dimensión, VIEWS y cuándo se
+  /// encendió cada dimensión de cada país.
+  var _warnPress = <WarningDim, Map<String, List<WarnArticle>>>{};
+  var _views = <String, ViewsForecast>{};
+  String? _viewsRun;
+  var _warnSeen = <String, Map<WarningDim, DateTime>>{};
   bool _pressRunning = false;
   static const pressEvery = Duration(hours: 6);
 
@@ -201,6 +215,9 @@ class OsintModule implements SurvivalModule {
     'resp': Duration(hours: 24),
     'tension': Duration(minutes: 30),
     'fao': Duration(hours: 24),
+    'warn': Duration(hours: 6),
+    'night': Duration(hours: 12),
+    'views': Duration(hours: 24),
   };
 
   static const patrolEvery = Duration(minutes: 15);
@@ -250,6 +267,9 @@ class OsintModule implements SurvivalModule {
     'resp': 'ECDC · gripe y virus respiratorios en tu país',
     'tension': 'Tensión social · redes abiertas, tren, amenaza y tiempo',
     'fao': 'FAO · precio mundial de los alimentos',
+    'warn': 'GDELT · señales previas a una guerra, por dimensión',
+    'night': 'NASA VIIRS · luces de noche de las capitales vigiladas',
+    'views': 'VIEWS (Uppsala y PRIO) · pronóstico de conflicto armado',
   };
 
   /// Página de cada fuente, para cuando un dato no trae enlace propio.
@@ -277,6 +297,9 @@ class OsintModule implements SurvivalModule {
     'cycle': 'https://www.imf.org/external/datamapper',
     'who': 'https://www.who.int/emergencies/disease-outbreak-news',
     'fao': 'https://www.fao.org/worldfoodsituation/foodpricesindex/en/',
+    'warn': 'https://www.gdeltproject.org',
+    'night': 'https://worldview.earthdata.nasa.gov',
+    'views': 'https://viewsforecasting.org',
   };
 
   /// Lo último de cada fuente lenta: cuándo se bajó, qué dio y su línea base.
@@ -716,6 +739,20 @@ class OsintModule implements SurvivalModule {
       feedName: (f) => feedNames[f] ?? f,
       personal: _personal,
     );
+    final warning = Warning.assess(
+      now: now,
+      items: items,
+      sets: sets,
+      press: _warnPress,
+      book: _book,
+      cycle: _cycle,
+      views: _views,
+      seen: _warnSeen,
+      viewsRun: _viewsRun,
+      extra: NightWatch.indicators(_book, now),
+      source: id,
+    );
+    _warnSeen = Warning.updateSeen(_warnSeen, warning, now);
     _forecasts = TrackRecord.update(_forecasts, sets, now);
     final calibration = _calibration ??= Backtest.runAll(home: home);
     final calmed = calmedBefore + delta.calmed;
@@ -746,6 +783,7 @@ class OsintModule implements SurvivalModule {
         risk: risk,
       ),
     );
+    ctx.bus.publish(warning);
     _familyAlert(ctx, family, now);
     _alert(ctx, items.where((i) => delta.alerting.contains(i.id)), now);
     _personalAlert(ctx, impacts, now);
@@ -1057,6 +1095,57 @@ class OsintModule implements SurvivalModule {
         if (series.isEmpty) throw const FeedError('Sin datos');
         if (FoodPrices.trend(series) case final t?) _globalTrends['food'] = t;
         return (items: [?FoodPrices.assess(series, now)], baselines: const <WorldBaseline>[]);
+      }),
+      one('warn', () async {
+        final got = <WarningDim, Map<String, List<WarnArticle>>>{};
+        for (final d in WarningQueries.byDim.keys) {
+          if (_stopped) break;
+          try {
+            if (got.isNotEmpty && gdeltGap > Duration.zero) await Future<void>.delayed(gdeltGap);
+            final m = WarningQueries.mentions(await _fetcher.get(WarningQueries.uri(d)));
+            Warning.record(_book, d, m, now);
+            got[d] = m;
+          } on FeedError {
+            // Una dimensión que falla no deja sin las demás.
+          }
+        }
+        if (got.isEmpty) throw const FeedError('Sin datos');
+        _warnPress = got;
+        return (items: const <WorldItem>[], baselines: const <WorldBaseline>[]);
+      }),
+      if (night case final probe?)
+        one('night', () async {
+          var got = 0;
+          for (final cc in NightWatch.targets(_ctx?.blackboard.latest<WarningBoard>(), home)) {
+            if (_stopped) break;
+            final v = await probe.brightness(NightWatch.image(cc, now));
+            if (v == null) continue; // sin pasada o vacía: ese día no cuenta
+            NightWatch.record(_book, cc, now, v);
+            got++;
+          }
+          if (got == 0) throw const FeedError('Sin imágenes de anoche');
+          return (items: const <WorldItem>[], baselines: const <WorldBaseline>[]);
+        }),
+      one('views', () async {
+        for (final c in ViewsSource.candidates(now)) {
+          try {
+            var json = await _fetcher.get(ViewsSource.uri(c.run, c.year, c.month));
+            final all = <String, ViewsForecast>{...ViewsSource.parse(json)};
+            for (var page = 0; page < 3; page++) {
+              final next = ViewsSource.nextPage(json);
+              if (next == null) break;
+              json = await _fetcher.get(Uri.parse(next));
+              all.addAll(ViewsSource.parse(json));
+            }
+            if (all.isEmpty) continue;
+            _views = all;
+            _viewsRun = c.run;
+            return (items: const <WorldItem>[], baselines: const <WorldBaseline>[]);
+          } on FeedError {
+            // Esa edición aún no existe: la anterior.
+          }
+        }
+        throw const FeedError('Sin pronóstico publicado');
       }),
       one('cycle', () async {
         final iso = Cycle.countries(home);

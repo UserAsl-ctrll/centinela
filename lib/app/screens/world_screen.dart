@@ -9,6 +9,7 @@ import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/personal.dart';
 import '../../core/tension.dart';
+import '../../core/warning.dart';
 import '../../core/track_record.dart';
 import '../map/map_view.dart';
 import '../map/world_map.dart';
@@ -19,6 +20,8 @@ import 'world_future.dart';
 import 'world_home.dart';
 import 'world_personal.dart';
 import 'world_tension.dart';
+import 'world_warning.dart';
+import 'satellite_sheet.dart';
 
 /// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
 /// cifra, mapa de lo que pasa, lo nuevo, el pulso de la prensa y las fuentes.
@@ -80,6 +83,10 @@ class WorldScreen extends StatelessWidget {
             if (snap.risk.isNotEmpty) ...[
               const SizedBox(height: Ui.gap),
               RiskCard(risk: snap.risk, items: snap.items, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
+            ],
+            if (board.latest<WarningBoard>() case final wb? when wb.countries.isNotEmpty) ...[
+              const SizedBox(height: Ui.gap),
+              WarningCard(board: wb, now: t),
             ],
             if (snap.impacts.isNotEmpty) ...[const SizedBox(height: Ui.gap), HomeImpactSection(snapshot: snap, now: t)],
             if (board.latest<AiState>() != null) ...[
@@ -728,6 +735,10 @@ class _ItemSheet extends StatelessWidget {
               style: Txt.bodySoft.copyWith(fontSize: 12),
             ),
             if (i.url case final url?) ...[const SizedBox(height: 12), _LinkRow(url)],
+            if (i.point case final p?) ...[
+              const SizedBox(height: 8),
+              SatelliteButton(name: i.place ?? 'la zona', lat: p.lat, lon: p.lon, event: i.at, now: now),
+            ],
             if (i.refs.isNotEmpty) ...[
               const SizedBox(height: 16),
               SourcesList(sources: i.refs, now: now, title: 'ARTÍCULOS Y DOCUMENTOS'),

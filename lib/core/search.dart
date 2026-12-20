@@ -17,6 +17,7 @@ library;
 
 import 'dart:math';
 
+import 'ai.dart';
 import 'ask.dart';
 import 'events.dart';
 import 'plants.dart';
@@ -24,6 +25,7 @@ import 'precedents.dart';
 import 'remedies.dart';
 import 'safety.dart';
 import 'tension.dart';
+import 'warning.dart';
 
 /// De qué parte de Centinela sale un resultado.
 enum SearchSection {
@@ -297,6 +299,23 @@ abstract final class Search {
       ),
   ];
 
+  /// Señales previas a una guerra: un documento por país con convergencia.
+  static List<SearchDoc> warnings(WarningBoard b) => [
+    for (final c in b.countries.where((c) => c.dims.length >= 2))
+      SearchDoc(
+        id: 'warn:${c.code}',
+        section: SearchSection.mundo,
+        kind: SearchKind.alert,
+        title: 'Señales previas a una guerra en ${c.name}: ${c.level.label}',
+        text: [
+          '${c.dims.length} de 10 dimensiones',
+          for (final i in c.indicators) '${i.dim.label}: ${i.label}${i.detail == null ? '' : ' (${i.detail})'}',
+          if (c.views case final v?) 'VIEWS ${(v.probability * 100).round()} % de conflicto armado el próximo mes',
+        ].join(' · '),
+        url: c.indicators.map((i) => i.url).nonNulls.firstOrNull,
+      ),
+  ];
+
   /// Lo que la historia enseña de cada señal (Yom Kipur, Kabul…).
   static List<SearchDoc> history() => [
     for (final e in Precedents.byKind.entries)
@@ -412,29 +431,68 @@ class AiSearchRequest extends AppEvent {
 }
 
 class AiSearchResult extends AppEvent {
-  const AiSearchResult({
-    required super.source,
-    required super.at,
-    required this.query,
-    this.ids = const [],
-    this.indexed = 0,
-    this.total = 0,
-    this.done = false,
-    this.failed,
-  });
+  const AiSearchResult({required super.source, required super.at, required this.query, this.ids = const [], this.failed});
   final String query;
 
-  /// Ids de los documentos, del más parecido al menos.
+  /// Ids de los documentos, del más parecido al menos (solo los que ya
+  /// tienen vector: lo demás lo cubre la búsqueda por palabras).
   final List<String> ids;
-
-  /// Progreso al preparar la biblioteca la primera vez.
-  final int indexed;
-  final int total;
-  final bool done;
   final String? failed;
 
   @override
   bool get keepHistory => false;
+}
+
+/// Lo que la app sabe y no cambia con cada vuelta (plantas, remedios): se
+/// publica al arrancar para que la IA prepare la biblioteca por detrás, sin
+/// que nadie tenga que abrir el buscador.
+class SearchCorpus extends AppEvent {
+  const SearchCorpus({required super.source, required super.at, required this.name, required this.docs});
+  final String name;
+  final List<SearchDoc> docs;
+
+  @override
+  bool get keepHistory => false;
+}
+
+/// Cómo va la biblioteca por significado.
+class SearchIndexState extends AppEvent {
+  const SearchIndexState({
+    required super.source,
+    required super.at,
+    required this.modelId,
+    required this.indexed,
+    required this.total,
+    this.building = false,
+    this.paused,
+    this.msPerDoc,
+    this.backend,
+  });
+  final String? modelId;
+  final int indexed;
+  final int total;
+  final bool building;
+
+  /// Por qué espera (modo ahorro), si espera.
+  final String? paused;
+
+  /// Lo que tarda cada ficha en este móvil, medido.
+  final int? msPerDoc;
+
+  /// Dónde corre: cpu, gpu o npu.
+  final String? backend;
+
+  bool get ready => modelId != null && total > 0 && indexed >= total;
+
+  @override
+  bool get keepHistory => false;
+}
+
+/// Se va a necesitar el modelo de [task] enseguida (se abrió el buscador):
+/// que se cargue ya, para que la primera búsqueda no espere.
+class AiWarmUp extends AppEvent {
+  const AiWarmUp({required super.source, required super.at, required this.task});
+  final AiTask task;
 }
 
 /// Contesta a [query] con estos fragmentos (los mejores de la búsqueda).
@@ -453,10 +511,14 @@ class AiAnswer extends AppEvent {
     this.docs = const [],
     this.unverified = const [],
     this.working = false,
+    this.queued = false,
     this.failed,
   });
   final String query;
   final String text;
+
+  /// Esperando turno (la IA termina otra cosa).
+  final bool queued;
 
   /// Los fragmentos que vio, en orden: [E1] es el primero.
   final List<SearchDoc> docs;
