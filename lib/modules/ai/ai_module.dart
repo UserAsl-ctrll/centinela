@@ -7,6 +7,9 @@ import '../../core/personal.dart';
 import '../../core/search.dart';
 import '../../core/tension.dart';
 import '../../core/warning.dart';
+import '../../core/watch.dart';
+import '../../core/watch_brief.dart';
+import 'briefing_prompt.dart';
 import 'intel_prompt.dart';
 import 'library_index.dart';
 import 'runtime.dart';
@@ -104,6 +107,9 @@ class AiModule implements SurvivalModule {
       ..add(ctx.bus.on<SearchCorpus>().listen((c) => library.setDocs(c.name, c.docs)))
       ..add(ctx.bus.on<TensionReport>().listen((t) => library.setDocs('tension', Search.tension(t))))
       ..add(ctx.bus.on<WarningBoard>().listen((w) => library.setDocs('guerra', Search.warnings(w))))
+      ..add(
+        ctx.bus.on<DailyBriefing>().listen((b) => unawaited(polish(b))),
+      )
       ..add(
         ctx.bus.on<WorldSnapshot>().listen((s) {
           library.setDocs('mundo', Search.world(s));
@@ -313,6 +319,71 @@ class AiModule implements SurvivalModule {
     });
     _ctx.bus.publish(out);
     return out;
+  }
+
+  String? _polishedDigest;
+  DateTime? _polishedAt;
+  bool _polishQueued = false;
+
+  /// Pule el briefing del centro de inteligencia, bloque a bloque, si hay
+  /// modelo de inteligencia, no estamos en ahorro y ha cambiado (como mucho
+  /// cada hora). Va a la cola detrás de lo que alguien espera.
+  Future<BriefingProse?> polish(DailyBriefing b, {bool force = false}) async {
+    final modelId = _active[AiTask.intel];
+    if (!_supported || modelId == null || _polishQueued) return null;
+    final now = _ctx.now();
+    if (!force) {
+      if (_ctx.energyMode.value == EnergyMode.saver) return null;
+      if (b.digest == _polishedDigest) return null;
+      if (_polishedAt != null && now.difference(_polishedAt!) < const Duration(hours: 1)) return null;
+    }
+    final blocks = BriefingPrompt.of(b);
+    if (blocks.isEmpty) return null;
+    _polishQueued = true;
+    try {
+      final out = await scheduler.run(AiPriority.brief, () async {
+        _working(modelId, true);
+        try {
+          final sections = <BriefSection, String>{};
+          final unverified = <String>[];
+          for (final (s, items) in blocks) {
+            final ev = BriefingPrompt.evidence(items);
+            final buf = StringBuffer();
+            await _rt
+                .generate(modelId, system: BriefingPrompt.system, prompt: BriefingPrompt.user(s, ev), maxOutputTokens: 260)
+                .timeout(timeout)
+                .forEach(buf.write);
+            final text = buf.toString().trim();
+            final bad = IntelPrompt.unverified(text, ev);
+            // Si se inventa cifras, ese bloque se queda con las frases del código.
+            if (text.isEmpty || bad.isNotEmpty) {
+              unverified.addAll(bad);
+              continue;
+            }
+            sections[s] = text;
+          }
+          return BriefingProse(
+            source: id,
+            at: _ctx.now(),
+            digest: b.digest,
+            sections: sections,
+            model: modelId,
+            unverified: unverified,
+          );
+        } finally {
+          _working(modelId, false);
+          _chatUsed();
+        }
+      });
+      _polishedDigest = b.digest;
+      _polishedAt = now;
+      _ctx.bus.publish(out);
+      return out;
+    } catch (_) {
+      return null;
+    } finally {
+      _polishQueued = false;
+    }
   }
 
   void _working(String modelId, bool on) {

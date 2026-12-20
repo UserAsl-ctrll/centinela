@@ -580,6 +580,15 @@ class WatchRefresh extends AppEvent {
   final bool full;
 }
 
+/// Modo vigilancia: en una crisis, lo rápido cada 5 min en vez de cada 15.
+class WatchVigilance extends AppEvent {
+  const WatchVigilance({required super.source, required super.at, required this.on});
+  final bool on;
+
+  @override
+  bool get keepHistory => false;
+}
+
 /// Tu valoración de una alerta (post-mortem).
 enum AlertFeedback { useful, noise, late }
 

@@ -1,0 +1,338 @@
+{
+ "version": "2026-12-20",
+ "cases": [
+  {
+   "id": "case:prva-iskra",
+   "title": "Explosión en la fábrica de explosivos Prva Iskra (Barič, Serbia)",
+   "at": "2026-12-12T02:20:00Z",
+   "summary": "Explosión de madrugada en la planta de explosivos militares de Barič, al suroeste de Belgrado. El balance oficial ha ido subiendo (16 muertos según el Ministerio del Interior citado el 19-12; unas 1.770 personas pidieron atención médica). Hay acusaciones cruzadas y ninguna prueba pública.",
+   "countries": [
+    "RS"
+   ],
+   "match": [
+    "prva iskra",
+    "barič",
+    "baric",
+    "barich",
+    "барич",
+    "прва искра"
+   ],
+   "interests": [
+    "Prva Iskra hacía llegar munición a Ucrania a través de intermediarios (según el NYT): Rusia tenía móvil.",
+    "Rusia advirtió el 30-09-2026 de que las fábricas europeas que producen para Ucrania son objetivos potenciales.",
+    "Rusia y algunos de sus legisladores señalan a Ucrania y a la CIA: desvía la atención de la acusación de EE. UU.",
+    "Serbia está en una transición política (gobierno en funciones) y equilibra entre la UE y Rusia.",
+    "Hubo avisos previos sobre el almacenamiento de explosivos: la hipótesis del accidente sigue viva.",
+    "La UE anunció 60 millones de euros de ayuda de emergencia (17-12).",
+    "Quién gana con algo sirve para plantear hipótesis, nunca para confirmarlas."
+   ],
+   "hypotheses": [
+    {
+     "id": "prva-iskra:h:gru",
+     "label": "Sabotaje de un actor estatal ruso (GRU)",
+     "actor": "RU"
+    },
+    {
+     "id": "prva-iskra:h:occidente",
+     "label": "Falsa bandera o sabotaje ucraniano u occidental",
+     "actor": "UA,US"
+    },
+    {
+     "id": "prva-iskra:h:accidente",
+     "label": "Accidente industrial (fallo técnico o error humano)"
+    }
+   ],
+   "claims": [
+    {
+     "id": "case:prva-iskra:gasic",
+     "at": "2026-12-12T09:00:00Z",
+     "claimant": "Ministro de Defensa en funciones de Serbia",
+     "bloc": "intl",
+     "text": "No se descarta ninguna posibilidad, tampoco el sabotaje.",
+     "url": "https://www.kosovo-online.com/en/news/politics/gasic-possibility-sabotage-prva-iskra-factory-baric-not-ruled-out-12-12-2026",
+     "evidence": "none",
+     "reliability": "b",
+     "credibility": 6,
+     "status": "unverified",
+     "supports": [],
+     "contradicts": [],
+     "origin": "mod-rs",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:vba",
+     "at": "2026-12-12T15:00:00Z",
+     "claimant": "Dirección de la seguridad militar serbia (VBA)",
+     "bloc": "intl",
+     "text": "Aún no se puede determinar si fue sabotaje, fallo técnico o error humano; la VBA dice no ser responsable de la seguridad de la planta.",
+     "url": "https://n1info.rs/english/news/vba-denies-responsibility-for-security-at-prva-iskra-plant/",
+     "evidence": "none",
+     "reliability": "b",
+     "credibility": 6,
+     "status": "unverified",
+     "supports": [],
+     "contradicts": [],
+     "origin": "vba",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:fiscalia",
+     "at": "2026-12-19T12:00:00Z",
+     "claimant": "Fiscalía serbia contra el Crimen Organizado",
+     "bloc": "intl",
+     "text": "La investigación se internacionaliza (Eurojust) y no se excluye ningún escenario; se han incautado grabaciones y servidores.",
+     "url": "https://en.wikipedia.org/wiki/2026_in_Serbia",
+     "evidence": "none",
+     "reliability": "b",
+     "credibility": 6,
+     "status": "unverified",
+     "supports": [],
+     "contradicts": [],
+     "origin": "fiscalia-rs",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:nyt",
+     "at": "2026-12-19T10:00:00Z",
+     "claimant": "Funcionarios anónimos de EE. UU. y de un aliado (vía The New York Times)",
+     "bloc": "us",
+     "text": "La comunidad de inteligencia de EE. UU. evaluó que el GRU fue responsable. No se describen pruebas, unidad ni nivel de confianza.",
+     "url": "https://vreme.com/en/vesti/njujork-tajms-gru-odgovoran-za-eksplozije-u-baricu/",
+     "evidence": "none",
+     "reliability": "b",
+     "credibility": 3,
+     "status": "unverified",
+     "supports": [
+      "prva-iskra:h:gru"
+     ],
+     "contradicts": [
+      "prva-iskra:h:occidente",
+      "prva-iskra:h:accidente"
+     ],
+     "origin": "nyt",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:nyt-contratos",
+     "at": "2026-12-19T10:00:00Z",
+     "claimant": "The New York Times",
+     "bloc": "us",
+     "text": "Plantas serbias como Prva Iskra hacían llegar munición a Ucrania a través de intermediarios (unos 13 millones de dólares contratados en 2024).",
+     "url": "https://vreme.com/en/vesti/njujork-tajms-gru-odgovoran-za-eksplozije-u-baricu/",
+     "evidence": "motive",
+     "reliability": "b",
+     "credibility": 2,
+     "status": "unverified",
+     "supports": [
+      "prva-iskra:h:gru"
+     ],
+     "contradicts": [],
+     "origin": "nyt",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:zajarova-0930",
+     "at": "2026-09-30T12:00:00Z",
+     "claimant": "Ministerio de Exteriores de Rusia (portavoz)",
+     "bloc": "russia",
+     "text": "Las fábricas europeas que producen para Ucrania son «objetivos militares potenciales».",
+     "url": "https://www.republika.rs/vesti/politika/788652/vucic-izdajnik-naoruzanje",
+     "evidence": "motive",
+     "reliability": "b",
+     "credibility": 1,
+     "status": "unverified",
+     "supports": [
+      "prva-iskra:h:gru"
+     ],
+     "contradicts": [],
+     "origin": "mid-ru",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:zajarova-1218",
+     "at": "2026-12-18T12:00:00Z",
+     "claimant": "Ministerio de Exteriores de Rusia (portavoz)",
+     "bloc": "russia",
+     "text": "Especular con el sufrimiento humano es inaceptable; Rusia confía en la investigación serbia.",
+     "url": "https://www.rtvi.com/news/zaharova-otvetila-na-obvineniya-v-prichastnosti-rossii-k-vzryvam-v-serbii/",
+     "evidence": "none",
+     "reliability": "b",
+     "credibility": 6,
+     "status": "unverified",
+     "supports": [],
+     "contradicts": [
+      "prva-iskra:h:gru"
+     ],
+     "origin": "mid-ru",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:zajarova-1220",
+     "at": "2026-12-20T09:00:00Z",
+     "claimant": "Ministerio de Exteriores de Rusia (portavoz)",
+     "bloc": "russia",
+     "text": "Habla de «insinuaciones viles» y recuerda que el director se negó a entregar explosivos a Kiev: «difícil creer que sea casualidad».",
+     "url": "https://www.kosovo-online.com/vesti/politika/reakcije-na-pisanje-njujork-tajmsa-o-baricu-moskva-krivi-cia-u-sad-traze-odgovornost",
+     "evidence": "motive",
+     "reliability": "b",
+     "credibility": 6,
+     "status": "unverified",
+     "supports": [
+      "prva-iskra:h:occidente"
+     ],
+     "contradicts": [
+      "prva-iskra:h:gru"
+     ],
+     "origin": "mid-ru",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:dzhabarov",
+     "at": "2026-12-19T18:00:00Z",
+     "claimant": "Consejo de la Federación de Rusia (vicepresidente de su comisión de Exteriores)",
+     "bloc": "russia",
+     "text": "«Es obra de la CIA».",
+     "url": "https://www.kosovo-online.com/vesti/politika/reakcije-na-pisanje-njujork-tajmsa-o-baricu-moskva-krivi-cia-u-sad-traze-odgovornost",
+     "evidence": "none",
+     "reliability": "c",
+     "credibility": 6,
+     "status": "unverified",
+     "supports": [
+      "prva-iskra:h:occidente"
+     ],
+     "contradicts": [
+      "prva-iskra:h:gru"
+     ],
+     "origin": "ru-senado",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:canales-z",
+     "at": "2026-12-13T12:00:00Z",
+     "claimant": "Blogueros y canales «Z» prorrusos (vía N1)",
+     "bloc": "intl",
+     "text": "Celebraron la explosión como castigo por la munición serbia enviada a Ucrania: no encaja con una falsa bandera.",
+     "url": "https://n1info.rs/english/news/russian-bloggers-celebrate-baric-explosions-link-disaster-to-serbian-ammo-supplies-to-ukraine/",
+     "evidence": "none",
+     "reliability": "b",
+     "credibility": 3,
+     "status": "unverified",
+     "supports": [],
+     "contradicts": [
+      "prva-iskra:h:occidente"
+     ],
+     "origin": "n1-z",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:video",
+     "at": "2026-12-19T20:00:00Z",
+     "claimant": "Daily Mail (vía medios serbios)",
+     "bloc": "euNato",
+     "text": "Vídeo de un «objeto largo y fino» que va hacia la planta a las 03:41. No está autenticado y Serbia no lo ha corroborado.",
+     "url": "https://www.b92.net/english/society/294011/explosion-in-baric-why-is-the-possibility-of-sabotage-being-mentioned-more-frequently/vest",
+     "evidence": "unauthenticatedMedia",
+     "reliability": "d",
+     "credibility": 6,
+     "status": "unverified",
+     "supports": [
+      "prva-iskra:h:gru",
+      "prva-iskra:h:occidente"
+     ],
+     "contradicts": [
+      "prva-iskra:h:accidente"
+     ],
+     "origin": "dailymail",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:director",
+     "at": "2026-12-14T12:00:00Z",
+     "claimant": "Director de Prva Iskra (vía N1)",
+     "bloc": "intl",
+     "text": "Afirma que advirtió repetidas veces de que el almacenamiento de explosivos era inadecuado.",
+     "url": "https://n1info.rs/english/news/prva-iskra-ceo-claims-he-repeatedly-warned-of-inadequate-explosives-storage/",
+     "evidence": "motive",
+     "reliability": "c",
+     "credibility": 3,
+     "status": "unverified",
+     "supports": [
+      "prva-iskra:h:accidente"
+     ],
+     "contradicts": [],
+     "origin": "n1-director",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:almacenes",
+     "at": "2026-12-15T12:00:00Z",
+     "claimant": "Ministerio de Defensa de Serbia (vía N1)",
+     "bloc": "intl",
+     "text": "La planta no usaba todos los almacenes de explosivos que se le habían asignado.",
+     "url": "https://n1info.rs/english/news/defense-ministry-says-baric-plant-failed-to-use-all-provided-explosives-storage/",
+     "evidence": "motive",
+     "reliability": "b",
+     "credibility": 2,
+     "status": "unverified",
+     "supports": [
+      "prva-iskra:h:accidente"
+     ],
+     "contradicts": [],
+     "origin": "mod-rs",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:inspeccion",
+     "at": "2026-12-16T12:00:00Z",
+     "claimant": "Inspección del Ministerio del Interior (documentos revelados, vía B92)",
+     "bloc": "intl",
+     "text": "Inspecciones previas del Ministerio del Interior encontraron deficiencias en la planta; los documentos estaban clasificados.",
+     "url": "https://www.b92.net/english/society/293908/its-revealed-what-mup-inspectors-found-at-the-prva-iskra-factory-documents-were-marked-classified/vest",
+     "evidence": "motive",
+     "reliability": "c",
+     "credibility": 3,
+     "status": "unverified",
+     "supports": [
+      "prva-iskra:h:accidente"
+     ],
+     "contradicts": [],
+     "origin": "mup-rs",
+     "source": "pack",
+     "lang": "es"
+    },
+    {
+     "id": "case:prva-iskra:crs",
+     "at": "2026-08-11T12:00:00Z",
+     "claimant": "Servicio de Investigación del Congreso de EE. UU. (CRS)",
+     "bloc": "us",
+     "text": "Recoge al menos 151 operaciones rusas denunciadas en Europa entre febrero de 2022 y marzo de 2026, incluidos ataques a la industria de defensa. Es contexto: no prueba este caso.",
+     "url": "https://euperspectives.eu/2026/12/waiting-for-the-next-accident-russias-hybrid-war-outpaces-brussels/",
+     "evidence": "motive",
+     "reliability": "b",
+     "credibility": 2,
+     "status": "unverified",
+     "supports": [
+      "prva-iskra:h:gru"
+     ],
+     "contradicts": [],
+     "origin": "crs",
+     "source": "pack",
+     "lang": "es"
+    }
+   ]
+  }
+ ]
+}

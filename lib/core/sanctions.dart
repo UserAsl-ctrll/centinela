@@ -13,9 +13,13 @@ abstract final class EuSanctions {
   static const domains = <String>{
     // RT y filiales; Ruptly
     'rt.com', 'rttv.ru', 'russian.rt.com', 'actualidad-rt.com', 'esrt.online', 'rtde.tech', 'rtde.live',
-    'francais.rt.com', 'rt.rs', 'ruptly.tv',
+    'francais.rt.com', 'rt.rs', 'ruptly.tv', 'rtde.xyz', 'rtde.world', 'rtde.site', 'rtde.team',
     // Sputnik
     'sputniknews.com', 'sputnikglobe.com', 'sputniknews.ru', 'sputnik-news.ru', 'snanews.de',
+    // Sputnik por país (la prohibición cubre Sputnik en todas sus lenguas)
+    'sputnik.by', 'sputnik.md', 'sputnik.kz', 'sputnikportal.rs', 'sputniknews.lt', 'sputniknewslv.com',
+    'sputnik-georgia.com', 'sputnik-abkhazia.ru', 'sputnik.kg', 'sputnik-tj.com', 'sputniknews.uz', 'sputnik.az',
+    'sputniknews.cn', 'sputniknews.in',
     // VGTRK: Rossiya RTR/RTR Planeta, Rossiya 1, Rossiya 24, Vesti
     'vesti.ru', 'smotrim.ru', 'russia.tv', 'rtr-planeta.com', 'vgtrk.ru',
     // TV Centre, NTV, REN TV, Pervyi Kanal, Zvezda
