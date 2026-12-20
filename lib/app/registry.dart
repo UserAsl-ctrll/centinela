@@ -14,7 +14,11 @@ import '../modules/intel/intel_module.dart';
 import '../modules/mesh/mesh_module.dart';
 import '../modules/navigation/navigation_module.dart';
 import '../modules/osint/osint_module.dart';
+import '../modules/watch/brief/brief_part.dart';
+import '../modules/watch/cases/cases_part.dart';
 import '../modules/watch/store.dart';
+import '../modules/watch/sweep/sweep_part.dart';
+import '../modules/watch/voices/voices_part.dart';
 import '../modules/watch/watch_module.dart';
 import '../modules/radar_ble/radar_ble_module.dart';
 
@@ -28,7 +32,7 @@ List<SurvivalModule> buildModules() {
   final bleHub = UniversalBleScanHub(); // un solo escáner compartido
   return [
     IntelModule(),
-    WatchModule(parts: const [], disk: FileWatchDisk()),
+    WatchModule(parts: [SweepPart(), VoicesPart(), CasesPart(), BriefPart()], disk: FileWatchDisk()),
     EnergyModule(),
     EnvironmentModule(),
     RadarBleModule(hub: bleHub),
