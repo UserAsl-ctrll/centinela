@@ -115,19 +115,20 @@ abstract final class ViewsSource {
   static Map<String, ViewsForecast> parse(Object? json) {
     final rows = json is Map ? json['data'] : null;
     if (rows is! List) return const {};
-    return {
-      for (final r in rows)
-        if (r is Map &&
-            r['main_dich'] is num &&
-            (Countries.byEnglishName('${r['name'] ?? ''}') ??
-                    Countries.byEnglishName('${r['name'] ?? ''}'.split('(').first.trim())) case final c?)
-          c.code: ViewsForecast(
-            probability: (r['main_dich'] as num).toDouble(),
-            fatalities: (r['main_mean'] as num?)?.toDouble() ?? 0,
-            year: (r['year'] as num?)?.toInt() ?? 0,
-            month: (r['month'] as num?)?.toInt() ?? 0,
-          ),
-    };
+    final out = <String, ViewsForecast>{};
+    for (final r in rows) {
+      if (r is! Map || r['main_dich'] is! num) continue;
+      final name = '${r['name'] ?? ''}';
+      final c = Countries.byEnglishName(name) ?? Countries.byEnglishName(name.split('(').first.trim());
+      if (c == null) continue;
+      out[c.code] = ViewsForecast(
+        probability: (r['main_dich'] as num).toDouble(),
+        fatalities: (r['main_mean'] as num?)?.toDouble() ?? 0,
+        year: (r['year'] as num?)?.toInt() ?? 0,
+        month: (r['month'] as num?)?.toInt() ?? 0,
+      );
+    }
+    return out;
   }
 }
 
