@@ -3,11 +3,11 @@ import 'dart:convert';
 /// Utilidades pequeñas de las dimensiones.
 abstract final class DimUtil {
   static String hour(DateTime t) =>
-      '${t.year}${_2(t.month)}${_2(t.day)}${_2(t.hour)}';
+      '${t.year}${_pad(t.month)}${_pad(t.day)}${_pad(t.hour)}';
 
-  static String day(DateTime t) => '${t.year}-${_2(t.month)}-${_2(t.day)}';
+  static String day(DateTime t) => '${t.year}-${_pad(t.month)}-${_pad(t.day)}';
 
-  static String _2(int n) => n.toString().padLeft(2, '0');
+  static String _pad(int n) => n.toString().padLeft(2, '0');
 
   static double? toNum(Object? v) => switch (v) {
     final num n => n.toDouble(),
