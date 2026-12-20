@@ -1,8 +1,12 @@
 package com.centinela.centinela
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -20,6 +24,8 @@ class MainActivity : FlutterActivity() {
             when (call.method) {
                 "requestNotificationPermission" -> requestNotifications(result)
                 "requestNearbyWifi" -> requestNearbyWifi(result)
+                "batteryExempt" -> result.success(batteryExempt())
+                "requestBatteryExemption" -> requestBatteryExemption(result)
                 else -> result.notImplemented()
             }
         }
@@ -58,6 +64,32 @@ class MainActivity : FlutterActivity() {
         pendingPermission?.success(false)
         pendingPermission = result
         requestPermissions(arrayOf(permission), REQUEST_NEARBY_WIFI)
+    }
+
+    /** ¿Android deja a Centinela trabajar en segundo plano sin recortes? */
+    private fun batteryExempt(): Boolean {
+        val pm = getSystemService(POWER_SERVICE) as PowerManager
+        return pm.isIgnoringBatteryOptimizations(packageName)
+    }
+
+    /**
+     * Pide al usuario que quite a Centinela de la optimización de batería
+     * (para que los barridos de 15 min no se retrasen). Abre el diálogo del
+     * sistema; devuelve el estado actual.
+     */
+    private fun requestBatteryExemption(result: MethodChannel.Result) {
+        if (batteryExempt()) {
+            result.success(true)
+            return
+        }
+        try {
+            startActivity(
+                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).setData(Uri.parse("package:$packageName")),
+            )
+        } catch (_: Exception) {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        }
+        result.success(false)
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {

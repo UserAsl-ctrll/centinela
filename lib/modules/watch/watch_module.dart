@@ -87,10 +87,20 @@ class WatchModule implements SurvivalModule {
     _subs
       ..add(ctx.bus.on<WatchRefresh>().listen((e) => unawaited(cycle(force: true, full: e.full))))
       ..add(
+        ctx.bus.on<WatchVigilance>().listen((e) {
+          if (vigilant == e.on) return;
+          vigilant = e.on;
+          store.setPart('vigil', e.on);
+          if (e.on) unawaited(cycle(force: true));
+        }),
+      )
+      ..add(
         ctx.bus.on<IntelAlertFeedback>().listen(
           (e) => store.feedback.add((key: e.key, value: e.feedback, at: ctx.now())),
         ),
       );
+    vigilant = store.part('vigil') == true;
+    if (vigilant) ctx.bus.publish(WatchVigilance(source: id, at: ctx.now(), on: true));
     // Lo guardado, al momento (sin esperar a la red).
     await _analyze(const [], full: false);
     _publishHealth();
@@ -102,13 +112,18 @@ class WatchModule implements SurvivalModule {
 
   bool get _saving => _ctx.energyMode.value == EnergyMode.saver;
 
+  /// Modo vigilancia: lo rápido cada [vigilEvery].
+  bool vigilant = false;
+  static const vigilEvery = Duration(minutes: 5);
+
   /// Cuándo toca de nuevo: su ritmo, más espera si viene fallando.
   DateTime _due(Collector c) {
     final h = store.health[c.id];
     final last = h?.lastTry;
     if (last == null) return DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
     final back = h!.failures == 0 ? 1 : min(pow(2, h.failures).toInt(), 12);
-    final wait = c.speed.every * back;
+    final every = vigilant && c.speed == Speed.fast ? vigilEvery : c.speed.every;
+    final wait = every * back;
     return last.add(wait > const Duration(hours: 24) ? const Duration(hours: 24) : wait);
   }
 
