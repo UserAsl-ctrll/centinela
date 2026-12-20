@@ -7,6 +7,26 @@
    "autor": "Crusier",
    "licencia": "CC BY-SA 3.0"
   },
+  "aconitum_napellus": {
+   "archivo": "'Aconitum napellus' Monkshood in Walled Garden of Goodnestone Park Kent England.jpg",
+   "motivo": "Flores en casco azul violeta de cerca.",
+   "autor": "Acabashi",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "1024 Blauer Eisenhut (Aconitum napellus)-2048.jpg",
+     "autor": "Hedwig Storch",
+     "licencia": "CC BY-SA 3.0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "1994 Juli-August Wengen Schynigge Platte Wengen (5).jpg",
+     "autor": "Joachim Lutz",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
   "aethusa_cynapium": {
    "archivo": "Aethusa cynapium 002.JPG",
    "motivo": "Umbela blanca de cerca; antes era un dibujo.",
@@ -18,6 +38,86 @@
    "motivo": "Cabeza de flores rosadas viva y de cerca; antes, cabezas secas sobre blanco.",
    "autor": "Philmarin",
    "licencia": "CC BY-SA 3.0"
+  },
+  "allium_roseum": {
+   "archivo": "Allium Roseum (34654101192).jpg",
+   "motivo": "Flores de cerca, rosadas con anteras amarillas.",
+   "autor": "James Johnstone from Ecclefechan, Scotland",
+   "licencia": "CC BY 2.0",
+   "extra": [
+    {
+     "parte": "porte",
+     "archivo": "2026-03-29 Wild garlic in Alcobaça 1.jpg",
+     "autor": "Alexkom000",
+     "licencia": "CC BY 4.0"
+    }
+   ]
+  },
+  "alnus_glutinosa": {
+   "archivo": "(ms) Alnus glutinosa 8.jpg",
+   "motivo": "Piñas verdes y hojas, lo que lo distingue.",
+   "autor": "Hladac",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "(ms) Alnus glutinosa 11.jpg",
+     "autor": "Hladac",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "corteza",
+     "archivo": "Alder tree bark, Chapeltoun, North Ayrshire.jpg",
+     "autor": "Rosser1954",
+     "licencia": "CC BY 4.0"
+    }
+   ]
+  },
+  "amelanchier_ovalis": {
+   "archivo": "Amelanchier ovalis (snowy mespilus, Felsenbirne), flowers (SaatPilot).jpg",
+   "motivo": "Flores blancas de pétalos estrechos.",
+   "autor": "Steffen Bauer SaatPilot",
+   "licencia": "CC BY 4.0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "A. ovalis, fruits joves.JPG",
+     "autor": "Victor M. Vicente Selvas",
+     "licencia": "CC BY-SA 3.0"
+    },
+    {
+     "parte": "hojas",
+     "archivo": "Amelanchier ovalis (8252456206).jpg",
+     "autor": "Radio Tonreg from Vienna, Austria",
+     "licencia": "CC BY 2.0"
+    }
+   ]
+  },
+  "andryala_integrifolia": {
+   "archivo": "A.integrifolia-cap.- 001.jpg",
+   "motivo": "Capítulo amarillo pálido sobre involucro lanoso.",
+   "autor": "Philmarin",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "porte",
+     "archivo": "A.integrifolia-cap.-01.jpg",
+     "autor": "Philmarin",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "hojas",
+     "archivo": "A.integrifolia-cap.- 0001.jpg",
+     "autor": "Philmarin",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "vilano",
+     "archivo": "A.integrifolia-cap.-5b.jpg",
+     "autor": "Philmarin",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
   },
   "angelica_sylvestris": {
    "archivo": "* Berg-Wald-Engelwurz - Angelica sylvestris montana.jpg",
@@ -69,11 +169,85 @@
     }
    ]
   },
+  "betula_pendula": {
+   "archivo": "20130315Birke Hockenheim2.jpg",
+   "motivo": "Corteza blanca con grietas negras en la base.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "porte",
+     "archivo": "20180224Betula pendula1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
   "bryonia_dioica": {
    "archivo": "20170512Bryonia dioica1.jpg",
    "motivo": "Flor verdosa, capullos y hoja de cerca; antes era un dibujo.",
    "autor": "AnRo0002",
    "licencia": "CC0"
+  },
+  "buxus_sempervirens": {
+   "archivo": "Atlas roslin pl Bukszpan zwyczajny 10767 8705.jpg",
+   "motivo": "Hojas opuestas pequeñas y brillantes con su fruto.",
+   "autor": "Jan Zielinski",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "20150412-buxus-sempervirens-15aa-adj.jpg",
+     "autor": "Abrimaal",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "corteza",
+     "archivo": "Boxwood Buxus sempervirens var. arborescens Bark 2597px.jpg",
+     "autor": "Derek Ramsey (Ram-Man)",
+     "licencia": "CC BY-SA 2.5"
+    }
+   ]
+  },
+  "calamintha_nepeta": {
+   "archivo": "Calamintha Nepeta (163604195).jpeg",
+   "motivo": "Flores labiadas lila pálido de cerca.",
+   "autor": "Chihiro H",
+   "licencia": "CC BY 3.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "Calamintha nepeta 1654.jpg",
+     "autor": "Buendia22",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "Calamintha nepeta (lesser calamint) (SaatPilot).jpg",
+     "autor": "Steffen Bauer SaatPilot",
+     "licencia": "CC BY 4.0"
+    }
+   ]
+  },
+  "capsella_bursa-pastoris": {
+   "archivo": "20130109Hirtentaeschelkraut Hockenheim3.jpg",
+   "motivo": "Frutos en corazón (bolsa de pastor).",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "20160114Capsella bursa-pastoris1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    },
+    {
+     "parte": "roseta",
+     "archivo": "Capsella bursa-pastoris 008.JPG",
+     "autor": "Luis nunes alberto",
+     "licencia": "CC BY-SA 3.0"
+    }
+   ]
   },
   "carduncellus_mitissimus": {
    "archivo": null,
@@ -84,6 +258,20 @@
    "motivo": "Cabezuela de flores amarillo anaranjadas con brácteas espinosas; antes no tenía foto.",
    "autor": "Pseudoanas",
    "licencia": "Public domain"
+  },
+  "celtis_australis": {
+   "archivo": "0.1.Celtis Australis (lledoner, Ribagorça).jpg",
+   "motivo": "Hojas aserradas de punta larga y frutos.",
+   "autor": "Carolina Latorre Canet",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "porte",
+     "archivo": "20130817Celtis australis1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
   },
   "chamaemelum_fuscatum": {
    "archivo": "Chamaemelum fuscatum kz01.jpg",
@@ -96,6 +284,26 @@
    "motivo": "Cabezuelas con el botón amarillo abombado y los pétalos blancos doblados hacia abajo; antes no tenía foto.",
    "autor": "AnRo0002",
    "licencia": "CC0"
+  },
+  "chondrilla_juncea": {
+   "archivo": "20170703Chondrilla juncea01.jpg",
+   "motivo": "Capítulo amarillo de lígulas sobre tallo de junco.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "tallos",
+     "archivo": "20180606Chondrilla juncea2.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    },
+    {
+     "parte": "roseta",
+     "archivo": "20180606Chondrilla juncea1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
   },
   "cichorium_intybus": {
    "archivo": "20120624Cichorium intybus5.jpg",
@@ -125,6 +333,52 @@
      "parte": "hojas",
      "archivo": "Atlas roslin pl Szczwół plamisty 10781 6741.jpg",
      "autor": "Joanna Boisse",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "corylus_avellana": {
+   "archivo": "(ms) Corylus avellana 10.jpg",
+   "motivo": "Hoja redondeada doblemente aserrada con avellanas.",
+   "autor": "Hladac",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "amentos",
+     "archivo": "20151208Corylus avellana2.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    },
+    {
+     "parte": "fruto",
+     "archivo": "(ms) Corylus avellana 11.jpg",
+     "autor": "Hladac",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "Avellana foto Roberto Tonetti 23ago2009.jpg",
+     "autor": "Robertito1965",
+     "licencia": "CC BY-SA 3.0"
+    }
+   ]
+  },
+  "crataegus_monogyna": {
+   "archivo": "(ms) Crataegus monogyna 7.jpg",
+   "motivo": "Hojas lobuladas y majuelas rojas.",
+   "autor": "Hladac",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "(ms) Crataegus monogyna 12.jpg",
+     "autor": "Hladac",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "espinas",
+     "archivo": "(ms) Crataegus monogyna 11.jpg",
+     "autor": "Hladac",
      "licencia": "CC BY-SA 4.0"
     }
    ]
@@ -163,6 +417,40 @@
     }
    ]
   },
+  "dipsacus_fullonum": {
+   "archivo": "00 1947 Wilde Karde - Dipsacus fullonum.jpg",
+   "motivo": "Cabezuelas espinosas con brácteas curvas.",
+   "autor": "W. Bulach",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "Atlas roslin pl Szczeć pospolita 8991 6863.jpg",
+     "autor": "Lidia W",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "2010-06-29 (27) plant.JPG",
+     "autor": "Vera Buhl",
+     "licencia": "CC BY-SA 3.0"
+    }
+   ]
+  },
+  "dorycnium_pentaphyllum": {
+   "archivo": "Dorycnium pentaphyllum Enfoque Valderepisa 2012-05-31 SierraMadrona.jpg",
+   "motivo": "Flores blancas en cabezuela y hojas en dedos.",
+   "autor": "Javier martin",
+   "licencia": "Public domain",
+   "extra": [
+    {
+     "parte": "porte",
+     "archivo": "Dorycnium pentaphyllum 1.jpg",
+     "autor": "Ghislain118",
+     "licencia": "CC BY-SA 3.0"
+    }
+   ]
+  },
   "dryopteris_filix-mas": {
    "archivo": "1024 Echter Wurmfarn (Dryopteris filix-mas)-2192.jpg",
    "motivo": "Frondes de cerca con sus pinnas; antes era un dibujo.",
@@ -191,6 +479,40 @@
     }
    ]
   },
+  "elymus_repens": {
+   "archivo": "Elymus repens (3848756279).jpg",
+   "motivo": "Espiga de cerca.",
+   "autor": "Matt Lavin from Bozeman, Montana, USA",
+   "licencia": "CC BY-SA 2.0",
+   "extra": [
+    {
+     "parte": "porte",
+     "archivo": "Elymus repens (3738612411).jpg",
+     "autor": "Matt Lavin from Bozeman, Montana, USA",
+     "licencia": "CC BY-SA 2.0"
+    }
+   ]
+  },
+  "equisetum": {
+   "archivo": "20190505Equisetum arvense1.jpg",
+   "motivo": "Tallo estéril con verticilos de ramitas (E. arvense).",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "tallo fértil",
+     "archivo": "20140331Equisetum arvense.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    },
+    {
+     "parte": "tallos",
+     "archivo": "Horsetail in a pot before a louvered wall, Portland Japanese Garden.jpg",
+     "autor": "Z3lvs",
+     "licencia": "CC0"
+    }
+   ]
+  },
   "eruca_vesicaria": {
    "archivo": "Eruca versicaria FlowersCloseup 12April2009 CampodeCalatrava.jpg",
    "motivo": "Flores blancas con venas oscuras y hojas recortadas, en el campo; antes era un pliego de herbario.",
@@ -202,6 +524,26 @@
      "archivo": "Atlas roslin pl Rokietta siewna 123 6958.jpg",
      "autor": "Michał",
      "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "fagus_sylvatica": {
+   "archivo": "00 5171 Fagus sylvatica (fruit) - Rotbuche.jpg",
+   "motivo": "Hojas ovales de borde ondulado con hayucos.",
+   "autor": "W. Bulach",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "tronco",
+     "archivo": "'Tree socks' on Fagus sylvatica, Lainshaw Woods, Stewarton, East Ayrshire.jpg",
+     "autor": "Rosser1954",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "flores",
+     "archivo": "20150424Fagus sylvatica2.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
     }
    ]
   },
@@ -225,6 +567,66 @@
     }
    ]
   },
+  "fraxinus_angustifolia": {
+   "archivo": "Backlit narrow-leaved ash leaves (Fraxinus angustifolia) with a dog walking in the background, Montes Claros (Monsanto), Lisbon, Portugal julesvernex2.jpg",
+   "motivo": "Hojas compuestas de folíolos estrechos.",
+   "autor": "Jules Verne Times Two",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "Fraxinus angustifolia - frutos 20181005a.jpg",
+     "autor": "Luis Fernández García",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "flores",
+     "archivo": "Fraxinus angustifolia BotonesFlorales 2012-1-29 SierraMadrona.jpg",
+     "autor": "Javier martin",
+     "licencia": "Public domain"
+    }
+   ]
+  },
+  "fraxinus_excelsior": {
+   "archivo": "Gemeine Esche (Fraxinus excelsior) - Fruchtstand 01.JPG",
+   "motivo": "Hojas compuestas y sámaras colgantes.",
+   "autor": "TOMMES-WIKI",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "(MHNT) Fraxinus Excelsior - inflorescences immatures.jpg",
+     "autor": "Didier Descouens",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "corteza",
+     "archivo": "20130217Alte Eschen Saarbruecken4.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
+  "genista_florida": {
+   "archivo": "Genista florida *.jpg",
+   "motivo": "Mata entera verde y en flor (no hay primer plano libre de la flor).",
+   "autor": "Xemenendura",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "legumbres",
+     "archivo": "Genista florida 00.jpg",
+     "autor": "Xemenendura",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "ramas",
+     "archivo": "Genista florida 2.jpg",
+     "autor": "Xemenendura",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
   "glycyrrhiza_glabra": {
    "archivo": "Atlas roslin pl Lukrecja gładka 571 7092.jpg",
    "motivo": "Espigas de flores y hojas compuestas de cerca; antes era un dibujo.",
@@ -237,6 +639,46 @@
    "autor": "Nanosanchez",
    "licencia": "CC BY-SA 4.0"
   },
+  "helichrysum_italicum": {
+   "archivo": "Curry-plant-blooming.JPG",
+   "motivo": "Corimbo de cabezuelas amarillas.",
+   "autor": "6th Happiness",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "Currykraut (Helichrysum italicum) März 2014.JPG",
+     "autor": "4028mdk09",
+     "licencia": "CC BY-SA 3.0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "Curry plant Helichrysum italicum.jpg",
+     "autor": "Birding In Spain",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "humulus_lupulus": {
+   "archivo": "20170914Humulus lupulus1.jpg",
+   "motivo": "Piñas verdes y hojas ásperas.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "piña",
+     "archivo": "20160907Humulus lupulus1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    },
+    {
+     "parte": "hojas",
+     "archivo": "20170531Humulus lupulus2.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
   "ilex_aquifolium": {
    "archivo": "20170109Ilex aquifolium1.jpg",
    "motivo": "Hojas con pinchos y bayas rojas (tóxicas) de cerca; antes era un dibujo.",
@@ -248,6 +690,20 @@
    "motivo": "Espiga de flores anaranjadas sobre la roseta de hojas; antes no tenía foto.",
    "autor": "Javier Sanchez Portero",
    "licencia": "CC BY-SA 3.0"
+  },
+  "juniperus_thurifera": {
+   "archivo": "Asni (Marrakesh-Safi, Morocco) 283.jpg",
+   "motivo": "Ramillas de escamas y gálbulos rojizos.",
+   "autor": "Krzysztof Ziarnek, Kenraiz",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "porte",
+     "archivo": "ⵉⴷⵓⵔⴰⵔⵏⵓⴰⵟⵍⴰⵙ, Morocco 2017 (27690445629).jpg",
+     "autor": "ErWin",
+     "licencia": "CC BY-SA 2.0"
+    }
+   ]
   },
   "lonicera_etrusca": {
    "archivo": "Lonicera etrusca 2c.JPG",
@@ -325,11 +781,45 @@
     }
    ]
   },
+  "melissa_officinalis": {
+   "archivo": "-Melissa officinalis-.JPG",
+   "motivo": "Flor blanca labiada entre hojas dentadas.",
+   "autor": "Musa geçit",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "02014.11 Melissa officinalis.JPG",
+     "autor": "Silar",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "02014 Melissa officinalis.JPG",
+     "autor": "Silar",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
   "merendera_montana": {
    "archivo": "2026-09-16 False Meadow Saffron in Serra de Santa Luzia 1.jpg",
    "motivo": "Flor rosa de seis pétalos sueltos que sale del suelo sin tallo ni hojas; antes no tenía foto.",
    "autor": "Alexkom000",
    "licencia": "CC BY 4.0"
+  },
+  "montia_fontana": {
+   "archivo": "Blinks (Montia fontana), Ham of Muness - geograph.org.uk - 4492943.jpg",
+   "motivo": "Rosetas carnosas con flores blancas diminutas.",
+   "autor": "Mike Pennington",
+   "licencia": "CC BY-SA 2.0",
+   "extra": [
+    {
+     "parte": "porte",
+     "archivo": "Close-up van de bronkruid-associatie (Philonotido-Montietum).jpg",
+     "autor": "Lendskaip",
+     "licencia": "CC0"
+    }
+   ]
   },
   "myrtus_communis": {
    "archivo": "Blue myrtle berries sardinia.JPG",
@@ -373,6 +863,26 @@
     }
    ]
   },
+  "olea_europaea": {
+   "archivo": "Ascolano olives at veraison.jpg",
+   "motivo": "Aceitunas y hojas lanceoladas plateadas.",
+   "autor": "MerchantAdventurer",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "Olea europaea 006.JPG",
+     "autor": "H. Zell",
+     "licencia": "CC BY-SA 3.0"
+    },
+    {
+     "parte": "tronco",
+     "archivo": "1600 Jahre alter Olivenbaum (6201545220).jpg",
+     "autor": "VillageHero from Ulm, Germany",
+     "licencia": "CC BY-SA 2.0"
+    }
+   ]
+  },
   "papaver_dubium": {
    "archivo": "20190525Papaver dubium2.jpg",
    "motivo": "Flor roja de amapola de cerca con sus hojas; antes era un dibujo.",
@@ -384,6 +894,46 @@
    "motivo": "Hojas enteras en forma de lengua saliendo de un muro; antes no tenía foto.",
    "autor": "AnRo0002",
    "licencia": "CC0"
+  },
+  "picconia_excelsa": {
+   "archivo": "Picconia excelsa 01.JPG",
+   "motivo": "Hojas coriáceas opuestas con frutos verdes (serie de Canarias).",
+   "autor": "Solanum",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "Picconia excelsa 02.JPG",
+     "autor": "Solanum",
+     "licencia": "CC BY-SA 3.0"
+    },
+    {
+     "parte": "tronco",
+     "archivo": "Picconia excelsa kz01.jpg",
+     "autor": "Krzysztof Ziarnek, Kenraiz",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "pinus_canariensis": {
+   "archivo": "At Pyramids of Güímar 2023 075.jpg",
+   "motivo": "Pino entero con acículas largas colgantes.",
+   "autor": "Mike Peel",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "corteza",
+     "archivo": "Corteza - Pinus canariensis.jpg",
+     "autor": "Pepe piton",
+     "licencia": "CC BY-SA 3.0"
+    },
+    {
+     "parte": "semillas",
+     "archivo": "P.canariensis-seed-1.jpg",
+     "autor": "Philmarin",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
   },
   "pistacia_lentiscus": {
    "archivo": "Casares (2875213008).jpg",
@@ -399,11 +949,65 @@
     }
    ]
   },
+  "pistacia_terebinthus": {
+   "archivo": "Pistacia terebinthus - Yabani fıstık - Terebinth.JPG",
+   "motivo": "Racimo de frutos rojizos y hojas compuestas.",
+   "autor": "Zeynel Cebeci",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "porte",
+     "archivo": "20090729 parnonas10.jpg",
+     "autor": "Jean Housen",
+     "licencia": "CC BY-SA 3.0"
+    }
+   ]
+  },
   "plumbago_europaea": {
    "archivo": "Dentelaria -Plumbago europaea (10247210236).jpg",
    "motivo": "Flores violeta con los cálices pegajosos, de cerca; antes era un dibujo. Las de Israel y la India parecían otras especies de Plumbago.",
    "autor": "jacilluch",
    "licencia": "CC BY-SA 2.0"
+  },
+  "quercus_ilex": {
+   "archivo": "299 Roure a Sant Urbà (Foradada).JPG",
+   "motivo": "Hojas coriáceas grises por debajo y bellotas.",
+   "autor": "Enric",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "porte",
+     "archivo": "Alzina al passeig de les Aigües prop del turó de Valldaura P1240328.JPG",
+     "autor": "Pere López",
+     "licencia": "CC BY-SA 3.0"
+    },
+    {
+     "parte": "corteza",
+     "archivo": "Cicadidae cicala su leccio.jpg",
+     "autor": "Cosimo Scorrano at it.wikipedia",
+     "licencia": "CC BY-SA 2.5"
+    }
+   ]
+  },
+  "quercus_suber": {
+   "archivo": "Bellota de alcornoque.JPG",
+   "motivo": "Bellota y hojas.",
+   "autor": "Xemenendura",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "corcho",
+     "archivo": "1-Arraiolos-0050.jpg",
+     "autor": "Sallyofmayflower",
+     "licencia": "CC BY 3.0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "Barragem do Arade - tree on the hill (13411710313).jpg",
+     "autor": "muffinn from Worcester, UK",
+     "licencia": "CC BY 2.0"
+    }
+   ]
   },
   "rosmarinus_officinalis": {
    "archivo": "1224.24madaya.jpg",
@@ -416,6 +1020,60 @@
      "archivo": "AlecrimDSC5074.jpg",
      "autor": "CostaPPPR",
      "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "rubus_caesius": {
+   "archivo": "20220926 Rubus caesius 01.jpg",
+   "motivo": "Moras de pocos granos azuladas y hojas de tres folíolos.",
+   "autor": "Flocci Nivis",
+   "licencia": "CC BY 4.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "Atlas roslin pl Jeżyna popielica 258 8404.jpg",
+     "autor": "Michał",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "rubus_idaeus": {
+   "archivo": "20130714Rubus idaeus1.jpg",
+   "motivo": "Frambuesas y hojas aserradas.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "(MHNT) Rubus idaeus - Feuillage.jpg",
+     "autor": "Didier Descouens",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "fruto",
+     "archivo": "20130710Rubus idaeus2.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
+  "rumex_lunaria": {
+   "archivo": "Rumex lunaria (Puntallana) 03.jpg",
+   "motivo": "Hojas redondeadas carnosas y tallos rojizos.",
+   "autor": "Frank Vincentz",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "frutos",
+     "archivo": "Rumex lunaria (Puntallana) 04.jpg",
+     "autor": "Frank Vincentz",
+     "licencia": "CC BY-SA 3.0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "La Palma - Brena Alta - Subida al Mirador de la Concepción + Rumex lunaria 01 ies.jpg",
+     "autor": "Frank Vincentz",
+     "licencia": "CC BY-SA 3.0"
     }
    ]
   },
@@ -461,6 +1119,20 @@
     }
    ]
   },
+  "santolina_rosmarinifolia": {
+   "archivo": "Santolina rosmarinifolia 2c.JPG",
+   "motivo": "Botones amarillos sin lígulas.",
+   "autor": "Consultaplantas",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "1024 Olivenkraut-1150.jpg",
+     "autor": "Hedwig Storch",
+     "licencia": "CC BY-SA 3.0"
+    }
+   ]
+  },
   "sideritis_subgénero": {
    "archivo": "Sideritis ferrensis kz1.JPG",
    "motivo": "Arbusto blanquecino con sus espigas de flores; es Sideritis ferrensis, una de las especies canarias que describe la ficha (de S. canariensis no hay foto libre). Antes no tenía foto.",
@@ -472,6 +1144,26 @@
      "archivo": "Sideritis ferrensis kz2.JPG",
      "autor": "Krzysztof Ziarnek, Kenraiz",
      "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "sisymbrium_officinale": {
+   "archivo": "20130601Sisymbrium officinale2.jpg",
+   "motivo": "Flores amarillas diminutas y hojas lobuladas.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "2018 11 12 Sisymbrium officinale1B.jpg",
+     "autor": "Slimguy",
+     "licencia": "CC BY 4.0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "20130602Sisymbrium officinale Alte Landstrasse1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
     }
    ]
   },
@@ -503,6 +1195,60 @@
     }
    ]
   },
+  "sonchus_asper": {
+   "archivo": "(MHNT) Sonchus asper - Inflorescence.jpg",
+   "motivo": "Hojas con espinas blandas y capítulo amarillo.",
+   "autor": "Didier Descouens",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "flores",
+     "archivo": "20160505Sonchus asper1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    },
+    {
+     "parte": "hojas",
+     "archivo": "20121007Sonchus asper4.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
+  "sorbus_domestica": {
+   "archivo": "20130623Sorbus domestica2.jpg",
+   "motivo": "Hojas compuestas y serbas.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "corteza",
+     "archivo": "JagdschlossGrunewald 2018 09 22 SorbusDomestica 7.jpg",
+     "autor": "BotBln",
+     "licencia": "CC BY-SA 4.0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "20150701Sorbus domestica1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
+  "stipa_gigantea": {
+   "archivo": "Stipa gigantea kz02.jpg",
+   "motivo": "Macolla con panículas doradas colgantes.",
+   "autor": "Krzysztof Ziarnek, Kenraiz",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "panícula",
+     "archivo": "Celtica gigantea kz01.jpg",
+     "autor": "Krzysztof Ziarnek, Kenraiz",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
   "taxus_baccata": {
    "archivo": "20130903Taxus baccata6.jpg",
    "motivo": "Arilos rojos (la semilla de dentro es mortal) entre las hojas planas en dos filas; antes, un árbol lejano.",
@@ -514,6 +1260,46 @@
      "archivo": "20130903Taxus baccata4.jpg",
      "autor": "AnRo0002",
      "licencia": "CC0"
+    }
+   ]
+  },
+  "tilia_platyphyllos": {
+   "archivo": "Blüten der Sommerlinde.JPG",
+   "motivo": "Flores colgando de su bráctea.",
+   "autor": "3268zauber",
+   "licencia": "CC BY-SA 3.0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "20130623Tilia platyphyllos.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    },
+    {
+     "parte": "tronco",
+     "archivo": "ID 1060 Linde in Schöder 002.jpg",
+     "autor": "Christian Pirkl",
+     "licencia": "CC BY-SA 4.0"
+    }
+   ]
+  },
+  "ulmus_glabra": {
+   "archivo": "20140320Ulmus glabra.jpg",
+   "motivo": "Sámaras redondas en primavera.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "corteza",
+     "archivo": "20140221Ulme Staden.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "Trajerův mlýn - památný stom.jpg",
+     "autor": "Jitka Erbenová (cheva)",
+     "licencia": "CC BY-SA 3.0"
     }
    ]
   },
@@ -565,6 +1351,26 @@
     }
    ]
   },
+  "verbascum_thapsus": {
+   "archivo": "20120609Koenigskerze Reilingen6.jpg",
+   "motivo": "Flores amarillas en espiga densa.",
+   "autor": "AnRo0002",
+   "licencia": "CC0",
+   "extra": [
+    {
+     "parte": "hojas",
+     "archivo": "20160617Verbascum thapsus1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "20120611Koenigskerze Hockenheim1.jpg",
+     "autor": "AnRo0002",
+     "licencia": "CC0"
+    }
+   ]
+  },
   "viburnum_tinus": {
    "archivo": "2026-02-28 Laurustinus Viburnum in Bombarral 1.jpg",
    "motivo": "Ramillete de flores blancas con sus hojas lustrosas; antes era un pliego de herbario.",
@@ -576,6 +1382,26 @@
      "archivo": "Caprifoliaceae - Viburnum tinus-1 (2).JPG",
      "autor": "Hectonichus",
      "licencia": "CC BY-SA 3.0"
+    }
+   ]
+  },
+  "ziziphus_lotus": {
+   "archivo": "Alm10ZiziphusLotusF.jpg",
+   "motivo": "Ramas en zigzag con espinas, hojas pequeñas y azufaifas.",
+   "autor": "Ziegler175",
+   "licencia": "CC BY-SA 4.0",
+   "extra": [
+    {
+     "parte": "fruto",
+     "archivo": "Ziziphus lotus MHNT.BOT.2012.10.42.JPG",
+     "autor": "Roger Culos",
+     "licencia": "CC BY-SA 3.0"
+    },
+    {
+     "parte": "porte",
+     "archivo": "Azufaifo Becerra.jpg",
+     "autor": "Eduardo Milla",
+     "licencia": "CC BY-SA 4.0"
     }
    ]
   }

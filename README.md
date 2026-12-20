@@ -377,8 +377,8 @@ dedalera en flor, acebo con bayas y pinchos…) y **30 fotos de partes** (flores
 que salen en una fila debajo de la principal, cada una con su nombre y ampliable. Esa elección está en
 `tool/saber/fotos_revisadas.json`, con su motivo, autor y licencia. Es un ZIM como los demás libros, así
 que se descarga, reanuda, comprueba e importa con lo mismo, y la app sigue pesando lo mismo. Lo genera
-`tool/saber/build_fotos.py` (WebP de 500 px, 960 en las revisadas, con 1100 px de lado largo como mucho para
-caber en los 25 MiB por archivo del worker), que lleva también una galería con todos los créditos. Una foto
+`tool/saber/build_fotos.py` (WebP de 500 px, 960 en las revisadas; en el ZIM, 800 px como mucho, 640 las de
+partes y 1100 de lado largo, para caber en los 25 MiB por archivo del worker), que lleva también una galería con todos los créditos. Una foto
 ayuda a reconocer, pero no basta para comer nada: hay que leer la ficha.
 
 ## Saber: seguridad antes que remedios

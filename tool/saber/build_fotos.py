@@ -10,8 +10,8 @@ Una foto por especie de assets/saber/plantas.json y assets/saber/venenosas.json:
      licencias libres: dominio público, CC0, CC BY o CC BY-SA. Van en `fotos.json` y en la
      página de créditos.
   3. Miniatura de 500 px de Commons → WebP de calidad 60 sin metadatos (≈30 KB); 960 px en las
-     revisadas a mano (y en las que ya estén en la caché a ese tamaño); lado largo de 1100 px
-     como mucho.
+     revisadas a mano. En el ZIM entran a 800 px como mucho (640 las de partes) y con 1100 px de
+     lado largo como mucho, para caber en los 25 MiB por archivo del worker.
 
 Dentro del ZIM:
   fotos/<clave>.webp   la foto (clave: género y especie en minúsculas con «_», p. ej.
@@ -59,8 +59,10 @@ SOURCES = [os.path.join(ROOT, 'assets', 'saber', f) for f in ('plantas.json', 'v
 UA = {'User-Agent': 'CentinelaBuild/0.19 (https://centinela-mapas.omkdevelopers.workers.dev/; '
                     'offline survival app photo pack, run once) python-urllib'}
 WIDTH = 500  # tamaño estándar de miniatura de Commons
-WIDE = 960   # el de las revisadas a mano (también estándar)
-LONG = 1100  # lado largo máximo: las verticales de 960 de ancho se quedan en 733x1100
+WIDE = 960   # el de las revisadas a mano (también estándar); así se guardan en la caché
+# Al empaquetar: los assets del worker no pasan de 25 MiB por archivo, así que las fotos entran
+# a 800 px de ancho como mucho, las de partes a 640 y ninguna con más de 1100 px de lado largo.
+MAIN, PART, LONG = 800, 640, 1100
 REVIEWED = os.path.join(ROOT, 'tool', 'saber', 'fotos_revisadas.json')
 FREE = re.compile(r'^(cc0|public domain|pd|cc by(-sa)? [0-9.]+|cc by(-sa)?)', re.I)
 
@@ -294,7 +296,7 @@ def fetch_webp(name, dst, width):
 
 
 def save_webp(im, dst, width):
-    """WebP de calidad 60, sin pasar de `width` de ancho ni de LONG de lado largo."""
+    """WebP de calidad 60 en `dst` (ruta o búfer), sin pasar de `width` de ancho ni de LONG de lado largo."""
     im = im.convert('RGB')
     r = min(1, width / im.width, LONG / max(im.size))
     if r < 1:
@@ -313,7 +315,7 @@ def download_extras(more):
                 os.remove(dst)
             if os.path.exists(dst) or fetch_webp(x['archivo'], dst, WIDE):
                 open(tag, 'w').write(x['archivo'])
-                out[x['ruta']] = cached(dst)
+                out[x['ruta']] = packed(dst, PART)
     return out
 
 
@@ -322,16 +324,18 @@ def download(chosen):
     for k, c in sorted(chosen.items()):
         dst = os.path.join(CACHE, k + '.webp')
         if os.path.exists(dst) or fetch_webp(c['archivo'], dst, WIDE if k in picked else WIDTH):
-            out[k] = cached(dst)
+            out[k] = packed(dst, MAIN)
     return out
 
 
-def cached(path):
-    """Los bytes de una foto de la caché; si es de antes del tope LONG, la recorta antes."""
+def packed(path, width):
+    """Los bytes de una foto de la caché para el ZIM: tal cual o, si es más grande, reducida."""
     im = Image.open(path)
-    if max(im.size) > LONG:
-        save_webp(im, path, im.width)
-    return open(path, 'rb').read()
+    if im.width <= width and max(im.size) <= LONG:
+        return open(path, 'rb').read()
+    out = io.BytesIO()
+    save_webp(im, out, width)
+    return out.getvalue()
 
 
 class Page(Item):
