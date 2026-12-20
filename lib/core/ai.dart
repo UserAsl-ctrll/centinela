@@ -11,6 +11,7 @@ import 'events.dart';
 /// Para qué sirve cada modelo.
 enum AiTask {
   intel('Inteligencia', 'Lee lo que recoge el vigía (mundo, tensión social, tu perfil) y te lo explica en claro.'),
+  search('Búsqueda por significado', 'Encuentra en Saber y en el vigía lo que dice lo mismo con otras palabras. Sin él se busca por palabras.'),
   vision('Visión general', 'Describe una foto: qué hay, qué podría ser peligroso. Sin veredictos de «comestible».'),
   plants('Plantas', 'Propone especies candidatas de una foto y las cruza con las fichas y sus parecidos peligrosos.'),
   food('Alimentos', 'Lee fechas y etiquetas y guía las comprobaciones. Nunca dice que algo es seguro.'),
@@ -78,6 +79,18 @@ abstract final class AiCatalog {
       licenseUrl: 'https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/LICENSE',
       ramMb: 1200,
       note: 'Para móviles con poca memoria o batería: más rápido, pero explica peor.',
+    ),
+    AiModelSpec(
+      id: 'embeddinggemma-270m',
+      task: AiTask.search,
+      name: 'EmbeddingGemma 2 (270M)',
+      sizeBytes: 164626432,
+      license: 'Apache-2.0',
+      licenseUrl: 'https://www.apache.org/licenses/LICENSE-2.0',
+      ramMb: 400,
+      note: 'Convierte cada ficha, aviso y párrafo en un vector: así el buscador entiende sinónimos y frases. '
+          'La primera vez prepara la biblioteca (un minuto); luego es instantáneo.',
+      recommended: true,
     ),
     AiModelSpec(
       id: 'qwen3.5-2b-vl',

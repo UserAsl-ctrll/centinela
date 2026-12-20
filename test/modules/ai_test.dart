@@ -4,10 +4,12 @@ import 'package:centinela/core/ai.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/personal.dart';
+import 'package:centinela/core/search.dart';
 import 'package:centinela/core/tension.dart';
 import 'package:centinela/modules/ai/ai_module.dart';
 import 'package:centinela/modules/ai/intel_prompt.dart';
 import 'package:centinela/modules/ai/runtime.dart';
+import 'package:centinela/modules/ai/vector_cache.dart';
 import 'package:centinela/modules/osint/engine/impact.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -49,6 +51,29 @@ class FakeRuntime implements AiRuntime {
     for (final w in answer.split(' ')) {
       yield '$w ';
     }
+  }
+
+  /// Vectores de juguete: cada dimensión es un "concepto" con sus sinónimos,
+  /// para comprobar que se encuentra lo que dice lo mismo con otras palabras.
+  static const concepts = [
+    {'garganta', 'tos', 'arde', 'picor'},
+    {'agua', 'potable', 'beber', 'hervir'},
+    {'humo', 'incendio', 'fuego'},
+  ];
+  var embedCalls = 0;
+  var embedded = 0;
+
+  @override
+  Future<List<List<double>>> embed(String modelId, List<String> texts, {required bool query}) async {
+    embedCalls++;
+    if (!query) embedded += texts.length;
+    return [
+      for (final t in texts)
+        [
+          for (final c in concepts) c.where((w) => t.toLowerCase().contains(w)).length.toDouble(),
+          0.01,
+        ],
+    ];
   }
 
   @override
@@ -131,9 +156,9 @@ void main() {
     late List<AiBrief> briefs;
     late AiModule m;
 
-    Future<void> boot({FakeRuntime? runtime}) async {
+    Future<void> boot({FakeRuntime? runtime, VectorCache? cache}) async {
       rt = runtime ?? FakeRuntime();
-      m = AiModule(runtime: rt, autoEvery: const Duration(hours: 3));
+      m = AiModule(runtime: rt, vectors: cache, autoEvery: const Duration(hours: 3));
       host = ModuleHost(modules: [m], clock: () => now);
       briefs = [];
       host.bus.on<AiBrief>().listen(briefs.add);
@@ -203,6 +228,90 @@ void main() {
       host.bus.publish(AiRemoveRequest(source: 'ui', at: now, modelId: 'qwen3.5-0.8b'));
       await pumpEventQueue();
       expect(host.blackboard.latest<AiState>()!.active, isEmpty);
+    });
+  });
+
+  group('buscador con IA', () {
+    late FakeRuntime rt;
+    late ModuleHost host;
+
+    SearchDoc doc(String id, String title, String text) =>
+        SearchDoc(id: id, section: SearchSection.saber, kind: SearchKind.remedy, title: title, text: text);
+    final docs = [
+      doc('miel', 'Miel: tos aguda', 'Una cucharada antes de dormir alivia la tos y el picor.'),
+      doc('agua', 'Agua potable', 'Hervir el agua un minuto la hace segura para beber.'),
+      doc('humo', 'Humo de incendio', 'Con humo, agáchate: el aire limpio está abajo.'),
+    ];
+
+    Future<void> boot(Set<String> models, {VectorCache? cache}) async {
+      rt = FakeRuntime()..installed.addAll(models);
+      host = ModuleHost(modules: [AiModule(runtime: rt, vectors: cache)], clock: () => now);
+      await host.startAll();
+      await pumpEventQueue();
+    }
+
+    tearDown(() => host.dispose());
+
+    test('el modelo de búsqueda queda activo para su tarea', () async {
+      await boot({'embeddinggemma-270m'});
+      expect(host.blackboard.latest<AiState>()!.active[AiTask.search], 'embeddinggemma-270m');
+    });
+
+    test('encuentra por significado lo que no comparte palabras y guarda los vectores', () async {
+      final cache = MemoryVectorCache();
+      await boot({'embeddinggemma-270m'}, cache: cache);
+      final results = <AiSearchResult>[];
+      host.bus.on<AiSearchResult>().listen(results.add);
+      host.bus.publish(AiSearchRequest(source: 'ui', at: now, query: 'me arde la garganta', docs: docs));
+      await pumpEventQueue();
+      final last = results.last;
+      expect(last.done, isTrue);
+      expect(last.failed, isNull);
+      expect(last.ids.first, 'miel');
+      expect(Search.lexical(docs, 'me arde la garganta'), isEmpty, reason: 'por palabras no sale');
+      expect(rt.embedded, 3);
+      expect((await cache.load('embeddinggemma-270m')).length, 3);
+
+      // La segunda vez no recalcula los documentos.
+      host.bus.publish(AiSearchRequest(source: 'ui', at: now, query: 'beber', docs: docs));
+      await pumpEventQueue();
+      expect(rt.embedded, 3);
+      expect(results.last.ids.first, 'agua');
+    });
+
+    test('sin modelo de búsqueda lo dice (y la pantalla busca solo por palabras)', () async {
+      await boot({});
+      final results = <AiSearchResult>[];
+      host.bus.on<AiSearchResult>().listen(results.add);
+      host.bus.publish(AiSearchRequest(source: 'ui', at: now, query: 'tos', docs: docs));
+      await pumpEventQueue();
+      expect(results.single.failed, contains('palabras'));
+    });
+
+    test('contesta con los fragmentos, citándolos, y marca las cifras inventadas', () async {
+      await boot({'qwen3.5-2b'});
+      rt.answer = 'Una cucharada de miel antes de dormir [E1]; en 14 días debería mejorar.';
+      final answers = <AiAnswer>[];
+      host.bus.on<AiAnswer>().listen(answers.add);
+      host.bus.publish(AiAnswerRequest(source: 'ui', at: now, query: 'tos', docs: docs));
+      await pumpEventQueue();
+      final a = answers.last;
+      expect(a.working, isFalse);
+      expect(a.failed, isNull);
+      expect(a.text, contains('[E1]'));
+      expect(a.docs.first.id, 'miel');
+      expect(a.unverified, ['14']);
+      expect(rt.prompts.single, contains('[E1] Remedio · Miel'));
+      expect(rt.prompts.single, contains('PREGUNTA: tos'));
+    });
+
+    test('sin modelo de inteligencia no contesta y dice qué descargar', () async {
+      await boot({});
+      final answers = <AiAnswer>[];
+      host.bus.on<AiAnswer>().listen(answers.add);
+      host.bus.publish(AiAnswerRequest(source: 'ui', at: now, query: 'tos', docs: docs));
+      await pumpEventQueue();
+      expect(answers.single.failed, contains('modelo de inteligencia'));
     });
   });
 

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/family_plan.dart';
 import '../core/module_host.dart';
+import '../core/search.dart';
 import 'library/library.dart';
 import 'map/packs.dart';
 import 'screens/family_plan_sheet.dart';
@@ -12,6 +13,7 @@ import 'screens/map_screen.dart';
 import 'screens/modules_screen.dart';
 import 'screens/radar_screen.dart';
 import 'screens/saber_screen.dart';
+import 'screens/search_screen.dart';
 import 'screens/world_screen.dart';
 import 'ui/components.dart';
 import 'ui/tokens.dart';
@@ -82,6 +84,16 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
+  /// Buscar en todo Centinela (Saber, vigía, tensión, historia).
+  void _search({SearchSection? section}) => SearchScreen.open(
+    context,
+    board: widget.host.blackboard,
+    bus: widget.host.bus,
+    now: widget.now,
+    library: _books,
+    section: section,
+  );
+
   @override
   void dispose() {
     if (widget.packs == null) _packs.dispose();
@@ -108,7 +120,7 @@ class _HomePageState extends State<HomePage> {
                   2 => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
                   3 => RadarScreen(board: host.blackboard),
                   4 => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),
-                  HomePage.saber => SaberScreen(library: _books),
+                  HomePage.saber => SaberScreen(library: _books, onSearch: _search),
                   _ => ModulesScreen(host: host),
                 },
               ),
@@ -120,15 +132,29 @@ class _HomePageState extends State<HomePage> {
                 right: 0,
                 bottom: 16 + MediaQuery.paddingOf(context).bottom,
                 child: Center(
-                  child: HomeNavBar(
-                    items: HomePage.tabs,
-                    index: _tab,
-                    lastField: _field,
-                    areas: HomePage.areas,
-                    onSelect: (i) => setState(() {
-                      _tab = i;
-                      if (!HomePage.areas.contains(i)) _field = i;
-                    }),
+                  // En un móvil estrecho se encoge un poco antes que desbordarse.
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        HomeNavBar(
+                          items: HomePage.tabs,
+                          index: _tab,
+                          lastField: _field,
+                          areas: HomePage.areas,
+                          onSelect: (i) => setState(() {
+                            _tab = i;
+                            if (!HomePage.areas.contains(i)) _field = i;
+                          }),
+                        ),
+                        // En Mundo y Saber la barra es corta: cabe el buscador al lado.
+                        if (HomePage.areas.contains(_tab)) ...[
+                          const SizedBox(width: 8),
+                          _SearchButton(onTap: _search),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -137,4 +163,29 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+}
+
+class _SearchButton extends StatelessWidget {
+  const _SearchButton({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Buscar en Centinela',
+    child: Material(
+      color: Ui.palette.navBar,
+      shape: const CircleBorder(),
+      elevation: 0,
+      child: InkWell(
+        key: const Key('global-search'),
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 50,
+          height: 50,
+          child: Icon(Icons.search_rounded, size: 22, color: Ui.palette.navIcon),
+        ),
+      ),
+    ),
+  );
 }
