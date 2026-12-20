@@ -10,6 +10,7 @@ import '../../core/events.dart';
 import '../../core/personal.dart';
 import '../../core/tension.dart';
 import '../../core/warning.dart';
+import '../../core/watch_east.dart';
 import '../../core/track_record.dart';
 import '../map/map_view.dart';
 import '../map/world_map.dart';
@@ -22,6 +23,7 @@ import 'world_personal.dart';
 import 'world_tension.dart';
 import 'world_warning.dart';
 import 'intel_hub.dart';
+import 'watch_east.dart';
 import 'watch_brief.dart';
 import 'satellite_sheet.dart';
 
@@ -61,6 +63,11 @@ class WorldScreen extends StatelessWidget {
           // El briefing del centro de inteligencia va primero: lo esencial de hoy.
           BriefingCard(board: board, now: t),
           const SizedBox(height: Ui.gap),
+          // Lo más vigilado: la frontera de Europa con Rusia.
+          if (board.latest<EastFlankBoard>() case final east?) ...[
+            EastFlankCard(board: east, now: t),
+            const SizedBox(height: Ui.gap),
+          ],
           IntelHubEntry(board: board, bus: bus, now: now),
           const SizedBox(height: Ui.gap),
           if (snap == null)
