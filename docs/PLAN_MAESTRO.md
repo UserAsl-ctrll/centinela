@@ -338,3 +338,22 @@ Orden: A → (B + E en paralelo) → C → D → F, con un APK utilizable al fin
 ---
 
 *Fuentes principales: informe de investigación «Centinela: rediseño del centro de inteligencia» (20-12-2026) y tu evaluación crítica del mismo; documentación pública de cada fuente citada.*
+
+---
+
+## 15. Estado de ejecución (v0.46, 20-12-2026)
+
+**Hecho**
+- Cimientos (sección 2): ontología por capas, almacén persistente, red que bloquea los medios sancionados en la UE, mesa de alertas (P0/P1/P2/rectificación, presupuesto de 3 P1 al día, histéresis), salud por fuente, modo vigilancia (lo urgente cada 5 min) y exención de batería.
+- Barrido mundial: GDELT 2.0 en bruto (rebanadas de 15 min, FIPS→ISO), picos por país × tipo con estacionalidad y arranque en frío, «lo que no sale en titulares» y relevancia para Bélgica.
+- Flanco Este: 7 dimensiones con línea base de 90 días y cambio de régimen; ministerios de Defensa de DE, EE, LT y RO, más TASS (solo lo del flanco); GPS degradado medido con adsb.lol; barcos parados sobre cables del golfo de Finlandia (AIS de Digitraffic); aviones militares del vigía.
+- Voces de todas las partes: temas comunes entre bloques con el mismo espacio, lo que cada uno calla y asimetría de volumen; lista de sanciones ampliada a espejos.
+- Casos: afirmaciones con código Admiralty, ACH determinista, ICD 203 con techos por tipo de prueba, rectificaciones; Prva Iskra de semilla y 30 fichas de actores; pronósticos con Brier, mejora sobre la tasa base y calibración; feedback de alertas.
+- Dimensiones: tecnología, IA y empleo; energía (Energy-Charts; gas AGSI con clave); ciber (CISA KEV, CERT-EU, CCB, ransomware.live, Cloudflare con clave); espacio (Launch Library 2, NOAA SWPC); mercados (Polymarket, Manifold).
+- Satélite: «Ver el mundo» (EOxCloudless a 10 m, sin clave), escenas recientes de Sentinel-2 (Planetary Computer), Copernicus con tu cuenta (color, vegetación, quemado, radar), GIBS solo en cajas grandes y diagnósticos claros; claves cifradas en el móvil.
+- Briefing diario en 9 bloques, «¿Por qué creemos esto?», aviso a las 07:00 y pulido por la IA local sin cifras inventadas.
+
+**Pendiente (siguiente oleada)**
+- IA local en la extracción de afirmaciones (el hueco existe), conjunto de oro y evaluación en el móvil, agrupación de temas con EmbeddingGemma y traducción.
+- Fuentes que no se pudieron leer de forma estable: OTAN (su RSS sirve una copia de 2022), ISW, sahasec, ministerios de Polonia, Letonia y Finlandia. Se buscará otra vía (HTML con cuidado o comunicados alternativos).
+- Push opcional (GitHub Actions + ntfy), Black Marble con clave de Earthdata y C2PA.

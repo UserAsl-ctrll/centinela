@@ -8,8 +8,10 @@ import '../../core/watch_east.dart';
 import '../../core/watch_sweep.dart';
 import '../../core/watch_voices.dart';
 import '../battery_exemption.dart';
+import '../keys/keys_screen.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'intel_map.dart';
 import 'watch_brief.dart';
 import 'watch_cases.dart';
 import 'watch_dims.dart';
@@ -127,6 +129,16 @@ class IntelHubScreen extends StatelessWidget {
                     icon: const Icon(Icons.fact_check_outlined, size: 18),
                     label: const Text('Calidad y aciertos'),
                   ),
+                OutlinedButton.icon(
+                  onPressed: () => openWorldMap(context, board, now()),
+                  icon: const Icon(Icons.satellite_alt_outlined, size: 18),
+                  label: const Text('Ver el mundo'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => KeysScreen.open(context),
+                  icon: const Icon(Icons.key_outlined, size: 18),
+                  label: const Text('Fuentes y claves'),
+                ),
                 OutlinedButton.icon(
                   onPressed: () => SourcesScreen.open(context, board: board, now: now),
                   icon: const Icon(Icons.dns_outlined, size: 18),
