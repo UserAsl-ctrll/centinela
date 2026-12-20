@@ -27,6 +27,7 @@ import 'engine/tension.dart';
 import 'feeds.dart';
 import 'foresight.dart';
 import 'warning.dart';
+import 'night.dart';
 import 'fetcher.dart';
 import 'indicators.dart';
 import 'military.dart';
@@ -68,11 +69,15 @@ class OsintModule implements SurvivalModule {
     WorldStore? personalStore,
     this.home = 'BE',
     this.worldEvery = Duration.zero,
+    this.night,
   }) : _fetcher = fetcher ?? HttpJsonFetcher(),
        _store = store ?? PrefsWorldStore(),
        _history = history ?? FileIntelStore.app(),
        _engineStore = engineStore ?? FileEngineStore(),
        _personalStore = personalStore ?? const PrefsKeyStore('osint.personal.v1');
+
+  /// Mide la luz de noche de una imagen de satélite (sin ella, no se mira).
+  final NightProbe? night;
 
   /// Tu perfil (lo que vigilas y de qué dependes) y el historial de aciertos.
   /// Solo en el móvil.
@@ -211,6 +216,7 @@ class OsintModule implements SurvivalModule {
     'tension': Duration(minutes: 30),
     'fao': Duration(hours: 24),
     'warn': Duration(hours: 6),
+    'night': Duration(hours: 12),
     'views': Duration(hours: 24),
   };
 
@@ -262,6 +268,7 @@ class OsintModule implements SurvivalModule {
     'tension': 'Tensión social · redes abiertas, tren, amenaza y tiempo',
     'fao': 'FAO · precio mundial de los alimentos',
     'warn': 'GDELT · señales previas a una guerra, por dimensión',
+    'night': 'NASA VIIRS · luces de noche de las capitales vigiladas',
     'views': 'VIEWS (Uppsala y PRIO) · pronóstico de conflicto armado',
   };
 
@@ -291,6 +298,7 @@ class OsintModule implements SurvivalModule {
     'who': 'https://www.who.int/emergencies/disease-outbreak-news',
     'fao': 'https://www.fao.org/worldfoodsituation/foodpricesindex/en/',
     'warn': 'https://www.gdeltproject.org',
+    'night': 'https://worldview.earthdata.nasa.gov',
     'views': 'https://viewsforecasting.org',
   };
 
@@ -741,6 +749,7 @@ class OsintModule implements SurvivalModule {
       views: _views,
       seen: _warnSeen,
       viewsRun: _viewsRun,
+      extra: NightWatch.indicators(_book, now),
       source: id,
     );
     _warnSeen = Warning.updateSeen(_warnSeen, warning, now);
@@ -1104,6 +1113,19 @@ class OsintModule implements SurvivalModule {
         _warnPress = got;
         return (items: const <WorldItem>[], baselines: const <WorldBaseline>[]);
       }),
+      if (night case final probe?)
+        one('night', () async {
+          var got = 0;
+          for (final cc in NightWatch.targets(_ctx?.blackboard.latest<WarningBoard>(), home)) {
+            if (_stopped) break;
+            final v = await probe.brightness(NightWatch.image(cc, now));
+            if (v == null) continue; // sin pasada o vacía: ese día no cuenta
+            NightWatch.record(_book, cc, now, v);
+            got++;
+          }
+          if (got == 0) throw const FeedError('Sin imágenes de anoche');
+          return (items: const <WorldItem>[], baselines: const <WorldBaseline>[]);
+        }),
       one('views', () async {
         for (final c in ViewsSource.candidates(now)) {
           try {

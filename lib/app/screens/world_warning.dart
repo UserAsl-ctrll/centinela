@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/imagery.dart';
 import '../../core/warning.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'satellite_sheet.dart';
 import 'world_home.dart' show openSource;
 
 Tone warningTone(WarningLevel l) => switch (l) {
@@ -191,6 +193,10 @@ class _CountryBlock extends StatelessWidget {
                 ' (~${v.fatalities.round()} muertes previstas).',
                 style: Txt.body.copyWith(fontSize: 12),
               ),
+            ],
+            if (Capitals.all[c.code] case (final city, final lat, final lon)) ...[
+              const SizedBox(height: 4),
+              SatelliteButton(name: city, lat: lat, lon: lon, event: now, now: now),
             ],
             if (c.disagreement case final d?) ...[
               const SizedBox(height: 4),

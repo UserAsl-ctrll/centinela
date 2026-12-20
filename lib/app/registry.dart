@@ -3,6 +3,7 @@ import '../core/module.dart';
 import '../modules/ai/ai_module.dart';
 import '../modules/ai/edge_runtime.dart';
 import '../modules/ai/vector_cache.dart';
+import 'night_probe.dart';
 import '../modules/background/background_module.dart';
 import '../modules/compass/compass_module.dart';
 import '../modules/pdr/pdr_module.dart';
@@ -33,7 +34,7 @@ List<SurvivalModule> buildModules() {
     EmergencyModule(),
     CompassModule(),
     PdrModule(),
-    OsintModule(worldEvery: const Duration(hours: 1)),
+    OsintModule(worldEvery: const Duration(hours: 1), night: FlutterNightProbe()),
     AiModule(runtime: EdgeAiRuntime(), vectors: FileVectorCache()),
     BackgroundModule(),
   ];

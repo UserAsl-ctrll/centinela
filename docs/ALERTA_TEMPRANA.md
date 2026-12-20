@@ -33,3 +33,18 @@ Datos de VIEWS: CC BY-SA 4.0.
 interceptadas, flujos de capital en tiempo real y el engaño deliberado. No se sigue a ninguna persona.
 
 El tablero entra en el buscador y en el resumen de la IA local.
+
+## Desde el satélite (v0.45)
+
+Imágenes abiertas de la NASA, sin clave y de dominio público:
+
+- **«Ver desde el satélite»** en cada suceso con lugar y en cada país del tablero (su capital): antes y después en color
+  real a 30 m (HLS: Sentinel-2 y Landsat armonizados). El catálogo CMR de la NASA dice qué días hubo pasada y con
+  cuántas nubes; se elige la más limpia antes del suceso y la más reciente limpia después. Sin pasadas limpias, la
+  imagen diaria a 250 m (MODIS). Y las luces de noche (VIIRS, 500 m) de hace dos semanas frente a las de anoche.
+- **Luces de noche medidas.** Cada 12 h se miden las luces de las capitales de los países con «atención» o más (y la de
+  casa). Si una ciudad cae por debajo de la mitad de lo normal (mediana de dos semanas) dos noches seguidas, se
+  enciende la dimensión «crisis interna» con la imagen para comprobarlo: puede ser un apagón o nubes.
+
+A 30 m se ven incendios, humo, inundaciones, zonas quemadas, campamentos grandes o ciudades a oscuras; **no** tanques ni
+tropas: eso es imagen comercial de pago (submétrica).

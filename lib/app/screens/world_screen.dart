@@ -21,6 +21,7 @@ import 'world_home.dart';
 import 'world_personal.dart';
 import 'world_tension.dart';
 import 'world_warning.dart';
+import 'satellite_sheet.dart';
 
 /// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
 /// cifra, mapa de lo que pasa, lo nuevo, el pulso de la prensa y las fuentes.
@@ -734,6 +735,10 @@ class _ItemSheet extends StatelessWidget {
               style: Txt.bodySoft.copyWith(fontSize: 12),
             ),
             if (i.url case final url?) ...[const SizedBox(height: 12), _LinkRow(url)],
+            if (i.point case final p?) ...[
+              const SizedBox(height: 8),
+              SatelliteButton(name: i.place ?? 'la zona', lat: p.lat, lon: p.lon, event: i.at, now: now),
+            ],
             if (i.refs.isNotEmpty) ...[
               const SizedBox(height: 16),
               SourcesList(sources: i.refs, now: now, title: 'ARTÍCULOS Y DOCUMENTOS'),

@@ -198,6 +198,7 @@ abstract final class Warning {
     Map<String, ViewsForecast> views = const {},
     Map<String, Map<WarningDim, DateTime>> seen = const {},
     String? viewsRun,
+    Map<String, WarningIndicator> extra = const {},
     String source = 'osint',
   }) {
     final byCountry = <String, List<WarningIndicator>>{};
@@ -251,6 +252,10 @@ abstract final class Warning {
           ),
         );
       }
+    }
+    // Lo que llega de otros sensores (luces de noche…).
+    for (final MapEntry(key: cc, value: i) in extra.entries) {
+      add(cc, i);
     }
     // La estructura, según VIEWS.
     for (final MapEntry(key: cc, value: v) in views.entries) {
