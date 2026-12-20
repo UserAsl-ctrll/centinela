@@ -588,3 +588,59 @@ class IntelAlertFeedback extends AppEvent {
   final String key;
   final AlertFeedback feedback;
 }
+
+// ─────────────────────────────────────────────────── Aportes al briefing ──
+
+/// Los nueve bloques del briefing diario (PLAN_MAESTRO.md, sección 8).
+enum BriefSection {
+  essentials('Lo esencial'),
+  changes('Qué ha cambiado desde ayer'),
+  eastFlank('Flanco Este'),
+  belgium('Bélgica y UE: impacto para ti'),
+  offRadar('Lo que no sale en titulares'),
+  topic('Tema del día'),
+  watch72h('Qué vigilar en 72 h'),
+  scenarios('Escenarios'),
+  voices('Voces de todas las partes');
+
+  const BriefSection(this.label);
+  final String label;
+}
+
+/// Una frase candidata para el briefing, con su porqué.
+class BriefItem {
+  const BriefItem({
+    required this.section,
+    required this.text,
+    required this.at,
+    this.weight = 0.5,
+    this.basis = const [],
+    this.url,
+    this.bloc,
+    this.confidence,
+    this.probability,
+  });
+  final BriefSection section;
+
+  /// Frase ya redactada por código (la IA puede pulirla, nunca inventarla).
+  final String text;
+  final DateTime at;
+
+  /// Importancia 0–1 (el ensamblador ordena y recorta por esto).
+  final double weight;
+
+  /// Ids en que se apoya (observaciones, afirmaciones, eventos).
+  final List<String> basis;
+  final String? url;
+  final Bloc? bloc;
+  final Confidence? confidence;
+  final double? probability;
+}
+
+/// Lo que una parte aporta al briefing en esta vuelta (sustituye a su
+/// aporte anterior).
+class BriefContribution extends AppEvent {
+  const BriefContribution({required super.source, required super.at, required this.part, required this.items});
+  final String part;
+  final List<BriefItem> items;
+}
