@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:typed_data';
 
 import '../../core/search.dart';
@@ -43,7 +42,7 @@ class LibraryIndex {
   int? _msPerDoc;
 
   /// Preguntas recientes y su vector (se repiten al escribir y borrar).
-  final _queries = LinkedHashMap<String, Float32List>();
+  final _queries = <String, Float32List>{};
   static const _maxQueries = 64;
 
   String? get modelId => _modelId;
