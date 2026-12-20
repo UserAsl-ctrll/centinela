@@ -127,6 +127,14 @@ void main() {
     expect(heavy.calls, 1, reason: 'lo pesado solo en vuelta completa');
     await m.cycle(force: true, full: true);
     expect(heavy.calls, 2);
+    // Modo vigilancia: lo rápido cada 5 min.
+    host.bus.publish(WatchVigilance(source: 't', at: t, on: true));
+    await pumpEventQueue();
+    final before = fast.calls;
+    t = t.add(const Duration(minutes: 6));
+    await m.cycle();
+    expect(fast.calls, greaterThan(before));
+    expect(m.store.part('vigil'), isTrue);
     await host.dispose();
   });
 }
