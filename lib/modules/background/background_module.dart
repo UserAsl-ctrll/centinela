@@ -76,7 +76,8 @@ class BackgroundModule implements SurvivalModule {
       ..add(
         ctx.bus
             .on<Alert>()
-            .where((a) => a.level != AlertLevel.info)
+            // Las informativas no suenan, salvo el briefing del día.
+            .where((a) => a.level != AlertLevel.info || a.ruleId.startsWith('watch:brief'))
             .listen((a) => _keepAlive.notify(a.title, a.body, urgent: a.level == AlertLevel.critical).ignore()),
       )
       ..add(
