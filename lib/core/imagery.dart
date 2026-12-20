@@ -57,7 +57,7 @@ abstract final class Gibs {
   /// GIBS responde con un XML de error (ServiceException) en vez de imagen
   /// cuando la capa o la fecha no valen: el texto, para explicarlo.
   static String? serviceError(String body) {
-    final m = RegExp(r'<ServiceException[^>]*>([\s\S]*?)</ServiceException>').firstMatch(body);
+    final m = RegExp(r'<ServiceException(?:\s[^>]*)?>([\s\S]*?)</ServiceException>').firstMatch(body);
     return m?.group(1)?.trim();
   }
 
