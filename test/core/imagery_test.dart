@@ -140,6 +140,7 @@ void main() {
     expect(find.text('Kiev desde el satélite'), findsOneWidget);
     expect(find.textContaining('Antes · 2/12/2026 · Landsat'), findsOneWidget);
     expect(find.textContaining('Después · 15/12/2026 · Sentinel-2'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('NASA Worldview'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('NASA Worldview'), findsOneWidget);
   });
 }
