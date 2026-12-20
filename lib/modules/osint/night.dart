@@ -22,10 +22,16 @@ abstract final class NightWatch {
     ...?board?.countries.where((c) => c.level.index >= WarningLevel.attention.index).map((c) => c.code),
   }.where(Capitals.all.containsKey).take(maxCities).toList();
 
-  /// La imagen de anoche (VIIRS pasa de madrugada; el día de ayer en UTC).
-  static Uri image(String cc, DateTime now, {int size = 64}) {
+  /// Lado de la caja: 60 km cubren el área metropolitana y, a 500 m por
+  /// píxel (Black Marble), dan ~120 píxeles reales.
+  static const boxKm = 60.0;
+
+  /// La imagen de anoche (VIIRS pasa de madrugada; el día de ayer en UTC),
+  /// pedida a su resolución nativa: más píxeles no añaden detalle.
+  static Uri image(String cc, DateTime now) {
     final (_, lat, lon) = Capitals.all[cc]!;
-    return Gibs.wms(Gibs.nightLights, lat, lon, now.subtract(const Duration(days: 1)), km: 30, size: size, png: true);
+    final px = Gibs.pixels(Gibs.nightLights, boxKm, min: 64) ?? 64;
+    return Gibs.wms(Gibs.nightLights, lat, lon, now.subtract(const Duration(days: 1)), km: boxKm, size: px, png: true);
   }
 
   static void record(SeriesBook book, String cc, DateTime now, double value) => book.put(
