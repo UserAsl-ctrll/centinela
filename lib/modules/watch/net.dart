@@ -97,7 +97,7 @@ class HttpWatchNet extends WatchNet {
 class FakeWatchNet extends WatchNet {
   FakeWatchNet([Map<String, Object> responses = const {}]) : responses = Map.of(responses);
 
-  /// Valor: String, List<int>, Map/List (se codifica a JSON) o una excepción.
+  /// Valor: String, lista de bytes, Map o List (se codifica a JSON) o una excepción.
   final Map<String, Object> responses;
   final requested = <Uri>[];
 
