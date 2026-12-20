@@ -53,6 +53,8 @@ dependencies:
   flutter_edge_ai_litertlm: ^1.24.1
   pdfx: ^2.11.1
   xml: ^7.2.0
+  # Claves opcionales del usuario (Copernicus, Earthdata…), cifradas con el Keystore de Android.
+  flutter_secure_storage: ^11.2.0
 
 dev_dependencies:
   flutter_test:

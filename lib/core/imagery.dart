@@ -1,14 +1,18 @@
-/// Imágenes de satélite abiertas y sin clave (IMINT ligero).
+/// Imágenes de satélite que se vean, en cualquier sitio y momento.
 ///
-/// - Color real a 30 m: HLS (Landsat + Sentinel-2 armonizados, NASA), una
-///   pasada cada ~2 días. El catálogo CMR de la NASA dice qué días hubo
-///   pasada y cuántas nubes; GIBS sirve el recorte ya pintado.
-/// - Cada día a 250 m: MODIS Terra (para humo, inundaciones grandes, nieve).
-/// - De noche a 500 m: VIIRS Día/Noche (luces de ciudades; apagones).
+/// Por capas (PLAN_MAESTRO.md, sección 7):
+/// - **El sitio:** mosaico sin nubes EOxCloudless 2025 (Sentinel-2, 10 m),
+///   teselas sin clave, gratis para uso no comercial con atribución.
+/// - **Qué ha cambiado:** Sentinel-2 reciente. Con la cuenta gratuita del
+///   usuario en Copernicus Data Space: color, vegetación (NDVI), quemado
+///   (NBR) y radar Sentinel-1, que ve a través de las nubes. Sin cuenta:
+///   las escenas recientes de Microsoft Planetary Computer.
+/// - **Vista amplia:** NASA GIBS solo donde su resolución sirve (incendios,
+///   humo, luces de noche en cajas de cientos de km).
 ///
-/// Todo es dominio público de la NASA. No es inteligencia de imágenes de
-/// pago: a 30 m se ven incendios, inundaciones, cicatrices de quemado,
-/// campamentos grandes o ciudades a oscuras; no tanques ni tropas.
+/// No es inteligencia de imágenes de pago: a 10 m se ven incendios,
+/// inundaciones, zonas quemadas, campamentos, obras nuevas o barcos
+/// grandes; no tanques ni tropas.
 library;
 
 import 'dart:math' as math;
@@ -17,7 +21,45 @@ import 'dart:math' as math;
 abstract final class Gibs {
   static const trueColor30m = 'HLS_S30_Nadir_BRDF_Adjusted_Reflectance';
   static const trueColorDaily = 'MODIS_Terra_CorrectedReflectance_TrueColor';
-  static const nightLights = 'VIIRS_SNPP_DayNightBand_ENCC';
+
+  /// Luces de noche Black Marble (VNP46A2): diarias, corregidas de luna y
+  /// atmósfera y con los huecos de nubes rellenos. Mejor que la ENCC para
+  /// medir apagones (menos falsas alarmas por nubes).
+  static const nightLights = 'VIIRS_SNPP_GapFilled_BRDF_Corrected_DayNightBand_Radiance';
+  static const nightLightsRaw = 'VIIRS_SNPP_DayNightBand_ENCC';
+
+  /// Incendios y anomalías térmicas (puntos, 375 m).
+  static const fires = 'VIIRS_SNPP_Thermal_Anomalies_375m_All';
+
+  /// Resolución de cada capa, en metros por píxel.
+  static const resolutionM = <String, double>{
+    trueColor30m: 30,
+    trueColorDaily: 250,
+    nightLights: 500,
+    nightLightsRaw: 750,
+    fires: 375,
+  };
+
+  /// Regla del plan: una capa solo se ofrece si cada píxel pedido no es más
+  /// fino que la capa (`lado_caja / px >= resolución`). Si no, se ve
+  /// borrosa o vacía ("no se ve nada").
+  static bool usable(String layer, double km, {int px = 512}) => km * 1000 / px >= (resolutionM[layer] ?? 0);
+
+  /// Píxeles a pedir para ver la capa a su resolución nativa (como mucho
+  /// [max]); null si saldrían menos de [min]: la caja es pequeña para esa
+  /// capa.
+  static int? pixels(String layer, double km, {int max = 512, int min = 128}) {
+    final native = (km * 1000 / (resolutionM[layer] ?? 1)).floor();
+    if (native < min) return null;
+    return native > max ? max : native;
+  }
+
+  /// GIBS responde con un XML de error (ServiceException) en vez de imagen
+  /// cuando la capa o la fecha no valen: el texto, para explicarlo.
+  static String? serviceError(String body) {
+    final m = RegExp(r'<ServiceException(?:\s[^>]*)?>([\s\S]*?)</ServiceException>').firstMatch(body);
+    return m?.group(1)?.trim();
+  }
 
   /// Caja de [km] de lado centrada en el punto: (sur, oeste, norte, este).
   static (double, double, double, double) bbox(double lat, double lon, double km) {
@@ -58,12 +100,15 @@ abstract final class Gibs {
 
 /// Una pasada del satélite sobre un punto.
 class SatScene {
-  const SatScene({required this.day, required this.cloud, required this.mission});
+  const SatScene({required this.day, required this.cloud, required this.mission, this.id});
   final DateTime day;
 
   /// Nubes en toda la escena, 0–100.
   final double cloud;
   final String mission;
+
+  /// Id de la escena en su catálogo (para pedir sus teselas).
+  final String? id;
 }
 
 /// El catálogo de la NASA (CMR): qué días pasó el satélite y con cuántas
@@ -157,4 +202,331 @@ abstract final class Capitals {
     'LV': ('Riga', 56.95, 24.11), 'EE': ('Tallin', 59.44, 24.75), 'FI': ('Helsinki', 60.17, 24.94),
     'XK': ('Pristina', 42.66, 21.17), 'PH': ('Manila', 14.60, 120.98), 'VN': ('Hanói', 21.03, 105.85),
   };
+}
+
+// ───────────────────────────────────────────── Mapas de teselas (XYZ) ──
+
+/// Coordenadas Web Mercator normalizadas (0–1) y teselas XYZ.
+abstract final class WebMercator {
+  static const maxLat = 85.05112878;
+
+  /// Punto → (x, y) en 0–1 (x hacia el este, y hacia el sur).
+  static (double, double) norm(double lat, double lon) {
+    final la = (lat < -maxLat ? -maxLat : (lat > maxLat ? maxLat : lat)) * math.pi / 180;
+    final x = (lon + 180) / 360;
+    final y = (1 - math.log(math.tan(la) + 1 / math.cos(la)) / math.pi) / 2;
+    return (x, y);
+  }
+
+  /// (x, y) en 0–1 → punto.
+  static (double, double) point(double x, double y) {
+    final lon = x * 360 - 180;
+    final n = math.pi - 2 * math.pi * y;
+    final lat = 180 / math.pi * math.atan(0.5 * (math.exp(n) - math.exp(-n)));
+    return (lat, lon);
+  }
+
+  /// Tesela que contiene el punto a [z].
+  static (int, int) tile(double lat, double lon, int z) {
+    final (x, y) = norm(lat, lon);
+    final n = 1 << z;
+    final tx = (x * n).floor();
+    final ty = (y * n).floor();
+    return (tx < 0 ? 0 : (tx >= n ? n - 1 : tx), ty < 0 ? 0 : (ty >= n ? n - 1 : ty));
+  }
+
+  /// Metros por píxel (teselas de 256) a [z] en [lat].
+  static double metersPerPixel(double lat, double z) =>
+      156543.03392 * math.cos(lat * math.pi / 180) / math.pow(2, z);
+}
+
+/// Una fuente de teselas XYZ.
+class TileSource {
+  const TileSource({
+    required this.id,
+    required this.label,
+    required this.template,
+    required this.attribution,
+    this.maxZoom = 14,
+    this.fallback,
+    this.transparent = false,
+  });
+  final String id;
+  final String label;
+
+  /// Con {z}, {x} e {y}.
+  final String template;
+  final String attribution;
+  final int maxZoom;
+
+  /// Si una tesela falla, se prueba esta (otro año del mosaico…).
+  final TileSource? fallback;
+  final bool transparent;
+
+  String url(int z, int x, int y) =>
+      template.replaceAll('{z}', '$z').replaceAll('{x}', '$x').replaceAll('{y}', '$y');
+}
+
+/// Mosaico sin nubes de Sentinel-2 de EOX (10 m, zoom 0–14 en Web Mercator).
+/// Gratis para uso no comercial, con atribución (CC BY-NC-SA 4.0).
+abstract final class EoxCloudless {
+  static const licence = 'CC BY-NC-SA 4.0 · uso no comercial';
+
+  static String attribution(int year) =>
+      'EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH '
+      '(Contains modified Copernicus Sentinel data $year)';
+
+  static TileSource year(int year, {TileSource? fallback}) => TileSource(
+    id: 'eox$year',
+    label: 'Sentinel-2 sin nubes $year (EOX)',
+    template: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-${year}_3857/default/g/{z}/{y}/{x}.jpg',
+    attribution: attribution(year),
+    fallback: fallback,
+  );
+
+  /// El último año publicado; si falla, el anterior.
+  static final current = year(2025, fallback: year(2024));
+}
+
+// ───────────────────────────────────── Sentinel-2 reciente, sin clave ──
+
+/// Microsoft Planetary Computer: catálogo STAC público y teselas de cada
+/// escena (sin clave). Tiene lagunas conocidas en 2026 (escenas de mayo a
+/// septiembre que faltan): por eso se mira la fecha de lo último.
+abstract final class PlanetaryComputer {
+  static const collection = 'sentinel-2-l2a';
+  static const page = 'https://planetarycomputer.microsoft.com';
+
+  /// Escenas que cubren el punto entre [from] y [to].
+  static Uri items(double lat, double lon, DateTime from, DateTime to, {double km = 4, int limit = 100}) {
+    final (s, w, n, e) = Gibs.bbox(lat, lon, km);
+    return Uri.parse(
+      'https://planetarycomputer.microsoft.com/api/stac/v1/collections/$collection/items'
+      '?bbox=${w.toStringAsFixed(4)},${s.toStringAsFixed(4)},${e.toStringAsFixed(4)},${n.toStringAsFixed(4)}'
+      '&datetime=${_iso(from)}/${_iso(to)}&limit=$limit',
+    );
+  }
+
+  static String _iso(DateTime d) => '${d.toUtc().toIso8601String().split('.').first.replaceAll('Z', '')}Z';
+
+  static List<SatScene> parse(Object? json) {
+    final feats = json is Map ? json['features'] : null;
+    if (feats is! List) return const [];
+    final out = <SatScene>[];
+    for (final f in feats) {
+      if (f is! Map) continue;
+      final p = f['properties'];
+      final t = p is Map ? DateTime.tryParse('${p['datetime'] ?? ''}') : null;
+      if (p is! Map || t == null || f['id'] is! String) continue;
+      out.add(
+        SatScene(
+          day: DateTime.utc(t.year, t.month, t.day),
+          cloud: (p['eo:cloud_cover'] as num?)?.toDouble() ?? 100,
+          mission: 'Sentinel-2',
+          id: f['id'] as String,
+        ),
+      );
+    }
+    return out;
+  }
+
+  /// Las teselas en color real de una escena.
+  static TileSource scene(String itemId, {String label = 'Sentinel-2'}) => TileSource(
+    id: 'pc:$itemId',
+    label: label,
+    template:
+        'https://planetarycomputer.microsoft.com/api/data/v1/item/tiles/WebMercatorQuad/{z}/{x}/{y}@1x'
+        '?collection=$collection&item=${Uri.encodeQueryComponent(itemId)}'
+        '&assets=visual&asset_bidx=visual%7C1%2C2%2C3&nodata=0&format=png',
+    attribution: 'Contiene datos modificados de Copernicus Sentinel · Microsoft Planetary Computer',
+    transparent: true,
+  );
+}
+
+// ─────────────────────────── Copernicus Data Space (cuenta del usuario) ──
+
+/// Qué se pide a la Process API de Copernicus.
+enum CdseView {
+  trueColor('Color real', 'sentinel-2-l2a', 1),
+  ndvi('Vegetación (NDVI)', 'sentinel-2-l2a', 1),
+  nbr('Zonas quemadas (NBR)', 'sentinel-2-l2a', 1),
+  radar('Radar (a través de nubes)', 'sentinel-1-grd', 2);
+
+  const CdseView(this.label, this.dataType, this.puFactor);
+  final String label;
+  final String dataType;
+
+  /// El radar ortorrectificado cuesta el doble de unidades.
+  final double puFactor;
+
+  String get evalscript => switch (this) {
+    CdseView.trueColor => Cdse.trueColorScript,
+    CdseView.ndvi => Cdse.ndviScript,
+    CdseView.nbr => Cdse.nbrScript,
+    CdseView.radar => Cdse.radarScript,
+  };
+}
+
+/// Copernicus Data Space Ecosystem (Sentinel Hub). Cuenta gratuita: 10.000
+/// unidades de proceso al mes; 1 unidad = una imagen de 512 × 512 con 3
+/// bandas.
+abstract final class Cdse {
+  static final tokenUrl = Uri.parse(
+    'https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token',
+  );
+  static final processUrl = Uri.parse('https://sh.dataspace.copernicus.eu/api/v1/process');
+  static const monthlyUnits = 10000.0;
+  static const signup = 'https://dataspace.copernicus.eu';
+
+  static String tokenBody(String clientId, String secret) =>
+      'grant_type=client_credentials&client_id=${Uri.encodeQueryComponent(clientId)}'
+      '&client_secret=${Uri.encodeQueryComponent(secret)}';
+
+  /// El token y cuándo caduca (con un minuto de margen).
+  static ({String token, DateTime expires})? parseToken(Object? json, DateTime now) {
+    if (json is! Map || json['access_token'] is! String) return null;
+    final secs = (json['expires_in'] as num?)?.toInt() ?? 300;
+    return (token: json['access_token'] as String, expires: now.add(Duration(seconds: secs > 90 ? secs - 60 : secs)));
+  }
+
+  static const trueColorScript = '''
+//VERSION=3
+function setup() {
+  return { input: ["B02", "B03", "B04", "dataMask"], output: { bands: 4 } };
+}
+function evaluatePixel(s) {
+  return [2.5 * s.B04, 2.5 * s.B03, 2.5 * s.B02, s.dataMask];
+}''';
+
+  static const ndviScript = '''
+//VERSION=3
+function setup() {
+  return { input: ["B04", "B08", "dataMask"], output: { bands: 4 } };
+}
+function evaluatePixel(s) {
+  var v = (s.B08 - s.B04) / (s.B08 + s.B04);
+  var c = colorBlend(v, [-0.2, 0, 0.2, 0.4, 0.6, 0.8],
+    [[0.05, 0.05, 0.05], [0.75, 0.75, 0.75], [0.86, 0.86, 0.55], [0.57, 0.75, 0.32], [0.24, 0.6, 0.2], [0.0, 0.4, 0.0]]);
+  return [c[0], c[1], c[2], s.dataMask];
+}''';
+
+  static const nbrScript = '''
+//VERSION=3
+function setup() {
+  return { input: ["B08", "B12", "dataMask"], output: { bands: 4 } };
+}
+function evaluatePixel(s) {
+  var v = (s.B08 - s.B12) / (s.B08 + s.B12);
+  var c = colorBlend(v, [-0.5, -0.1, 0.1, 0.3, 0.6],
+    [[0.5, 0.0, 0.0], [0.9, 0.3, 0.1], [0.95, 0.85, 0.5], [0.6, 0.8, 0.4], [0.1, 0.5, 0.1]]);
+  return [c[0], c[1], c[2], s.dataMask];
+}''';
+
+  static const radarScript = '''
+//VERSION=3
+function setup() {
+  return { input: ["VV", "dataMask"], output: { bands: 4 } };
+}
+function evaluatePixel(s) {
+  var v = Math.max(0, Math.log(s.VV) * 0.21714724095 + 1);
+  return [v, v, v, s.dataMask];
+}''';
+
+  /// Cuerpo de la petición: el mosaico con menos nubes (o el radar más
+  /// reciente) de la ventana, en una caja de [km] alrededor del punto.
+  static Map<String, Object?> processBody(
+    CdseView view,
+    double lat,
+    double lon,
+    DateTime from,
+    DateTime to, {
+    double km = 10,
+    int size = 512,
+    int maxCloud = 40,
+  }) {
+    final (s, w, n, e) = Gibs.bbox(lat, lon, km);
+    final range = {'from': from.toUtc().toIso8601String(), 'to': to.toUtc().toIso8601String()};
+    final radar = view == CdseView.radar;
+    return {
+      'input': {
+        'bounds': {
+          'bbox': [w, s, e, n],
+          'properties': {'crs': 'http://www.opengis.net/def/crs/EPSG/0/4326'},
+        },
+        'data': [
+          {
+            'type': view.dataType,
+            'dataFilter': radar
+                ? {'timeRange': range, 'mosaickingOrder': 'mostRecent', 'acquisitionMode': 'IW', 'polarization': 'DV'}
+                : {'timeRange': range, 'mosaickingOrder': 'leastCC', 'maxCloudCoverage': maxCloud},
+            if (radar) 'processing': {'orthorectify': true, 'backCoeff': 'GAMMA0_TERRAIN', 'demInstance': 'COPERNICUS_30'},
+          },
+        ],
+      },
+      'output': {
+        'width': size,
+        'height': size,
+        'responses': [
+          {
+            'identifier': 'default',
+            'format': {'type': 'image/png'},
+          },
+        ],
+      },
+      'evalscript': view.evalscript,
+    };
+  }
+
+  /// Unidades de proceso que gasta una imagen.
+  static double units(CdseView view, int width, int height) {
+    final px = width * height / (512 * 512);
+    return (px < 0.01 ? 0.01 : px) * view.puFactor;
+  }
+}
+
+/// Lo gastado de Copernicus cada mes (para no pasarse de la cuota).
+class PuMeter {
+  PuMeter([Map<String, double>? used]) : used = used ?? {};
+
+  /// Mes (AAAA-MM) → unidades.
+  final Map<String, double> used;
+
+  static String month(DateTime t) => '${t.year}-${t.month.toString().padLeft(2, '0')}';
+
+  double usedIn(DateTime now) => used[month(now)] ?? 0;
+  double left(DateTime now) => Cdse.monthlyUnits - usedIn(now);
+  bool canSpend(DateTime now, double units) => left(now) >= units;
+
+  void spend(DateTime now, double units) {
+    final m = month(now);
+    used[m] = (used[m] ?? 0) + units;
+    final oldest = month(DateTime.utc(now.year, now.month - 3));
+    used.removeWhere((k, _) => k.compareTo(oldest) < 0);
+  }
+
+  Map<String, Object?> toJson() => {for (final e in used.entries) e.key: e.value};
+
+  static PuMeter fromJson(Object? j) => PuMeter({
+    if (j is Map)
+      for (final e in j.entries)
+        if (e.value is num) '${e.key}': (e.value as num).toDouble(),
+  });
+}
+
+/// Por qué no hay imagen (dicho claro, en vez de "Sin imagen").
+enum ImageryIssue {
+  noKey('Añade tu cuenta gratuita de Copernicus para ver imágenes recientes, vegetación, quemado y radar.'),
+  badKey('Copernicus no acepta la clave: revisa el client id y el secret en «Fuentes y claves».'),
+  quota('Se ha gastado la cuota gratuita de Copernicus de este mes.'),
+  noPass('El satélite no pasó por aquí en esas fechas.'),
+  clouds(
+    'Todas las pasadas de esas fechas estaban tapadas por nubes (normal en invierno en el norte de Europa). '
+    'El radar ve a través.',
+  ),
+  tooCoarse('Esta capa no tiene detalle para una zona tan pequeña.'),
+  server('El servidor de imágenes devolvió un error.'),
+  offline('Sin conexión con el servidor de imágenes.');
+
+  const ImageryIssue(this.message);
+  final String message;
 }
