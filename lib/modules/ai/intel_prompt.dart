@@ -129,7 +129,7 @@ abstract final class IntelPrompt {
   /// y las referencias [E3] no cuentan: son demasiado comunes para juzgarlas).
   static List<String> unverified(String answer, List<AiEvidence> ev) {
     final allowed = {for (final e in ev) for (final m in _num.allMatches(e.text)) _norm(m.group(0)!)};
-    final clean = answer.replaceAll(RegExp(r'\[E\d+\]'), '');
+    final clean = answer.replaceAll(RegExp(r'\[[A-Z]\d+\]'), '');
     final out = <String>{};
     for (final m in _num.allMatches(clean)) {
       final n = _norm(m.group(0)!);
