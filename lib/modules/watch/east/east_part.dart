@@ -114,10 +114,7 @@ class EastPart implements WatchPart {
     _loaded = true;
     final j = s.part(id);
     if (j is! Map) return;
-    _incidents = [
-      for (final x in (j['incidents'] as List? ?? const []))
-        if (EastIncident.fromJson(x) case final i?) i,
-    ];
+    _incidents = [for (final x in (j['incidents'] as List? ?? const [])) ?EastIncident.fromJson(x)];
     _lastStates = {
       for (final e in ((j['states'] as Map?) ?? const {}).entries) '${e.key}': '${e.value}',
     };
