@@ -7,6 +7,7 @@ import '../../core/personal.dart';
 import '../../core/search.dart';
 import '../../core/tension.dart';
 import '../../core/warning.dart';
+import '../../core/watch.dart';
 import '../../core/watch_brief.dart';
 import 'briefing_prompt.dart';
 import 'intel_prompt.dart';

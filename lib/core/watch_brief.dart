@@ -141,7 +141,7 @@ abstract final class Briefing {
       if (essentials.length >= limits[BriefSection.essentials]!) break;
     }
     if (essentials.isNotEmpty) by[BriefSection.essentials] = essentials;
-    return {for (final s in BriefSection.values) if (by[s] case final l?) s: l};
+    return {for (final s in BriefSection.values) s: ?by[s]};
   }
 
   /// Edición del día en hora local (el briefing "de hoy" sale a las 07:00).
