@@ -21,6 +21,8 @@ import 'world_home.dart';
 import 'world_personal.dart';
 import 'world_tension.dart';
 import 'world_warning.dart';
+import 'intel_hub.dart';
+import 'watch_brief.dart';
 import 'satellite_sheet.dart';
 
 /// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
@@ -56,6 +58,11 @@ class WorldScreen extends StatelessWidget {
             onRefresh: () => bus.publish(WorldRefresh(source: 'ui', at: now())),
           ),
           const SizedBox(height: 16),
+          // El briefing del centro de inteligencia va primero: lo esencial de hoy.
+          BriefingCard(board: board, now: t),
+          const SizedBox(height: Ui.gap),
+          IntelHubEntry(board: board, bus: bus, now: now),
+          const SizedBox(height: Ui.gap),
           if (snap == null)
             const _Waiting()
           else ...[
