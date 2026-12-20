@@ -81,15 +81,19 @@ abstract final class Cmr {
   static List<SatScene> parse(Object? json, {String mission = ''}) {
     final entries = json is Map && json['feed'] is Map ? (json['feed'] as Map)['entry'] : null;
     if (entries is! List) return const [];
-    return [
-      for (final e in entries)
-        if (e is Map && DateTime.tryParse('${e['time_start'] ?? ''}') case final t?)
-          SatScene(
-            day: DateTime.utc(t.year, t.month, t.day),
-            cloud: double.tryParse('${e['cloud_cover'] ?? ''}') ?? 100,
-            mission: mission,
-          ),
-    ];
+    final out = <SatScene>[];
+    for (final e in entries) {
+      final t = e is Map ? DateTime.tryParse('${e['time_start'] ?? ''}') : null;
+      if (e is! Map || t == null) continue;
+      out.add(
+        SatScene(
+          day: DateTime.utc(t.year, t.month, t.day),
+          cloud: double.tryParse('${e['cloud_cover'] ?? ''}') ?? 100,
+          mission: mission,
+        ),
+      );
+    }
+    return out;
   }
 
   /// Antes y después de [event]: la pasada más limpia de antes (hasta 60
