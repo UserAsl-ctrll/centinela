@@ -14,6 +14,8 @@ import '../modules/intel/intel_module.dart';
 import '../modules/mesh/mesh_module.dart';
 import '../modules/navigation/navigation_module.dart';
 import '../modules/osint/osint_module.dart';
+import '../modules/watch/store.dart';
+import '../modules/watch/watch_module.dart';
 import '../modules/radar_ble/radar_ble_module.dart';
 
 /// ÚNICO sitio donde se conectan los módulos a la app.
@@ -26,6 +28,7 @@ List<SurvivalModule> buildModules() {
   final bleHub = UniversalBleScanHub(); // un solo escáner compartido
   return [
     IntelModule(),
+    WatchModule(parts: const [], disk: FileWatchDisk()),
     EnergyModule(),
     EnvironmentModule(),
     RadarBleModule(hub: bleHub),

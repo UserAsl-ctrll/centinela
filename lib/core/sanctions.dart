@@ -1,0 +1,49 @@
+/// Medios cuya difusión está prohibida en la UE (Reglamento 833/2014,
+/// art. 2f, y anexo XV; ampliado a sitios espejo en el paquete 20, del
+/// 23-04-2026). La prohibición alcanza a "plataformas, sitios web y apps":
+/// Centinela no recoge, guarda, enseña ni enlaza nada de estos dominios.
+///
+/// Para conocer la posición rusa se usan fuentes no sancionadas
+/// (Kremlin, Ministerio de Exteriores, Ministerio de Defensa, TASS,
+/// Interfax…). Revisar esta lista con cada paquete de sanciones.
+library;
+
+abstract final class EuSanctions {
+  /// Dominios (y sus subdominios) bloqueados.
+  static const domains = <String>{
+    // RT y filiales; Ruptly
+    'rt.com', 'rttv.ru', 'russian.rt.com', 'actualidad-rt.com', 'esrt.online', 'rtde.tech', 'rtde.live',
+    'francais.rt.com', 'rt.rs', 'ruptly.tv',
+    // Sputnik
+    'sputniknews.com', 'sputnikglobe.com', 'sputniknews.ru', 'sputnik-news.ru', 'snanews.de',
+    // VGTRK: Rossiya RTR/RTR Planeta, Rossiya 1, Rossiya 24, Vesti
+    'vesti.ru', 'smotrim.ru', 'russia.tv', 'rtr-planeta.com', 'vgtrk.ru',
+    // TV Centre, NTV, REN TV, Pervyi Kanal, Zvezda
+    'tvc.ru', 'ntv.ru', 'ren.tv', '1tv.ru', '1tv.com', 'tvzvezda.ru', 'redstar.ru',
+    // RIA Novosti, Izvestia, Rossiyskaya Gazeta, Lenta
+    'ria.ru', 'iz.ru', 'rg.ru', 'lenta.ru',
+    // Oriental Review, Tsargrad, New Eastern Outlook, Katehon, Spas
+    'orientalreview.org', 'orientalreview.su', 'tsargrad.tv', 'journal-neo.org', 'journal-neo.su', 'katehon.com',
+    'spastv.ru',
+    // EADaily, Fondsk, NewsFront, RuBaltic, SouthFront, Strategic Culture Foundation
+    'eadaily.com', 'fondsk.ru', 'news-front.info', 'news-front.su', 'rubaltic.ru', 'southfront.org',
+    'southfront.press', 'strategic-culture.org', 'strategic-culture.su',
+    // Voice of Europe
+    'voice-of-europe.eu',
+  };
+
+  static bool isBlocked(Uri uri) {
+    var host = uri.host.toLowerCase();
+    if (host.startsWith('www.')) host = host.substring(4);
+    for (final d in domains) {
+      if (host == d || host.endsWith('.$d')) return true;
+    }
+    return false;
+  }
+
+  static bool isBlockedUrl(String? url) {
+    if (url == null) return false;
+    final u = Uri.tryParse(url);
+    return u != null && isBlocked(u);
+  }
+}

@@ -1,0 +1,219 @@
+import 'dart:async';
+import 'dart:math';
+
+import '../../core/events.dart';
+import '../../core/module.dart';
+import '../../core/watch.dart';
+import 'alerts.dart';
+import 'net.dart';
+import 'part.dart';
+import 'store.dart';
+
+/// Claves opcionales del usuario (Copernicus, Earthdata…). Las guarda la
+/// app cifradas; aquí solo se leen.
+abstract class WatchKeys {
+  Future<Map<String, String>> read();
+}
+
+class NoWatchKeys implements WatchKeys {
+  const NoWatchKeys();
+  @override
+  Future<Map<String, String>> read() async => const {};
+}
+
+/// El centro de inteligencia: recoge a tres velocidades, guarda, analiza
+/// por partes y propone alertas. Funciona solo, sin servidor.
+class WatchModule implements SurvivalModule {
+  WatchModule({
+    required this.parts,
+    WatchNet? net,
+    WatchDisk? disk,
+    this.keys = const NoWatchKeys(),
+    this.home = 'BE',
+    this.tick = const Duration(minutes: 1),
+    this.collectTimeout = const Duration(seconds: 90),
+    this.saveEvery = const Duration(minutes: 10),
+    this.parallel = 4,
+    this.autoStart = true,
+  }) : net = net ?? HttpWatchNet(),
+       disk = disk ?? MemoryWatchDisk();
+
+  final List<WatchPart> parts;
+  final WatchNet net;
+  final WatchDisk disk;
+  final WatchKeys keys;
+  final String home;
+
+  /// Cada cuánto mira qué recolectores tocan.
+  final Duration tick;
+  final Duration collectTimeout;
+  final Duration saveEvery;
+
+  /// Recolectores a la vez.
+  final int parallel;
+
+  /// false en pruebas: las vueltas se lanzan a mano con [cycle].
+  final bool autoStart;
+
+  @override
+  String get id => 'watch';
+  @override
+  String get name => 'Centro de inteligencia';
+  @override
+  String get description => 'Barrido mundial, flanco este, voces de todas las partes, casos y alertas';
+  @override
+  EnergyCost get energyCost => EnergyCost.medium;
+
+  late ModuleContext _ctx;
+  WatchStore store = WatchStore();
+  late final AlertDesk desk = AlertDesk(store: store, publish: (e) => _ctx.bus.publish(e), source: id);
+  final _subs = <StreamSubscription<dynamic>>[];
+  Timer? _timer;
+  bool _running = false;
+  DateTime? _saved;
+
+  List<Collector> get collectors => [for (final p in parts) ...p.collectors];
+
+  @override
+  Future<Availability> checkAvailability() async => const Availability.ok();
+
+  @override
+  Future<void> start(ModuleContext ctx) async {
+    _ctx = ctx;
+    try {
+      final b = await disk.read();
+      if (b != null) store = WatchStore.decode(b);
+    } catch (_) {}
+    _subs
+      ..add(ctx.bus.on<WatchRefresh>().listen((e) => unawaited(cycle(force: true, full: e.full))))
+      ..add(
+        ctx.bus.on<IntelAlertFeedback>().listen(
+          (e) => store.feedback.add((key: e.key, value: e.feedback, at: ctx.now())),
+        ),
+      );
+    // Lo guardado, al momento (sin esperar a la red).
+    await _analyze(const [], full: false);
+    _publishHealth();
+    if (autoStart) {
+      _timer = Timer.periodic(tick, (_) => unawaited(cycle()));
+      unawaited(Future<void>.delayed(const Duration(seconds: 15), cycle));
+    }
+  }
+
+  bool get _saving => _ctx.energyMode.value == EnergyMode.saver;
+
+  /// Cuándo toca de nuevo: su ritmo, más espera si viene fallando.
+  DateTime _due(Collector c) {
+    final h = store.health[c.id];
+    final last = h?.lastTry;
+    if (last == null) return DateTime.fromMillisecondsSinceEpoch(0, isUtc: true);
+    final back = h!.failures == 0 ? 1 : min(pow(2, h.failures).toInt(), 12);
+    final wait = c.speed.every * back;
+    return last.add(wait > const Duration(hours: 24) ? const Duration(hours: 24) : wait);
+  }
+
+  /// Una vuelta: recoge lo que toque, analiza y guarda.
+  Future<void> cycle({bool force = false, bool full = false}) async {
+    if (_running) return;
+    _running = true;
+    try {
+      final now = _ctx.now();
+      final due = [
+        for (final c in collectors)
+          if ((force && (full || !c.heavy)) || !_due(c).isAfter(now))
+            if (!_saving || c.speed == Speed.fast || force) c,
+      ];
+      final k = due.isEmpty ? const <String, String>{} : await keys.read();
+      final fresh = <Observation>[];
+      for (var i = 0; i < due.length; i += parallel) {
+        final batch = due.sublist(i, min(i + parallel, due.length));
+        final got = await Future.wait([for (final c in batch) _collect(c, now, k)]);
+        for (final g in got) {
+          fresh.addAll(store.add(g));
+        }
+      }
+      await _analyze(fresh, full: full);
+      store.prune(now);
+      _publishHealth();
+      if (_saved == null || now.difference(_saved!) >= saveEvery) {
+        await save();
+      }
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<List<Observation>> _collect(Collector c, DateTime now, Map<String, String> k) async {
+    final prev = store.health[c.id];
+    try {
+      final got = await c
+          .collect(CollectContext(net: net, now: now, store: store, home: home, keys: k))
+          .timeout(collectTimeout);
+      final day = now.subtract(const Duration(hours: 24));
+      store.health[c.id] = SourceHealth(
+        sourceId: c.id,
+        lastOk: now,
+        lastTry: now,
+        failures: 0,
+        observations24h: got.where((o) => o.at.isAfter(day)).length,
+      );
+      return got;
+    } catch (e) {
+      store.health[c.id] = SourceHealth(
+        sourceId: c.id,
+        lastOk: prev?.lastOk,
+        lastTry: now,
+        lastError: e is TimeoutException ? 'Tiempo agotado' : '$e',
+        failures: (prev?.failures ?? 0) + 1,
+        observations24h: prev?.observations24h ?? 0,
+      );
+      return const [];
+    }
+  }
+
+  Future<void> _analyze(List<Observation> fresh, {required bool full}) async {
+    final run = WatchRun(
+      now: _ctx.now(),
+      store: store,
+      home: home,
+      board: _ctx.blackboard,
+      publish: _ctx.bus.publish,
+      alert: (a) => desk.propose(a),
+      fresh: fresh,
+      full: full,
+    );
+    for (final p in parts) {
+      try {
+        await p.analyze(run);
+      } catch (_) {
+        // Una parte que falla no tumba a las demás.
+      }
+    }
+  }
+
+  void _publishHealth() => _ctx.bus.publish(
+    SourceHealthReport(
+      source: id,
+      at: _ctx.now(),
+      sources: [for (final c in collectors) ...c.sources],
+      health: Map.of(store.health),
+    ),
+  );
+
+  Future<void> save() async {
+    try {
+      await disk.write(store.encode());
+      _saved = _ctx.now();
+    } catch (_) {}
+  }
+
+  @override
+  Future<void> stop() async {
+    _timer?.cancel();
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    _subs.clear();
+    await save();
+  }
+}

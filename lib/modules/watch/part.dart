@@ -1,0 +1,78 @@
+import '../../core/blackboard.dart';
+import '../../core/events.dart';
+import '../../core/watch.dart';
+import 'net.dart';
+import 'store.dart';
+
+/// Lo que necesita un recolector.
+class CollectContext {
+  const CollectContext({required this.net, required this.now, required this.store, required this.home, this.keys = const {}});
+  final WatchNet net;
+  final DateTime now;
+  final WatchStore store;
+
+  /// País de casa (ISO2), p. ej. BE.
+  final String home;
+
+  /// Claves opcionales del usuario (Copernicus, Earthdata…), ya descifradas.
+  final Map<String, String> keys;
+}
+
+/// Trae observaciones de una fuente (o de varias del mismo tipo).
+abstract class Collector {
+  /// Único; sirve también para la salud de la fuente.
+  String get id;
+
+  /// Fuentes que cubre (para créditos y salud).
+  List<IntelSource> get sources;
+  Speed get speed;
+
+  /// Lo pesado solo con Wi-Fi o al cargar (no aplica aún: se respeta el ritmo).
+  bool get heavy => speed == Speed.heavy;
+
+  /// Devuelve observaciones; puede lanzar [WatchNetError] (se apunta como fallo).
+  Future<List<Observation>> collect(CollectContext c);
+}
+
+/// Lo que recibe una parte al analizar, tras cada vuelta.
+class WatchRun {
+  WatchRun({
+    required this.now,
+    required this.store,
+    required this.home,
+    required this.board,
+    required this.publish,
+    required this.alert,
+    this.fresh = const [],
+    this.full = false,
+  });
+  final DateTime now;
+  final WatchStore store;
+  final String home;
+
+  /// Para leer lo que publican otros módulos (WorldSnapshot, WarningBoard…).
+  final Blackboard board;
+
+  /// Publicar en el bus (tableros de cada parte).
+  final void Function(AppEvent e) publish;
+
+  /// Proponer una alerta: la mesa decide si se notifica (presupuesto,
+  /// histéresis, deduplicación).
+  final void Function(IntelAlert a) alert;
+
+  /// Observaciones nuevas de esta vuelta (de todas las partes).
+  final List<Observation> fresh;
+
+  /// Vuelta completa (con lo pesado).
+  final bool full;
+}
+
+/// Una parte del centro (barrido mundial, flanco este, voces, casos…):
+/// sus recolectores y su análisis.
+abstract class WatchPart {
+  String get id;
+  List<Collector> get collectors;
+
+  /// Se llama al arrancar (con lo guardado) y tras cada vuelta.
+  Future<void> analyze(WatchRun run);
+}
