@@ -184,6 +184,8 @@ void main() {
     expect(find.textContaining('desde el 19/12'), findsWidgets, reason: 'aviso previsto, aún no ha empezado');
     expect(find.text('Terremoto M2,7'), findsOneWidget);
     expect(find.text('Y 2 avisos más en los alrededores.'), findsOneWidget);
+    await tester.ensureVisible(find.textContaining('en tu zona'));
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining('en tu zona'));
     await tester.pumpAndSettle();
     expect(find.text('TE AFECTA'), findsOneWidget);
@@ -376,6 +378,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.scrollUntilVisible(find.text('IMPACTO EN BÉLGICA'), 200);
     expect(find.text('IMPACTO EN BÉLGICA'), findsOneWidget);
     expect(find.text('Seguridad'), findsOneWidget);
     expect(find.text('Medio'), findsOneWidget);
