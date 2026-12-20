@@ -170,7 +170,7 @@ void main() {
       expect(v.assessmentOf(accident)!.band, IcdBand.unlikely, reason: 'no descartado');
       expect(v.missing, contains('No hay pruebas técnicas ni judiciales'));
       expect(v.devil, contains('Contra «Sabotaje de un actor estatal ruso (GRU)»'));
-      expect(v.data.interests.join(' '), contains('no para confirmarlas'));
+      expect(v.data.interests.join(' '), contains('nunca para confirmarlas'));
       // Las negaciones rusas de la hipótesis rusa pesan poco.
       final denial = v.data.claims.firstWhere((c) => c.id.endsWith('zajarova-1218'));
       expect(CaseMath.diagnosticity(denial, v.data.hypotheses.firstWhere((x) => x.id == gru)), 0.25);
