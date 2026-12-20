@@ -534,7 +534,7 @@ class _State {
       },
       since: {
         for (final e in ((m['since'] as Map?) ?? const {}).entries)
-          if (DateTime.tryParse('${e.value}') case final d?) '${e.key}': d,
+          '${e.key}': ?DateTime.tryParse('${e.value}'),
       },
       offDay: (m['offDay'] as num?)?.toInt() ?? 0,
       offShown: {for (final x in (m['offShown'] as List? ?? const [])) '$x'},
