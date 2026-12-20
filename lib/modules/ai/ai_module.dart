@@ -6,6 +6,7 @@ import '../../core/module.dart';
 import '../../core/personal.dart';
 import '../../core/search.dart';
 import '../../core/tension.dart';
+import '../../core/warning.dart';
 import 'intel_prompt.dart';
 import 'library_index.dart';
 import 'runtime.dart';
@@ -102,6 +103,7 @@ class AiModule implements SurvivalModule {
       ..add(ctx.bus.on<AiWarmUp>().listen(_warmUp))
       ..add(ctx.bus.on<SearchCorpus>().listen((c) => library.setDocs(c.name, c.docs)))
       ..add(ctx.bus.on<TensionReport>().listen((t) => library.setDocs('tension', Search.tension(t))))
+      ..add(ctx.bus.on<WarningBoard>().listen((w) => library.setDocs('guerra', Search.warnings(w))))
       ..add(
         ctx.bus.on<WorldSnapshot>().listen((s) {
           library.setDocs('mundo', Search.world(s));
@@ -113,6 +115,7 @@ class AiModule implements SurvivalModule {
     if (ctx.blackboard.latest<WorldSnapshot>() case final w?) library.setDocs('mundo', Search.world(w));
     if (ctx.blackboard.latest<TensionReport>() case final t?) library.setDocs('tension', Search.tension(t));
     if (ctx.blackboard.latest<SearchCorpus>() case final c?) library.setDocs(c.name, c.docs);
+    if (ctx.blackboard.latest<WarningBoard>() case final w?) library.setDocs('guerra', Search.warnings(w));
     ctx.energyMode.addListener(_energyChanged);
     _energyChanged();
     if (startDelay == Duration.zero) {
@@ -263,7 +266,12 @@ class AiModule implements SurvivalModule {
       if (_lastBrief != null && now.difference(_lastBrief!) < autoEvery) return null;
       if (dg == _lastDigest) return null;
     }
-    final ev = IntelPrompt.evidence(world: world, tension: tension, profile: profile);
+    final ev = IntelPrompt.evidence(
+      world: world,
+      tension: tension,
+      profile: profile,
+      warning: board.latest<WarningBoard>(),
+    );
     if (ev.isEmpty) {
       if (force) _ctx.bus.publish(_failed(modelId, 'Aún no hay datos del vigía que explicar.'));
       return null;

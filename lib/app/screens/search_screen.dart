@@ -13,6 +13,7 @@ import '../../core/remedies.dart';
 import '../../core/safety.dart';
 import '../../core/search.dart';
 import '../../core/tension.dart';
+import '../../core/warning.dart';
 import '../library/library.dart';
 import '../library/plant_photos.dart';
 import '../ui/components.dart';
@@ -181,6 +182,7 @@ class _SearchScreenState extends State<SearchScreen> {
       if (_remedies case final r?) ...Search.remedies(r),
       if (b.latest<WorldSnapshot>() case final w?) ...Search.world(w),
       if (b.latest<TensionReport>() case final t?) ...Search.tension(t),
+      if (b.latest<WarningBoard>() case final w?) ...Search.warnings(w),
       ...Search.history(),
     ]);
   }

@@ -25,6 +25,7 @@ import 'precedents.dart';
 import 'remedies.dart';
 import 'safety.dart';
 import 'tension.dart';
+import 'warning.dart';
 
 /// De qué parte de Centinela sale un resultado.
 enum SearchSection {
@@ -295,6 +296,23 @@ abstract final class Search {
         title: '${p.when} · ${p.title}',
         text: [p.trigger, p.happened, p.lesson, ...p.keywords].join(' · '),
         url: p.url,
+      ),
+  ];
+
+  /// Señales previas a una guerra: un documento por país con convergencia.
+  static List<SearchDoc> warnings(WarningBoard b) => [
+    for (final c in b.countries.where((c) => c.dims.length >= 2))
+      SearchDoc(
+        id: 'warn:${c.code}',
+        section: SearchSection.mundo,
+        kind: SearchKind.alert,
+        title: 'Señales previas a una guerra en ${c.name}: ${c.level.label}',
+        text: [
+          '${c.dims.length} de 10 dimensiones',
+          for (final i in c.indicators) '${i.dim.label}: ${i.label}${i.detail == null ? '' : ' (${i.detail})'}',
+          if (c.views case final v?) 'VIEWS ${(v.probability * 100).round()} % de conflicto armado el próximo mes',
+        ].join(' · '),
+        url: c.indicators.map((i) => i.url).nonNulls.firstOrNull,
       ),
   ];
 

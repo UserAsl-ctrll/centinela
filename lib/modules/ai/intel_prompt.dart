@@ -2,6 +2,7 @@ import '../../core/ai.dart';
 import '../../core/events.dart';
 import '../../core/personal.dart';
 import '../../core/tension.dart';
+import '../../core/warning.dart';
 
 /// Lo que el modelo de inteligencia recibe y cómo se comprueba lo que dice.
 ///
@@ -19,7 +20,12 @@ abstract final class IntelPrompt {
       'hechos, nombres ni cifras. Cita la evidencia entre corchetes, por ejemplo [E3]. Si la evidencia no basta '
       'para algo, dilo. No exageres ni alarmes: separa lo seguro de lo posible.';
 
-  static List<AiEvidence> evidence({WorldSnapshot? world, TensionReport? tension, PersonalProfile? profile}) {
+  static List<AiEvidence> evidence({
+    WorldSnapshot? world,
+    TensionReport? tension,
+    PersonalProfile? profile,
+    WarningBoard? warning,
+  }) {
     final out = <String>[];
     final urls = <String?>[];
     void add(String s, [String? url]) {
@@ -49,6 +55,13 @@ abstract final class IntelPrompt {
       for (final i in top.where((i) => i.level.index >= WorldLevel.high.index).take(6)) {
         add('${i.place ?? i.country ?? ''}: ${i.title}${i.isNear ? ' (cerca de ti)' : ''}.', i.url);
       }
+    }
+    for (final c in warning?.countries.where((c) => c.level.index >= WarningLevel.convergence.index).take(3) ?? const <WarningCountry>[]) {
+      add(
+        'Señales previas a una guerra en ${c.name}: ${c.level.label.toLowerCase()}, ${c.dims.length} de 10 dimensiones '
+        '(${[for (final d in c.dims) d.label.toLowerCase()].join(', ')})'
+        '${c.views == null ? '' : '; VIEWS da ${(c.views!.probability * 100).round()} % de conflicto armado el próximo mes'}.',
+      );
     }
     if (tension != null) {
       add('Tensión social en ${tension.countryName}: ${tension.levelLabel.toLowerCase()}, peldaño «${tension.stage.label}». ${tension.headline}.');
