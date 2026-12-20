@@ -23,6 +23,7 @@ import 'world_personal.dart';
 import 'world_tension.dart';
 import 'world_warning.dart';
 import 'intel_hub.dart';
+import 'intel_map.dart';
 import 'watch_east.dart';
 import 'watch_brief.dart';
 import 'satellite_sheet.dart';
@@ -69,6 +70,8 @@ class WorldScreen extends StatelessWidget {
             const SizedBox(height: Ui.gap),
           ],
           IntelHubEntry(board: board, bus: bus, now: now),
+          const SizedBox(height: Ui.gap),
+          WorldMapEntry(board: board, now: now),
           const SizedBox(height: Ui.gap),
           if (snap == null)
             const _Waiting()

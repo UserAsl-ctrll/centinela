@@ -3,6 +3,7 @@ import '../core/module.dart';
 import '../modules/ai/ai_module.dart';
 import '../modules/ai/edge_runtime.dart';
 import '../modules/ai/vector_cache.dart';
+import 'keys/user_keys.dart';
 import 'night_probe.dart';
 import '../modules/background/background_module.dart';
 import '../modules/compass/compass_module.dart';
@@ -37,6 +38,7 @@ List<SurvivalModule> buildModules() {
     WatchModule(
       parts: [SweepPart(), EastPart(), VoicesPart(), DimsPart(), CasesPart(), BriefPart()],
       disk: FileWatchDisk(),
+      keys: AppWatchKeys(),
     ),
     EnergyModule(),
     EnvironmentModule(),
