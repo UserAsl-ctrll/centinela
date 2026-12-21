@@ -1,0 +1,368 @@
+import 'dart:async';
+
+import '../../core/ai.dart';
+import '../../core/events.dart';
+import '../../core/module.dart';
+import '../../core/translate.dart';
+import '../../core/watch.dart';
+import '../../core/watch_dims.dart';
+import '../../core/watch_east.dart';
+import '../../core/watch_sweep.dart';
+import '../../core/watch_voices.dart';
+import 'store.dart';
+
+/// Un texto que hace falta traducir.
+class _Want {
+  const _Want(this.text, {this.lang, this.obs, this.detect = false, this.summary = false});
+  final String text;
+  final String? lang;
+  final String? obs;
+  final bool detect;
+  final bool summary;
+}
+
+/// La traducción dentro del centro: lo recién llegado antes de analizarlo
+/// (con tope de tiempo, para no frenar la vuelta) y después, en segundo
+/// plano, lo que se ve en pantalla y lo que quede pendiente.
+class TranslateStep {
+  TranslateStep(
+    this.translator, {
+    this.source = 'watch',
+    this.freshLimit = 40,
+    this.freshBudget = const Duration(seconds: 15),
+    this.backlogLimit = 120,
+    this.backlogBudget = const Duration(seconds: 90),
+  });
+
+  final Translator translator;
+  final String source;
+  final int freshLimit;
+  final Duration freshBudget;
+  final int backlogLimit;
+  final Duration backlogBudget;
+
+  late ModuleContext _ctx;
+  late WatchStore Function() _store;
+  final _subs = <StreamSubscription<dynamic>>[];
+  bool _busy = false;
+  int _version = 0;
+  bool _dirty = true;
+  int pending = 0;
+  Set<String> _downloaded = const {};
+  Map<String, int> _needed = const {};
+  Future<void>? _running;
+
+  /// Lo que está corriendo en segundo plano (para las pruebas).
+  Future<void> get idle => _running ?? Future<void>.value();
+
+  bool get _saver => _ctx.energyMode.value == EnergyMode.saver;
+
+  void start(ModuleContext ctx, WatchStore Function() store) {
+    _ctx = ctx;
+    _store = store;
+    translator.fallback ??= BusAiFallback(ctx, source: source);
+    translator.onModels = () => unawaited(refreshModels());
+    restore();
+    _subs.add(ctx.bus.on<TranslationCommand>().listen((c) => unawaited(command(c))));
+    _needed = _languages();
+    translator.autoLangs = _auto(_needed);
+    publishBook();
+    unawaited(refreshModels());
+  }
+
+  Future<void> stop() async {
+    for (final s in _subs) {
+      await s.cancel();
+    }
+    _subs.clear();
+    await translator.close();
+  }
+
+  void restore() {
+    final s = _store();
+    translator.prefs = TranslationPrefs.fromJson(s.part('translate_cfg'));
+    translator.cache.load(s.part('translate'));
+  }
+
+  void persist() {
+    final s = _store();
+    s.setPart('translate_cfg', translator.prefs.toJson());
+    s.setPart('translate', translator.cache.toJson());
+  }
+
+  /// Traduce los títulos de lo recién llegado antes del análisis, para que
+  /// las alertas y el briefing salgan ya en español. Lo que no cabe en el
+  /// tope se queda para [backlog].
+  Future<List<Observation>> fresh(List<Observation> list) async {
+    if (!translator.prefs.enabled || list.isEmpty) return list;
+    final limit = _saver ? 10 : freshLimit;
+    final budget = _saver ? const Duration(seconds: 5) : freshBudget;
+    final sw = Stopwatch()..start();
+    final out = [...list];
+    final order = [
+      for (var i = 0; i < out.length; i++)
+        if (out[i].sourceId != 'gdelt' && !out[i].translated) i,
+    ]..sort((a, b) => out[b].at.compareTo(out[a].at));
+    var n = 0;
+    for (final i in order) {
+      if (n >= limit || sw.elapsed > budget) break;
+      n++;
+      final t = await _observation(out[i], summary: false);
+      if (t != null) out[i] = t;
+    }
+    return out;
+  }
+
+  /// Después de la vuelta, sin esperar: lo que se ve y lo pendiente.
+  void afterCycle() {
+    if (_busy || !translator.prefs.enabled) {
+      if (_dirty) publishBook();
+      return;
+    }
+    _running = backlog();
+    unawaited(_running);
+  }
+
+  Future<void> backlog() async {
+    if (_busy) return;
+    _busy = true;
+    try {
+      final now = _ctx.now();
+      translator.cache.prune(now);
+      _needed = _languages();
+      translator.autoLangs = _auto(_needed);
+      final wants = _wanted(now);
+      final limit = _saver ? 20 : backlogLimit;
+      final budget = _saver ? const Duration(seconds: 20) : backlogBudget;
+      final sw = Stopwatch()..start();
+      var n = 0;
+      for (final w in wants) {
+        if (n >= limit || sw.elapsed > budget) break;
+        n++;
+        try {
+          final o = w.obs == null ? null : _store().observation(w.obs!);
+          if (o != null && !w.summary) {
+            await _observation(o, summary: o.summary.length > 20 && o.sourceId != 'gdelt');
+          } else {
+            final e = await translator.toSpanish(
+              w.text,
+              lang: w.lang,
+              detect: w.detect || w.lang == 'en',
+              max: w.summary ? Translator.maxSummary : Translator.maxTitle,
+            );
+            if (e != null) _dirty = true;
+          }
+        } catch (_) {
+          // Una traducción que falla no para las demás.
+        }
+      }
+      pending = wants.length - n;
+    } finally {
+      _busy = false;
+      publishBook();
+      publishState();
+    }
+  }
+
+  Future<Observation?> _observation(Observation o, {required bool summary}) async {
+    final e = o.titleEs != null ? null : await translator.toSpanish(o.title, lang: o.lang, detect: o.lang == 'en' || o.sourceId == 'gdelt');
+    TranslationEntry? m;
+    if (summary && o.summaryEs == null) {
+      m = await translator.toSpanish(o.summary, lang: e?.lang ?? o.lang, detect: e == null && o.lang == 'en', max: Translator.maxSummary);
+    }
+    if (e == null && m == null) return null;
+    _dirty = true;
+    final u = o.withSpanish(title: e?.es, summary: m?.es);
+    _store().replace(u);
+    return u;
+  }
+
+  /// Lo que hace falta traducir, primero lo que se ve.
+  List<_Want> _wanted(DateTime now) {
+    final store = _store();
+    final b = _ctx.blackboard;
+    final cache = translator.cache;
+    final out = <String, _Want>{};
+    final byTitle = <String, Observation>{};
+    final recent = store.observations(since: now.subtract(const Duration(days: 7))).where((o) => o.sourceId != 'gdelt');
+    for (final o in recent) {
+      byTitle[o.title] = o;
+    }
+    void add(String text, {String? lang, String? obs, bool detect = false, bool summary = false}) {
+      final t = text.trim();
+      if (t.length < 3 || out.containsKey(t) || cache.peek(t) != null) return;
+      final o = obs != null ? store.observation(obs) : byTitle[t];
+      if (o != null && !summary && o.titleEs != null) return;
+      out[t] = _Want(t, lang: lang ?? o?.lang, obs: summary ? null : o?.id, detect: detect, summary: summary);
+    }
+
+    // 1) Lo que se ve en pantalla.
+    for (final i in b.latest<EastFlankBoard>()?.incidents ?? const <EastIncident>[]) {
+      add(i.title, obs: i.id);
+    }
+    for (final t in b.latest<VoicesBoard>()?.topics ?? const <VoiceTopic>[]) {
+      for (final s in t.slots) {
+        for (final it in s.items) {
+          add(it.title, lang: it.lang);
+          if (it.summary.length > 20) add(it.summary, lang: it.lang, summary: true);
+        }
+      }
+    }
+    final sweep = b.latest<GlobalSweep>();
+    for (final o in sweep?.offRadar ?? const <OffRadarItem>[]) {
+      add(o.title, detect: true);
+    }
+    for (final a in sweep?.anomalies ?? const <SweepAnomaly>[]) {
+      for (final r in a.refs.take(5)) {
+        add(r.title, detect: true);
+      }
+    }
+    for (final d in b.latest<DimensionsBoard>()?.boards.values ?? const <DimensionBoard>[]) {
+      for (final it in d.items) {
+        add(it.title, obs: it.id);
+        if (it.detail.length > 20) add(it.detail, lang: store.observation(it.id)?.lang, summary: true);
+      }
+    }
+    // 2) Lo que llegó y no se ha traducido (lo más nuevo antes).
+    final rest = recent.where((o) => !o.translated && Langs.canon(o.lang) != 'es').toList()..sort((a, b) => b.at.compareTo(a.at));
+    for (final o in rest.take(400)) {
+      add(o.title, lang: o.lang, obs: o.id);
+    }
+    return out.values.toList();
+  }
+
+  /// Idiomas de las fuentes en 7 días → cuántas noticias (sin el español).
+  Map<String, int> _languages() {
+    final now = _ctx.now();
+    final m = <String, int>{};
+    for (final o in _store().observations(since: now.subtract(const Duration(days: 7)))) {
+      if (o.sourceId == 'gdelt') continue;
+      final l = Langs.canon(o.lang);
+      if (l == null || l == 'es') continue;
+      m[l] = (m[l] ?? 0) + 1;
+    }
+    for (final e in translator.cache.entries) {
+      m.putIfAbsent(e.lang, () => 1);
+    }
+    return m;
+  }
+
+  /// Los que se descargan solos: español, inglés y los más usados.
+  Set<String> _auto(Map<String, int> needed) {
+    final e = translator.engine;
+    if (e == null) return const {};
+    final top = (needed.entries.map((x) => MapEntry(Langs.viaCroatian.contains(x.key) ? 'hr' : x.key, x.value)).where((x) => x.key != 'en' && e.supported.contains(x.key)).toList()
+          ..sort((a, b) => b.value.compareTo(a.value)))
+        .map((x) => x.key)
+        .toSet()
+        .take(translator.prefs.maxAuto - 2);
+    return {'es', 'en', ...top};
+  }
+
+  Future<void> refreshModels() async {
+    final e = translator.engine;
+    if (e == null) {
+      publishState();
+      return;
+    }
+    final have = <String>{};
+    for (final l in e.supported) {
+      try {
+        if (await e.hasModel(l)) have.add(l);
+      } catch (_) {}
+    }
+    _downloaded = have;
+    publishState();
+  }
+
+  Future<void> command(TranslationCommand c) async {
+    translator.prefs = translator.prefs.copyWith(enabled: c.enabled, wifiOnly: c.wifiOnly, auto: c.auto);
+    final d = c.download;
+    if (d != null) {
+      for (final l in {d, Translator.target, if (d != 'en') 'en'}) {
+        if (!_downloaded.contains(l)) translator.requestDownload(l, onDone: translator.onModels);
+      }
+    }
+    final r = c.remove;
+    if (r != null) await translator.removeModel(r);
+    if (c.clear) {
+      translator.cache.clear();
+      final store = _store();
+      for (final o in store.observations().where((o) => o.translated).toList()) {
+        final j = o.toJson()
+          ..remove('te')
+          ..remove('me');
+        final plain = Observation.fromJson(j);
+        if (plain != null) store.replace(plain);
+      }
+      _dirty = true;
+    }
+    persist();
+    publishState();
+    if (r != null || c.refresh || d != null) await refreshModels();
+    publishBook();
+    if ((c.enabled ?? false) || c.clear) afterCycle();
+  }
+
+  void publishBook() {
+    _dirty = false;
+    _ctx.bus.publish(TranslationBook(source: source, at: _ctx.now(), cache: translator.cache, version: ++_version));
+  }
+
+  void publishState() {
+    final e = translator.engine;
+    _ctx.bus.publish(
+      TranslationState(
+        source: source,
+        at: _ctx.now(),
+        available: e != null,
+        prefs: translator.prefs,
+        supported: e?.supported ?? const {},
+        downloaded: _downloaded,
+        downloading: {...translator.downloading},
+        failed: {...translator.failed},
+        needed: _needed,
+        saved: translator.cache.length,
+        doubtful: translator.cache.entries.where((x) => x.doubtful).length,
+        pending: pending,
+        fallback: translator.fallback?.available ?? false,
+        reason: e == null ? 'Este dispositivo no tiene el traductor de Google ML Kit (solo Android e iOS de 64 bits).' : null,
+      ),
+    );
+  }
+}
+
+/// Respaldo por el bus: pide la traducción a la IA local y espera.
+class BusAiFallback implements TranslationFallback {
+  BusAiFallback(this.ctx, {this.source = 'watch'});
+  final ModuleContext ctx;
+  final String source;
+  bool _answered = false;
+  DateTime? _deadUntil;
+  int _n = 0;
+
+  @override
+  bool get available {
+    final dead = _deadUntil;
+    if (dead != null && ctx.now().isBefore(dead)) return false;
+    final s = ctx.blackboard.latest<AiState>();
+    return s != null && s.supported && s.active.containsKey(AiTask.intel);
+  }
+
+  @override
+  Future<String?> translate(String text, String lang) async {
+    final id = 'tr:${ctx.now().microsecondsSinceEpoch}:${_n++}';
+    final answer = ctx.bus.on<AiTranslateResult>().firstWhere((r) => r.id == id).timeout(Duration(seconds: _answered ? 120 : 45));
+    ctx.bus.publish(AiTranslateRequest(source: source, at: ctx.now(), id: id, text: text, lang: lang));
+    try {
+      final r = await answer;
+      _answered = true;
+      final t = r.text;
+      return t == null ? null : AiTranslatePrompt.read(t, text);
+    } on TimeoutException {
+      // Nadie contesta (sin modelo o sin quien atienda): no insistir en un rato.
+      if (!_answered) _deadUntil = ctx.now().add(const Duration(hours: 6));
+      return null;
+    }
+  }
+}
