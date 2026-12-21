@@ -1,17 +1,27 @@
 import 'dart:math';
 
 import '../../../core/watch.dart';
+import '../../../core/watch_ai.dart';
 import '../../../core/watch_voices.dart';
 import 'entities.dart';
 
-/// Agrupa titulares de distintos bloques en temas comunes, sin IA: por
-/// países y organizaciones que comparten y por palabras con contenido.
+/// Agrupa titulares de distintos bloques en temas comunes: por países y
+/// organizaciones que comparten y por palabras con contenido y, si el modelo
+/// de búsqueda los ha leído ([links]), también por significado, que junta
+/// lo que dice lo mismo en otro idioma o con otras palabras.
 abstract final class VoiceTopics {
   static const window = Duration(hours: 48);
   static const maxTopics = 12;
   static const maxOmits = 4;
 
-  static List<VoiceTopic> build(List<VoiceItem> items, DateTime now) {
+  /// Parecido por significado (coseno) a partir del cual un titular entra
+  /// en un tema aunque no comparta palabras.
+  static const semJoin = 0.62;
+
+  /// Clave de un titular para los parecidos por significado.
+  static String keyOf(VoiceItem i) => i.url ?? '${i.sourceId}:${i.title}';
+
+  static List<VoiceTopic> build(List<VoiceItem> items, DateTime now, {SemanticLinks? links}) {
     final recent = items.where((i) => now.difference(i.at) <= window && !i.at.isAfter(now.add(const Duration(hours: 1))))
         .toList()
       ..sort((a, b) => b.at.compareTo(a.at));
@@ -20,20 +30,26 @@ abstract final class VoiceTopics {
       final text = '${i.title} ${i.summary}';
       final ents = VoiceEntities.of(i.title).isEmpty ? VoiceEntities.of(text) : VoiceEntities.of(i.title);
       final toks = VoiceEntities.tokens(i.title);
-      if (ents.isEmpty && toks.length < 3) continue;
+      final key = keyOf(i);
+      final read = links != null && links.has(key);
+      if (ents.isEmpty && toks.length < 3 && !read) continue;
       _Cluster? best;
       var bestScore = 0.0;
       for (final c in clusters) {
-        final s = c.similarity(ents, toks);
+        var s = c.similarity(ents, toks);
+        if (links != null && read) {
+          final m = links.mean(key, c.keys);
+          if (m >= semJoin) s = max(s, 1.5 + m);
+        }
         if (s > bestScore) {
           bestScore = s;
           best = c;
         }
       }
       if (best != null && bestScore > 0) {
-        best.add(i, ents, toks);
+        best.add(i, ents, toks, key);
       } else {
-        clusters.add(_Cluster()..add(i, ents, toks));
+        clusters.add(_Cluster()..add(i, ents, toks, key));
       }
     }
     // Segunda pasada: une grupos que hablan de lo mismo y nacieron por
@@ -43,7 +59,7 @@ abstract final class VoiceTopics {
       merged = false;
       for (var a = 0; a < clusters.length && !merged; a++) {
         for (var b = a + 1; b < clusters.length && !merged; b++) {
-          if (clusters[a].close(clusters[b])) {
+          if (clusters[a].close(clusters[b], links)) {
             clusters[a].absorb(clusters.removeAt(b));
             merged = true;
           }
@@ -60,6 +76,7 @@ abstract final class VoiceTopics {
 
 class _Cluster {
   final items = <(VoiceItem, Set<String>, Set<String>)>[];
+  final keys = <String>[];
   final entityCount = <String, int>{};
   final tokenCount = <String, int>{};
 
@@ -79,21 +96,36 @@ class _Cluster {
     return 0;
   }
 
-  /// Dos grupos del mismo tema: alguna entidad y ≥3 palabras en común.
-  bool close(_Cluster o) {
+  /// Dos grupos del mismo tema: alguna entidad y ≥3 palabras en común, o
+  /// muy parecidos por significado.
+  bool close(_Cluster o, SemanticLinks? links) {
     final e = entityCount.keys.where(o.entityCount.containsKey).length;
     final t = tokenCount.keys.where(o.tokenCount.containsKey).length;
-    return e >= 1 && t >= 3;
+    if (e >= 1 && t >= 3) return true;
+    if (links == null) return false;
+    var n = 0;
+    var sum = 0.0;
+    for (final a in keys) {
+      if (!links.has(a)) continue;
+      for (final b in o.keys) {
+        if (!links.has(b)) continue;
+        n++;
+        sum += links.sim(a, b);
+      }
+    }
+    return n > 0 && sum / n >= VoiceTopics.semJoin;
   }
 
   void absorb(_Cluster o) {
-    for (final (i, e, t) in o.items) {
-      add(i, e, t);
+    for (var j = 0; j < o.items.length; j++) {
+      final (i, e, t) = o.items[j];
+      add(i, e, t, o.keys[j]);
     }
   }
 
-  void add(VoiceItem i, Set<String> ents, Set<String> toks) {
+  void add(VoiceItem i, Set<String> ents, Set<String> toks, String key) {
     items.add((i, ents, toks));
+    keys.add(key);
     for (final e in ents) {
       entityCount[e] = (entityCount[e] ?? 0) + 1;
     }

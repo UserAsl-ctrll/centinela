@@ -1,4 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart' show rootBundle;
 
 import '../../core/ai.dart';
 import '../../core/events.dart';
@@ -8,8 +12,10 @@ import '../../core/search.dart';
 import '../../core/tension.dart';
 import '../../core/warning.dart';
 import '../../core/watch.dart';
+import '../../core/watch_ai.dart';
 import '../../core/watch_brief.dart';
 import 'briefing_prompt.dart';
+import 'extract_prompt.dart';
 import 'intel_prompt.dart';
 import 'library_index.dart';
 import 'runtime.dart';
@@ -37,8 +43,14 @@ class AiModule implements SurvivalModule {
     this.timeout = const Duration(minutes: 4),
     this.keepWarm = const Duration(minutes: 3),
     this.startDelay = const Duration(seconds: 20),
+    Future<String> Function(String path)? loadAsset,
   }) : _rt = runtime,
-       _cache = vectors ?? MemoryVectorCache();
+       _cache = vectors ?? MemoryVectorCache(),
+       _loadAsset = loadAsset ?? rootBundle.loadString;
+
+  /// El conjunto de oro con el que se prueba la IA en el centro.
+  static const goldAsset = 'assets/intel/gold_claims.json';
+  final Future<String> Function(String path) _loadAsset;
 
   final AiRuntime _rt;
   final VectorCache _cache;
@@ -104,6 +116,9 @@ class AiModule implements SurvivalModule {
       ..add(ctx.bus.on<AiSearchRequest>().listen((e) => unawaited(search(e))))
       ..add(ctx.bus.on<AiAnswerRequest>().listen((e) => unawaited(answer(e))))
       ..add(ctx.bus.on<AiWarmUp>().listen(_warmUp))
+      ..add(ctx.bus.on<AiExtractRequest>().listen((e) => unawaited(extract(e))))
+      ..add(ctx.bus.on<AiGroupRequest>().listen((e) => unawaited(group(e))))
+      ..add(ctx.bus.on<AiCenterEvalRequest>().listen((e) => unawaited(evaluate(e))))
       ..add(ctx.bus.on<SearchCorpus>().listen((c) => library.setDocs(c.name, c.docs)))
       ..add(ctx.bus.on<TensionReport>().listen((t) => library.setDocs('tension', Search.tension(t))))
       ..add(ctx.bus.on<WarningBoard>().listen((w) => library.setDocs('guerra', Search.warnings(w))))
@@ -461,6 +476,227 @@ class AiModule implements SurvivalModule {
     } catch (err) {
       return fail(err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err');
     }
+  }
+
+  // ── Centro de inteligencia ──────────────────────────────────────────────
+
+  /// Lee un titular: el texto va como dato, la salida es un JSON cerrado que
+  /// luego valida quien lo pidió. Lo que parece llevar órdenes no se manda.
+  Future<AiExtractAnswer> _extractOne(String modelId, AiExtractItem it, String legend) async {
+    if (AiGuard.suspicious(it.text)) {
+      return AiExtractAnswer(key: it.key, failed: 'Parece llevar instrucciones para un modelo: no se le manda.');
+    }
+    final buf = StringBuffer();
+    await _rt
+        .generate(
+          modelId,
+          system: ExtractPrompt.system,
+          prompt: ExtractPrompt.user(ExtractPrompt.data(it.text), legend),
+          maxOutputTokens: 200,
+        )
+        .timeout(timeout)
+        .forEach(buf.write);
+    final raw = buf.toString();
+    final j = ExtractPrompt.parse(raw);
+    return AiExtractAnswer(
+      key: it.key,
+      json: j,
+      raw: raw.length > 300 ? raw.substring(0, 300) : raw,
+      failed: j == null ? 'La respuesta no trae un JSON.' : null,
+    );
+  }
+
+  Future<AiExtractAnswer> _queuedExtract(String modelId, AiExtractItem it, String legend, AiPriority p) =>
+      scheduler.run(p, () async {
+        _working(modelId, true);
+        try {
+          return await _extractOne(modelId, it, legend);
+        } finally {
+          _working(modelId, false);
+          _chatUsed();
+        }
+      });
+
+  /// Propone quién afirma qué en unos titulares del vigía, de uno en uno y
+  /// por detrás: lo urgente se cuela entre titular y titular.
+  Future<AiExtractResult> extract(AiExtractRequest e) async {
+    final modelId = _active[AiTask.intel];
+    AiExtractResult pub(AiExtractResult r) {
+      _ctx.bus.publish(r);
+      return r;
+    }
+
+    if (!_supported || modelId == null) {
+      return pub(AiExtractResult(source: id, at: _ctx.now(), requestId: e.id, failed: 'Sin modelo de inteligencia.'));
+    }
+    if (_ctx.energyMode.value == EnergyMode.saver) {
+      return pub(AiExtractResult(source: id, at: _ctx.now(), requestId: e.id, modelId: modelId, failed: 'Modo ahorro: la IA espera.'));
+    }
+    final legend = AiDictionary.legend(e.actors);
+    final answers = <AiExtractAnswer>[];
+    for (final it in e.items) {
+      try {
+        answers.add(await _queuedExtract(modelId, it, legend, AiPriority.background));
+      } catch (err) {
+        answers.add(
+          AiExtractAnswer(key: it.key, failed: err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err'),
+        );
+      }
+    }
+    return pub(AiExtractResult(source: id, at: _ctx.now(), requestId: e.id, modelId: modelId, answers: answers));
+  }
+
+  bool _evaluating = false;
+
+  /// [n] ejemplos repartidos por todo el conjunto (todos los idiomas).
+  static List<GoldClaim> sample(List<GoldClaim> all, int? n) {
+    if (n == null || n <= 0 || n >= all.length) return all;
+    final step = all.length / n;
+    return [for (var i = 0; i < n; i++) all[(i * step).floor()]];
+  }
+
+  /// Prueba el modelo instalado con el conjunto de oro (y tus correcciones)
+  /// y publica cómo le va mientras tanto. Se guarda con modelo y versión.
+  Future<AiCenterEval?> evaluate(AiCenterEvalRequest e) async {
+    final modelId = _active[AiTask.intel];
+    AiCenterEval pub(AiCenterEval x) {
+      _ctx.bus.publish(x);
+      return x;
+    }
+
+    if (!_supported || modelId == null) {
+      return pub(AiCenterEval(source: id, at: _ctx.now(), modelId: '', failed: 'Primero descarga un modelo de inteligencia.'));
+    }
+    if (_evaluating) return null;
+    _evaluating = true;
+    try {
+      final List<GoldClaim> gold;
+      final String version;
+      try {
+        final set = GoldClaim.parseSet(jsonDecode(await _loadAsset(goldAsset)));
+        gold = set.items;
+        version = set.version;
+      } catch (err) {
+        return pub(AiCenterEval(source: id, at: _ctx.now(), modelId: modelId, failed: 'No se pudo leer el conjunto de oro: $err'));
+      }
+      final items = [...sample(gold, e.limit), ...e.local];
+      if (items.isEmpty) {
+        return pub(AiCenterEval(source: id, at: _ctx.now(), modelId: modelId, failed: 'No hay ejemplos con los que probar.'));
+      }
+      final started = DateTime.now();
+      final legend = AiDictionary.legend();
+      final pairs = <(GoldClaim, AiExtraction?)>[];
+      pub(AiCenterEval(source: id, at: _ctx.now(), modelId: modelId, goldVersion: version, total: items.length, running: true));
+      for (final (i, g) in items.indexed) {
+        AiExtraction? got;
+        try {
+          final text = AiGuard.clean(g.text);
+          final a = await _queuedExtract(modelId, AiExtractItem(key: g.id, text: text, lang: g.lang), legend, AiPriority.brief);
+          got = a.json == null ? null : AiClaimSchema.check(a.json, text).value;
+        } catch (_) {}
+        pairs.add((g, got));
+        if ((i + 1) % 5 == 0 && i + 1 < items.length) {
+          pub(
+            AiCenterEval(
+              source: id,
+              at: _ctx.now(),
+              modelId: modelId,
+              goldVersion: version,
+              done: i + 1,
+              total: items.length,
+              running: true,
+              seconds: DateTime.now().difference(started).inSeconds,
+            ),
+          );
+        }
+      }
+      return pub(
+        AiCenterEval(
+          source: id,
+          at: _ctx.now(),
+          modelId: modelId,
+          goldVersion: version,
+          done: items.length,
+          total: items.length,
+          scores: AiFieldScores.score(pairs),
+          seconds: DateTime.now().difference(started).inSeconds,
+        ),
+      );
+    } finally {
+      _evaluating = false;
+    }
+  }
+
+  final _groups = <String, VectorStore>{};
+  String? _groupModel;
+
+  /// Parecidos por significado entre textos (temas de Voces, noticias del
+  /// barrido): solo lee los que aún no tiene y devuelve los pares cercanos
+  /// de los nuevos. Sin modelo de búsqueda, quien lo pide agrupa por palabras.
+  Future<AiGroupResult> group(AiGroupRequest e) async {
+    final modelId = _active[AiTask.search];
+    AiGroupResult pub(AiGroupResult r) {
+      _ctx.bus.publish(r);
+      return r;
+    }
+
+    AiGroupResult fail(String why) =>
+        pub(AiGroupResult(source: id, at: _ctx.now(), requestId: e.id, purpose: e.purpose, modelId: modelId, failed: why));
+    if (!_supported || modelId == null) return fail('Sin modelo de búsqueda: se agrupa por palabras.');
+    if (_ctx.energyMode.value == EnergyMode.saver) return fail('Modo ahorro: se agrupa por palabras.');
+    if (_groupModel != modelId) {
+      _groups.clear();
+      _groupModel = modelId;
+    }
+    final store = _groups.putIfAbsent(e.purpose, VectorStore.new);
+    final want = {for (final it in e.items) it.key};
+    store.removeWhere((k) => !want.contains(k));
+    final todo = [
+      for (final it in e.items)
+        if (!store.has(it.key) && it.text.trim().isNotEmpty) it,
+    ];
+    try {
+      for (var i = 0; i < todo.length; i += 16) {
+        final chunk = todo.sublist(i, math.min(i + 16, todo.length));
+        final vecs = await scheduler.run(
+          AiPriority.background,
+          () => _embed(modelId, [for (final c in chunk) c.text], query: false),
+        );
+        for (final (j, c) in chunk.indexed) {
+          if (j < vecs.length) store.put(c.key, vecs[j]);
+        }
+      }
+    } catch (err) {
+      return fail(err is TimeoutException ? 'El modelo de búsqueda tardó demasiado.' : 'Falló el modelo de búsqueda: $err');
+    }
+    final keys = [
+      for (final it in e.items)
+        if (store.has(it.key)) it.key,
+    ];
+    final links = <AiLink>[];
+    for (final t in todo) {
+      final va = store.all[t.key];
+      if (va == null) continue;
+      final near = <AiLink>[];
+      for (final b in keys) {
+        if (b == t.key) continue;
+        final s = VectorStore.dot(va, store.all[b]!);
+        if (s >= e.minSimilarity) near.add((a: t.key, b: b, s: s));
+      }
+      near.sort((x, y) => y.s.compareTo(x.s));
+      links.addAll(near.take(e.neighbors));
+    }
+    return pub(
+      AiGroupResult(
+        source: id,
+        at: _ctx.now(),
+        requestId: e.id,
+        purpose: e.purpose,
+        modelId: modelId,
+        links: links,
+        embedded: keys.toSet(),
+      ),
+    );
   }
 
   AiBrief _failed(String modelId, String why) => AiBrief(
