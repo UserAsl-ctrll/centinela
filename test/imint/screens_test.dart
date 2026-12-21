@@ -52,9 +52,12 @@ void main() {
     expect(find.textContaining('(13 ya medidos)'), findsOneWidget, reason: 'Korzunovo aún sin pasadas');
     expect(find.text('3 EN 7 DÍAS'), findsOneWidget);
     // Lo importante primero; lo de «para saber» (Rukla) y lo de hace 16 días, fuera.
-    expect(find.text('Kamenka (Víborg) · más vehículos o material'), findsOneWidget);
-    expect(find.text('Smuravyevo · obras o edificios nuevos'), findsOneWidget);
-    expect(find.text('Valuyki (estación) · más vehículos o material'), findsOneWidget);
+    expect(find.text('Kamenka (Víborg)'), findsOneWidget);
+    expect(find.text('Más vehículos o material · hace 2 días'), findsOneWidget);
+    expect(find.text('Smuravyevo'), findsOneWidget);
+    expect(find.text('Obras o edificios nuevos · hace 4 días'), findsOneWidget);
+    expect(find.text('Valuyki (estación)'), findsOneWidget);
+    expect(find.text('Más vehículos o material · hace 24 h'), findsOneWidget);
     expect(find.textContaining('Rukla'), findsNothing);
     expect(find.textContaining('Novaya Vilga'), findsNothing);
     expect(find.text('Importante'), findsNWidgets(2));
@@ -149,7 +152,11 @@ void main() {
       find.text('Sube la señal del metal en 5 celdas (18 ha) al noroeste del recuadro; confirmado en 3 pasadas.'),
       findsOneWidget,
     );
-    expect(find.text(ImintGrid.where(const [9, 10, 17, 18, 25])), findsOneWidget);
+    expect(find.text('al noroeste'), findsOneWidget);
+    expect(ImintGrid.where(const [9, 10, 17, 18, 25]), 'al noroeste');
+    expect(ImintGrid.where(const [54, 55, 62, 63]), 'al sureste');
+    expect(ImintGrid.where(const [6, 7]), 'al noreste');
+    expect(ImintGrid.where(const [56]), 'al suroeste');
     expect(find.text('18 ha (5 celdas)'), findsOneWidget);
     expect(find.text('82 %'), findsOneWidget);
     expect(find.text('Radar Sentinel-1 · asc:29'), findsOneWidget);
@@ -170,6 +177,8 @@ void main() {
     expect(find.text('La validación quitó: un recuento de vehículos.'), findsOneWidget);
 
     // Explicar con la IA del móvil: publica la petición y espera.
+    await tester.ensureVisible(find.text('Explicar con la IA del móvil'));
+    await tester.pump();
     await tester.tap(find.text('Explicar con la IA del móvil'));
     await tester.pump();
     expect(asks, hasLength(1));
@@ -203,6 +212,8 @@ void main() {
     expect(find.text('Explanada llena de objetos brillantes.'), findsOneWidget);
 
     // La segunda opinión avisa de que la imagen va a tu proveedor con tu clave.
+    await tester.ensureVisible(find.text('Pedir segunda opinión'));
+    await tester.pump();
     await tester.tap(find.text('Pedir segunda opinión'));
     await tester.pumpAndSettle();
     expect(find.textContaining('con tu clave, y solo a él'), findsOneWidget);

@@ -207,7 +207,8 @@ abstract final class ImintGrid {
     if (ns.isEmpty && ew.isEmpty) return 'en el centro';
     if (ns.isEmpty) return 'al $ew';
     if (ew.isEmpty) return 'al $ns';
-    return 'al $ns$ew';
+    // «noroeste», «noreste», «suroeste», «sureste» (no «norteoeste»).
+    return 'al ${ns == 'norte' ? 'nor' : 'sur'}$ew';
   }
 }
 

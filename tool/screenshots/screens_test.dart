@@ -992,7 +992,20 @@ void main() {
       'vigía por satélite: mapa, filtros y cambios',
       (t) => imintShot(t, '9_imint_centro', (board, bus) => ImintScreen(board: board, bus: bus, now: () => _now), height: 2700),
     );
-    testWidgets('vigía por satélite: ficha de un sitio', (t) => imintShot(t, '9b_imint_sitio', site, height: 1700));
+    testWidgets(
+      'vigía por satélite: ficha de un sitio',
+      (t) => imintShot(
+        t,
+        '9b_imint_sitio',
+        site,
+        height: 1700,
+        // El deslizador casi a la izquierda: se ve el «después» sobre las celdas que cambiaron.
+        before: (t) async {
+          await t.tapAt(t.getTopLeft(find.byType(BeforeAfter)) + const Offset(14, 80));
+          await t.pump();
+        },
+      ),
+    );
     testWidgets(
       'vigía por satélite: explicación y segunda opinión',
       (t) => imintShot(

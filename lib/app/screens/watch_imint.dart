@@ -21,7 +21,7 @@ import 'world_map_screen.dart';
 
 /// Lo que se ve y lo que no a 10 m, dicho siempre igual.
 const imintHonest =
-    'A 10 m no se ven tanques sueltos ni tropas: sí parques de vehículos que se llenan o se vacían, desbroces, '
+    'A 10\u00A0m no se ven tanques sueltos ni tropas: sí parques de vehículos que se llenan o se vacían, desbroces, '
     'caminos y obras. La intención no se ve desde el espacio.';
 
 /// Días que cuenta un cambio para el color de su sitio.
@@ -77,7 +77,10 @@ String _ago(DateTime at, DateTime now) {
   return h < 48 ? 'hace $h h' : 'hace ${h ~/ 24} días';
 }
 
-String _ha(double v) => v >= 10 ? '${v.round()} ha' : '${fmt1(v)} ha';
+String _ha(double v) => v >= 10 || v == v.roundToDouble() ? '${v.round()} ha' : '${fmt1(v)} ha';
+
+/// «5», «2,5»: sin decimales si no hacen falta.
+String _num(double v) => v == v.roundToDouble() ? '${v.round()}' : fmt1(v);
 
 String _pct(double v) => '${(v * 100).round()} %';
 
@@ -197,18 +200,30 @@ class ImintCard extends StatelessWidget {
               Row(
                 children: [
                   Expanded(
-                    child: Text(
-                      '${names[c.siteId] ?? c.siteId} · ${c.kind.label.toLowerCase()}',
-                      style: Txt.body.copyWith(fontSize: 13),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          names[c.siteId] ?? c.siteId,
+                          style: Txt.label.copyWith(fontSize: 14),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        const SizedBox(height: 1),
+                        Text(
+                          '${c.kind.label} · ${_ago(c.at, now)}',
+                          style: Txt.bodySoft.copyWith(fontSize: 12),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(width: 8),
                   _LevelPill(c.level),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
             ],
           if (recent.length > 3) Text('y ${recent.length - 3} más', style: Txt.caption.copyWith(fontSize: 11)),
           const SizedBox(height: 6),
@@ -792,7 +807,7 @@ class _ImintSiteScreenState extends State<ImintSiteScreen> {
         Text('Se mira: ${s.signals.map((x) => x.label.toLowerCase()).join(', ')}.', style: Txt.bodySoft.copyWith(fontSize: 12)),
         const SizedBox(height: 2),
         Text(
-          'Recuadro de ${fmt1(s.halfKm * 2)} × ${fmt1(s.halfKm * 2)} km en ${ImintGrid.n} × ${ImintGrid.n} celdas '
+          'Recuadro de ${_num(s.halfKm * 2)} × ${_num(s.halfKm * 2)} km en ${ImintGrid.n} × ${ImintGrid.n} celdas '
           '(~${(s.halfKm * 2000 / ImintGrid.n).round()} m cada una).',
           style: Txt.bodySoft.copyWith(fontSize: 12),
         ),
@@ -1016,13 +1031,40 @@ class _Timeline extends StatelessWidget {
               ),
               'cambio: de la primera pasada a la última que lo confirma',
             ),
-            legend(Icon(Icons.change_history_rounded, size: 11, color: Tone.blue.fg), 'última pasada de radar'),
-            legend(Icon(Icons.change_history_rounded, size: 11, color: Tone.green.fg), 'última óptica'),
+            legend(_Triangle(color: Tone.blue.fg), 'última pasada de radar'),
+            legend(_Triangle(color: Tone.green.fg), 'última óptica'),
           ],
         ),
       ],
     );
   }
+}
+
+/// El triángulo de las pasadas, igual que en la línea de tiempo.
+class _Triangle extends StatelessWidget {
+  const _Triangle({required this.color});
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(size: const Size(10, 9), painter: _TrianglePainter(color));
+}
+
+class _TrianglePainter extends CustomPainter {
+  _TrianglePainter(this.color);
+  final Color color;
+
+  static Path path(double cx, double top, double w, double h) => Path()
+    ..moveTo(cx, top)
+    ..lineTo(cx - w / 2, top + h)
+    ..lineTo(cx + w / 2, top + h)
+    ..close();
+
+  @override
+  void paint(Canvas canvas, Size size) =>
+      canvas.drawPath(path(size.width / 2, 0, size.width, size.height), Paint()..color = color);
+
+  @override
+  bool shouldRepaint(_TrianglePainter old) => old.color != color;
 }
 
 class _TimelinePainter extends CustomPainter {
@@ -1075,12 +1117,7 @@ class _TimelinePainter extends CustomPainter {
     // Las últimas pasadas, como triángulos sobre el eje.
     for (final (t, color) in passes) {
       final cx = x(t).clamp(5.0, size.width - 5).toDouble();
-      final path = Path()
-        ..moveTo(cx, base - 2)
-        ..lineTo(cx - 5, base + 8)
-        ..lineTo(cx + 5, base + 8)
-        ..close();
-      canvas.drawPath(path, Paint()..color = color);
+      canvas.drawPath(_TrianglePainter.path(cx, base - 2, 10, 10), Paint()..color = color);
     }
   }
 
@@ -1163,7 +1200,7 @@ class _ChangeCard extends StatelessWidget {
           if (c.measures.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
-              'Cifras medidas: ${c.measures.entries.map((e) => '${e.key} ${e.value}').join(' · ')}',
+              'Cifras medidas: ${c.measures.entries.map((e) => '${e.key} ${'${e.value}'.replaceAll('.', ',')}').join(' · ')}',
               style: Txt.mono.copyWith(fontSize: 10.5),
             ),
           ],
@@ -1312,7 +1349,8 @@ class _SceneCompare extends StatelessWidget {
         ),
         const SizedBox(height: 2),
         Text(
-          'Desliza para comparar. Recuadro de ${fmt1(site.halfKm * 2)} km; en rojo, las celdas que cambiaron.',
+          'Desliza para comparar. Recuadro de ${_num(site.halfKm * 2)} × ${_num(site.halfKm * 2)} km; en rojo, las '
+          'celdas que cambiaron.',
           style: Txt.caption.copyWith(fontSize: 10.5, letterSpacing: 0),
         ),
       ],
@@ -1407,7 +1445,9 @@ class _ExplanationView extends StatelessWidget {
           Text(
             rules
                 ? 'Texto fijo hecho con lo medido: no mira las imágenes.'
-                : 'Lo que la IA cree ver en las dos imágenes. No es una medida: lo medido está arriba.',
+                : x.cloud
+                ? 'Lo que cree ver la IA de tu proveedor, con tu clave. No es una medida: lo medido está arriba.'
+                : 'Lo que la IA del móvil cree ver en las dos imágenes. No es una medida: lo medido está arriba.',
             style: Txt.body.copyWith(fontSize: 11.5, color: Ui.inkSoft),
           ),
           part('Antes', x.before),

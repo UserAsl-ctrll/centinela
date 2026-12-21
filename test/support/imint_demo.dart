@@ -258,7 +258,7 @@ ImintBoard imintDemoBoard(
         track: 'asc:131',
         since: ago(d: 12),
         at: ago(d: 4),
-        cells: const [52, 53, 60, 61],
+        cells: const [54, 55, 62, 63],
         areaHa: 12,
         confidence: 0.74,
         summary: 'Obra nueva en 4 celdas (12 ha) al sureste del recuadro; confirmada en 3 pasadas.',
