@@ -253,8 +253,32 @@ abstract final class ImintDetector {
       (false, true) => 'pasada óptica lo confirma',
       (false, false) => 'pasadas ópticas lo confirman',
     };
-    return 'Desde el $date $what ${ImintGrid.where(cells)} del recuadro '
+    return 'Desde el $date $what ${where(cells)} del recuadro '
         '(unas ${_haText(areaHa)} ha, $passes $by).';
+  }
+
+  /// Dónde caen las celdas: «al noreste», «al sur», «en el centro»…
+  ///
+  /// Como `ImintGrid.where`, pero con los compuestos bien escritos
+  /// (noreste, noroeste, sureste, suroeste).
+  static String where(Iterable<int> cells) {
+    final list = cells.toList();
+    if (list.isEmpty) return 'en el recuadro';
+    var r = 0.0, c = 0.0;
+    for (final i in list) {
+      final (a, b) = ImintGrid.rowCol(i);
+      r += a;
+      c += b;
+    }
+    r /= list.length;
+    c /= list.length;
+    const third = ImintGrid.n / 3;
+    final ns = r < third ? 'nor' : (r >= 2 * third ? 'sur' : '');
+    final ew = c < third ? 'oeste' : (c >= 2 * third ? 'este' : '');
+    if (ns.isEmpty && ew.isEmpty) return 'en el centro';
+    if (ns.isEmpty) return 'al $ew';
+    if (ew.isEmpty) return ns == 'nor' ? 'al norte' : 'al sur';
+    return 'al $ns$ew';
   }
 
   static String _haText(double ha) {

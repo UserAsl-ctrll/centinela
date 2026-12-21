@@ -459,6 +459,19 @@ void main() {
       expect(weak.level, ChangeLevel.watch);
     });
 
+    test('dónde: compuestos bien escritos', () {
+      expect(ImintDetector.where(park), 'al noreste');
+      expect(ImintDetector.where([0, 1, 8]), 'al noroeste');
+      expect(ImintDetector.where([62, 63]), 'al sureste');
+      expect(ImintDetector.where(clearCells), 'al suroeste');
+      expect(ImintDetector.where([3, 4]), 'al norte');
+      expect(ImintDetector.where([59, 60]), 'al sur');
+      expect(ImintDetector.where([31, 39]), 'al este');
+      expect(ImintDetector.where([24, 32]), 'al oeste');
+      expect(ImintDetector.where(works), 'en el centro');
+      expect(ImintDetector.where(const []), 'en el recuadro');
+    });
+
     test('el área sale del tamaño de celda del recuadro', () {
       expect(ImintDetector.cellAreaHa(ruBase), closeTo(39.0625, 1e-9));
       const small = ImintSite(
