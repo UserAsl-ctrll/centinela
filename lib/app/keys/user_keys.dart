@@ -30,6 +30,23 @@ abstract final class UserKeySpecs {
   static const cdseId = 'cdse_id';
   static const cdseSecret = 'cdse_secret';
 
+  /// Segunda opinión con IA en la nube (vigía por satélite).
+  static const gemini = 'gemini';
+  static const geminiModel = 'gemini_model';
+  static const openai = 'openai';
+  static const openaiModel = 'openai_model';
+  static const anthropic = 'anthropic';
+  static const anthropicModel = 'anthropic_model';
+
+  /// Las de la IA en la nube: solo las usa la segunda opinión, nunca los
+  /// recolectores del vigía.
+  static const ai = {gemini, geminiModel, openai, openaiModel, anthropic, anthropicModel};
+
+  static const _aiHelp =
+      'Solo se usa cuando pides una segunda opinión en el vigía por satélite. Se manda el antes y el después del '
+      'sitio (imágenes públicas Sentinel), sus datos públicos y lo medido; nada tuyo. Puede tener coste según tu '
+      'cuenta. En «Modelo» puedes poner otro; vacío, se usa el recomendado.';
+
   static const all = <KeySpec>[
     KeySpec(
       id: cdseId,
@@ -111,6 +128,51 @@ abstract final class UserKeySpecs {
       url: 'https://transparency.entsoe.eu',
       help: 'Opcional: electricidad europea (generación, cortes).',
     ),
+    KeySpec(
+      id: gemini,
+      service: 'Google Gemini',
+      label: 'API key',
+      url: 'https://aistudio.google.com/apikey',
+      help: 'Opcional. $_aiHelp La clave se crea en Google AI Studio («Get API key») y solo va a Google.',
+    ),
+    KeySpec(
+      id: geminiModel,
+      service: 'Google Gemini',
+      label: 'Modelo (opcional)',
+      secret: false,
+      url: 'https://aistudio.google.com/apikey',
+      help: 'El modelo de Gemini que mira las imágenes.',
+    ),
+    KeySpec(
+      id: openai,
+      service: 'OpenAI',
+      label: 'API key',
+      url: 'https://platform.openai.com/api-keys',
+      help: 'Opcional. $_aiHelp La clave se crea en «API keys» de tu cuenta y solo va a OpenAI.',
+    ),
+    KeySpec(
+      id: openaiModel,
+      service: 'OpenAI',
+      label: 'Modelo (opcional)',
+      secret: false,
+      url: 'https://platform.openai.com/api-keys',
+      help: 'El modelo de OpenAI que mira las imágenes.',
+    ),
+    KeySpec(
+      id: anthropic,
+      service: 'Anthropic (Claude)',
+      label: 'API key',
+      url: 'https://platform.claude.com',
+      help: 'Opcional. $_aiHelp La clave se crea en la consola de Claude («API keys») y solo va a Anthropic.',
+    ),
+    KeySpec(
+      id: anthropicModel,
+      service: 'Anthropic (Claude)',
+      label: 'Modelo (opcional)',
+      secret: false,
+      url: 'https://platform.claude.com',
+      help: 'El modelo de Claude que mira las imágenes.',
+    ),
   ];
 }
 
@@ -171,9 +233,9 @@ class UserKeys {
 
   Future<void> set(String id, String? value) => store.write(id, value?.trim());
 
-  /// Todas las que hay (para los recolectores).
+  /// Todas las que hay para los recolectores (sin las de la IA en la nube).
   Future<Map<String, String>> all() async => {
-    for (final s in UserKeySpecs.all)
+    for (final s in UserKeySpecs.all.where((s) => !UserKeySpecs.ai.contains(s.id)))
       if ((await store.read(s.id)) case final v? when v.isNotEmpty) s.id: v,
   };
 

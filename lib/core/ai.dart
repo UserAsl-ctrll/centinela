@@ -12,7 +12,11 @@ import 'events.dart';
 enum AiTask {
   intel('Inteligencia', 'Lee lo que recoge el vigía (mundo, tensión social, tu perfil) y te lo explica en claro.'),
   search('Búsqueda por significado', 'Encuentra en Saber y en el vigía lo que dice lo mismo con otras palabras. Sin él se busca por palabras.'),
-  vision('Visión general', 'Describe una foto: qué hay, qué podría ser peligroso. Sin veredictos de «comestible».'),
+  vision(
+    'Visión',
+    'Mira imágenes: en el vigía por satélite compara el antes y el después de un sitio y explica qué cambió, '
+        'atado a lo medido. Sin veredictos de «comestible».',
+  ),
   plants('Plantas', 'Propone especies candidatas de una foto y las cruza con las fichas y sus parecidos peligrosos.'),
   food('Alimentos', 'Lee fechas y etiquetas y guía las comprobaciones. Nunca dice que algo es seguro.'),
   hazards('Peligros', 'Fuego, humo, animales y daños visibles en vídeo, con un detector de licencia abierta.');
@@ -58,6 +62,9 @@ class AiModelSpec {
 
 /// Catálogo: modelos comprobados (licencia abierta, sin cuenta para bajarlos).
 abstract final class AiCatalog {
+  /// El modelo que mira imágenes (Gemma 4 E2B, LiteRT-LM).
+  static const visionModel = 'gemma-4-e2b';
+
   static const all = [
     AiModelSpec(
       id: 'qwen3.5-2b',
@@ -90,6 +97,19 @@ abstract final class AiCatalog {
       ramMb: 400,
       note: 'Convierte cada ficha, aviso y párrafo en un vector: así el buscador entiende sinónimos y frases. '
           'La primera vez prepara la biblioteca (un minuto); luego es instantáneo.',
+      recommended: true,
+    ),
+    AiModelSpec(
+      id: AiCatalog.visionModel,
+      task: AiTask.vision,
+      name: 'Gemma 4 E2B con visión',
+      // gemma-4-E2B-it.litertlm de litert-community/gemma-4-E2B-it-litert-lm.
+      sizeBytes: 2588147712,
+      license: 'Apache-2.0',
+      licenseUrl: 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm',
+      ramMb: 2500,
+      note: 'Mira el antes y el después de cada cambio del vigía por satélite y explica qué se ve, qué puede ser '
+          'y qué no se puede saber. Descárgalo con wifi; sin él, la explicación sale de las reglas.',
       recommended: true,
     ),
     AiModelSpec(
