@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/home_page.dart';
 import 'app/registry.dart';
+import 'app/translate/translations.dart';
 import 'app/ui/appearance.dart';
 import 'app/ui/tokens.dart';
 import 'core/module_host.dart';
@@ -9,6 +10,7 @@ import 'core/module_host.dart';
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final host = ModuleHost(modules: buildModules());
+  Translations.attach(host.bus);
   final appearance = Appearance()..load();
   runApp(CentinelaApp(host: host, appearance: appearance));
 }

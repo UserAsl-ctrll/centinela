@@ -1,4 +1,5 @@
 import '../../../core/events.dart';
+import '../../../core/translate.dart';
 import '../../../core/watch.dart';
 import '../../../core/watch_brief.dart';
 import '../part.dart';
@@ -28,7 +29,11 @@ class BriefPart implements WatchPart {
       final prev = latest[c.part];
       if (prev == null || c.at.isAfter(prev.at)) latest[c.part] = c;
     }
-    final sections = Briefing.assemble(latest.values);
+    // Los titulares en otros idiomas, en español (el original se guarda).
+    final book = run.board.latest<TranslationBook>();
+    final translated = <String, BriefTranslation>{};
+    final parts = book == null ? latest.values : [for (final c in latest.values) _spanish(c, book, translated)];
+    final sections = Briefing.assemble(parts);
     final edition = Briefing.edition(local(run.now));
 
     // Lo de ayer, para marcar lo nuevo.
@@ -59,6 +64,11 @@ class BriefPart implements WatchPart {
       sourcesOk: ok,
       sourcesTotal: h?.health.length ?? 0,
       stale: stale,
+      translated: {
+        for (final l in sections.values)
+          for (final i in l)
+            i.text: ?translated[i.text],
+      },
     );
     run.publish(b);
 
@@ -81,5 +91,31 @@ class BriefPart implements WatchPart {
       'yesterday': yesterday.toList(),
       'announced': announced ? edition : m['announced'],
     });
+  }
+
+  static BriefContribution _spanish(BriefContribution c, TranslationBook book, Map<String, BriefTranslation> out) {
+    final items = <BriefItem>[];
+    for (final i in c.items) {
+      final r = book.render(i.text);
+      if (!r.translated || r.text == i.text) {
+        items.add(i);
+        continue;
+      }
+      out[r.text] = BriefTranslation(original: i.text, hint: r.hint, doubtful: r.doubtful);
+      items.add(
+        BriefItem(
+          section: i.section,
+          text: r.text,
+          at: i.at,
+          weight: i.weight,
+          basis: i.basis,
+          url: i.url,
+          bloc: i.bloc,
+          confidence: i.confidence,
+          probability: i.probability,
+        ),
+      );
+    }
+    return BriefContribution(source: c.source, at: c.at, part: c.part, items: items);
   }
 }

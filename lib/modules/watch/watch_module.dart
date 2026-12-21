@@ -3,11 +3,13 @@ import 'dart:math';
 
 import '../../core/events.dart';
 import '../../core/module.dart';
+import '../../core/translate.dart';
 import '../../core/watch.dart';
 import 'alerts.dart';
 import 'net.dart';
 import 'part.dart';
 import 'store.dart';
+import 'translate_step.dart';
 
 /// Claves opcionales del usuario (Copernicus, Earthdata…). Las guarda la
 /// app cifradas; aquí solo se leen.
@@ -35,8 +37,10 @@ class WatchModule implements SurvivalModule {
     this.saveEvery = const Duration(minutes: 10),
     this.parallel = 4,
     this.autoStart = true,
+    Translator? translator,
   }) : net = net ?? HttpWatchNet(),
-       disk = disk ?? MemoryWatchDisk();
+       disk = disk ?? MemoryWatchDisk(),
+       translate = translator == null ? null : TranslateStep(translator);
 
   final List<WatchPart> parts;
   final WatchNet net;
@@ -55,6 +59,9 @@ class WatchModule implements SurvivalModule {
   /// false en pruebas: las vueltas se lanzan a mano con [cycle].
   final bool autoStart;
 
+  /// Traducción al español en el móvil (null: sin traductor).
+  final TranslateStep? translate;
+
   @override
   String get id => 'watch';
   @override
@@ -66,7 +73,12 @@ class WatchModule implements SurvivalModule {
 
   late ModuleContext _ctx;
   WatchStore store = WatchStore();
-  late final AlertDesk desk = AlertDesk(store: store, publish: (e) => _ctx.bus.publish(e), source: id);
+  late final AlertDesk desk = AlertDesk(
+    store: store,
+    publish: (e) => _ctx.bus.publish(e),
+    source: id,
+    render: translate == null ? null : (t) => _ctx.blackboard.latest<TranslationBook>()?.render(t).text ?? t,
+  );
   final _subs = <StreamSubscription<dynamic>>[];
   Timer? _timer;
   bool _running = false;
@@ -84,6 +96,7 @@ class WatchModule implements SurvivalModule {
       final b = await disk.read();
       if (b != null) store = WatchStore.decode(b);
     } catch (_) {}
+    translate?.start(ctx, () => store);
     _subs
       ..add(ctx.bus.on<WatchRefresh>().listen((e) => unawaited(cycle(force: true, full: e.full))))
       ..add(
@@ -147,9 +160,11 @@ class WatchModule implements SurvivalModule {
           fresh.addAll(store.add(g));
         }
       }
-      await _analyze(fresh, full: full);
+      final ready = translate == null ? fresh : await translate!.fresh(fresh);
+      await _analyze(ready, full: full);
       store.prune(now);
       _publishHealth();
+      translate?.afterCycle();
       if (_saved == null || now.difference(_saved!) >= saveEvery) {
         await save();
       }
@@ -217,6 +232,7 @@ class WatchModule implements SurvivalModule {
 
   Future<void> save() async {
     try {
+      translate?.persist();
       await disk.write(store.encode());
       _saved = _ctx.now();
     } catch (_) {}
@@ -230,5 +246,6 @@ class WatchModule implements SurvivalModule {
     }
     _subs.clear();
     await save();
+    await translate?.stop();
   }
 }

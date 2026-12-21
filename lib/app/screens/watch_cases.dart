@@ -2,9 +2,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/event_bus.dart';
 import '../../core/watch.dart';
+import '../../core/watch_ai.dart';
 import '../../core/watch_cases.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import '../translate/translations.dart';
+import 'watch_ai_center.dart';
 import 'world_home.dart' show openSource;
 
 Tone bandTone(IcdBand b) => switch (b) {
@@ -40,7 +43,7 @@ class CasesCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = board.cases.take(3).toList();
     return SurfaceCard(
-      onTap: top.isEmpty ? null : () => CaseScreen.open(context, top.first, now),
+      onTap: top.isEmpty ? null : () => CaseScreen.open(context, top.first, now, ai: board.ai, bus: bus),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -52,7 +55,8 @@ class CasesCard extends StatelessWidget {
           Text('Quién afirma qué y por qué creemos cada cosa', style: Txt.label.copyWith(fontSize: 15)),
           const SizedBox(height: 10),
           if (top.isEmpty) Text('Ningún caso con atribución en disputa ahora mismo.', style: Txt.bodySoft),
-          for (final v in top) _CaseRow(view: v, now: now),
+          for (final v in top) _CaseRow(view: v, now: now, ai: board.ai, bus: bus),
+          CenterAiLine(ai: board.ai, onTap: bus == null ? null : () => AiCenterScreen.open(context, board.ai, bus!, now)),
           const SizedBox(height: 4),
           Text(
             'Las probabilidades salen de las pruebas (código), no de la IA. Quién gana sirve para plantear hipótesis, no para confirmarlas.',
@@ -65,22 +69,24 @@ class CasesCard extends StatelessWidget {
 }
 
 class _CaseRow extends StatelessWidget {
-  const _CaseRow({required this.view, required this.now});
+  const _CaseRow({required this.view, required this.now, required this.ai, this.bus});
   final CaseView view;
   final DateTime now;
+  final CenterAi ai;
+  final EventBus? bus;
 
   @override
   Widget build(BuildContext context) {
     final l = view.leader;
     final a = l == null ? null : view.assessmentOf(l.id);
     return InkWell(
-      onTap: () => CaseScreen.open(context, view, now),
+      onTap: () => CaseScreen.open(context, view, now, ai: ai, bus: bus),
       child: Padding(
         padding: const EdgeInsets.only(bottom: 10),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(view.data.title, style: Txt.body.copyWith(fontSize: 13, fontWeight: FontWeight.w600)),
+            TrText(view.data.title, style: Txt.body.copyWith(fontSize: 13, fontWeight: FontWeight.w600)),
             if (l != null && a != null)
               Text(
                 '${l.label}: ${a.band.label.toLowerCase()} (${a.band.range}) · ${a.confidence.label.toLowerCase()}',
@@ -96,12 +102,18 @@ class _CaseRow extends StatelessWidget {
 /// Un caso: hipótesis con su probabilidad, por qué, abogado del diablo, lo
 /// que falta, la matriz ACH y quién afirma qué.
 class CaseScreen extends StatelessWidget {
-  const CaseScreen({super.key, required this.view, required this.now});
+  const CaseScreen({super.key, required this.view, required this.now, this.ai = const CenterAi(), this.bus});
   final CaseView view;
   final DateTime now;
 
-  static Future<void> open(BuildContext context, CaseView view, DateTime now) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CaseScreen(view: view, now: now)));
+  /// La IA en el centro: sus propuestas para este caso.
+  final CenterAi ai;
+
+  /// Para tus revisiones (correcto, corregir, descartar).
+  final EventBus? bus;
+
+  static Future<void> open(BuildContext context, CaseView view, DateTime now, {CenterAi ai = const CenterAi(), EventBus? bus}) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => CaseScreen(view: view, now: now, ai: ai, bus: bus)));
 
   @override
   Widget build(BuildContext context) {
@@ -109,13 +121,14 @@ class CaseScreen extends StatelessWidget {
     final sorted = [...c.hypotheses]
       ..sort((a, b) => (view.assessmentOf(b.id)?.probability ?? 0).compareTo(view.assessmentOf(a.id)?.probability ?? 0));
     final claims = [...c.claims]..sort((a, b) => b.at.compareTo(a.at));
+    final proposals = ai.of(c.id);
     return Scaffold(
       backgroundColor: Ui.bg,
       appBar: AppBar(title: const Text('Caso abierto'), backgroundColor: Ui.bg),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
-          Text(c.title, style: Txt.headline.copyWith(fontSize: 22)),
+          TrText(c.title, style: Txt.headline.copyWith(fontSize: 22), hintSize: 11),
           if (view.auto) ...[
             const SizedBox(height: 4),
             Text('Detectado por el vigía: revisa las afirmaciones.', style: Txt.caption.copyWith(fontSize: 11)),
@@ -144,6 +157,16 @@ class CaseScreen extends StatelessWidget {
           _AchTable(view: view),
           _section('QUIÉN AFIRMA QUÉ (${claims.length})'),
           for (final cl in claims) _ClaimTile(claim: cl, hypotheses: c.hypotheses),
+          if (proposals.isNotEmpty) ...[
+            _section('LO QUE LEYÓ LA IA LOCAL (${proposals.length})'),
+            Text(
+              'Propuestas de la IA para titulares que las reglas no resolvían. Cuentan si las confirmas o corriges, o '
+              'solas si el modelo aprobó la prueba y su validación es buena. ${ai.mode.label}.',
+              style: Txt.bodySoft.copyWith(fontSize: 11),
+            ),
+            const SizedBox(height: 8),
+            for (final p in proposals) ProposalTile(key: ValueKey(p.id), proposal: p, now: now, bus: bus),
+          ],
           _section('CÓMO SE CALCULA'),
           Text(
             'Cada afirmación pesa según su tipo de prueba (judicial > técnica > patrón > móvil > ninguna), la fiabilidad '
@@ -306,7 +329,7 @@ class _ClaimTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(c.text, style: Txt.body.copyWith(fontSize: 13)),
+            TrText(c.text, style: Txt.body.copyWith(fontSize: 13)),
             const SizedBox(height: 4),
             Text(
               [

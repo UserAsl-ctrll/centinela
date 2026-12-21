@@ -1,5 +1,7 @@
+import '../../../core/ai.dart';
 import '../../../core/countries.dart';
 import '../../../core/watch.dart';
+import '../../../core/watch_ai.dart';
 import '../../../core/watch_sweep.dart';
 import '../net.dart';
 import '../part.dart';
@@ -190,9 +192,84 @@ class SweepPart implements WatchPart {
   @override
   List<Collector> get collectors => [GdeltLatest(_ingestor), GdeltCatchUp(_ingestor)];
 
+  /// Parecidos por significado de las noticias de cada anomalía (si hay
+  /// modelo de búsqueda): para enseñar historias distintas y no la misma
+  /// contada por cinco medios.
+  final links = SemanticLinks();
+  final _asked = <String>{};
+  String? _pending;
+  DateTime? _pendingAt;
+  DateTime? _retryAt;
+
+  /// Mismo suceso por significado (coseno) o por palabras (Jaccard).
+  static const sameStory = 0.8;
+  static const sameStoryWords = 0.5;
+
+  void _absorb(WatchRun run) {
+    final p = _pending;
+    if (p == null) return;
+    for (final r in run.board.recent<AiGroupResult>()) {
+      if (r.purpose != id || r.requestId != p) continue;
+      if (r.failed != null) {
+        _retryAt = run.now.add(const Duration(minutes: 30));
+        _asked.clear();
+      } else {
+        if (links.modelId != null && r.modelId != links.modelId) _asked.clear();
+        links.absorb(r);
+      }
+      _pending = null;
+      return;
+    }
+    if (run.now.difference(_pendingAt!) > const Duration(minutes: 30)) {
+      _pending = null;
+      _asked.clear();
+    }
+  }
+
+  void _request(WatchRun run, List<Observation> wanted) {
+    final keys = {for (final o in wanted) o.id};
+    links.retain(keys);
+    _asked.retainWhere(keys.contains);
+    final st = run.board.latest<AiState>();
+    if (st == null || !st.supported || st.active[AiTask.search] == null) return;
+    if (_pending != null || (_retryAt != null && run.now.isBefore(_retryAt!))) return;
+    if (!wanted.any((o) => !links.has(o.id) && !_asked.contains(o.id))) return;
+    final req = stableId('aig', '$id|${run.now.toIso8601String()}|${wanted.length}');
+    _pending = req;
+    _pendingAt = run.now;
+    _asked.addAll(keys);
+    run.publish(
+      AiGroupRequest(
+        source: 'watch',
+        at: run.now,
+        id: req,
+        purpose: id,
+        items: [for (final o in wanted) (key: o.id, text: o.summary.isEmpty ? o.title : '${o.title} (${o.summary})')],
+        known: links.keys.toSet(),
+        minSimilarity: 0.7,
+      ),
+    );
+  }
+
+  /// Una noticia por historia: las que cuentan lo mismo se juntan y queda
+  /// la primera (la más citada).
+  static List<Observation> stories(List<Observation> obs, SemanticLinks? links) {
+    final toks = {for (final o in obs) o.id: Bursts.tokens('${o.title} ${o.summary}')};
+    bool same(String a, String b) {
+      if (links != null && links.has(a) && links.has(b)) return links.sim(a, b) >= sameStory;
+      return SemanticGroups.jaccard(toks[a]!, toks[b]!) >= sameStoryWords;
+    }
+
+    final byId = {for (final o in obs) o.id: o};
+    return [for (final g in SemanticGroups.group([for (final o in obs) o.id], same)) byId[g.first]!];
+  }
+
   @override
   Future<void> analyze(WatchRun run) async {
-    final sweep = assess(run.store, run.now);
+    _absorb(run);
+    final wanted = <Observation>[];
+    final sweep = assess(run.store, run.now, links: links.isEmpty ? null : links, wanted: wanted);
+    _request(run, wanted);
     run.publish(sweep);
     run.publish(BriefContribution(source: 'watch', at: run.now, part: id, items: brief(sweep, run.now)));
     for (final a in alerts(sweep, run.now)) {
@@ -201,7 +278,9 @@ class SweepPart implements WatchPart {
   }
 
   /// Calcula el barrido con lo que hay en el almacén (puro: se prueba solo).
-  static GlobalSweep assess(WatchStore s, DateTime at) {
+  /// [links]: parecidos por significado ya recibidos; [wanted] se llena con
+  /// las noticias de las anomalías (para pedir sus parecidos).
+  static GlobalSweep assess(WatchStore s, DateTime at, {SemanticLinks? links, List<Observation>? wanted}) {
     // Las rebanadas de GDELT van en UTC: los días también.
     final now = at.toUtc();
     final state = _State.read(s);
@@ -267,6 +346,8 @@ class SweepPart implements WatchPart {
       if (domains.length < 2) continue;
       final toks = {for (final o in mine.take(20)) ...Bursts.tokens('${o.title} ${o.summary}')};
       final nov = Bursts.novelty(toks, state.tokens[iso] ?? const {}, today);
+      final top = mine.take(20).toList();
+      wanted?.addAll(top);
       final since = state.since[_key(iso, kind)] ?? now;
       anomalies.add(
         SweepAnomaly(
@@ -285,7 +366,7 @@ class SweepPart implements WatchPart {
             count / slices,
           ],
           refs: [
-            for (final o in mine.take(5))
+            for (final o in stories(top, links).take(5))
               SweepRef(
                 title: o.title,
                 url: o.url ?? '',

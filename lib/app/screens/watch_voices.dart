@@ -4,6 +4,7 @@ import '../../core/watch.dart';
 import '../../core/watch_voices.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import '../translate/translations.dart';
 import 'world_home.dart' show openSource;
 
 /// Tarjeta para Mundo: de qué hablan a la vez varios bloques y la asimetría
@@ -141,7 +142,7 @@ class _TopicCard extends StatelessWidget {
           children: [
             Text(t.label, style: Txt.label.copyWith(fontSize: 16)),
             const SizedBox(height: 4),
-            Text('${t.blocs.length} bloques · «${t.headline}»', style: Txt.bodySoft.copyWith(fontSize: 12)),
+            TrText(t.headline, prefix: '${t.blocs.length} bloques · «', suffix: '»', style: Txt.bodySoft.copyWith(fontSize: 12)),
             for (final s in t.slots) ...[
               const SizedBox(height: 10),
               Text(s.bloc.label.toUpperCase(), style: Txt.caption.copyWith(fontSize: 10)),
@@ -150,8 +151,9 @@ class _TopicCard extends StatelessWidget {
                   onTap: i.url == null ? null : () => openSource(i.url!),
                   child: Padding(
                     padding: const EdgeInsets.only(top: 3),
-                    child: Text(
-                      '${i.sourceName} (${i.voice}, ${i.reliability.code}): ${i.title}',
+                    child: TrText(
+                      i.title,
+                      prefix: '${i.sourceName} (${i.voice}, ${i.reliability.code}): ',
                       style: Txt.body.copyWith(fontSize: 12),
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
