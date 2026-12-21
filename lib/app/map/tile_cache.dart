@@ -191,9 +191,11 @@ class TileCache {
   Future<Uint8List?> tile(TileSource src, int z, int x, int y, {bool offlineOnly = false}) {
     final key = src.cacheKey(z, x, y);
     final flight = '${offlineOnly ? 'o' : 'n'}:${src.template.hashCode}:$key';
-    return _inflight[flight] ??= _tile(src, key, src.url(z, x, y), offlineOnly).whenComplete(
-      () => _inflight.remove(flight),
-    );
+    // Ojo: la llave se quita en un bloque; si la función devolviera el
+    // futuro quitado, whenComplete se esperaría a sí mismo para siempre.
+    return _inflight[flight] ??= _tile(src, key, src.url(z, x, y), offlineOnly).whenComplete(() {
+      _inflight.remove(flight);
+    });
   }
 
   Future<Uint8List?> _tile(TileSource src, String key, String url, bool offlineOnly) async {
@@ -210,7 +212,11 @@ class TileCache {
       if (ttl != null) {
         final w = write(key, b);
         _pending.add(w);
-        unawaited(w.whenComplete(() => _pending.remove(w)));
+        unawaited(
+          w.whenComplete(() {
+            _pending.remove(w);
+          }),
+        );
       }
       return b;
     } catch (e) {
