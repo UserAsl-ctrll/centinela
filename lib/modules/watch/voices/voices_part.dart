@@ -3,6 +3,8 @@ import '../../../core/sanctions.dart';
 import '../../../core/watch.dart';
 import '../../../core/watch_ai.dart';
 import '../../../core/watch_voices.dart';
+import '../common/chain.dart';
+import '../common/foreign.dart';
 import '../part.dart';
 import 'entities.dart';
 import 'feed.dart';
@@ -71,8 +73,14 @@ class VoiceCollector implements Collector {
 /// Voces de todas las partes: recoge a cada bloque, agrupa por temas y
 /// publica el tablero con el mismo espacio para todos.
 class VoicesPart implements WatchPart {
-  VoicesPart({List<VoiceFeed>? feeds}) : feeds = feeds ?? VoiceSources.all;
+  VoicesPart({List<VoiceFeed>? feeds, List<ChainCollector>? chains})
+    : feeds = feeds ?? VoiceSources.all,
+      chains = chains ?? (feeds == null ? ForeignMinistries.collectors() : const []);
   final List<VoiceFeed> feeds;
+
+  /// Ministerios de Exteriores sin RSS que funcione: se leen por otras vías
+  /// (canal oficial de Telegram, página de noticias).
+  final List<ChainCollector> chains;
 
   @override
   String get id => 'voices';
@@ -81,11 +89,13 @@ class VoicesPart implements WatchPart {
   late final List<Collector> collectors = [
     for (final f in feeds)
       if (!EuSanctions.isBlockedUrl(f.url)) VoiceCollector(f),
+    for (final c in chains)
+      if (!EuSanctions.isBlockedUrl(c.source.url)) c,
   ];
 
-  late final _byId = {for (final f in feeds) f.source.id: f.source};
+  late final _byId = {for (final s in sources) s.id: s};
 
-  List<IntelSource> get sources => [for (final f in feeds) f.source];
+  List<IntelSource> get sources => [for (final f in feeds) f.source, for (final c in chains) c.source];
 
   /// Parecidos por significado que manda la IA local (si hay modelo de
   /// búsqueda); sin ellos se agrupa solo por palabras.

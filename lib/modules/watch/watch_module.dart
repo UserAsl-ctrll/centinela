@@ -6,6 +6,7 @@ import '../../core/module.dart';
 import '../../core/translate.dart';
 import '../../core/watch.dart';
 import 'alerts.dart';
+import 'common/chain.dart';
 import 'net.dart';
 import 'part.dart';
 import 'store.dart';
@@ -227,6 +228,7 @@ class WatchModule implements SurvivalModule {
       at: _ctx.now(),
       sources: [for (final c in collectors) ...c.sources],
       health: Map.of(store.health),
+      notes: {for (final e in SourceRoutes.read(store).entries) e.key: e.value.describe()},
     ),
   );
 
