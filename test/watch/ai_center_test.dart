@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:centinela/core/ai.dart';
 import 'package:centinela/core/blackboard.dart';
@@ -62,6 +63,15 @@ class FakeRuntime implements AiRuntime {
     systems.add(system);
     yield reply(prompt);
   }
+
+  @override
+  Stream<String> generateVision(
+    String modelId, {
+    required String system,
+    required String prompt,
+    required List<Uint8List> images,
+    int maxOutputTokens = 600,
+  }) => generate(modelId, system: system, prompt: prompt, maxOutputTokens: maxOutputTokens);
 
   @override
   Future<List<List<double>>> embed(String modelId, List<String> texts, {required bool query}) async => [
