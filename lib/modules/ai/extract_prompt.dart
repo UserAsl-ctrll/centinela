@@ -35,7 +35,7 @@ abstract final class ExtractPrompt {
     'JSON:',
   ].join('\n');
 
-  /// El primer objeto JSON de la respuesta (quita el razonamiento <think>,
+  /// El primer objeto JSON de la respuesta (quita el bloque de razonamiento,
   /// los bloques de código y lo que haya alrededor). Null si no hay.
   static Map<String, Object?>? parse(String raw) {
     var t = raw.replaceAll(RegExp(r'<think>[\s\S]*?</think>', caseSensitive: false), ' ');
