@@ -250,6 +250,7 @@ class SourcesScreen extends StatelessWidget {
     final t = now();
     final sources = {for (final s in h?.sources ?? const <IntelSource>[]) s.id: s}.values.toList()
       ..sort((a, b) => a.bloc.index != b.bloc.index ? a.bloc.index - b.bloc.index : a.name.compareTo(b.name));
+    final names = {for (final s in sources) s.id: s.name};
     return Scaffold(
       backgroundColor: Ui.bg,
       appBar: AppBar(title: const Text('Fuentes y su salud'), backgroundColor: Ui.bg),
@@ -274,11 +275,12 @@ class SourcesScreen extends StatelessWidget {
                 color: e.value.fresh(t, const Duration(hours: 24)) ? Tone.green.fg : Tone.amber.fg,
                 size: 18,
               ),
-              title: Text(e.key, style: Txt.body.copyWith(fontSize: 13)),
+              title: Text(names[e.key] ?? e.key, style: Txt.body.copyWith(fontSize: 13)),
               subtitle: Text(
                 [
                   if (e.value.lastOk case final ok?) 'último dato: ${ok.toLocal().toString().substring(0, 16)}',
                   if (e.value.failures > 0) '${e.value.failures} fallos seguidos (${e.value.lastError ?? '?'})',
+                  ?h?.notes[e.key],
                 ].join(' · '),
                 style: Txt.caption.copyWith(fontSize: 10),
               ),

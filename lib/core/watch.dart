@@ -601,9 +601,19 @@ class SourceHealth {
 }
 
 class SourceHealthReport extends AppEvent {
-  const SourceHealthReport({required super.source, required super.at, required this.sources, required this.health});
+  const SourceHealthReport({
+    required super.source,
+    required super.at,
+    required this.sources,
+    required this.health,
+    this.notes = const {},
+  });
   final List<IntelSource> sources;
   final Map<String, SourceHealth> health;
+
+  /// Por dónde se leyó cada fuente con varias vías («Leída por respaldo:
+  /// Telegram…»), por id de recolector.
+  final Map<String, String> notes;
 
   @override
   bool get keepHistory => false;

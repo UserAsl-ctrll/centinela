@@ -2,6 +2,7 @@ import 'package:centinela/core/sanctions.dart';
 import 'package:centinela/core/watch.dart';
 import 'package:centinela/modules/watch/common/chain.dart';
 import 'package:centinela/modules/watch/common/feed.dart';
+import 'package:centinela/modules/watch/common/foreign.dart';
 import 'package:centinela/modules/watch/common/gdelt.dart';
 import 'package:centinela/modules/watch/common/routes.dart';
 import 'package:centinela/modules/watch/east/classify.dart';
@@ -10,6 +11,7 @@ import 'package:centinela/modules/watch/east/ministries.dart';
 import 'package:centinela/modules/watch/net.dart';
 import 'package:centinela/modules/watch/part.dart';
 import 'package:centinela/modules/watch/store.dart';
+import 'package:centinela/modules/watch/voices/voices_part.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final now = DateTime.utc(2026, 12, 21, 6);
@@ -369,6 +371,9 @@ void main() {
       expect(pool.chunks.every((c) => c.length <= 5), isTrue);
       expect(ForeignMinistries.collectors().map((c) => c.source.id), ['voice-mid-ru', 'voice-mfa-by', 'voice-msz-pl']);
       expect(ForeignMinistries.collectors().first.dimension, Dimension.voices);
+      final voices = VoicesPart();
+      expect(voices.collectors.map((c) => c.id), containsAll(['voice-mid-ru', 'voice-mfa-by', 'voice-msz-pl']));
+      expect(voices.sources.map((s) => s.id), contains('voice-mid-ru'));
     });
 
     test('el clasificador entiende los idiomas nuevos', () {
