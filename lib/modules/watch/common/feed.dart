@@ -123,17 +123,17 @@ abstract final class LooseDate {
         isoIn.group(5),
       );
     }
-    final num = RegExp(r'(\d{1,2})[./](\d{1,2})[./](\d{4})(?:\D{1,5}(\d{1,2}):(\d{2}))?').firstMatch(s);
-    if (num != null) {
-      var a = int.parse(num.group(1)!), b = int.parse(num.group(2)!);
+    final nm = RegExp(r'(\d{1,2})[./](\d{1,2})[./](\d{4})(?:\D{1,5}(\d{1,2}):(\d{2}))?').firstMatch(s);
+    if (nm != null) {
+      var a = int.parse(nm.group(1)!), b = int.parse(nm.group(2)!);
       // Con puntos siempre es día.mes (Europa); con barras, según la web,
       // salvo que no pueda ser.
-      final dotted = s.substring(num.start, num.end).contains('.');
+      final dotted = s.substring(nm.start, nm.end).contains('.');
       var mdy = !dotted && order == DateOrder.mdy;
       if (mdy && a > 12) mdy = false;
       if (!mdy && b > 12 && a <= 12) mdy = true;
       if (mdy) (a, b) = (b, a);
-      return _make(int.parse(num.group(3)!), b, a, num.group(4), num.group(5));
+      return _make(int.parse(nm.group(3)!), b, a, nm.group(4), nm.group(5));
     }
     final words = RegExp(r'(\d{1,2})\s+([\p{L}.]{3,})\s+(\d{4})(?:\D{1,5}(\d{1,2}):(\d{2}))?', unicode: true).firstMatch(s);
     if (words != null) {

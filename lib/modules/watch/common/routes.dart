@@ -293,7 +293,7 @@ class HtmlListRoute extends SourceRoute {
         final url = _resolve(base, a.attributes['href']);
         if (url == null || !link.hasMatch(url) || (exclude?.hasMatch(url) ?? false)) continue;
         final box = _box(a, url, base);
-        var title = PageText.clean(a.text, max: 220);
+        var title = _titleIn(a);
         if (title.length < minTitle) title = PageText.clean(a.attributes['title'] ?? a.attributes['aria-label'] ?? '', max: 220);
         if (title.length < minTitle) {
           final h = box.querySelector('h1, h2, h3, h4, h5');
@@ -321,6 +321,19 @@ class HtmlListRoute extends SourceRoute {
     return [
       for (final e in list.take(take)) SourceItem(title: e.value.title, url: e.key, at: e.value.at, summary: e.value.summary),
     ];
+  }
+
+  static final _dates = RegExp(
+    r'\b\d{1,2}[./]\d{1,2}[./]\d{4}\b|\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}\b|\s[-–|·]\s',
+  );
+
+  /// El titular de un enlace: su encabezado o su `.title` si lo tiene; si
+  /// no, su texto sin las fechas y horas que a veces van dentro.
+  static String _titleIn(dom.Element a) {
+    final h = a.querySelector('h1, h2, h3, h4, h5, .title');
+    final own = PageText.clean(h?.text ?? '', max: 220);
+    if (own.length >= 12) return own;
+    return PageText.clean(a.text.replaceAll(_dates, ' '), max: 220);
   }
 
   static String? _resolve(Uri base, String? href) {

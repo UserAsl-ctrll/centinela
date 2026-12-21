@@ -134,10 +134,6 @@ abstract final class Ministries {
   );
   static bool ruFlank(String text) => _ruFlank.hasMatch(text);
 
-  /// De dominios con todos los ministerios (regjeringen.no), solo lo de
-  /// defensa o del flanco.
-  static final _defence = RegExp(r'defen[cs]e|forsvar|military|armed forces|nato|security', caseSensitive: false);
-
   // ── Cadenas ────────────────────────────────────────────────────────────
 
   static List<ChainCollector> collectors(GdeltDomainPool pool) => [
@@ -243,11 +239,7 @@ abstract final class Ministries {
           link: RegExp(r'^https://www\.regjeringen\.no/en/whats-new/[a-z0-9-]+/id\d+/?$'),
           order: DateOrder.dmy,
         ),
-        GdeltRoute(
-          pool,
-          'regjeringen.no',
-          keep: (i) => _defence.hasMatch(i.title) || flank(i, countries: const {'NO'}, official: true),
-        ),
+        // Sin GDELT: regjeringen.no es todo el Gobierno y llenaría la consulta.
       ],
     ),
     ChainCollector(
@@ -275,20 +267,20 @@ abstract final class Ministries {
       source: uaAir,
       speed: Speed.fast, // los drones cruzan en minutos
       stale: const Duration(days: 2),
-      routes: [TelegramRoute('kpszsu', keep: uaBorder)],
+      routes: [const TelegramRoute('kpszsu', keep: uaBorder)],
     ),
     ChainCollector(
       source: ruMod,
       stale: const Duration(days: 3),
       routes: [
-        TelegramRoute('mod_russia', keep: ruFlank),
+        const TelegramRoute('mod_russia', keep: ruFlank),
         GdeltRoute(pool, 'mil.ru', keep: (i) => ruFlank(i.title)),
       ],
     ),
     ChainCollector(
       source: byMod,
       stale: const Duration(days: 4),
-      routes: [TelegramRoute('modmilby')],
+      routes: [const TelegramRoute('modmilby')],
       keep: (i) => flank(i, countries: const {'BY'}, official: true),
     ),
   ];
@@ -334,14 +326,14 @@ abstract final class ForeignMinistries {
       dimension: Dimension.voices,
       tags: const {'voices'},
       idPrefix: 'voice',
-      routes: [TelegramRoute('MID_Russia')],
+      routes: [const TelegramRoute('MID_Russia')],
     ),
     ChainCollector(
       source: byMfa,
       dimension: Dimension.voices,
       tags: const {'voices'},
       idPrefix: 'voice',
-      routes: [TelegramRoute('BelarusMFA')],
+      routes: [const TelegramRoute('BelarusMFA')],
     ),
     ChainCollector(
       source: plMfa,

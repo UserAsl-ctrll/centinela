@@ -74,7 +74,8 @@ class ChainCollector implements Collector {
           tried.add((kind: r.kind, note: 'sin comunicados'));
           continue;
         }
-        final newest = newestOf(got);
+        // Si algo no trae fecha no se puede saber si está vieja: vale.
+        final newest = got.any((i) => i.at == null) ? null : newestOf(got);
         if (newest != null && c.now.difference(newest) > stale) {
           tried.add((kind: r.kind, note: 'vieja: lo último es del ${_day(newest)}'));
           staleBest ??= (got, r);
@@ -140,7 +141,7 @@ class ChainCollector implements Collector {
     }
 
     // Lo visto, con la fecha en que se vio por primera vez (para las webs
-    // que no ponen fecha): 400 como mucho, lo más nuevo.
+    // que no ponen fecha): 250 como mucho, lo más nuevo.
     final keepSeen = seen.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
     final newest = newestOf(chosen);
     all[source.id] = {
@@ -154,7 +155,7 @@ class ChainCollector implements Collector {
       'newest': ?newest?.toIso8601String(),
       'n': out.length,
       'tried': [for (final t in tried) {'k': t.kind, 'n': t.note}],
-      'seen': {for (final e in keepSeen.take(400)) e.key: e.value.toIso8601String()},
+      'seen': {for (final e in keepSeen.take(250)) e.key: e.value.toIso8601String()},
     };
     SourceRoutes._save(c.store, all);
     return out;
