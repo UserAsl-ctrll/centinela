@@ -5,9 +5,9 @@ import 'routes.dart';
 /// Respaldo de último recurso: lo que GDELT ha visto publicado en unos
 /// dominios. Su API DOC corta con 429 si se le pide mucho, así que se hace
 /// UNA consulta combinada por hora como mucho (dominios por tandas, por
-/// turnos), se guarda lo visto 48 h y, ante un 429, se espera cada vez más.
+/// turnos), se guarda lo visto una semana y, ante un 429, se espera cada vez más.
 class GdeltDomainPool {
-  GdeltDomainPool({this.every = const Duration(hours: 1), this.chunk = 5, this.keep = const Duration(hours: 48)});
+  GdeltDomainPool({this.every = const Duration(hours: 1), this.chunk = 5, this.keep = const Duration(days: 7)});
 
   /// Mínimo entre consultas.
   final Duration every;
@@ -36,7 +36,7 @@ class GdeltDomainPool {
     final terms = [for (final d in domains) 'domain:$d'];
     final q = terms.length == 1 ? terms.single : '(${terms.join(' OR ')})';
     // A mano: GDELT quiere %20, no el '+' de los formularios.
-    return Uri.parse('$api?query=${Uri.encodeComponent(q)}&mode=artlist&format=json&maxrecords=100&timespan=3d&sort=datedesc');
+    return Uri.parse('$api?query=${Uri.encodeComponent(q)}&mode=artlist&format=json&maxrecords=100&timespan=7d&sort=datedesc');
   }
 
   /// "20261220T101500Z" → fecha.
