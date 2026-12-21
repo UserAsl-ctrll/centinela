@@ -775,9 +775,11 @@ abstract final class PlanetaryComputer {
   /// Reflectancia (0–0,3) de un gris de [redMeasure].
   static double redOf(num gray) => gray / 255 * 0.3;
 
-  /// Teselas PNG de una escena con los parámetros dados (para medir).
-  static TileSource tiles(String col, String itemId, Map<String, String> params) {
-    final q = {'collection': col, 'item': itemId, ...params, 'format': 'png'};
+  /// Teselas de una escena con los parámetros dados: PNG para medir (el alfa
+  /// marca lo que no tiene datos); [format] «jpeg» para enseñar con menos
+  /// bytes.
+  static TileSource tiles(String col, String itemId, Map<String, String> params, {String format = 'png'}) {
+    final q = {'collection': col, 'item': itemId, ...params, 'format': format};
     final query = q.entries.map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}').join('&');
     return TileSource(
       id: 'pc:medida:$itemId:${params.values.join('|')}',

@@ -40,8 +40,8 @@ class ImintImages {
   /// La vista que se usa si no se pide otra: radar o color real.
   static SatView defaultView(ImintSensor s) => s == ImintSensor.s1 ? SatView.radar : SatView.trueColor;
 
-  /// PNG del recuadro exacto en la vista pedida. Lo que no tiene datos
-  /// queda transparente.
+  /// PNG del recuadro exacto en la vista pedida. Lo que no tiene datos queda
+  /// transparente (en óptico con una sola escena, negro).
   Future<Uint8List> render(ImintSite site, ImintPass pass, SatView view, {int px = defaultSize}) async {
     final radar = pass.sensor == ImintSensor.s1;
     if (radar != (view == SatView.radar)) {
@@ -54,7 +54,14 @@ class ImintImages {
       final sources = [for (final id in pass.items) PlanetaryComputer.tiles(pass.collection, id, params)];
       raw = radarImage(BoxBand.fromImage(await tiles.mosaic(w, sources)));
     } else {
-      final sources = [for (final id in pass.items) PlanetaryComputer.scene(id, view: view, offset: pass.offset)];
+      // Pintado en el servidor (como en el mapa de la app). Con una sola
+      // escena, en JPEG: varias veces menos bytes que en PNG (lo que no tiene
+      // datos sale negro). Con varias, en PNG: el alfa dice qué rellenar.
+      final params = PlanetaryComputer.renderParams(view, offset: pass.offset);
+      final format = pass.items.length == 1 ? 'jpeg' : 'png';
+      final sources = [
+        for (final id in pass.items) PlanetaryComputer.tiles(pass.collection, id, params, format: format),
+      ];
       raw = await tiles.mosaic(w, sources);
     }
     return img.encodePng(fit(raw, px));

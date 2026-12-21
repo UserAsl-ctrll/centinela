@@ -485,12 +485,19 @@ void main() {
       final z = ImintImages.zoomFor(site.box);
       expect(z, 13);
       final w = TileWindow.of(site.box, z);
-      final src = PlanetaryComputer.scene('S2A_clear', view: SatView.trueColor);
+      final src = PlanetaryComputer.tiles(
+        opticalCol,
+        'S2A_clear',
+        PlanetaryComputer.renderParams(SatView.trueColor),
+        format: 'jpeg',
+      );
       final net = FakeWatchNet({
         for (final (tx, ty) in w.tiles) Uri.parse(src.url(z, tx, ty)).toString(): colorTile(40, 120, 60),
       });
       final pass = ImintPass(sensor: ImintSensor.s2, at: when, items: const ['S2A_clear']);
       final png = await ImintImages(net).render(site, pass, SatView.trueColor);
+      expect(net.requested.first.queryParameters, containsPair('format', 'jpeg'));
+      expect(net.requested.first.queryParameters, containsPair('assets', 'visual'));
       final im = img.decodePng(png)!;
       expect(math.max(im.width, im.height), ImintImages.defaultSize);
       final c = im.getPixel(im.width ~/ 2, im.height ~/ 2);

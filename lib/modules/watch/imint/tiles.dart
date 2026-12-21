@@ -122,7 +122,7 @@ class ImintTiles {
   Future<img.Image?> tile(Uri uri) async {
     final Uint8List b;
     try {
-      b = await net.bytes(uri, accept: 'image/png');
+      b = await net.bytes(uri, accept: 'image/*');
     } on WatchNetError catch (e) {
       if (e.status == 404 || e.status == 204) return null;
       rethrow;
