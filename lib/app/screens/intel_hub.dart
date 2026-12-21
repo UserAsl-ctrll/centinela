@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
+import '../../core/imint.dart';
 import '../../core/watch.dart';
 import '../../core/watch_cases.dart';
 import '../../core/watch_east.dart';
@@ -17,6 +18,7 @@ import 'watch_brief.dart';
 import 'watch_cases.dart';
 import 'watch_dims.dart';
 import 'watch_east.dart';
+import 'watch_imint.dart';
 import 'watch_sweep.dart';
 import 'watch_voices.dart';
 import 'world_home.dart' show openSource;
@@ -108,6 +110,13 @@ class IntelHubScreen extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
+            // Lo que más se vigila ahora: la frontera con Rusia vista desde el satélite.
+            ImintCard(
+              board: board.latest<ImintBoard>(),
+              now: t,
+              onOpen: () => ImintScreen.open(context, board: board, bus: bus, now: now),
+            ),
+            const SizedBox(height: Ui.gap),
             BriefingCard(board: board, now: t),
             const SizedBox(height: Ui.gap),
             ...extraCards(board, t),
@@ -118,6 +127,11 @@ class IntelHubScreen extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
+                OutlinedButton.icon(
+                  onPressed: () => ImintScreen.open(context, board: board, bus: bus, now: now),
+                  icon: const Icon(Icons.travel_explore_rounded, size: 18),
+                  label: const Text('Vigía por satélite'),
+                ),
                 if (actors != null)
                   OutlinedButton.icon(
                     onPressed: () => ActorBookScreen.open(context, actors),

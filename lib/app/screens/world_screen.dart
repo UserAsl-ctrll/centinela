@@ -7,6 +7,7 @@ import '../../core/ai.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
+import '../../core/imint.dart';
 import '../../core/personal.dart';
 import '../../core/tension.dart';
 import '../../core/warning.dart';
@@ -26,6 +27,7 @@ import 'intel_hub.dart';
 import 'intel_map.dart';
 import 'watch_east.dart';
 import 'watch_brief.dart';
+import 'watch_imint.dart';
 import 'satellite_sheet.dart';
 
 /// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
@@ -67,6 +69,10 @@ class WorldScreen extends StatelessWidget {
           // Lo más vigilado: la frontera de Europa con Rusia.
           if (board.latest<EastFlankBoard>() case final east?) ...[
             EastFlankCard(board: east, now: t),
+            const SizedBox(height: Ui.gap),
+          ],
+          if (board.latest<ImintBoard>() case final imint?) ...[
+            ImintCard(board: imint, now: t, onOpen: () => ImintScreen.open(context, board: board, bus: bus, now: now)),
             const SizedBox(height: Ui.gap),
           ],
           IntelHubEntry(board: board, bus: bus, now: now),
