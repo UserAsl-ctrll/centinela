@@ -688,6 +688,106 @@ abstract final class PlanetaryComputer {
     final dir = prior.where((s) => s.orbit != null && s.orbit == after.orbit);
     return (before: same.firstOrNull ?? dir.firstOrNull ?? prior.firstOrNull, after: after);
   }
+
+  // ── Medir (vigía por satélite): números exactos a partir de teselas PNG ──
+
+  /// Campos que se piden al catálogo para medir (extensión «fields» de STAC):
+  /// sin la lista de archivos de cada escena, cada una ocupa ~1 KB en vez de
+  /// 10–20 KB. Si el servidor no la entendiera, vendrían las escenas enteras
+  /// y [parse] las leería igual.
+  static const measureFields =
+      'id,collection,geometry,properties.datetime,properties.eo:cloud_cover,properties.s2:processing_baseline,'
+      'properties.sat:orbit_state,properties.sat:relative_orbit,properties.sar:instrument_mode,'
+      'properties.sar:polarizations';
+
+  /// Escenas de [col] que tocan el recuadro (sur, oeste, norte, este) entre
+  /// [from] y [to], las más recientes primero, solo con [measureFields].
+  static Uri boxItems(
+    String col,
+    (double, double, double, double) box,
+    DateTime from,
+    DateTime to, {
+    int limit = 200,
+    String? filter,
+  }) {
+    final (s, w, n, e) = box;
+    return Uri.parse('$api/stac/v1/search').replace(
+      queryParameters: {
+        'collections': col,
+        'bbox': [w, s, e, n].map((v) => v.toStringAsFixed(4)).join(','),
+        'datetime': '${_iso(from)}/${_iso(to)}',
+        'limit': '$limit',
+        'sortby': '-datetime',
+        'fields': measureFields,
+        if (filter != null) ...{'filter-lang': 'cql2-text', 'filter': filter},
+      },
+    );
+  }
+
+  /// Filtro del radar para medir: modo IW (el de tierra). Las que no traen VV
+  /// las quita [parse].
+  static const radarFilter = "sar:instrument_mode='IW'";
+
+  /// Radar para medir: [pol] («vv» o «vh») reescalado de 0–1000 a gris de 8
+  /// bits, sin paleta; el alfa marca lo que no tiene datos.
+  static Map<String, String> radarMeasure(String pol) => {'assets': pol, 'rescale': '0,1000', 'nodata': '0'};
+
+  /// Amplitud (DN del GRD) de un gris de [radarMeasure]: DN = gris · 1000 / 255.
+  static double radarDn(num gray) => gray * 1000 / 255;
+
+  /// dB relativos de un gris de [radarMeasure]: 20 · log10(DN). Amplitud sin
+  /// calibrar: solo se compara dentro de la misma órbita. El gris 0 se toma
+  /// como medio escalón para no dar menos infinito.
+  static double radarDb(num gray) => 20 * math.log(radarDn(gray < 0.5 ? 0.5 : gray)) / math.ln10;
+
+  /// La capa SCL tal cual (sin reescalar: el gris es la clase exacta).
+  static const sclMeasure = {'assets': 'SCL', 'nodata': '0'};
+
+  /// Clases SCL útiles para medir: zonas oscuras (2), vegetación (4), suelo
+  /// (5), agua (6) y sin clasificar (7).
+  static const sclUsable = {2, 4, 5, 6, 7};
+
+  /// Nube o sombra de nube (3, 8, 9, 10).
+  static const sclCloud = {3, 8, 9, 10};
+  static const sclSnow = 11;
+  static const sclWater = 6;
+
+  /// NDVI para medir: la expresión con el desplazamiento de +1000 corregido
+  /// ([expression]) y de -1…1 a gris de 8 bits, sin paleta.
+  static Map<String, String> ndviMeasure({bool offset = true}) => {
+    'expression': expression(SatView.ndvi, offset: offset)!,
+    'asset_as_band': 'true',
+    'rescale': '-1,1',
+    'nodata': '0',
+  };
+
+  /// NDVI de un gris de [ndviMeasure].
+  static double ndviOf(num gray) => gray / 255 * 2 - 1;
+
+  /// Rojo (B04) para la textura: reflectancia de 0 a 0,3 a gris de 8 bits
+  /// (0–3000; con el desplazamiento de +1000, 1000–4000).
+  static Map<String, String> redMeasure({bool offset = true}) => {
+    'assets': 'B04',
+    'rescale': offset ? '1000,4000' : '0,3000',
+    'nodata': '0',
+  };
+
+  /// Reflectancia (0–0,3) de un gris de [redMeasure].
+  static double redOf(num gray) => gray / 255 * 0.3;
+
+  /// Teselas PNG de una escena con los parámetros dados (para medir).
+  static TileSource tiles(String col, String itemId, Map<String, String> params) {
+    final q = {'collection': col, 'item': itemId, ...params, 'format': 'png'};
+    final query = q.entries.map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}').join('&');
+    return TileSource(
+      id: 'pc:medida:$itemId:${params.values.join('|')}',
+      label: 'Medida',
+      template: '$api/data/v1/item/tiles/WebMercatorQuad/{z}/{x}/{y}@1x?$query',
+      attribution: attribution,
+      maxZoom: 15,
+      transparent: true,
+    );
+  }
 }
 
 // ─────────────────────────── Copernicus Data Space (cuenta del usuario) ──
