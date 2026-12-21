@@ -133,17 +133,4 @@ abstract final class AiClaims {
       byAi: p.status != ProposalStatus.corrected,
     );
   }
-
-  /// Cómo se lee una propuesta, en una línea.
-  static String describe(AiExtraction f) {
-    String who(String? c) => c == null ? 'alguien sin nombrar' : (c == AiDictionary.other ? 'otro actor' : AiDictionary.nameOf(c));
-    final what = switch (f.stance) {
-      AiStance.accuses => '${who(f.claimant)} acusa a ${who(f.target)}',
-      AiStance.denies => '${who(f.claimant)} niega su implicación',
-      AiStance.claims => '${who(f.claimant)} reivindica la autoría',
-      AiStance.reports => 'Cuenta el suceso sin atribuirlo',
-      AiStance.none => 'No es un suceso que atribuir',
-    };
-    return '$what · ${f.event.label} · prueba: ${f.evidence.label.toLowerCase()}';
-  }
 }

@@ -175,6 +175,19 @@ class AiExtraction {
     );
   }
 
+  /// Cómo se lee, en una línea («Polonia acusa a Rusia · sabotaje · …»).
+  String get reading {
+    String who(String? c) => c == null ? 'alguien sin nombrar' : (c == AiDictionary.other ? 'otro actor' : AiDictionary.nameOf(c));
+    final what = switch (stance) {
+      AiStance.accuses => '${who(claimant)} acusa a ${who(target)}',
+      AiStance.denies => '${who(claimant)} niega su implicación',
+      AiStance.claims => '${who(claimant)} reivindica la autoría',
+      AiStance.reports => 'Cuenta el suceso sin atribuirlo',
+      AiStance.none => 'No es un suceso que atribuir',
+    };
+    return '$what · ${event.label} · prueba: ${evidence.label.toLowerCase()}';
+  }
+
   @override
   String toString() => '$claimant ${stance.name} $target (${AiProof.names[evidence]}, ${event.name})';
 }
