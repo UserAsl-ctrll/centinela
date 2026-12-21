@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/world_map.dart';
+import 'package:centinela/app/screens/intel_hub.dart';
 import 'package:centinela/app/screens/world_screen.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/blackboard.dart';
@@ -84,11 +85,10 @@ void main() {
     // El briefing y el centro de inteligencia van arriba: hay que bajar un poco.
     await tester.scrollUntilVisible(find.text('CERCA DE TI'), 200);
     expect(find.text('CERCA DE TI'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('LO NUEVO'), 200);
-    expect(find.text('Nuevo'), findsWidgets, reason: 'en Cerca de ti y en Lo nuevo');
-
-    await tester.scrollUntilVisible(find.text('No responde'), 200);
-    expect(find.text('9'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('LO QUE PASA'), 200);
+    expect(find.text('Nuevo'), findsWidgets, reason: 'en Cerca de ti y en Lo que pasa');
+    expect(find.text('LO NUEVO'), findsNothing, reason: 'lo nuevo y lo activo van en una sola lista');
+    expect(find.text('No responde'), findsNothing, reason: 'las fuentes van en el centro de inteligencia');
 
     // La ficha de un suceso enseña el detalle y el enlace para comprobarlo.
     await tester.scrollUntilVisible(find.text('Terremoto · Italia').last, -200);
@@ -369,12 +369,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: Scaffold(
-          body: ListenableBuilder(
-            listenable: board,
-            builder: (_, _) => WorldScreen(board: board, bus: bus, now: () => now),
-          ),
-        ),
+        // El análisis de tu país está en el centro de inteligencia, no apilado en Mundo.
+        home: IntelHubScreen(board: board, bus: bus, now: () => now),
       ),
     );
     await tester.pump();

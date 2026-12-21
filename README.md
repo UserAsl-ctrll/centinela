@@ -19,7 +19,7 @@ las cruza para generar alertas.
 | `osint` | **Vigía mundial y de tu zona**: desastres (ONU/UE), terremotos, ciclones y volcanes por satélite, clima espacial y pulso de la prensa mundial; y lo que **te afecta a ti**: avisos oficiales de tu zona (AEMET y servicios de decenas de países), terremotos cercanos y fuegos vistos por satélite. Detecta lo nuevo y lo que empeora y avisa | Conexión a internet (sin ella, muestra lo último guardado). Ubicación para lo regional |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
 
-Además de los módulos, el área **Saber** (en la barra, junto a Mundo y Campo) lleva
+Además de los módulos, la pestaña **Saber** lleva
 dentro, sin conexión, **357 plantas y setas silvestres de España**: qué se come y cómo, qué es
 tóxico, con qué se confunde y sus usos, con **foto** de cada una (ver
 [Saber](#saber-plantas-silvestres)), y una
@@ -541,27 +541,31 @@ u oscuro. Capturas en `tool/screenshots/goldens/` (las `6_*` son del tema oscuro
 La cabecera es `CardHeader` (en `lib/app/ui/components.dart`), y el color de acento,
 `Ui.accent`.
 
-La barra tiene dos niveles: **Mundo** (vigía mundial, la pestaña principal) y **Campo**,
-que agrupa todo lo de supervivencia sobre el terreno. En Mundo, Campo es una píldora; al
-pulsarla se despliegan sus secciones (Panel, Mapa, Radar, Grupo y Módulos) y vuelve a la
-última que abriste.
+La barra tiene cinco pestañas, siempre a la vista, y el buscador al lado. Cada una
+responde a una pregunta y cada dato sale una sola vez:
 
-- **Mundo:** índice de alerta mundial, mapa con cada suceso, lo nuevo de las últimas 12 h,
-  lo activo, pulso de la prensa con titulares y estado de cada fuente. Cada suceso abre su
-  ficha con el enlace a la fuente original para comprobarlo.
-- **Panel:** el resumen en una frase, batería, dispositivos más cercanos, nota de
-  calma de 0 a 10 y tendencia de presión en las últimas 3 h.
-- **Radar:** distancia por Bluetooth y aviso de lo que se acerca.
-- **Grupo:** chat de la malla con mensajes rápidos ("Estoy bien", "Necesito ayuda"…),
-  privados, ✓✓, personas del grupo y botón SOS.
-- **Módulos:** lienzo con cada módulo, su estado y las líneas de señales entre ellos.
+- **Mundo** (¿qué pasa?): el estado del mundo en una cifra y si te afecta, el briefing del
+  día, lo que puede venir y por qué, lo que te afecta cerca, el mapa y una sola lista
+  «Lo que pasa» (lo nuevo primero). Debajo, dos accesos: **Centro de inteligencia**, con
+  todo el porqué (satélite, Flanco Este, casos, voces, el impacto en tu país, patrones,
+  ciclos, tendencias, pulso de la prensa y las fuentes), y **Ver el mundo** desde el
+  satélite. Tu familia solo sale cuando hay algo que hacer (nivel 2 o más).
+- **Panel** (¿cómo estoy aquí?): el bloque **Ahora** dice el estado en dos tonos
+  («Atento. La presión cae rápido»), su detalle, la presión, el grupo al alcance, los
+  demás avisos y la presión de las últimas 3 h. Debajo, batería, **Cerca** (al tocarla
+  abre el radar Bluetooth), luz y emergencia. En la cabecera, Patrulla/Ahorro y
+  **Ajustes** (tema y módulos).
+- **Mapa** (¿dónde estoy?): mapas sin conexión, camino de vuelta y brújula.
+- **Grupo** (¿y los míos?): chat de la malla con mensajes rápidos ("Estoy bien",
+  "Necesito ayuda"…), privados, ✓✓, personas del grupo y botón SOS.
+- **Saber** (¿cómo se hace?): plantas, remedios, primeros auxilios y los libros.
 
 La **nota de calma** parte de 10 y resta por cada alerta distinta de la última
 hora: aviso −2,5, crítica −6, informativa −0,5; las que llegan del grupo restan
 la mitad. De 8 a 10 es *Tranquilo*, de 5 a 8 *Atento* y por debajo de 5 *Peligro*.
 Está en `lib/app/screens/dashboard_model.dart`, con sus tests.
 
-**Tema oscuro (Módulos → Tema: Auto · Claro · Oscuro):**
+**Tema oscuro (Panel → Ajustes → Tema: Auto · Claro · Oscuro):**
 - **Auto** sigue al sistema, y muchos móviles ya pasan a oscuro al anochecer.
 - **Fondo negro puro:** en pantallas OLED los píxeles negros no gastan batería, y de noche
   la pantalla no deslumbra ni delata tu posición.

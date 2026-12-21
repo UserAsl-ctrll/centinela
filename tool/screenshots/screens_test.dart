@@ -613,15 +613,26 @@ void main() {
     await t.pumpAndSettle();
     await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/5f_mapa_emergencias.png'));
   });
-  testWidgets('radar', (t) => shot(t, '2_radar', 3));
-  testWidgets('grupo vacío', (t) => shot(t, '3_grupo', 4, messages: false));
-  testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', 4));
+  testWidgets(
+    'radar, desde la tarjeta Cerca del Panel',
+    (t) => shot(
+      t,
+      '2_radar',
+      HomePage.panel,
+      before: (t) async {
+        await t.tap(find.text('CERCA'));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
+  testWidgets('grupo vacío', (t) => shot(t, '3_grupo', 3, messages: false));
+  testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', 3));
   testWidgets(
     'ajustes del grupo',
     (t) => shot(
       t,
       '3c_grupo_clave',
-      4,
+      3,
       before: (t) async {
         await t.tap(find.byTooltip('Ajustes del grupo'));
         await t.pumpAndSettle();
@@ -629,7 +640,19 @@ void main() {
       },
     ),
   );
-  testWidgets('módulos', (t) => shot(t, '4_modulos', 5, height: 1240));
+  testWidgets(
+    'ajustes y módulos',
+    (t) => shot(
+      t,
+      '4_modulos',
+      HomePage.panel,
+      height: 1240,
+      before: (t) async {
+        await t.tap(find.byTooltip('Ajustes'));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
   testWidgets('saber', (t) async {
     // Las fotos de la lista, leídas antes (E/S real) para que la pantalla las tome de la caché.
     final photos = PlantPhotos.of(books);
@@ -781,8 +804,21 @@ void main() {
   testWidgets('oscuro: mundo', (t) => shot(t, '6e_oscuro_mundo', 0, dark: true));
   testWidgets('oscuro: panel', (t) => shot(t, '6_oscuro_panel', 1, dark: true, before: _settleIo));
   testWidgets('oscuro: mapa', (t) => shot(t, '6b_oscuro_mapa', 2, dark: true, before: (t) => zoomOut(t, 1)));
-  testWidgets('oscuro: grupo', (t) => shot(t, '6c_oscuro_grupo', 4, dark: true));
-  testWidgets('oscuro: módulos', (t) => shot(t, '6d_oscuro_modulos', 5, height: 1240, dark: true));
+  testWidgets('oscuro: grupo', (t) => shot(t, '6c_oscuro_grupo', 3, dark: true));
+  testWidgets(
+    'oscuro: ajustes',
+    (t) => shot(
+      t,
+      '6d_oscuro_modulos',
+      HomePage.panel,
+      height: 1240,
+      dark: true,
+      before: (t) async {
+        await t.tap(find.byTooltip('Ajustes'));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
   testWidgets('oscuro: saber', (t) => shot(t, '6f_oscuro_saber', HomePage.saber, dark: true, before: _settleIo));
 
   // Satélite sin cuenta, con teselas falsas (paisaje con una quemada en las

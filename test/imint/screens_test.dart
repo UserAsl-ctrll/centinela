@@ -260,7 +260,7 @@ void main() {
     expect(shown().width, 30, reason: 'el resto es el «después»');
   });
 
-  testWidgets('centro de inteligencia: la tarjeta arriba y el botón abren el vigía por satélite', (tester) async {
+  testWidgets('centro de inteligencia: la tarjeta de arriba abre el vigía por satélite', (tester) async {
     tall(tester, 1600);
     noTiles();
     final bus = EventBus();
@@ -271,7 +271,6 @@ void main() {
     );
     await tester.pump();
     expect(find.textContaining('está empezando'), findsOneWidget);
-    expect(find.text('Vigía por satélite'), findsOneWidget, reason: 'el botón; la tarjeta lo dice en mayúsculas');
 
     bus.publish(imintDemoBoard(now));
     await tester.pump();

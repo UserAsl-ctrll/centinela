@@ -68,28 +68,10 @@ class WorldMapEntry extends StatelessWidget {
   final DateTime Function() now;
 
   @override
-  Widget build(BuildContext context) => SurfaceCard(
+  Widget build(BuildContext context) => EntryTile(
+    icon: Icons.satellite_alt_rounded,
+    title: 'Ver el mundo',
+    detail: 'Cualquier lugar desde el satélite, con lo que vigila Centinela encima.',
     onTap: () => openWorldMap(context, board, now()),
-    child: Row(
-      children: [
-        Icon(Icons.satellite_alt_rounded, color: Tone.blue.fg),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Ver el mundo desde el satélite', style: Txt.title),
-              const SizedBox(height: 2),
-              Text(
-                'Cualquier lugar, sin nubes a 10 m, con lo que vigila Centinela encima. '
-                'Mantén pulsado un punto para ver qué ha cambiado.',
-                style: Txt.bodySoft.copyWith(fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-        Icon(Icons.chevron_right_rounded, color: Ui.inkSoft),
-      ],
-    ),
   );
 }

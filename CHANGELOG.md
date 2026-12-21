@@ -3,6 +3,25 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.48.0: una app más simple, cada dato una vez (21-12-2026)
+
+Simplificación de la interfaz: lo mismo, en menos sitio y sin repetir nada.
+
+- **Barra de 7 a 5 pestañas** (Mundo, Panel, Mapa, Grupo, Saber), sin el doble nivel
+  «Campo»: todas siempre a la vista y el buscador siempre al lado.
+- **Radar** se abre tocando la tarjeta «Cerca» del Panel; **Módulos** pasa a
+  **Ajustes** (tema y módulos), en la cabecera del Panel.
+- **Panel:** el resumen en frase, la tarjeta de estado y la de alertas repetían las
+  mismas cifras; ahora es un solo bloque **Ahora** con el estado en dos tonos. El Panel
+  pasa de 1.760 a 1.280 px de alto.
+- **Mundo:** de unos 27 bloques a 9. Una capa con la respuesta (estado, briefing, lo
+  que puede venir, lo que te afecta, mapa y una sola lista «Lo que pasa») y el porqué
+  en el **Centro de inteligencia**. Fuera duplicados: el briefing y la tarjeta del
+  satélite salían dos veces, el Flanco Este también, «Por capas» repetía «Te afecta»,
+  «Lo nuevo» y «Activo ahora» eran dos listas de lo mismo, y las fuentes tenían su
+  tarjeta y su pantalla.
+- Tu familia solo sale en Mundo cuando hay algo que hacer (nivel 2 o más).
+
 ## v0.47.0: vigía por satélite (21-12-2026)
 
 Un programa dentro de Centinela que vigila solo, desde el móvil y sin cuentas,

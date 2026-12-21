@@ -10,8 +10,20 @@ import '../ui/tokens.dart';
 
 /// Lienzo de módulos: qué hay activo y cómo fluyen los eventos entre ellos.
 class ModulesScreen extends StatelessWidget {
-  const ModulesScreen({super.key, required this.host});
+  const ModulesScreen({super.key, required this.host, this.onBack});
   final ModuleHost host;
+
+  /// Con valor, la pantalla va encima de las pestañas y muestra «Volver».
+  final VoidCallback? onBack;
+
+  /// Ajustes: el tema y qué módulos trabajan. Se abre desde la cabecera del Panel.
+  static Future<void> open(BuildContext context, ModuleHost host) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (ctx) => Scaffold(
+        body: ModulesScreen(host: host, onBack: () => Navigator.of(ctx).maybePop()),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -21,16 +33,23 @@ class ModulesScreen extends StatelessWidget {
         child: ValueListenableBuilder(
           valueListenable: host.status,
           builder: (context, status, _) => ListView(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, Ui.navClearance),
+            padding: EdgeInsets.fromLTRB(16, 8, 16, onBack == null ? Ui.navClearance : 32),
             children: [
+              if (onBack case final back?) ...[
+                Row(children: [RoundOutlineButton(icon: Icons.arrow_back_rounded, tooltip: 'Volver', onPressed: back)]),
+                const SizedBox(height: 14),
+              ],
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Módulos', style: Txt.headline),
+                    Text('Ajustes', style: Txt.headline),
                     const SizedBox(height: 4),
-                    Text('Cada módulo trabaja solo; se ayudan enviándose señales (líneas rojas).', style: Txt.bodySoft),
+                    Text(
+                      'El tema y los módulos. Cada módulo trabaja solo; se ayudan enviándose señales (líneas rojas).',
+                      style: Txt.bodySoft,
+                    ),
                     if (_hasAppearance(context)) ...[
                       const SizedBox(height: 14),
                       Row(

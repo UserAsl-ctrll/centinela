@@ -7,11 +7,9 @@ import '../../core/ai.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
-import '../../core/imint.dart';
 import '../../core/personal.dart';
 import '../../core/tension.dart';
 import '../../core/warning.dart';
-import '../../core/watch_east.dart';
 import '../../core/track_record.dart';
 import '../map/map_view.dart';
 import '../map/world_map.dart';
@@ -25,9 +23,7 @@ import 'world_tension.dart';
 import 'world_warning.dart';
 import 'intel_hub.dart';
 import 'intel_map.dart';
-import 'watch_east.dart';
 import 'watch_brief.dart';
-import 'watch_imint.dart';
 import 'satellite_sheet.dart';
 
 /// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
@@ -54,6 +50,9 @@ class WorldScreen extends StatelessWidget {
     final active = snap == null
         ? const <WorldItem>[]
         : snap.items.where((i) => i.change == WorldChange.none && !nearIds.contains(i.id)).take(activeRows).toList();
+    // Lo nuevo primero y luego lo que sigue activo, en una sola lista (antes eran dos).
+    final happening = [...changed, ...active].take(activeRows).toList();
+    final family = snap?.family;
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -63,26 +62,18 @@ class WorldScreen extends StatelessWidget {
             onRefresh: () => bus.publish(WorldRefresh(source: 'ui', at: now())),
           ),
           const SizedBox(height: 16),
-          // El briefing del centro de inteligencia va primero: lo esencial de hoy.
-          BriefingCard(board: board, now: t),
-          const SizedBox(height: Ui.gap),
-          // Lo más vigilado: la frontera de Europa con Rusia.
-          if (board.latest<EastFlankBoard>() case final east?) ...[
-            EastFlankCard(board: east, now: t),
-            const SizedBox(height: Ui.gap),
-          ],
-          if (board.latest<ImintBoard>() case final imint?) ...[
-            ImintCard(board: imint, now: t, onOpen: () => ImintScreen.open(context, board: board, bus: bus, now: now)),
-            const SizedBox(height: Ui.gap),
-          ],
-          IntelHubEntry(board: board, bus: bus, now: now),
-          const SizedBox(height: Ui.gap),
-          WorldMapEntry(board: board, now: now),
-          const SizedBox(height: Ui.gap),
           if (snap == null)
             const _Waiting()
           else ...[
-            // Primero lo que puede venir y por qué; luego tu familia; después lo que ya pasa.
+            // 1. La respuesta: cómo está el mundo y si te toca.
+            _StatusCard(snap, t),
+            const SizedBox(height: Ui.gap),
+          ],
+          // 2. Lo esencial de hoy, redactado.
+          BriefingCard(board: board, now: t),
+          if (snap != null) ...[
+            const SizedBox(height: Ui.gap),
+            // 3. Lo que puede venir y por qué.
             FutureSection(
               snapshot: snap,
               now: t,
@@ -99,69 +90,71 @@ class WorldScreen extends StatelessWidget {
                 ),
               ),
             ),
-            if (snap.home != null) ...[
-              const SizedBox(height: Ui.gap),
-              RingsCard(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
-            ],
-            if (snap.risk.isNotEmpty) ...[
-              const SizedBox(height: Ui.gap),
-              RiskCard(risk: snap.risk, items: snap.items, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
-            ],
-            if (board.latest<WarningBoard>() case final wb? when wb.countries.isNotEmpty) ...[
-              const SizedBox(height: Ui.gap),
-              WarningCard(board: wb, now: t),
-            ],
-            if (snap.impacts.isNotEmpty) ...[const SizedBox(height: Ui.gap), HomeImpactSection(snapshot: snap, now: t)],
-            if (board.latest<AiState>() != null) ...[
-              const SizedBox(height: Ui.gap),
-              AiCard(board: board, bus: bus, now: now),
-            ],
-            if (board.latest<TensionReport>() case final tr?) ...[
-              const SizedBox(height: Ui.gap),
-              TensionCard(report: tr, board: board, bus: bus, now: now),
-            ],
-            if (snap.home != null) ...[
-              const SizedBox(height: Ui.gap),
-              PersonalCard(board: board, bus: bus, now: now, home: snap.home?.name),
-            ],
-            if (snap.home != null) ...[const SizedBox(height: Ui.gap), BriefCard(snapshot: snap)],
-            if (snap.family case final f?) ...[const SizedBox(height: Ui.gap), _FamilyCard(f)],
-            const SizedBox(height: Ui.gap),
-            _StatusCard(snap, t),
+            // 4. Lo que te afecta, y tu familia solo si hay que hacer algo.
             const SizedBox(height: Ui.gap),
             _NearCard(snap, near, t),
+            if (family != null && family.level > 1) ...[const SizedBox(height: Ui.gap), _FamilyCard(family)],
+            // 5. Dónde pasa y qué pasa.
             const SizedBox(height: Ui.gap),
             _MapCard(items: snap.items),
-            if (changed.isNotEmpty) ...[
-              const SizedBox(height: Ui.gap),
-              _ItemsCard(icon: Icons.fiber_new_rounded, label: 'Lo nuevo', tone: Tone.violet, items: changed, now: t),
-            ],
             const SizedBox(height: Ui.gap),
             _ItemsCard(
               icon: Icons.warning_amber_rounded,
-              label: 'Activo ahora',
+              label: 'Lo que pasa',
               tone: Tone.amber,
-              items: active,
+              items: happening,
               now: t,
-              empty: 'Nada activo en el mundo fuera de lo nuevo.',
+              empty: 'Nada activo en el mundo ahora.',
             ),
-            if (snap.pulse != null || snap.headlines.isNotEmpty) ...[
-              const SizedBox(height: Ui.gap),
-              _PulseCard(snap, t),
-            ],
-            if (snap.home != null) ...[const SizedBox(height: Ui.gap), DiscoveriesSection(snapshot: snap, now: t)],
-            if (snap.cycle.isNotEmpty) ...[const SizedBox(height: Ui.gap), CycleCard(countries: snap.cycle, now: t)],
-            if (snap.calibration.isNotEmpty) ...[const SizedBox(height: Ui.gap), CalibrationSection(cases: snap.calibration, now: t)],
-            if (snap.home case final h? when snap.trends.isNotEmpty) ...[
-              const SizedBox(height: Ui.gap),
-              TrendsCard(trends: snap.trends, home: h.name, now: t),
-            ],
-            const SizedBox(height: Ui.gap),
-            _FeedsCard(snap, onClear: () => bus.publish(WorldClearHistory(source: 'ui', at: now()))),
           ],
+          const SizedBox(height: Ui.gap),
+          // 6. El porqué, todo junto: satélite, Flanco Este, casos, voces, tu país, fuentes…
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: IntelHubEntry(board: board, bus: bus, now: now)),
+                const SizedBox(width: Ui.gap),
+                Expanded(child: WorldMapEntry(board: board, now: now)),
+              ],
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  /// Muestra la ficha de un suceso (fuentes, nivel, por qué).
+  static void showItem(BuildContext context, WorldItem i, DateTime now) => _ItemSheet.show(context, i, now);
+
+  /// El análisis de fondo del mundo y de tu país, que antes iba apilado en esta
+  /// pestaña: va en el centro de inteligencia, una sola vez.
+  static List<Widget> analysis(BuildContext context, Blackboard board, EventBus bus, DateTime Function() now) {
+    final snap = board.latest<WorldSnapshot>();
+    if (snap == null) return const [];
+    final t = now();
+    void item(WorldItem i) => _ItemSheet.show(context, i, t);
+    Widget gap() => const SizedBox(height: Ui.gap);
+    return [
+      if (snap.home != null) ...[RingsCard(snapshot: snap, now: t, onItem: item), gap()],
+      if (snap.risk.isNotEmpty) ...[RiskCard(risk: snap.risk, items: snap.items, now: t, onItem: item), gap()],
+      if (board.latest<WarningBoard>() case final wb? when wb.countries.isNotEmpty) ...[WarningCard(board: wb, now: t), gap()],
+      if (snap.impacts.isNotEmpty) ...[HomeImpactSection(snapshot: snap, now: t), gap()],
+      if (board.latest<TensionReport>() case final tr?) ...[TensionCard(report: tr, board: board, bus: bus, now: now), gap()],
+      if (snap.home != null) ...[PersonalCard(board: board, bus: bus, now: now, home: snap.home?.name), gap()],
+      if (board.latest<AiState>() != null) ...[AiCard(board: board, bus: bus, now: now), gap()],
+      if (snap.home != null) ...[BriefCard(snapshot: snap), gap()],
+      if (snap.pulse != null || snap.headlines.isNotEmpty) ...[_PulseCard(snap, t), gap()],
+      if (snap.home != null) ...[DiscoveriesSection(snapshot: snap, now: t), gap()],
+      if (snap.cycle.isNotEmpty) ...[CycleCard(countries: snap.cycle, now: t), gap()],
+      if (snap.calibration.isNotEmpty) ...[CalibrationSection(cases: snap.calibration, now: t), gap()],
+      if (snap.home case final h? when snap.trends.isNotEmpty) ...[
+        TrendsCard(trends: snap.trends, home: h.name, now: t),
+        gap(),
+      ],
+      _FeedsCard(snap, onClear: () => bus.publish(WorldClearHistory(source: 'ui', at: now()))),
+      gap(),
+    ];
   }
 }
 
