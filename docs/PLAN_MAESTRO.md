@@ -341,7 +341,7 @@ Orden: A → (B + E en paralelo) → C → D → F, con un APK utilizable al fin
 
 ---
 
-## 15. Estado de ejecución (v0.47, 21-12-2026)
+## 15. Estado de ejecución (v0.46, 21-12-2026)
 
 **Hecho**
 - Cimientos (sección 2): ontología por capas, almacén persistente, red que bloquea los medios sancionados en la UE (y sus canales de Telegram), mesa de alertas (P0/P1/P2/rectificación, presupuesto de 3 P1 al día, histéresis), salud por fuente, modo vigilancia (lo urgente cada 5 min) y exención de batería.
