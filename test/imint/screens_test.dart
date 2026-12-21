@@ -126,7 +126,8 @@ void main() {
   });
 
   testWidgets('ficha: lo medido, antes y después con las celdas, explicaciones y botones que piden a la IA', (tester) async {
-    tall(tester, 3000);
+    // La ficha entera cabe: así se ven a la vez los botones y las explicaciones.
+    tall(tester, 4800);
     noTiles();
     final bus = EventBus();
     final board = Blackboard(bus);
