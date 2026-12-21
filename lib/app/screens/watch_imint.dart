@@ -70,11 +70,12 @@ String _dm(DateTime t) {
   return '${l.day}/${l.month}';
 }
 
+/// «hace 7 h», «hace 2 días» (con espacio duro: la cifra no se separa de su unidad).
 String _ago(DateTime at, DateTime now) {
   final m = now.difference(at).inMinutes;
-  if (m < 60) return 'hace ${m < 1 ? 1 : m} min';
+  if (m < 60) return 'hace ${m < 1 ? 1 : m}\u00A0min';
   final h = m ~/ 60;
-  return h < 48 ? 'hace $h h' : 'hace ${h ~/ 24} días';
+  return h < 48 ? 'hace $h\u00A0h' : 'hace ${h ~/ 24}\u00A0días';
 }
 
 String _ha(double v) => v >= 10 || v == v.roundToDouble() ? '${v.round()} ha' : '${fmt1(v)} ha';

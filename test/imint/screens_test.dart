@@ -53,16 +53,16 @@ void main() {
     expect(find.text('3 EN 7 DÍAS'), findsOneWidget);
     // Lo importante primero; lo de «para saber» (Rukla) y lo de hace 16 días, fuera.
     expect(find.text('Kamenka (Víborg)'), findsOneWidget);
-    expect(find.text('Más vehículos o material · hace 2 días'), findsOneWidget);
+    expect(find.text('Más vehículos o material · hace 2\u00A0días'), findsOneWidget);
     expect(find.text('Smuravyevo'), findsOneWidget);
-    expect(find.text('Obras o edificios nuevos · hace 4 días'), findsOneWidget);
+    expect(find.text('Obras o edificios nuevos · hace 4\u00A0días'), findsOneWidget);
     expect(find.text('Valuyki (estación)'), findsOneWidget);
-    expect(find.text('Más vehículos o material · hace 24 h'), findsOneWidget);
+    expect(find.text('Más vehículos o material · hace 24\u00A0h'), findsOneWidget);
     expect(find.textContaining('Rukla'), findsNothing);
     expect(find.textContaining('Novaya Vilga'), findsNothing);
     expect(find.text('Importante'), findsNWidgets(2));
     expect(find.text('Vigilar'), findsOneWidget);
-    expect(find.text('Última pasada: hace 7 h (radar).'), findsOneWidget);
+    expect(find.text('Última pasada: hace 7\u00A0h (radar).'), findsOneWidget);
     expect(find.textContaining('Tope de datos de hoy alcanzado'), findsOneWidget);
     await tester.tap(find.byType(ImintCard));
     await tester.pump();
