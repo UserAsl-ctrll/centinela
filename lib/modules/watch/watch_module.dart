@@ -117,7 +117,7 @@ class WatchModule implements SurvivalModule {
     if (vigilant) ctx.bus.publish(WatchVigilance(source: id, at: ctx.now(), on: true));
     // Las partes que atienden el bus (pantallas, IA).
     for (final l in parts.whereType<WatchListener>()) {
-      l.attach(WatchListenContext(bus: ctx.bus, store: () => store, net: net, now: ctx.now));
+      l.attach(WatchListenContext(bus: ctx.bus, readStore: () => store, net: net, now: ctx.now));
     }
     // Lo guardado, al momento (sin esperar a la red).
     await _analyze(const [], full: false);

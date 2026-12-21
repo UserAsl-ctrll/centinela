@@ -203,7 +203,7 @@ class Harness {
   Harness(this.part, {WatchStore? store, WatchNet? net}) : store = store ?? WatchStore(), net = net ?? FakePc(scenes()) {
     board = Blackboard(bus);
     bus.all.listen(events.add);
-    part.attach(WatchListenContext(bus: bus, store: () => this.store, net: this.net, now: () => clock));
+    part.attach(WatchListenContext(bus: bus, readStore: () => this.store, net: this.net, now: () => clock));
   }
 
   final ImintPart part;

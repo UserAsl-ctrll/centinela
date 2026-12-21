@@ -80,14 +80,13 @@ abstract class WatchPart {
 
 /// Lo que recibe una parte que escucha el bus.
 class WatchListenContext {
-  WatchListenContext({required this.bus, required WatchStore Function() store, required this.net, required this.now})
-    : _store = store;
+  WatchListenContext({required this.bus, required this.readStore, required this.net, required this.now});
   final EventBus bus;
-  final WatchStore Function() _store;
 
-  /// El almacén vigente del centro (se lee cada vez: el módulo lo carga del
-  /// disco al arrancar).
-  WatchStore get store => _store();
+  /// Da el almacén vigente del centro (se lee cada vez: el módulo lo carga
+  /// del disco al arrancar).
+  final WatchStore Function() readStore;
+  WatchStore get store => readStore();
   final WatchNet net;
   final DateTime Function() now;
 }
