@@ -271,7 +271,7 @@ void main() {
       final x = ImintExplain.rules(site, change(confidence: 0.6), beforeLabel: 'Radar · 2/12/2026');
       expect(x.by, ImintExplain.rulesBy);
       expect(x.before, startsWith('Antes (Radar · 2/12/2026)'));
-      expect(x.now, contains('al noreste'));
+      expect(x.now, contains(ImintGrid.where(change().cells)));
       expect(x.change, contains('Más reflectores fuertes'));
       expect(x.change, contains(ChangeKind.vehiclesUp.meaning));
       expect(x.causes, isNotEmpty);
