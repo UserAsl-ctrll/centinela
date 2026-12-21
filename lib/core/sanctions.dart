@@ -36,7 +36,26 @@ abstract final class EuSanctions {
     'voice-of-europe.eu',
   };
 
+  /// Canales de Telegram de esos mismos medios (la prohibición alcanza a
+  /// sus cuentas en plataformas). En minúsculas, sin @.
+  static const telegram = <String>{
+    'rt_russian', 'rtnews', 'rt_international', 'rt_de', 'rt_france', 'rt_arabic', 'rtenespanol', 'sputniknews',
+    'sputnik_ru', 'sputnikint', 'rian_ru', 'ria_novosti', 'izvestia', 'rgrunews', 'lentachold', 'vestiru24',
+    'vestiru', 'ntvnews', 'ren_tv', 'zvezdanews', 'tvzvezda', 'tsargradtv', 'news_front_info', 'southfront',
+    'strategic_culture', 'eadaily', 'rubaltic', 'katehon', 'voiceofeurope',
+  };
+
+  static bool isBlockedTelegram(String channel) {
+    final c = channel.toLowerCase().replaceAll('@', '').trim();
+    return telegram.contains(c) || domains.any((d) => c == d.split('.').first);
+  }
+
   static bool isBlocked(Uri uri) {
+    if ((uri.host == 't.me' || uri.host == 'telegram.me') && uri.pathSegments.isNotEmpty) {
+      final segs = uri.pathSegments.where((s) => s.isNotEmpty).toList();
+      final ch = segs.isNotEmpty && segs.first == 's' && segs.length > 1 ? segs[1] : (segs.isEmpty ? '' : segs.first);
+      if (ch.isNotEmpty && isBlockedTelegram(ch)) return true;
+    }
     var host = uri.host.toLowerCase();
     if (host.startsWith('www.')) host = host.substring(4);
     for (final d in domains) {

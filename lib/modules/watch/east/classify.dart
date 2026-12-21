@@ -13,7 +13,7 @@ typedef EastReading = ({
 });
 
 /// Clasificador determinista y multilingüe (EN, PL, LT, LV, ET, FI, DE, RO,
-/// RU) para titulares y resúmenes. Sin IA: reglas que se pueden auditar.
+/// SV, NO, BG, UK, RU) para titulares y resúmenes. Sin IA: reglas que se pueden auditar.
 abstract final class EastClassifier {
   /// Por dimensión, raíces que la delatan (en minúsculas, sin tildes). El
   /// orden importa: gana la primera que encaja.
@@ -25,7 +25,8 @@ abstract final class EastClassifier {
         r'(undersea|subsea|submarine|seabed|data|power|telecom|fib(re|er)) cables?|cable (damage|cut|severed|break)|'
         r'pipeline (damage|leak)|anchor(s)? drag|dragg(ed|ing) (its |an )?anchor|balticconnector|estlink|c-lion|'
         r'shadow fleet|flota fantasma|kabel podmorski|uszkodzon\S* kabl|jūros kabel|kaabli kahjustus|kaapelivauri|'
-        r'merikaapeli|seekabel|unterseekabel|cablu submarin|подводн\S* кабел|теневой флот',
+        r'merikaapeli|seekabel|unterseekabel|cablu submarin|sjökabel|undervattenskabel|sjøkabel|undersjøisk kabel|'
+        r'подводн\S* кабел|теневой флот|тіньов\S* флот|подводен кабел',
       ),
     ),
     (
@@ -34,7 +35,7 @@ abstract final class EastClassifier {
       RegExp(
         r'gps (jamm|spoof|interfer|disrupt|outage)|gnss (jamm|spoof|interfer)|jamming|spoofing|'
         r'zakłóce\S* (sygnału )?gps|gps trikd|gps traucēj|gps-häir|gps-häiri|gps-st[oö]r|bruiaj|'
-        r'глушени\S* gps|подавлени\S* gps|рэб',
+        r'gps-störning|gps-forstyrr|störsändning|глушени\S* gps|подавлени\S* gps|рэб|заглушаване',
       ),
     ),
     (
@@ -45,8 +46,9 @@ abstract final class EastClassifier {
         r'airspace (violation|breach|incursion)|violat\S* (the )?airspace|incursion|scrambl\S* (jets|fighters)|'
         r'narusz\S* przestrze\S* powietrzn|dron\S* (nad|w) polsk|obiekt\S* wlecia|bezzałogow|'
         r'oro erdv\S* pažeid|dronas|gaisa telp\S* pārkāp|droon|õhuruumi rikkumi|ilmatilaloukkau|drooni|'
-        r'luftraumverletzung|drohne|spațiul aerian|dronă|drona|'
-        r'нарушени\S* воздушн|беспилотник|дрон',
+        r'luftraumverletzung|drohne|spațiul aerian|spațiului aerian|survol neautorizat|dronă|drona|'
+        r'drönare|luftrumskränkning|kränkning av \S+ luftrum|droner|dronen|luftromskrenkelse|krenkelse av \S+ luftrom|'
+        r'нарушени\S* воздушн|беспилотник|дрон|бпла|повітрян\S* прост|безпилот|въздушното пространство',
       ),
     ),
     (
@@ -56,7 +58,7 @@ abstract final class EastClassifier {
         r'sabotag|saboteur|arson|explosion at|blast at|fire at (a |the )?(military|munitions|ammunition|arms|defen[cs]e|depot|plant|factory)|'
         r'derail|dywersj|sabotaż|podpaleni|wybuch|diversij|padegim|sprogim|sabotāž|dedzināšan|sprādzien|'
         r'sabotaaž|süütami|plahvatus|sabotaasi|tuhopoltto|räjähdy|brandanschlag|explosion|sabotaj|incendiere|explozie|'
-        r'диверси|поджог|саботаж|взрыв',
+        r'sabotage|mordbrand|sprängning|eksplosjon|brannstiftelse|диверси|поджог|саботаж|взрыв|вибух|підпал|диверсия|експлозия',
       ),
     ),
     (
@@ -64,7 +66,7 @@ abstract final class EastClassifier {
       EventType.cyber,
       RegExp(
         r'cyber ?attack|cyber-attack|ddos|hacker|ransomware|cyberatak|atak hakerski|kibernetin\S* atak|kiberuzbrukum|'
-        r'küberrünna|kyberhyökkäy|cyberangriff|hackerangriff|atac cibernetic|кибератак|хакер',
+        r'küberrünna|kyberhyökkäy|cyberangriff|hackerangriff|atac cibernetic|cyberattack|dataangrep|кибератак|хакер|кібератак|кибератака',
       ),
     ),
     (
@@ -73,7 +75,8 @@ abstract final class EastClassifier {
       RegExp(
         r'troops|military exercise|drills|wargames|mobili[sz]ation|reservists|deploy(s|ed|ment)|buildup|build-up|'
         r'brigade|battalion|zapad|ćwiczeni|wojsk|mobilizac|pratyb|kariuomen|mācīb|karaspēk|õppus|vägede|harjoitu|'
-        r'joukko|truppen|manöver|übung|exerciți|trupe|учени|войск|мобилизац',
+        r'joukko|truppen|manöver|übung|exerciți|trupe|militärövning|trupper|militærøvelse|øvelse|учени|войск|мобилизац|'
+        r'навчання|військ|учение|войски',
       ),
     ),
     (
@@ -81,7 +84,8 @@ abstract final class EastClassifier {
       EventType.threaten,
       RegExp(
         r'warns?|threat(en)?s?|ultimatum|legitimate target|nuclear|escalat|retaliat|ostrzeg|grozi|groži|draud|'
-        r'ähvard|uhka|droht|warnt|amenin|avertiz|угрож|предупреди|законн\S* цел|ответн\S* мер',
+        r'ähvard|uhka|droht|warnt|amenin|avertiz|hotar|varnar|truer|advarer|угрож|предупреди|законн\S* цел|ответн\S* мер|'
+        r'погрож|заплаш',
       ),
     ),
   ];
@@ -116,6 +120,10 @@ abstract final class EastClassifier {
     'tallinn': 'EE', 'helsinki': 'FI', 'bucharest': 'RO', 'constanța': 'RO', 'constanta': 'RO',
     'эстони': 'EE', 'латви': 'LV', 'литв': 'LT', 'польш': 'PL', 'финлянд': 'FI', 'румыни': 'RO', 'германи': 'DE',
     'молдави': 'MD', 'украин': 'UA',
+    // Ucraniano, búlgaro, sueco y noruego
+    'польщ': 'PL', 'румун': 'RO', 'молдов': 'MD', 'білорус': 'BY', 'угорщ': 'HU', 'словаччин': 'SK',
+    'латві': 'LV', 'естоні': 'EE', 'україн': 'UA', 'българи': 'BG', 'sverige': 'SE', 'svensk': 'SE',
+    'norge': 'NO', 'norsk': 'NO', 'finsk': 'FI',
   };
 
   /// País del flanco del que trata el texto, si lo hay. [known]: países

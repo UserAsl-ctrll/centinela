@@ -6,10 +6,14 @@ import '../../../core/watch.dart';
 import '../../../core/watch_east.dart';
 import '../part.dart';
 import '../store.dart';
+import '../common/chain.dart';
+import '../common/gdelt.dart';
+import '../common/routes.dart';
 import 'cables.dart';
 import 'classify.dart';
 import 'feeds.dart';
 import 'gnss.dart';
+import 'ministries.dart';
 
 /// Flanco Este: recoge (ministerios de defensa, agencias, GPS, barcos sobre
 /// cables), lee también lo que traen las demás partes (prensa, voces) y lo
@@ -74,16 +78,45 @@ class EastPart implements WatchPart {
     country: 'RO',
   );
 
-  static List<Collector> defaultCollectors() => [
-    EastFeedCollector(source: tass, feed: Uri.parse('https://tass.com/rss/v2.xml')),
-    EastFeedCollector(source: bmvg, feed: Uri.parse('https://www.bmvg.de/service/rss/de/17680/feed'), keepAll: true),
-    EastFeedCollector(source: mil, feed: Uri.parse('https://mil.ee/feed/'), keepAll: true),
-    // Convención de WordPress (el sitio es WordPress); la salud de la fuente lo confirma.
-    EastFeedCollector(source: kam, feed: Uri.parse('https://kam.lt/en/feed/'), keepAll: true),
-    MapnCollector(mapn),
-    GnssCollector(),
-    CablesCollector(),
-  ];
+  /// Respaldo común de último recurso (una consulta a GDELT por hora).
+  static GdeltDomainPool gdelt() => GdeltDomainPool();
+
+  static List<Collector> defaultCollectors([GdeltDomainPool? pool]) {
+    final g = pool ?? gdelt();
+    return [
+      // TASS: agencia; solo lo que trata del flanco.
+      ChainCollector(
+        source: tass,
+        routes: [RssRoute(Uri.parse('https://tass.com/rss/v2.xml'))],
+        keep: (i) => Ministries.flank(i),
+        stale: const Duration(days: 2),
+      ),
+      ChainCollector(
+        source: bmvg,
+        routes: [RssRoute(Uri.parse('https://www.bmvg.de/service/rss/de/17680/feed')), GdeltRoute(g, 'bmvg.de')],
+      ),
+      ChainCollector(source: mil, routes: [RssRoute(Uri.parse('https://mil.ee/feed/')), GdeltRoute(g, 'mil.ee')]),
+      // Convención de WordPress (el sitio es WordPress); si falla, su página y GDELT.
+      ChainCollector(
+        source: kam,
+        routes: [
+          RssRoute(Uri.parse('https://kam.lt/en/feed/')),
+          HtmlListRoute(Uri.parse('https://kam.lt/en/news/'), link: RegExp(r'^https://kam\.lt/en/[a-z0-9-]{20,}/?$')),
+          GdeltRoute(g, 'kam.lt'),
+        ],
+      ),
+      ChainCollector(
+        source: mapn,
+        routes: [
+          HtmlListRoute(MapnCollector.page, link: RegExp(r'mapn\.ro/cpresa/\d+_')),
+          GdeltRoute(g, 'mapn.ro'),
+        ],
+      ),
+      ...Ministries.collectors(g),
+      GnssCollector(),
+      CablesCollector(),
+    ];
+  }
 
   late final Map<String, IntelSource> _sources = {
     for (final c in collectors)
