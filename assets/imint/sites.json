@@ -1,0 +1,1716 @@
+[
+  {
+    "id": "ru-kamenka",
+    "name": "Kamenka (campo de maniobras)",
+    "zone": "leningrad",
+    "side": "russia",
+    "kind": "trainingGround",
+    "lat": 60.45,
+    "lon": 29.083,
+    "halfKm": 5,
+    "why": "Campo de tiro y base de la 69.ª División Motorizada a unos 60 km de Finlandia; Reuters vio en 2026 nuevas galerías de tiro y almacenes al sur.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kamenka,_Vyborgsky_District,_Leningrad_Oblast",
+      "https://www.businessday.co.za/world/2026-12-07-russia-rapidly-expanding-military-sites-near-finnish-border/",
+      "https://meduza.io/en/news/2026/12/04/russia-expands-military-infrastructure-near-the-borders-with-finland-and-norway-with-signs-of-construction-at-five-sites"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-luga",
+    "name": "Luga (guarnición)",
+    "zone": "leningrad",
+    "side": "russia",
+    "kind": "base",
+    "lat": 58.733,
+    "lon": 29.817,
+    "halfKm": 5,
+    "why": "Guarnición de la 26.ª Brigada de Misiles; Shells and Steel vio grandes explanadas nuevas en la ruta entre Estonia y Luga (Meduza, diciembre de 2026).",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Luga,_Leningrad_Oblast",
+      "https://meduza.io/en/feature/2026/12/04/open-source-analysts-have-found-that-russia-is-building-roads-and-clearing-forests-and-old-airfields-near-its-borders-with-estonia-and-finland-here-s-what-satellite-images-can-and-can-t-tell-us"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-smuravyevo",
+    "name": "Aeródromo de Smuravyevo (Gdov)",
+    "zone": "leningrad",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 58.815,
+    "lon": 28.0133,
+    "halfKm": 3,
+    "why": "Antigua base aérea cerrada hacia 2010, cerca de Gdov y de Estonia; en la primavera de 2026 se desbrozó una explanada para almacenar contenedores.",
+    "sources": [
+      "https://ourairports.com/airports/RU-5376/",
+      "https://en.wikipedia.org/wiki/Smuravyevo",
+      "https://meduza.io/en/feature/2026/12/04/open-source-analysts-have-found-that-russia-is-building-roads-and-clearing-forests-and-old-airfields-near-its-borders-with-estonia-and-finland-here-s-what-satellite-images-can-and-can-t-tell-us"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft",
+      "clearing"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-pskov-kresty",
+    "name": "Pskov-Kresty (base aérea)",
+    "zone": "leningrad",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 57.7813,
+    "lon": 28.3938,
+    "halfKm": 3,
+    "why": "Aeródromo de uso dual con el 334.º Regimiento de Transporte (Il-76); atacado con drones en agosto de 2023.",
+    "sources": [
+      "https://ourairports.com/airports/ULOO/",
+      "https://en.wikipedia.org/wiki/Pskov_Airport"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-ostrov",
+    "name": "Base aérea de Ostrov",
+    "zone": "leningrad",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 57.3,
+    "lon": 28.4333,
+    "halfKm": 3,
+    "why": "Base de la 15.ª Brigada de Aviación del Ejército (Ka-52, Mi-28N, Mi-26), cerca de Letonia y Estonia.",
+    "sources": [
+      "https://ourairports.com/airports/RU-0064/",
+      "https://en.wikipedia.org/wiki/Ostrov_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-levashovo",
+    "name": "Base aérea de Levashovo",
+    "zone": "leningrad",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 60.0867,
+    "lon": 30.1933,
+    "halfKm": 2.5,
+    "why": "Base de transporte y helicópteros al norte de San Petersburgo (33.º Regimiento Mixto Independiente).",
+    "sources": [
+      "https://ourairports.com/airports/RU-0001/",
+      "https://en.wikipedia.org/wiki/Levashovo_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-pribylovo",
+    "name": "Base aérea de Pribylovo",
+    "zone": "leningrad",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 60.4583,
+    "lon": 28.7467,
+    "halfKm": 2.5,
+    "why": "Aeródromo militar en el istmo de Carelia, cerca de Víborg y de la frontera finlandesa.",
+    "sources": [
+      "https://ourairports.com/airports/RU-0065/",
+      "https://en.wikipedia.org/wiki/Pribylovo"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 3
+  },
+  {
+    "id": "ru-siversky",
+    "name": "Base aérea de Siversky",
+    "zone": "leningrad",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 59.3567,
+    "lon": 30.0367,
+    "halfKm": 2.5,
+    "why": "Aeródromo militar al sur de San Petersburgo, sede del 67.º Regimiento de bombarderos (Su-24).",
+    "sources": [
+      "https://ourairports.com/airports/RU-10007/",
+      "https://en.wikipedia.org/wiki/Siversky_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-kronstadt",
+    "name": "Kronstadt (base naval)",
+    "zone": "leningrad",
+    "side": "russia",
+    "kind": "navalBase",
+    "lat": 59.9908,
+    "lon": 29.7747,
+    "halfKm": 3,
+    "why": "Histórica base de la Flota del Báltico que guarda la entrada de San Petersburgo.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kronstadt"
+    ],
+    "signals": [
+      "ships",
+      "construction"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-ust-luga",
+    "name": "Puerto de Ust-Luga",
+    "zone": "leningrad",
+    "side": "russia",
+    "kind": "port",
+    "lat": 59.6603,
+    "lon": 28.2769,
+    "halfKm": 5,
+    "why": "Gran puerto de carbón, fertilizantes y petróleo del golfo de Finlandia, cerca de Estonia.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Ust-Luga"
+    ],
+    "signals": [
+      "ships",
+      "construction"
+    ],
+    "priority": 3
+  },
+  {
+    "id": "ru-lodeynoye-pole",
+    "name": "Aeródromo de Lodeynoye Pole",
+    "zone": "leningrad",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 60.71,
+    "lon": 33.57,
+    "halfKm": 3,
+    "why": "Antigua base de cazas cerrada en 2009 y abandonada; se vigila por si se desbroza y reactiva como otros aeródromos viejos.",
+    "sources": [
+      "https://ourairports.com/airports/RU-10005/",
+      "https://en.wikipedia.org/wiki/Lodeynoye_Pole_(air_base)",
+      "https://meduza.io/en/feature/2026/12/04/open-source-analysts-have-found-that-russia-is-building-roads-and-clearing-forests-and-old-airfields-near-its-borders-with-estonia-and-finland-here-s-what-satellite-images-can-and-can-t-tell-us"
+    ],
+    "signals": [
+      "clearing",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 3
+  },
+  {
+    "id": "ru-petrozavodsk",
+    "name": "Petrozavodsk (guarnición y depósito)",
+    "zone": "karelia",
+    "side": "russia",
+    "kind": "storageDepot",
+    "lat": 61.783,
+    "lon": 34.333,
+    "halfKm": 5,
+    "why": "Reuters y Yle vieron crecer el mayor depósito de material cerca de Finlandia y desbroces para una brigada nueva; el recuadro cubre la ciudad porque no se publicó el punto exacto.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Petrozavodsk",
+      "https://yle.fi/a/7-10079812",
+      "https://militarnyi.com/en/news/russia-expands-five-military-facilities-finland-norway/",
+      "https://euromaidanpress.com/2026/02/02/russia-begins-renovating-soviet-era-garrison-160-km-from-finnish-border-satellite-images-reveal"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-novaya-vilga",
+    "name": "Novaya Vilga (ciudad militar nueva)",
+    "zone": "karelia",
+    "side": "russia",
+    "kind": "newCompound",
+    "lat": 61.8183,
+    "lon": 34.1647,
+    "halfKm": 4,
+    "why": "Ciudad militar nueva junto a Petrozavodsk para el 44.º Cuerpo de Ejército: tala desde noviembre de 2025 y al menos 13 edificios en octubre de 2026.",
+    "sources": [
+      "https://www.geonames.org/search.html?q=Novaya+Vilga",
+      "https://www.pravda.com.ua/eng/news/2026/06/11/8038744/",
+      "https://militarnyi.com/en/news/russia-expands-five-military-facilities-finland-norway/",
+      "https://meduza.io/en/feature/2026/12/04/open-source-analysts-have-found-that-russia-is-building-roads-and-clearing-forests-and-old-airfields-near-its-borders-with-estonia-and-finland-here-s-what-satellite-images-can-and-can-t-tell-us"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-besovets",
+    "name": "Besovets (base aérea de Petrozavodsk)",
+    "zone": "karelia",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 61.8852,
+    "lon": 34.1547,
+    "halfKm": 2.5,
+    "why": "Aeródromo de uso dual con el 159.º Regimiento de Cazas de la Guardia (Su-35S).",
+    "sources": [
+      "https://ourairports.com/airports/ULPB/",
+      "https://en.wikipedia.org/wiki/Petrozavodsk_Airport"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-korzunovo",
+    "name": "Korzunovo (antiguo aeródromo de Luostari)",
+    "zone": "kola",
+    "side": "russia",
+    "kind": "trainingGround",
+    "lat": 69.4,
+    "lon": 30.9883,
+    "halfKm": 5,
+    "why": "Antiguo aeródromo cerca de Noruega donde Reuters vio desbrozar dos campos de instrucción nuevos con edificios de apoyo en 2026.",
+    "sources": [
+      "https://ourairports.com/airports/RU-3540/",
+      "https://en.wikipedia.org/wiki/Luostari/Pechenga_(air_base)",
+      "https://militarnyi.com/en/news/russia-expands-five-military-facilities-finland-norway/",
+      "https://meduza.io/en/feature/2026/12/04/open-source-analysts-have-found-that-russia-is-building-roads-and-clearing-forests-and-old-airfields-near-its-borders-with-estonia-and-finland-here-s-what-satellite-images-can-and-can-t-tell-us"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-olenya",
+    "name": "Base aérea de Olenya",
+    "zone": "kola",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 68.1518,
+    "lon": 33.4639,
+    "halfKm": 3,
+    "why": "Base de bombarderos Tu-22M3 de largo alcance; atacada con drones en la operación Telaraña (1 de junio de 2025).",
+    "sources": [
+      "https://ourairports.com/airports/RU-4464/",
+      "https://en.wikipedia.org/wiki/Olenya_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-severomorsk-1",
+    "name": "Severomorsk-1 (base aérea)",
+    "zone": "kola",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 69.0317,
+    "lon": 33.4183,
+    "halfKm": 2.5,
+    "why": "Base de la aviación naval de la Flota del Norte: 403.º Regimiento Mixto, helicópteros antisubmarinos y drones.",
+    "sources": [
+      "https://ourairports.com/airports/RU-10057/",
+      "https://en.wikipedia.org/wiki/Severomorsk-1"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-severomorsk-3",
+    "name": "Severomorsk-3 (base aérea)",
+    "zone": "kola",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 68.8667,
+    "lon": 33.7167,
+    "halfKm": 2.5,
+    "why": "Base de los cazas embarcados del portaaviones Kuznetsov (MiG-29K y Su-33).",
+    "sources": [
+      "https://ourairports.com/airports/RU-10058/",
+      "https://en.wikipedia.org/wiki/Severomorsk-3_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-pechenga",
+    "name": "Pechenga (guarnición)",
+    "zone": "kola",
+    "side": "russia",
+    "kind": "base",
+    "lat": 69.5606,
+    "lon": 31.2278,
+    "halfKm": 4,
+    "why": "Guarnición de la 71.ª División Motorizada de la Guardia, cerca de Noruega.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pechenga_(urban-type_settlement)"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-alakurtti",
+    "name": "Alakurtti (guarnición y aeródromo)",
+    "zone": "kola",
+    "side": "russia",
+    "kind": "base",
+    "lat": 66.95,
+    "lon": 30.3,
+    "halfKm": 4,
+    "why": "Antiguo campamento de división que ocupa desde 2015 una brigada ártica, junto al aeródromo y a unos 50 km de Finlandia.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Alakurtti_(rural_locality)",
+      "https://en.wikipedia.org/wiki/Alakurtti_Air_Base",
+      "https://ourairports.com/airports/RU-0059/"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-kilpyavr",
+    "name": "Base aérea de Kilpyavr",
+    "zone": "kola",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 69.0952,
+    "lon": 32.4015,
+    "halfKm": 2.5,
+    "why": "Antigua base de cazas (1952–2009) al oeste de Múrmansk; se vigila por si se reactiva.",
+    "sources": [
+      "https://ourairports.com/airports/RU-5276/",
+      "https://en.wikipedia.org/wiki/Kilpyavr_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft",
+      "clearing"
+    ],
+    "priority": 3
+  },
+  {
+    "id": "ru-monchegorsk",
+    "name": "Base aérea de Monchegorsk",
+    "zone": "kola",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 67.9867,
+    "lon": 33.0183,
+    "halfKm": 2.5,
+    "why": "Base del 98.º Regimiento Mixto de la Guardia (Su-24M/MR, MiG-31BM).",
+    "sources": [
+      "https://ourairports.com/airports/RU-1110/",
+      "https://en.wikipedia.org/wiki/Monchegorsk_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-severomorsk",
+    "name": "Severomorsk (base naval)",
+    "zone": "kola",
+    "side": "russia",
+    "kind": "navalBase",
+    "lat": 69.067,
+    "lon": 33.417,
+    "halfKm": 2.5,
+    "why": "Sede y base principal de la Flota del Norte en la bahía de Kola.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Severomorsk",
+      "https://en.wikipedia.org/wiki/Northern_Fleet"
+    ],
+    "signals": [
+      "ships",
+      "construction"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-gadzhiyevo",
+    "name": "Gadzhiyevo (base de submarinos)",
+    "zone": "kola",
+    "side": "russia",
+    "kind": "navalBase",
+    "lat": 69.2503,
+    "lon": 33.315,
+    "halfKm": 3,
+    "why": "Una de las bases principales de la Flota del Norte, con submarinos nucleares.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Gadzhiyevo",
+      "https://en.wikipedia.org/wiki/Northern_Fleet"
+    ],
+    "signals": [
+      "ships",
+      "construction"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-polyarny",
+    "name": "Polyarny (astillero y base naval)",
+    "zone": "kola",
+    "side": "russia",
+    "kind": "navalBase",
+    "lat": 69.2,
+    "lon": 33.467,
+    "halfKm": 2.5,
+    "why": "Base de la Flota del Norte con el astillero n.º 10 (Shkval), que repara y desguaza submarinos nucleares.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Polyarny,_Murmansk_Oblast",
+      "https://en.wikipedia.org/wiki/Northern_Fleet"
+    ],
+    "signals": [
+      "ships",
+      "construction"
+    ],
+    "priority": 3
+  },
+  {
+    "id": "ru-chernyakhovsk",
+    "name": "Base aérea de Chernyakhovsk",
+    "zone": "kaliningrad",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 54.6017,
+    "lon": 21.7824,
+    "halfKm": 3,
+    "why": "Base del 4.º Regimiento de Asalto Naval de la Guardia (Su-30SM, Su-24M), cerca de Lituania.",
+    "sources": [
+      "https://ourairports.com/airports/RU-0060/",
+      "https://en.wikipedia.org/wiki/Chernyakhovsk_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-baltiysk",
+    "name": "Baltiysk (base naval)",
+    "zone": "kaliningrad",
+    "side": "russia",
+    "kind": "navalBase",
+    "lat": 54.65,
+    "lon": 19.917,
+    "halfKm": 3,
+    "why": "Base principal de la Flota del Báltico en el enclave de Kaliningrado.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Baltiysk"
+    ],
+    "signals": [
+      "ships",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-chkalovsk",
+    "name": "Base aérea de Chkalovsk",
+    "zone": "kaliningrad",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 54.7666,
+    "lon": 20.3968,
+    "halfKm": 3,
+    "why": "Base del 689.º Regimiento de Cazas de la Guardia (Su-27); en agosto de 2022 llegaron MiG-31 con misiles Kinzhal.",
+    "sources": [
+      "https://ourairports.com/airports/RU-0028/",
+      "https://en.wikipedia.org/wiki/Kaliningrad_Chkalovsk"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-gusev",
+    "name": "Gusev (guarnición)",
+    "zone": "kaliningrad",
+    "side": "russia",
+    "kind": "base",
+    "lat": 54.583,
+    "lon": 22.2,
+    "halfKm": 4,
+    "why": "Guarnición y sede de una división motorizada de la Guardia, cerca de Lituania y Polonia.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Gusev,_Kaliningrad_Oblast",
+      "https://en.wikipedia.org/wiki/79th_Guards_Motor_Rifle_Brigade"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-donskoye",
+    "name": "Base aérea de Donskoye",
+    "zone": "kaliningrad",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 54.9367,
+    "lon": 19.985,
+    "halfKm": 2.5,
+    "why": "Base aérea naval de la Flota del Báltico (72.ª Base Aérea de la Guardia) en la costa de Sambia.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Donskoye_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-pionersky-radar",
+    "name": "Radar de Pionersky",
+    "zone": "kaliningrad",
+    "side": "russia",
+    "kind": "other",
+    "lat": 54.8573,
+    "lon": 20.1824,
+    "halfKm": 2,
+    "why": "Radar de alerta temprana Voronezh-DM (6.000 km de alcance).",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pionersky_Radar_Station"
+    ],
+    "signals": [
+      "construction"
+    ],
+    "priority": 3
+  },
+  {
+    "id": "ru-sovetsk",
+    "name": "Sovetsk (guarnición en el Niemen)",
+    "zone": "kaliningrad",
+    "side": "russia",
+    "kind": "base",
+    "lat": 55.0808,
+    "lon": 21.8864,
+    "halfKm": 3,
+    "why": "Ciudad en la frontera lituana del Niemen, sede de unidades de la misma división que Gusev.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Sovetsk,_Kaliningrad_Oblast",
+      "https://en.wikipedia.org/wiki/79th_Guards_Motor_Rifle_Brigade"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "by-asipovichy",
+    "name": "Asipovichy (base Yuzhny)",
+    "zone": "belarus",
+    "side": "belarus",
+    "kind": "base",
+    "lat": 53.2933,
+    "lon": 28.4756,
+    "halfKm": 5,
+    "why": "La base Yuzhny, al sureste de la ciudad, aloja la 465.ª Brigada de Misiles (Iskander) y dos brigadas de artillería.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Asipovichy"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "by-baranovichi",
+    "name": "Base aérea de Baranovichi",
+    "zone": "belarus",
+    "side": "belarus",
+    "kind": "airfield",
+    "lat": 53.1,
+    "lon": 26.05,
+    "halfKm": 3,
+    "why": "Base de la 61.ª Base de Cazas (MiG-29, Su-30); acogió Su-35 rusos en la invasión de 2022.",
+    "sources": [
+      "https://ourairports.com/airports/UMMA/",
+      "https://en.wikipedia.org/wiki/Baranovichi_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "by-machulishchy",
+    "name": "Base aérea de Machulishchy",
+    "zone": "belarus",
+    "side": "belarus",
+    "kind": "airfield",
+    "lat": 53.7734,
+    "lon": 27.5774,
+    "halfKm": 3,
+    "why": "Base de transporte y helicópteros junto a Minsk; según informes, explosiones en febrero de 2023 dañaron aviones rusos.",
+    "sources": [
+      "https://ourairports.com/airports/UMLI/",
+      "https://en.wikipedia.org/wiki/Machulishchy_(air_base)",
+      "https://www.rferl.org/a/russia-ukraine-belarus-military-weaponry-troops/31704803.html"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "by-lida",
+    "name": "Base aérea de Lida",
+    "zone": "belarus",
+    "side": "belarus",
+    "kind": "airfield",
+    "lat": 53.877,
+    "lon": 25.377,
+    "halfKm": 3,
+    "why": "Base de asalto (Su-25) cerca de Lituania; en 2022 desplegó Su-24 rusos.",
+    "sources": [
+      "https://ourairports.com/airports/BY-0009/",
+      "https://en.wikipedia.org/wiki/Lida_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "by-zyabrovka",
+    "name": "Base aérea de Zyabrovka (Gómel)",
+    "zone": "belarus",
+    "side": "belarus",
+    "kind": "airfield",
+    "lat": 52.3061,
+    "lon": 31.1623,
+    "halfKm": 3,
+    "why": "Aeródromo cerca de Ucrania donde Rusia desplegó helicópteros de ataque en 2022.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Zyabrovka_(air_base)",
+      "https://ourairports.com/airports/BY-4247/"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "by-krichev",
+    "name": "Antigua base aérea de Krichev",
+    "zone": "belarus",
+    "side": "belarus",
+    "kind": "airfield",
+    "lat": 53.7347,
+    "lon": 31.9172,
+    "halfKm": 3,
+    "why": "Reuters informó en diciembre de 2025 de que Rusia desplegaba probablemente aquí misiles Oreshnik.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Krichev_(air_base)",
+      "https://ourairports.com/airports/BY-0036/"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "by-luninets",
+    "name": "Base aérea de Luninets",
+    "zone": "belarus",
+    "side": "belarus",
+    "kind": "airfield",
+    "lat": 52.2757,
+    "lon": 26.7746,
+    "halfKm": 3,
+    "why": "Base de reserva cerca de Ucrania; en 2022 acogió Su-25 rusos y, según informes, drones Shahed.",
+    "sources": [
+      "https://ourairports.com/airports/BY-9934/",
+      "https://en.wikipedia.org/wiki/Luninets_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "by-hantsavichy-radar",
+    "name": "Radar Volga de Hantsavichy",
+    "zone": "belarus",
+    "side": "belarus",
+    "kind": "other",
+    "lat": 52.8575,
+    "lon": 26.4819,
+    "halfKm": 2,
+    "why": "Radar de alerta temprana Volga operado por las Fuerzas Espaciales rusas.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Baranavichy_Radar_Station"
+    ],
+    "signals": [
+      "construction"
+    ],
+    "priority": 3
+  },
+  {
+    "id": "by-vileyka",
+    "name": "Emisor VLF de Vileyka",
+    "zone": "belarus",
+    "side": "belarus",
+    "kind": "other",
+    "lat": 54.4636,
+    "lon": 26.7789,
+    "halfKm": 3,
+    "why": "Emisor de muy baja frecuencia del 43.º Centro de Comunicaciones de la Marina rusa.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Vileyka_VLF_transmitter"
+    ],
+    "signals": [
+      "construction"
+    ],
+    "priority": 3
+  },
+  {
+    "id": "ru-yelnya",
+    "name": "Yelnya (concentración del 41.º Ejército)",
+    "zone": "ukraineBorder",
+    "side": "russia",
+    "kind": "trainingGround",
+    "lat": 54.5772,
+    "lon": 33.1847,
+    "halfKm": 5,
+    "why": "Punto de concentración del 41.º Ejército antes de la invasión: vehículos, tiendas y carga en trenes en las imágenes de 2021–2022.",
+    "sources": [
+      "https://www.geonames.org/search.html?q=Yelnya",
+      "https://dfrlab.org/2021/12/17/russia-continues-to-expand-military-presence-near-ukraine-border/",
+      "https://www.rferl.org/a/russia-ukraine-belarus-military-weaponry-troops/31704803.html"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-pogonovo",
+    "name": "Campo de Pogonovo (Vorónezh)",
+    "zone": "ukraineBorder",
+    "side": "russia",
+    "kind": "trainingGround",
+    "lat": 51.4542,
+    "lon": 39.1061,
+    "halfKm": 5,
+    "why": "Campo de maniobras al sur de Vorónezh donde creció un gran campamento en 2021–2022.",
+    "sources": [
+      "https://www.geonames.org/search.html?q=Pogonovo",
+      "https://dfrlab.org/2021/12/17/russia-continues-to-expand-military-presence-near-ukraine-border/",
+      "https://www.rferl.org/a/russia-ukraine-belarus-military-weaponry-troops/31704803.html"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-klintsy",
+    "name": "Klintsy (Briansk)",
+    "zone": "ukraineBorder",
+    "side": "russia",
+    "kind": "base",
+    "lat": 52.75,
+    "lon": 32.233,
+    "halfKm": 5,
+    "why": "Ciudad cerca de Ucrania y Bielorrusia a la que llegaron trenes con blindados en diciembre de 2021.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Klintsy",
+      "https://dfrlab.org/2021/12/17/russia-continues-to-expand-military-presence-near-ukraine-border/"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-valuyki",
+    "name": "Valuyki (nudo ferroviario y campamento)",
+    "zone": "ukraineBorder",
+    "side": "russia",
+    "kind": "railHub",
+    "lat": 50.217,
+    "lon": 38.1,
+    "halfKm": 3,
+    "why": "Nudo ferroviario a unos 15 km de Ucrania con base de la 3.ª División Motorizada y campamento con tiendas en 2021.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Valuyki,_Belgorod_Oblast",
+      "https://dfrlab.org/2021/12/17/russia-continues-to-expand-military-presence-near-ukraine-border/"
+    ],
+    "signals": [
+      "vehicles",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-soloti",
+    "name": "Soloti (guarnición)",
+    "zone": "ukraineBorder",
+    "side": "russia",
+    "kind": "base",
+    "lat": 50.2806,
+    "lon": 38.0489,
+    "halfKm": 3,
+    "why": "Guarnición de la 3.ª División Motorizada a unos 15 km de Ucrania; grupo de combate en formación en febrero de 2022.",
+    "sources": [
+      "https://www.geonames.org/search.html?q=Soloti",
+      "https://dfrlab.org/2021/12/17/russia-continues-to-expand-military-presence-near-ukraine-border/",
+      "https://www.rferl.org/a/russia-ukraine-belarus-military-weaponry-troops/31704803.html"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-kursk-khalino",
+    "name": "Base aérea de Kursk-Khalino",
+    "zone": "ukraineBorder",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 51.7506,
+    "lon": 36.2956,
+    "halfKm": 3,
+    "why": "Base del 14.º Regimiento de Cazas de la Guardia (Su-30SM) cerca de la frontera con Ucrania.",
+    "sources": [
+      "https://ourairports.com/airports/UUOK/",
+      "https://en.wikipedia.org/wiki/Kursk_Vostochny_Airport"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ru-millerovo",
+    "name": "Base aérea de Millerovo",
+    "zone": "ukraineBorder",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 48.9552,
+    "lon": 40.2964,
+    "halfKm": 3,
+    "why": "Base de cazas Su-30SM y aviones de asalto Su-25 cerca de la frontera de Lugansk.",
+    "sources": [
+      "https://ourairports.com/airports/RU-0282/",
+      "https://en.wikipedia.org/wiki/Millerovo_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-voronezh-baltimor",
+    "name": "Base aérea de Vorónezh-Baltimor",
+    "zone": "ukraineBorder",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 51.62,
+    "lon": 39.14,
+    "halfKm": 3,
+    "why": "Base del 47.º Regimiento de la Guardia con bombarderos Su-34.",
+    "sources": [
+      "https://ourairports.com/airports/RU-8363/",
+      "https://en.wikipedia.org/wiki/Voronezh_Malshevo"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-morozovsk",
+    "name": "Base aérea de Morozovsk",
+    "zone": "ukraineBorder",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 48.313,
+    "lon": 41.791,
+    "halfKm": 3,
+    "why": "Base del 559.º Regimiento de Bombarderos (Su-34), atacada varias veces con drones en 2024.",
+    "sources": [
+      "https://ourairports.com/airports/RU-10078/",
+      "https://en.wikipedia.org/wiki/Morozovsk_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-boguchar",
+    "name": "Boguchar (guarnición)",
+    "zone": "ukraineBorder",
+    "side": "russia",
+    "kind": "base",
+    "lat": 49.95,
+    "lon": 40.55,
+    "halfKm": 4,
+    "why": "Guarnición de unidades de la 3.ª División Motorizada del 20.º Ejército.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Boguchar"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ru-seshcha",
+    "name": "Base aérea de Seshcha",
+    "zone": "ukraineBorder",
+    "side": "russia",
+    "kind": "airfield",
+    "lat": 53.7153,
+    "lon": 33.3391,
+    "halfKm": 3,
+    "why": "Base del 566.º Regimiento de Transporte con An-124 en la región de Briansk.",
+    "sources": [
+      "https://ourairports.com/airports/RU-0240/",
+      "https://en.wikipedia.org/wiki/Seshcha_(air_base)"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 3
+  },
+  {
+    "id": "fi-imatra-fence",
+    "name": "Valla fronteriza en Imatra (Pelkola)",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "borderWorks",
+    "lat": 61.1381,
+    "lon": 28.8192,
+    "halfKm": 3,
+    "why": "Tramo piloto de la valla finlandesa junto al paso de Imatra, enseñado por la Guardia de Fronteras en octubre de 2023.",
+    "sources": [
+      "https://www.geonames.org/search.html?q=Pelkola",
+      "https://www.euronews.com/2026/09/09/finland-completes-work-on-200km-fence-along-border-with-russia"
+    ],
+    "signals": [
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "fi-vaalimaa",
+    "name": "Vaalimaa (paso de la E18 y valla)",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "borderWorks",
+    "lat": 60.5992,
+    "lon": 27.8178,
+    "halfKm": 3,
+    "why": "Paso fronterizo más transitado con Rusia (E18), en el sureste, donde se concentra la valla terminada en 2026.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Vaalimaa",
+      "https://www.geonames.org/search.html?q=Vaalimaa",
+      "https://www.euronews.com/2026/09/09/finland-completes-work-on-200km-fence-along-border-with-russia"
+    ],
+    "signals": [
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "fi-rovajarvi",
+    "name": "Campo de tiro de Rovajärvi",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "trainingGround",
+    "lat": 66.7156,
+    "lon": 26.7853,
+    "halfKm": 5,
+    "why": "Mayor campo de tiro de Finlandia (1.110 km²), abierto a fuerzas de EE. UU. por el acuerdo de 2023.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rovaj%C3%A4rvi",
+      "https://www.geonames.org/search.html?q=Rovajarvi"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "no-storskog",
+    "name": "Storskog (paso Noruega–Rusia)",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "borderWorks",
+    "lat": 69.6578,
+    "lon": 30.2058,
+    "halfKm": 2,
+    "why": "Único paso terrestre entre Noruega y Rusia, a 16 km de Kirkenes.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Storskog"
+    ],
+    "signals": [
+      "clearing",
+      "construction",
+      "vehicles"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "fi-rovaniemi",
+    "name": "Base aérea de Rovaniemi",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "airfield",
+    "lat": 66.5633,
+    "lon": 25.8298,
+    "halfKm": 3,
+    "why": "Aeropuerto con los cazas del Ala Aérea de Laponia.",
+    "sources": [
+      "https://ourairports.com/airports/EFRO/",
+      "https://en.wikipedia.org/wiki/Rovaniemi_Airport"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "fi-kuopio-rissala",
+    "name": "Base aérea de Kuopio-Rissala",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "airfield",
+    "lat": 63.0071,
+    "lon": 27.7978,
+    "halfKm": 3,
+    "why": "Sede del Mando Aéreo de Carelia y del Escuadrón de Cazas 31.",
+    "sources": [
+      "https://ourairports.com/airports/EFKU/",
+      "https://en.wikipedia.org/wiki/Kuopio_Airport"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "fi-sodankyla",
+    "name": "Sodankylä (Brigada de Jäger)",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "base",
+    "lat": 67.4167,
+    "lon": 26.6,
+    "halfKm": 4,
+    "why": "Guarnición de la Brigada de Jäger, especializada en combate ártico.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Jaeger_Brigade",
+      "https://www.geonames.org/search.html?q=Sodankyla"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "fi-kajaani",
+    "name": "Kajaani (Brigada de Kainuu)",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "base",
+    "lat": 64.2272,
+    "lon": 27.7283,
+    "halfKm": 4,
+    "why": "Guarnición de Hoikankangas, de la Brigada de Kainuu, que defiende el norte de Finlandia.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Kainuu_Brigade",
+      "https://www.geonames.org/search.html?q=Kajaani"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "fi-vekaranjarvi",
+    "name": "Vekaranjärvi (Brigada de Carelia)",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "base",
+    "lat": 61.1161,
+    "lon": 26.9728,
+    "halfKm": 3,
+    "why": "Guarnición de la Brigada de Carelia, en el sureste de Finlandia.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Karelia_Brigade",
+      "https://www.geonames.org/search.html?q=Vekaranjarvi"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "fi-utti",
+    "name": "Base aérea de Utti",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "airfield",
+    "lat": 60.8964,
+    "lon": 26.9384,
+    "halfKm": 2.5,
+    "why": "Base militar del batallón de helicópteros del Regimiento de Jäger de Utti.",
+    "sources": [
+      "https://ourairports.com/airports/EFUT/",
+      "https://en.wikipedia.org/wiki/Utti_Airport"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 3
+  },
+  {
+    "id": "no-evenes",
+    "name": "Estación aérea de Evenes",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "airfield",
+    "lat": 68.4913,
+    "lon": 16.6781,
+    "halfKm": 3,
+    "why": "Estación aérea avanzada noruega preparada para la alerta de cazas F-35.",
+    "sources": [
+      "https://ourairports.com/airports/ENEV/",
+      "https://en.wikipedia.org/wiki/Harstad/Narvik_Airport,_Evenes"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "no-bardufoss",
+    "name": "Estación aérea de Bardufoss",
+    "zone": "natoNorth",
+    "side": "nato",
+    "kind": "airfield",
+    "lat": 69.0558,
+    "lon": 18.5404,
+    "halfKm": 3,
+    "why": "Mayor base de helicópteros del norte de Noruega, en apoyo del Ejército.",
+    "sources": [
+      "https://ourairports.com/airports/ENDU/",
+      "https://en.wikipedia.org/wiki/Bardufoss_Airport"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 3
+  },
+  {
+    "id": "lt-rudninkai",
+    "name": "Rūdninkai (base de la brigada alemana)",
+    "zone": "natoBaltic",
+    "side": "nato",
+    "kind": "newCompound",
+    "lat": 54.438,
+    "lon": 25.15,
+    "halfKm": 4,
+    "why": "Ciudad militar en obras para la brigada alemana en Lituania: 18 edificios en la primera fase y unos 3.800 soldados previstos para 2027.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/R%C5%ABdninkai",
+      "https://www.lrt.lt/en/news-in-english/19/2779098/construction-at-german-brigade-s-training-area-in-rudninkai-advances-ahead-of-schedule"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "lt-pabrade",
+    "name": "Pabradė (campo de maniobras)",
+    "zone": "natoBaltic",
+    "side": "nato",
+    "kind": "trainingGround",
+    "lat": 54.9831,
+    "lon": 25.7664,
+    "halfKm": 5,
+    "why": "Gran campo de maniobras a 4 km al norte de la ciudad, cerca de Bielorrusia.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Pabrad%C4%97"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "lt-rukla",
+    "name": "Rukla (grupo de combate de la OTAN)",
+    "zone": "natoBaltic",
+    "side": "nato",
+    "kind": "base",
+    "lat": 55.0528,
+    "lon": 24.3778,
+    "halfKm": 4,
+    "why": "Sede del grupo de combate de presencia avanzada de la OTAN en Lituania y del campo de Gaižiūnai.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Rukla",
+      "https://en.wikipedia.org/wiki/Enhanced_Forward_Presence"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "lv-adazi",
+    "name": "Campamento de Ādaži (Kadaga)",
+    "zone": "natoBaltic",
+    "side": "nato",
+    "kind": "base",
+    "lat": 57.0953,
+    "lon": 24.3658,
+    "halfKm": 4,
+    "why": "Mayor base letona y sede del grupo multinacional de la OTAN dirigido por Canadá.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/%C4%80da%C5%BEi",
+      "https://en.wikipedia.org/wiki/Enhanced_Forward_Presence",
+      "https://www.geonames.org/search.html?q=Kadaga"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ee-tapa",
+    "name": "Base de Tapa",
+    "zone": "natoBaltic",
+    "side": "nato",
+    "kind": "base",
+    "lat": 59.2453,
+    "lon": 25.9545,
+    "halfKm": 3,
+    "why": "Base de la 1.ª Brigada estonia y del grupo de combate de la OTAN dirigido por el Reino Unido.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Tapa_Army_Base",
+      "https://en.wikipedia.org/wiki/Enhanced_Forward_Presence"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ee-narva",
+    "name": "Narva (orilla del río fronterizo)",
+    "zone": "natoBaltic",
+    "side": "nato",
+    "kind": "borderWorks",
+    "lat": 59.3758,
+    "lon": 28.1961,
+    "halfKm": 3,
+    "why": "Ciudad frente a Ivangorod; en el mismo río, Shells and Steel vio reforzar en 2026 la orilla rusa frente a pueblos estonios.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Narva",
+      "https://meduza.io/en/feature/2026/12/04/open-source-analysts-have-found-that-russia-is-building-roads-and-clearing-forests-and-old-airfields-near-its-borders-with-estonia-and-finland-here-s-what-satellite-images-can-and-can-t-tell-us"
+    ],
+    "signals": [
+      "clearing",
+      "construction",
+      "vehicles"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "ee-amari",
+    "name": "Base aérea de Ämari",
+    "zone": "natoBaltic",
+    "side": "nato",
+    "kind": "airfield",
+    "lat": 59.2622,
+    "lon": 24.2186,
+    "halfKm": 3,
+    "why": "Base de la Policía Aérea del Báltico de la OTAN desde 2014.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/%C3%84mari_Air_Base",
+      "https://ourairports.com/airports/EEEI/"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "lt-siauliai",
+    "name": "Base aérea de Šiauliai",
+    "zone": "natoBaltic",
+    "side": "nato",
+    "kind": "airfield",
+    "lat": 55.8939,
+    "lon": 23.395,
+    "halfKm": 3,
+    "why": "Base principal de la Policía Aérea del Báltico de la OTAN.",
+    "sources": [
+      "https://ourairports.com/airports/EYSA/",
+      "https://en.wikipedia.org/wiki/%C5%A0iauliai_International_Airport"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "lv-lielvarde",
+    "name": "Base aérea de Lielvārde",
+    "zone": "natoBaltic",
+    "side": "nato",
+    "kind": "airfield",
+    "lat": 56.7783,
+    "lon": 24.8539,
+    "halfKm": 3,
+    "why": "Base de la fuerza aérea letona; acogió helicópteros Apache de EE. UU. en 2022 y la Policía Aérea en 2024.",
+    "sources": [
+      "https://ourairports.com/airports/EVGA/",
+      "https://en.wikipedia.org/wiki/Lielv%C4%81rde_Air_Base"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "ee-nursipalu",
+    "name": "Campo de Nursipalu",
+    "zone": "natoBaltic",
+    "side": "nato",
+    "kind": "trainingGround",
+    "lat": 57.8242,
+    "lon": 26.8456,
+    "halfKm": 4,
+    "why": "Campo de maniobras del sureste de Estonia que se amplía de unas 3.000 a unas 9.900 hectáreas.",
+    "sources": [
+      "https://www.geonames.org/search.html?q=Nursipalu",
+      "https://news.err.ee/1609557043/government-gives-final-green-light-for-nursipalu-training-area-development"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "lv-terehova",
+    "name": "Terehova (paso Letonia–Rusia)",
+    "zone": "natoBaltic",
+    "side": "nato",
+    "kind": "borderWorks",
+    "lat": 56.3531,
+    "lon": 28.1856,
+    "halfKm": 3,
+    "why": "Paso fronterizo con Rusia en la frontera donde Letonia terminó en 2025 una valla de 280 km.",
+    "sources": [
+      "https://www.geonames.org/search.html?q=Terehova",
+      "https://english.nv.ua/amp/latvia-completes-280-kilometer-border-fence-with-russia-50572185.html"
+    ],
+    "signals": [
+      "clearing",
+      "construction",
+      "vehicles"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "pl-dabrowka-tarcza",
+    "name": "Tarcza Wschód en Dąbrówka (Budry)",
+    "zone": "natoPoland",
+    "side": "nato",
+    "kind": "borderWorks",
+    "lat": 54.3264,
+    "lon": 21.8839,
+    "halfKm": 3,
+    "why": "Primer tramo terminado del Escudo Oriental (2,3 km de erizos y zanjas antitanque) junto a Kaliningrado, noviembre de 2024.",
+    "sources": [
+      "https://www.gov.pl/web/premier/tarcza-wschod---inwestycja-w-pokoj-i-bezpieczenstwo",
+      "https://www.geonames.org/search.html?q=Dabrowka+Budry",
+      "https://en.wikipedia.org/wiki/East_Shield"
+    ],
+    "signals": [
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "pl-orzysz",
+    "name": "Orzysz (grupo de combate de la OTAN)",
+    "zone": "natoPoland",
+    "side": "nato",
+    "kind": "base",
+    "lat": 53.8056,
+    "lon": 21.9458,
+    "halfKm": 5,
+    "why": "Guarnición y campo de maniobras al sur de Kaliningrado, sede del grupo de combate de la OTAN en Polonia.",
+    "sources": [
+      "https://en.wikipedia.org/wiki/Orzysz",
+      "https://en.wikipedia.org/wiki/Enhanced_Forward_Presence"
+    ],
+    "signals": [
+      "vehicles",
+      "clearing",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "pl-rzeszow",
+    "name": "Rzeszów-Jasionka",
+    "zone": "natoPoland",
+    "side": "nato",
+    "kind": "airfield",
+    "lat": 50.1098,
+    "lon": 22.0242,
+    "halfKm": 3,
+    "why": "Nudo logístico de la ayuda militar a Ucrania, protegido por baterías Patriot desde 2022.",
+    "sources": [
+      "https://ourairports.com/airports/EPRZ/",
+      "https://en.wikipedia.org/wiki/Rzesz%C3%B3w%E2%80%93Jasionka_Airport"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "pl-redzikowo",
+    "name": "Redzikowo (Aegis Ashore)",
+    "zone": "natoPoland",
+    "side": "nato",
+    "kind": "other",
+    "lat": 54.4789,
+    "lon": 17.1075,
+    "halfKm": 2.5,
+    "why": "Antiguo aeródromo convertido en la base de defensa antimisiles Aegis Ashore de EE. UU.",
+    "sources": [
+      "https://ourairports.com/airports/PL-0264/",
+      "https://en.wikipedia.org/wiki/S%C5%82upsk-Redzikowo_Airport"
+    ],
+    "signals": [
+      "vehicles",
+      "construction"
+    ],
+    "priority": 1
+  },
+  {
+    "id": "pl-kuznica",
+    "name": "Kuźnica (muro con Bielorrusia)",
+    "zone": "natoPoland",
+    "side": "nato",
+    "kind": "borderWorks",
+    "lat": 53.5108,
+    "lon": 23.6494,
+    "halfKm": 3,
+    "why": "Paso fronterizo con Bielorrusia en el tramo del muro de 187 km terminado en 2022.",
+    "sources": [
+      "https://www.geonames.org/search.html?q=Kuznica",
+      "https://en.wikipedia.org/wiki/Belarus%E2%80%93Poland_border_barrier",
+      "https://www.aljazeera.com/news/2022/6/30/poland-belarus-border-completed-wall-to-keep-asylum-seekers-out"
+    ],
+    "signals": [
+      "clearing",
+      "construction",
+      "vehicles"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "pl-lask",
+    "name": "Base aérea de Łask",
+    "zone": "natoPoland",
+    "side": "nato",
+    "kind": "airfield",
+    "lat": 51.5516,
+    "lon": 19.1791,
+    "halfKm": 3,
+    "why": "Base de F-16 polacos con un destacamento permanente de la Fuerza Aérea de EE. UU.",
+    "sources": [
+      "https://ourairports.com/airports/EPLK/",
+      "https://en.wikipedia.org/wiki/%C5%81ask_Air_Base"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft"
+    ],
+    "priority": 2
+  },
+  {
+    "id": "pl-powidz",
+    "name": "Base aérea de Powidz",
+    "zone": "natoPoland",
+    "side": "nato",
+    "kind": "airfield",
+    "lat": 52.3814,
+    "lon": 17.8511,
+    "halfKm": 3,
+    "why": "Base de transporte polaca con un depósito de vehículos de combate del Ejército de EE. UU.",
+    "sources": [
+      "https://ourairports.com/airports/EPPW/",
+      "https://en.wikipedia.org/wiki/Powidz_Air_Base"
+    ],
+    "signals": [
+      "vehicles",
+      "construction",
+      "aircraft",
+      "clearing"
+    ],
+    "priority": 3
+  }
+]
