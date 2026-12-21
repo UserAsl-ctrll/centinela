@@ -11,9 +11,11 @@ import 'world_home.dart' show openSource;
 import 'world_map_screen.dart';
 
 /// "Ver desde el satélite": el sitio en el mosaico sin nubes (10 m), qué ha
-/// cambiado (Sentinel-2 reciente; con Copernicus, también vegetación,
-/// quemado y radar a través de nubes) y la vista amplia (incendios y luces
-/// de noche). Si no hay imagen, dice por qué.
+/// cambiado SIN CUENTA (Sentinel-2 en color, vegetación y quemado; radar
+/// Sentinel-1 a través de las nubes; antes y después con deslizador, con
+/// las nubes comprobadas justo en el punto) y la vista amplia (incendios y
+/// luces de noche). Con la cuenta de Copernicus, sus mosaicos como
+/// alternativa. Si no hay imagen, dice por qué y qué probar.
 class SatelliteSheet extends StatefulWidget {
   const SatelliteSheet({
     super.key,
@@ -50,24 +52,6 @@ class SatelliteSheet extends StatefulWidget {
     backgroundColor: Ui.bg,
     builder: (_) => SatelliteSheet(name: name, lat: lat, lon: lon, event: event, now: now),
   );
-
-  /// Ventanas de antes y después de un suceso.
-  static ({DateTime from, DateTime to}) beforeWindow(DateTime event, {bool radar = false}) => (
-    from: event.subtract(Duration(days: radar ? 24 : 60)),
-    to: event.subtract(const Duration(days: 1)),
-  );
-
-  static ({DateTime from, DateTime to}) afterWindow(DateTime event, DateTime now) =>
-      (from: event, to: now.isAfter(event) ? now : event.add(const Duration(days: 1)));
-
-  /// Por qué no hay "después": nadie pasó, o pasó con nubes.
-  static ImageryIssue? afterIssue(List<SatScene> scenes, DateTime event, {double maxCloud = 30}) {
-    final ev = DateTime.utc(event.year, event.month, event.day);
-    final after = scenes.where((s) => !s.day.isBefore(ev)).toList();
-    if (after.isEmpty) return ImageryIssue.noPass;
-    if (after.every((s) => s.cloud > maxCloud)) return ImageryIssue.clouds;
-    return null;
-  }
 
   @override
   State<SatelliteSheet> createState() => _SatelliteSheetState();
