@@ -4,6 +4,7 @@ import '../../core/countries.dart';
 import '../../core/watch_east.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import '../translate/translations.dart';
 import 'world_home.dart' show openSource;
 
 Tone eastTone(EastState s) => switch (s) {
@@ -187,7 +188,7 @@ class _IncidentTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(i.title, style: Txt.body.copyWith(fontSize: 13), maxLines: 3, overflow: TextOverflow.ellipsis),
+                  TrText(i.title, style: Txt.body.copyWith(fontSize: 13), maxLines: 3, overflow: TextOverflow.ellipsis),
                   const SizedBox(height: 3),
                   Text(
                     [

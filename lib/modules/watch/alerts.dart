@@ -9,11 +9,16 @@ import 'store.dart';
 ///   demás quedan en la lista (sin sonar).
 /// - P0 y rectificaciones siempre suenan. P2 nunca suena.
 class AlertDesk {
-  AlertDesk({required this.store, required this.publish, this.p1PerDay = 3, this.source = 'watch'});
+  AlertDesk({required this.store, required this.publish, this.p1PerDay = 3, this.source = 'watch', this.render});
   final WatchStore store;
   final void Function(AppEvent e) publish;
   final int p1PerDay;
   final String source;
+
+  /// Pone en español lo que esté traducido (titulares dentro del texto).
+  final String Function(String text)? render;
+
+  String _es(String t) => render?.call(t) ?? t;
 
   /// Lo propuesto hoy (para el briefing y la lista de alertas).
   final recent = <IntelAlert>[];
@@ -49,8 +54,8 @@ class AlertDesk {
         at: a.at,
         ruleId: 'watch:${a.key}',
         level: a.priority == IntelPriority.p0 ? AlertLevel.critical : AlertLevel.warning,
-        title: '${a.priority == IntelPriority.correction ? 'Rectificación: ' : ''}${a.title}',
-        body: [a.what, if (a.meaning.isNotEmpty) a.meaning].join(' '),
+        title: '${a.priority == IntelPriority.correction ? 'Rectificación: ' : ''}${_es(a.title)}',
+        body: [_es(a.what), if (a.meaning.isNotEmpty) _es(a.meaning)].join(' '),
       ),
     );
     return true;

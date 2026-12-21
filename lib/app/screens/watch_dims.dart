@@ -5,6 +5,7 @@ import '../../core/watch.dart';
 import '../../core/watch_dims.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import '../translate/translations.dart';
 import 'world_home.dart' show openSource;
 
 Tone dimTone(IndicatorState s) => switch (s) {
@@ -193,7 +194,7 @@ class _DimensionView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(it.title, style: Txt.body, maxLines: 3, overflow: TextOverflow.ellipsis),
+                TrText(it.title, style: Txt.body, maxLines: 3, overflow: TextOverflow.ellipsis),
                 const SizedBox(height: 2),
                 Text(
                   [if (it.label.isNotEmpty) it.label, _ago(it.at, now)].join(' · '),
@@ -202,7 +203,7 @@ class _DimensionView extends StatelessWidget {
                 if (it.detail.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
-                    child: Text(it.detail, style: Txt.bodySoft.copyWith(fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis),
+                    child: TrText(it.detail, style: Txt.bodySoft.copyWith(fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis),
                   ),
               ],
             ),

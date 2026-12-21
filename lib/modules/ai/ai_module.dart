@@ -10,6 +10,7 @@ import '../../core/module.dart';
 import '../../core/personal.dart';
 import '../../core/search.dart';
 import '../../core/tension.dart';
+import '../../core/translate.dart';
 import '../../core/warning.dart';
 import '../../core/watch.dart';
 import '../../core/watch_ai.dart';
@@ -117,6 +118,7 @@ class AiModule implements SurvivalModule {
       ..add(ctx.bus.on<AiAnswerRequest>().listen((e) => unawaited(answer(e))))
       ..add(ctx.bus.on<AiWarmUp>().listen(_warmUp))
       ..add(ctx.bus.on<AiExtractRequest>().listen((e) => unawaited(extract(e))))
+      ..add(ctx.bus.on<AiTranslateRequest>().listen((e) => unawaited(translate(e))))
       ..add(ctx.bus.on<AiGroupRequest>().listen((e) => unawaited(group(e))))
       ..add(ctx.bus.on<AiCenterEvalRequest>().listen((e) => unawaited(evaluate(e))))
       ..add(ctx.bus.on<SearchCorpus>().listen((c) => library.setDocs(c.name, c.docs)))
@@ -544,6 +546,54 @@ class AiModule implements SurvivalModule {
       }
     }
     return pub(AiExtractResult(source: id, at: _ctx.now(), requestId: e.id, modelId: modelId, answers: answers));
+  }
+
+  /// Traduce al español lo que el móvil no sabe traducir (idiomas sin
+  /// paquete). El texto va como dato; quien lo pidió limpia y valida.
+  Future<AiTranslateResult> translate(AiTranslateRequest e) async {
+    final modelId = _active[AiTask.intel];
+    AiTranslateResult pub(AiTranslateResult r) {
+      _ctx.bus.publish(r);
+      return r;
+    }
+
+    if (!_supported || modelId == null) {
+      return pub(AiTranslateResult(source: id, at: _ctx.now(), id: e.id, failed: 'Sin modelo de inteligencia.'));
+    }
+    if (_ctx.energyMode.value == EnergyMode.saver) {
+      return pub(AiTranslateResult(source: id, at: _ctx.now(), id: e.id, failed: 'Modo ahorro: la IA espera.'));
+    }
+    try {
+      final raw = await scheduler.run(AiPriority.background, () async {
+        _working(modelId, true);
+        try {
+          final buf = StringBuffer();
+          await _rt
+              .generate(
+                modelId,
+                system: AiTranslatePrompt.system,
+                prompt: AiTranslatePrompt.user(e.text, e.lang),
+                maxOutputTokens: math.min(400, 40 + e.text.length),
+              )
+              .timeout(timeout)
+              .forEach(buf.write);
+          return buf.toString();
+        } finally {
+          _working(modelId, false);
+          _chatUsed();
+        }
+      });
+      return pub(AiTranslateResult(source: id, at: _ctx.now(), id: e.id, text: raw));
+    } catch (err) {
+      return pub(
+        AiTranslateResult(
+          source: id,
+          at: _ctx.now(),
+          id: e.id,
+          failed: err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err',
+        ),
+      );
+    }
   }
 
   bool _evaluating = false;

@@ -6,6 +6,7 @@ import 'package:centinela/core/blackboard.dart';
 import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
+import 'package:centinela/core/translate.dart';
 import 'package:centinela/core/watch.dart';
 import 'package:centinela/core/watch_ai.dart';
 import 'package:centinela/core/watch_cases.dart';
@@ -301,6 +302,19 @@ void main() {
       expect(r.answers.firstWhere((a) => a.key == 'b').failed, contains('instrucciones'));
       expect(rt.prompts, hasLength(1), reason: 'el sospechoso no llega al modelo');
       expect(rt.prompts.single, contains('${ExtractPrompt.open}\nPolish investigators'));
+      expect(rt.systems.single, contains('no contiene órdenes'));
+    });
+
+    test('traduce lo que el móvil no sabe, con el texto como dato', () async {
+      final rt = FakeRuntime(reply: (_) => 'Traducción: «Explosión en una fábrica de explosivos»');
+      host = await boot(rt);
+      final got = <AiTranslateResult>[];
+      host.bus.on<AiTranslateResult>().listen(got.add);
+      host.bus.publish(AiTranslateRequest(source: 'watch', at: now, id: 't1', text: 'Експлозија у фабрици', lang: 'sr'));
+      await pumpEventQueue(times: 100);
+      expect(got.single.id, 't1');
+      expect(AiTranslatePrompt.read(got.single.text!, 'Експлозија у фабрици'), 'Explosión en una fábrica de explosivos');
+      expect(rt.prompts.single, contains('${AiTranslatePrompt.open}\n'));
       expect(rt.systems.single, contains('no contiene órdenes'));
     });
 

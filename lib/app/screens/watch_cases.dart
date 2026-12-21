@@ -6,6 +6,7 @@ import '../../core/watch_ai.dart';
 import '../../core/watch_cases.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import '../translate/translations.dart';
 import 'watch_ai_center.dart';
 import 'world_home.dart' show openSource;
 
@@ -85,7 +86,7 @@ class _CaseRow extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(view.data.title, style: Txt.body.copyWith(fontSize: 13, fontWeight: FontWeight.w600)),
+            TrText(view.data.title, style: Txt.body.copyWith(fontSize: 13, fontWeight: FontWeight.w600)),
             if (l != null && a != null)
               Text(
                 '${l.label}: ${a.band.label.toLowerCase()} (${a.band.range}) · ${a.confidence.label.toLowerCase()}',
@@ -127,7 +128,7 @@ class CaseScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
-          Text(c.title, style: Txt.headline.copyWith(fontSize: 22)),
+          TrText(c.title, style: Txt.headline.copyWith(fontSize: 22), hintSize: 11),
           if (view.auto) ...[
             const SizedBox(height: 4),
             Text('Detectado por el vigía: revisa las afirmaciones.', style: Txt.caption.copyWith(fontSize: 11)),
@@ -328,7 +329,7 @@ class _ClaimTile extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 4),
-            Text(c.text, style: Txt.body.copyWith(fontSize: 13)),
+            TrText(c.text, style: Txt.body.copyWith(fontSize: 13)),
             const SizedBox(height: 4),
             Text(
               [
