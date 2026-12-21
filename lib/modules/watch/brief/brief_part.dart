@@ -67,7 +67,7 @@ class BriefPart implements WatchPart {
       translated: {
         for (final l in sections.values)
           for (final i in l)
-            if (translated[i.text] case final t?) i.text: t,
+            i.text: ?translated[i.text],
       },
     );
     run.publish(b);

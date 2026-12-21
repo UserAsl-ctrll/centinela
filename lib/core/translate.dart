@@ -22,7 +22,6 @@
 library;
 
 import 'dart:async';
-import 'dart:collection';
 
 import 'events.dart';
 
@@ -488,7 +487,7 @@ abstract final class Glossary {
   /// Longitud razonable de la traducción frente al original.
   static bool sensibleLength(String src, String out, Script s) {
     if (out.trim().isEmpty) return false;
-    final r = out.length / (src.length == 0 ? 1 : src.length);
+    final r = out.length / (src.isEmpty ? 1 : src.length);
     final dense = s == Script.han || s == Script.kana || s == Script.hangul;
     return dense ? r >= 0.6 && r <= 9 : r >= 0.3 && r <= 3.5;
   }
@@ -558,7 +557,7 @@ class TranslationCache {
 
   final int max;
   final Duration keep;
-  final _m = LinkedHashMap<String, TranslationEntry>();
+  final _m = <String, TranslationEntry>{};
 
   /// Cambia con cada alta o baja (para rehacer índices).
   int revision = 0;
@@ -971,7 +970,7 @@ class TranslationBook extends AppEvent {
   }
 
   /// Sustituye dentro de [text] los originales que estén traducidos (para
-  /// frases compuestas: «Lituania: <titular> — fuente»).
+  /// frases compuestas: «Lituania: titular — fuente»).
   Rendered render(String text) {
     final whole = of(text);
     if (whole != null) return Rendered(whole.es, [whole]);
