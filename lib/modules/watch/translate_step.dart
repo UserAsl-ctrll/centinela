@@ -352,10 +352,13 @@ class BusAiFallback implements TranslationFallback {
   @override
   Future<String?> translate(String text, String lang) async {
     final id = 'tr:${ctx.now().microsecondsSinceEpoch}:${_n++}';
-    final answer = ctx.bus.on<AiTranslateResult>().firstWhere((r) => r.id == id).timeout(Duration(seconds: _answered ? 120 : 45));
+    final got = Completer<AiTranslateResult>();
+    final sub = ctx.bus.on<AiTranslateResult>().listen((r) {
+      if (r.id == id && !got.isCompleted) got.complete(r);
+    });
     ctx.bus.publish(AiTranslateRequest(source: source, at: ctx.now(), id: id, text: text, lang: lang));
     try {
-      final r = await answer;
+      final r = await got.future.timeout(Duration(seconds: _answered ? 120 : 45));
       _answered = true;
       final t = r.text;
       return t == null ? null : AiTranslatePrompt.read(t, text);
@@ -363,6 +366,8 @@ class BusAiFallback implements TranslationFallback {
       // Nadie contesta (sin modelo o sin quien atienda): no insistir en un rato.
       if (!_answered) _deadUntil = ctx.now().add(const Duration(hours: 6));
       return null;
+    } finally {
+      await sub.cancel();
     }
   }
 }

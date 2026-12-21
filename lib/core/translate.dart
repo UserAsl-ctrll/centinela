@@ -346,7 +346,7 @@ abstract final class Glossary {
     GlossaryTerm('ВКС', 'Fuerzas Aeroespaciales de Rusia'),
     GlossaryTerm('СВО', '«operación militar especial»'),
     GlossaryTerm('ПВО|ППО', 'defensa antiaérea'),
-    GlossaryTerm('БПЛА|БпЛА|БПЛА-камикадзе', 'drones'),
+    GlossaryTerm('БПЛА-камикадзе|БПЛА|БпЛА', 'drones'),
     GlossaryTerm('ДРГ', 'grupo de sabotaje y reconocimiento'),
     GlossaryTerm('ФСБ', 'FSB'),
     GlossaryTerm('СБУ', 'SBU'),
@@ -382,7 +382,9 @@ abstract final class Glossary {
   /// CVE-2026-12345; y enlaces.
   static final _codes = RegExp(r'(?<![\p{L}\p{N}])(?:[\p{L}]{1,8}-?\d[\p{L}\p{N}]*(?:-\d+)*|CVE-\d{4}-\d{4,})(?![\p{L}\p{N}])|https?://\S+', unicode: true);
 
-  static final _numbers = RegExp(r'\d[\d.,  ]*\d|\d');
+  /// Una cifra: con separadores de miles (1,500 · 1.500 · 1 500) o con
+  /// decimales (1,5 · 1.5). Dos cifras seguidas («2026, 1.500») son dos.
+  static final _numbers = RegExp('\\d{1,3}(?:[.,\u00a0\u202f ]\\d{3})+(?!\\d)|\\d+(?:[.,]\\d+)?');
 
   /// Marca nº [i]: letras que la máquina copia tal cual (XQ + A–J + Z).
   static String mark(int i) => 'XQ${i.toString().split('').map((d) => String.fromCharCode(0x41 + int.parse(d))).join()}Z';
@@ -558,6 +560,9 @@ class TranslationCache {
   final Duration keep;
   final _m = LinkedHashMap<String, TranslationEntry>();
 
+  /// Cambia con cada alta o baja (para rehacer índices).
+  int revision = 0;
+
   int get length => _m.length;
   Iterable<TranslationEntry> get entries => _m.values;
 
@@ -575,19 +580,28 @@ class TranslationCache {
     final k = TextPrep.norm(e.original);
     _m.remove(k);
     _m[k] = e;
+    revision++;
     while (_m.length > max) {
       _m.remove(_m.keys.first);
     }
   }
 
-  void prune(DateTime now) => _m.removeWhere((_, e) => now.difference(e.at) > keep);
+  void prune(DateTime now) {
+    final n = _m.length;
+    _m.removeWhere((_, e) => now.difference(e.at) > keep);
+    if (_m.length != n) revision++;
+  }
 
-  void clear() => _m.clear();
+  void clear() {
+    _m.clear();
+    revision++;
+  }
 
   List<Object?> toJson() => [for (final e in _m.values) e.toJson()];
 
   void load(Object? j) {
     _m.clear();
+    revision++;
     for (final x in (j is List ? j : const [])) {
       final e = TranslationEntry.fromJson(x);
       if (e != null) _m[TextPrep.norm(e.original)] = e;
@@ -927,17 +941,20 @@ class TranslationBook extends AppEvent {
   }
 
   Map<String, List<TranslationEntry>>? _index;
+  int _indexed = -1;
   static const _k = 12;
 
-  Map<String, List<TranslationEntry>> get index => _index ??= () {
+  Map<String, List<TranslationEntry>> get index {
+    if (_index != null && _indexed == cache.revision) return _index!;
+    _indexed = cache.revision;
     final m = <String, List<TranslationEntry>>{};
     for (final e in cache.entries) {
       final o = TextPrep.norm(e.original);
       if (o.length < _k) continue;
       (m[o.substring(0, _k)] ??= []).add(e);
     }
-    return m;
-  }();
+    return _index = m;
+  }
 
   TranslationEntry? _byPrefix(String head) {
     if (head.length < _k) return null;
