@@ -3,6 +3,22 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.47.0: vigía por satélite (21-12-2026)
+
+Un programa dentro de Centinela que vigila solo, desde el móvil y sin cuentas,
+82 sitios públicos de las dos orillas de la frontera con Rusia y de la
+frontera Rusia–Ucrania con Sentinel-1 (radar) y Sentinel-2 (óptico) a 10 m
+(`docs/IMINT.md`).
+
+- Mide cada pasada nueva por celdas y detecta cambios que duran: más o menos
+  vehículos y material, obras, desbroces, agua y quemado, con nivel y confianza.
+- Alertas (importante → P1) y aporte al briefing.
+- Gemma 4 con visión en el móvil explica «cómo estaba y cómo está ahora», atada
+  a lo medido; segunda opinión opcional con tu clave (Gemini, OpenAI o Anthropic).
+- Mapa de sitios, ficha con antes y después, línea de tiempo y explicaciones.
+- Tope de datos: 25 MB al día con datos móviles, 300 MB con wifi.
+- Arreglo: el deslizador de antes y después tapaba siempre el «después».
+
 ## v0.46.0: centro de inteligencia (21-12-2026)
 
 El plan maestro (`docs/PLAN_MAESTRO.md`) aplicado: un centro que vigila el

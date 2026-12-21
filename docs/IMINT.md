@@ -148,3 +148,28 @@ explicación (IA y medido), «Pedir segunda opinión» y fuentes.
    enteras; barcos por radar; interferencias de radares militares; modelos
    OlmoEarth Nano/Tiny en el móvil; catástrofes y migraciones a escala
    mundial.
+
+## 10. Estado (21-12-2026)
+
+Hecho y probado en la CI (las pruebas usan datos sintéticos):
+
+- Contrato, detección por celdas (`imint_detect.dart`) y catálogo de 82 sitios
+  comprobados (Rusia 43, Bielorrusia 9, OTAN 30; 45 de prioridad 1). No hay
+  posiciones del lado ucraniano, a propósito: no se catalogan posiciones
+  militares de un país en guerra.
+- Descarga y medida desde Planetary Computer, imágenes de antes, después y
+  diferencia, y tope diario de datos (25 MB con datos móviles, 300 MB con wifi).
+- `ImintPart` en el vigía: carga inicial repartida (~8 MB por sitio: unos 3 días
+  con wifi para todo el catálogo), luego ~0,3 MB por sitio y día; alertas
+  `imint:<id>` (importante → P1, vigilar → P2); explicación automática de los
+  cambios importantes; aporte al briefing.
+- IA: Gemma 4 E2B con visión en el móvil (2,6 GB, se instala desde la hoja de
+  IA), validación y respaldo por reglas; segunda opinión con la clave del
+  usuario (Gemini, OpenAI o Anthropic).
+- Pantallas: tarjeta en el centro y en Mundo, mapa de sitios con filtros, ficha
+  con línea de tiempo, antes y después y las dos explicaciones.
+
+Sin comprobar todavía contra el servidor real (se verá en la primera vuelta en
+el móvil): PNG gris con alfa al reescalar, clases SCL exactas y la respuesta
+del servidor fuera de la escena. Pendiente: «Probar con casos conocidos»
+(Yelnya 2021, Novaya Vilga, Kamenka, Smuravyevo) y la fase 2.
