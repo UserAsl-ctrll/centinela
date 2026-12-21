@@ -103,6 +103,7 @@ flutter:
     - assets/brand/logo.png
     # Centro de inteligencia: casos curados y fichas de actor.
     - assets/intel/
+    - assets/imint/
 
   # Inter (SIL OFL 1.1, ver assets/fonts/Inter-LICENSE.txt).
   fonts:
