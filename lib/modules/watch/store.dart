@@ -48,6 +48,11 @@ class WatchStore {
 
   Observation? observation(String id) => _obs[id];
 
+  /// Sustituye una observación que ya está (p. ej. con su traducción).
+  void replace(Observation o) {
+    if (_obs.containsKey(o.id)) _obs[o.id] = o;
+  }
+
   Iterable<Observation> observations({DateTime? since, Dimension? dimension, String? sourceId, String? tag}) =>
       _obs.values.where(
         (o) =>
