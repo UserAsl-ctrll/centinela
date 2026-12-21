@@ -98,21 +98,18 @@ abstract final class AiClaims {
     final speaker = f.claimant == null || f.claimant == AiDictionary.other ? null : AiDictionary.of(f.claimant);
     final supports = <String>{};
     final contradicts = <String>{};
-    switch (f.stance) {
-      case AiStance.accuses:
-        final h = f.target == null ? null : hypothesisOf(c, f.target!);
-        if (h != null) {
-          supports.add(h.id);
-          contradicts.addAll(c.hypotheses.where((x) => x.id != h.id).map((x) => x.id));
-        }
-      case AiStance.denies:
-        final h = f.claimant == null ? null : hypothesisOf(c, f.claimant!);
-        if (h != null) contradicts.add(h.id);
-      case AiStance.claims:
-        final h = f.claimant == null ? null : hypothesisOf(c, f.claimant!);
-        if (h != null) supports.add(h.id);
-      case AiStance.reports || AiStance.none:
-        break;
+    if (f.stance == AiStance.accuses) {
+      final h = f.target == null ? null : hypothesisOf(c, f.target!);
+      if (h != null) {
+        supports.add(h.id);
+        contradicts.addAll(c.hypotheses.where((x) => x.id != h.id).map((x) => x.id));
+      }
+    } else if (f.stance == AiStance.denies) {
+      final h = f.claimant == null ? null : hypothesisOf(c, f.claimant!);
+      if (h != null) contradicts.add(h.id);
+    } else if (f.stance == AiStance.claims) {
+      final h = f.claimant == null ? null : hypothesisOf(c, f.claimant!);
+      if (h != null) supports.add(h.id);
     }
     if (supports.isEmpty && contradicts.isEmpty) return null;
     return IntelClaim(
