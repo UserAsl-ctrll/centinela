@@ -5,6 +5,7 @@ import '../../core/watch.dart';
 import '../../core/watch_brief.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import '../translate/translations.dart';
 import 'world_home.dart' show openSource;
 
 String _ago(DateTime at, DateTime now) {
@@ -47,7 +48,7 @@ class BriefingCard extends StatelessWidget {
             Text('Sin novedades de peso ahora mismo.', style: Txt.bodySoft)
           else
             for (final i in ess) ...[
-              Text('• ${i.text}', style: Txt.body),
+              _BriefText(item: i, briefing: b, prefix: '• ', style: Txt.body),
               const SizedBox(height: 6),
             ],
           const SizedBox(height: 8),
@@ -131,7 +132,7 @@ class _Section extends StatelessWidget {
         if (prose != null) ...[Text(prose!, style: Txt.prose), const SizedBox(height: 8)],
         for (final (n, i) in items.indexed)
           InkWell(
-            onTap: () => WhySheet.show(context, item: i, ref: 'N${n + 1}', now: now),
+            onTap: () => WhySheet.show(context, item: i, ref: 'N${n + 1}', now: now, translation: briefing.translationOf(i)),
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
@@ -145,10 +146,11 @@ class _Section extends StatelessWidget {
                     ),
                   ),
                   Expanded(
-                    child: Text(
-                      [
-                        if (section == BriefSection.voices && i.bloc != null) '${i.bloc!.label}: ',
-                        i.text,
+                    child: _BriefText(
+                      item: i,
+                      briefing: briefing,
+                      prefix: section == BriefSection.voices && i.bloc != null ? '${i.bloc!.label}: ' : '',
+                      suffix: [
                         if (i.probability case final p?) ' (${IcdBand.of(p).label.toLowerCase()}, ${IcdBand.of(p).range})',
                         if (briefing.isNew(i)) ' · nuevo',
                       ].join(),
@@ -167,17 +169,25 @@ class _Section extends StatelessWidget {
 
 /// "¿Por qué creemos esto?": de dónde sale una frase del briefing.
 class WhySheet extends StatelessWidget {
-  const WhySheet({super.key, required this.item, required this.ref, required this.now});
+  const WhySheet({super.key, required this.item, required this.ref, required this.now, this.translation});
   final BriefItem item;
   final String ref;
   final DateTime now;
 
-  static Future<void> show(BuildContext context, {required BriefItem item, required String ref, required DateTime now}) =>
-      showModalBottomSheet<void>(
-        context: context,
-        backgroundColor: Ui.bg,
-        builder: (_) => WhySheet(item: item, ref: ref, now: now),
-      );
+  /// Si la frase lleva algo traducido: el original.
+  final BriefTranslation? translation;
+
+  static Future<void> show(
+    BuildContext context, {
+    required BriefItem item,
+    required String ref,
+    required DateTime now,
+    BriefTranslation? translation,
+  }) => showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: Ui.bg,
+    builder: (_) => WhySheet(item: item, ref: ref, now: now, translation: translation),
+  );
 
   @override
   Widget build(BuildContext context) => SafeArea(
@@ -190,6 +200,13 @@ class WhySheet extends StatelessWidget {
           Text('¿Por qué creemos esto?', style: Txt.title),
           const SizedBox(height: 10),
           Text('[$ref] ${item.text}', style: Txt.body),
+          if (translation case final t?) ...[
+            const SizedBox(height: 6),
+            Text(
+              '${t.hint}${t.doubtful ? ' (dudosa: las cifras no cuadraban)' : ''}. Original: «${t.original}»',
+              style: Txt.bodySoft.copyWith(fontSize: 12),
+            ),
+          ],
           const SizedBox(height: 10),
           Text('Bloque: ${item.section.label} · ${_ago(item.at, now)}', style: Txt.bodySoft.copyWith(fontSize: 12)),
           if (item.probability case final p?)
@@ -220,4 +237,22 @@ class WhySheet extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Una frase del briefing: en español, con su original a un toque si
+/// llevaba algo traducido.
+class _BriefText extends StatelessWidget {
+  const _BriefText({required this.item, required this.briefing, required this.style, this.prefix = '', this.suffix = ''});
+  final BriefItem item;
+  final DailyBriefing briefing;
+  final TextStyle style;
+  final String prefix;
+  final String suffix;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = briefing.translationOf(item);
+    if (t == null) return Text('$prefix${item.text}$suffix', style: style);
+    return TrText.done(item.text, original: t.original, hint: t.hint, doubtful: t.doubtful, prefix: prefix, suffix: suffix, style: style);
+  }
 }

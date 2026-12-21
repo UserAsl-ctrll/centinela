@@ -9,6 +9,7 @@ import '../../core/watch_sweep.dart';
 import '../../core/watch_voices.dart';
 import '../battery_exemption.dart';
 import '../keys/keys_screen.dart';
+import '../translate/languages_screen.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'intel_map.dart';
@@ -143,6 +144,11 @@ class IntelHubScreen extends StatelessWidget {
                   onPressed: () => SourcesScreen.open(context, board: board, now: now),
                   icon: const Icon(Icons.dns_outlined, size: 18),
                   label: const Text('Fuentes y su salud'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => LanguagesScreen.open(context, board: board, bus: bus, now: now),
+                  icon: const Icon(Icons.translate_rounded, size: 18),
+                  label: const Text('Idiomas y traducción'),
                 ),
               ],
             ),
