@@ -26,7 +26,7 @@ class FakeTiles {
     final style = url.contains('sentinel-1-grd')
         ? _Style.radar
         : url.contains('rdylgn')
-        ? _Style.index
+        ? _Style.ndvi
         : _Style.color;
     return png(256, 256, (i, j) => _pixel(style, z, x * 256 + i, y * 256 + j, after));
   }
@@ -59,7 +59,7 @@ class FakeTiles {
         if (burnt) g += 60;
         final c = g.clamp(0, 255).round();
         return (c, c, c);
-      case _Style.index:
+      case _Style.ndvi:
         var ndvi = river ? -0.4 : (city ? 0.05 : 0.25 + veg * 0.6);
         if (burnt) ndvi = -0.35;
         return _rdylgn((ndvi + 1) / 2);
@@ -160,4 +160,4 @@ class FakeTiles {
   }
 }
 
-enum _Style { color, index, radar }
+enum _Style { color, ndvi, radar }

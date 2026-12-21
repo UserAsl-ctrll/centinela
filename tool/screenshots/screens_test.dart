@@ -786,7 +786,7 @@ void main() {
     late TileCache shared;
     setUp(() {
       shared = TileCache.shared;
-      TileCache.shared = TileCache(dir: () async => null, fetch: FakeTiles());
+      TileCache.shared = TileCache(dir: () async => null, fetch: FakeTiles().call);
     });
     tearDown(() => TileCache.shared = shared);
 
