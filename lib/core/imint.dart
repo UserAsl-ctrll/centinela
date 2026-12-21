@@ -479,6 +479,10 @@ class ImintBoard extends AppEvent {
     required this.sites,
     required this.status,
     required this.changes,
+    this.explanations = const {},
+    this.usedToday = 0,
+    this.budgetToday = 0,
+    this.note,
   });
   final List<ImintSite> sites;
   final Map<String, SiteStatus> status;
@@ -486,8 +490,28 @@ class ImintBoard extends AppEvent {
   /// Cambios de los últimos 60 días, lo más reciente primero.
   final List<SiteChange> changes;
 
+  /// Explicaciones por id de cambio: la del móvil (o «reglas») y, si se
+  /// pidió, la segunda opinión.
+  final Map<String, List<ImintExplanation>> explanations;
+
+  /// Datos gastados hoy y tope diario, en bytes.
+  final int usedToday;
+  final int budgetToday;
+
+  /// Aviso general de la última vuelta (tope de datos, sin conexión…).
+  final String? note;
+
   @override
   bool get keepHistory => false;
+}
+
+/// Lo pide la pantalla: explicar un cambio (con la IA del móvil o, si
+/// [cloud], con la segunda opinión en la nube). El vigía prepara las
+/// imágenes y publica el [ImintExplainRequest].
+class ImintAsk extends AppEvent {
+  const ImintAsk({required super.source, required super.at, required this.changeId, this.cloud = false});
+  final String changeId;
+  final bool cloud;
 }
 
 // ──────────────────────────────────────────────── Explicación con IA ──
