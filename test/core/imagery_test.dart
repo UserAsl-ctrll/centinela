@@ -1,12 +1,15 @@
 import 'dart:typed_data';
 
+import 'package:centinela/app/keys/user_keys.dart';
 import 'package:centinela/app/night_probe.dart';
+import 'package:centinela/app/sat/sat_service.dart';
 import 'package:centinela/app/screens/satellite_sheet.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/imagery.dart';
 import 'package:centinela/core/warning.dart';
 import 'package:centinela/modules/osint/engine/series.dart';
 import 'package:centinela/modules/osint/night.dart';
+import 'package:centinela/modules/watch/net.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -113,7 +116,7 @@ void main() {
     });
   });
 
-  testWidgets('la hoja enseña antes y después y los enlaces', (tester) async {
+  testWidgets('la hoja enseña el sitio, antes y después (sin clave) y los enlaces', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -127,10 +130,13 @@ void main() {
             lon: 30.52,
             event: DateTime.utc(2026, 12, 10),
             now: now,
-            scenes: Future.value([
-              SatScene(day: DateTime.utc(2026, 12, 2), cloud: 3, mission: 'Landsat'),
-              SatScene(day: DateTime.utc(2026, 12, 15), cloud: 12, mission: 'Sentinel-2'),
-            ]),
+            service: SatService(net: FakeWatchNet(), keys: UserKeys(MemorySecretStore()), units: MemoryPuStore()),
+            pairs: (v) async => SatPair(
+              before: SatScene(day: DateTime.utc(2026, 12, 2), cloud: 3, mission: 'Sentinel-2', id: 'S2A_A', local: 0),
+              after: SatScene(day: DateTime.utc(2026, 12, 15), cloud: 12, mission: 'Sentinel-2', id: 'S2B_B', local: 0.2),
+              checked: 3,
+              window: SatWindows.of(DateTime.utc(2026, 12, 10), now),
+            ),
           ),
         ),
       ),
@@ -138,8 +144,15 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Kiev desde el satélite'), findsOneWidget);
-    expect(find.textContaining('Antes · 2/12/2026 · Landsat'), findsOneWidget);
-    expect(find.textContaining('Después · 15/12/2026 · Sentinel-2'), findsOneWidget);
+    expect(find.textContaining('MOSAICO SIN NUBES'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Antes · 2/12/2026 · nubes aquí 0 %').last,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Después · 15/12/2026 · nubes aquí 20 %'), findsWidgets);
+    expect(find.textContaining('Nubes comprobadas justo en este punto'), findsOneWidget);
+    expect(find.text('Radar (a través de nubes)'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('NASA Worldview'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('NASA Worldview'), findsOneWidget);
   });

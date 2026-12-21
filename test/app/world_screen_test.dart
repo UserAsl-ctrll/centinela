@@ -81,6 +81,8 @@ void main() {
     expect(find.textContaining('2 sucesos graves activos (1 en rojo)'), findsOneWidget);
     expect(find.textContaining('Empeora'), findsOneWidget);
     expect(find.text('Cerca de ti: Terremoto · Italia a 180 km'), findsOneWidget);
+    // El briefing y el centro de inteligencia van arriba: hay que bajar un poco.
+    await tester.scrollUntilVisible(find.text('CERCA DE TI'), 200);
     expect(find.text('CERCA DE TI'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('LO NUEVO'), 200);
     expect(find.text('Nuevo'), findsWidgets, reason: 'en Cerca de ti y en Lo nuevo');
@@ -175,12 +177,15 @@ void main() {
     await tester.pump();
 
     expect(find.text('Te afecta: Aviso de vientos de nivel amarillo'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('TE AFECTA (1)'), 200);
     expect(find.text('TE AFECTA (1)'), findsOneWidget);
     expect(find.text('Te afecta'), findsOneWidget, reason: 'la fila del aviso de tu zona');
     expect(find.textContaining('en tu zona'), findsOneWidget);
     expect(find.textContaining('desde el 19/12'), findsWidgets, reason: 'aviso previsto, aún no ha empezado');
     expect(find.text('Terremoto M2,7'), findsOneWidget);
     expect(find.text('Y 2 avisos más en los alrededores.'), findsOneWidget);
+    await tester.ensureVisible(find.textContaining('en tu zona'));
+    await tester.pumpAndSettle();
     await tester.tap(find.textContaining('en tu zona'));
     await tester.pumpAndSettle();
     expect(find.text('TE AFECTA'), findsOneWidget);
@@ -373,6 +378,7 @@ void main() {
       ),
     );
     await tester.pump();
+    await tester.scrollUntilVisible(find.text('IMPACTO EN BÉLGICA'), 200);
     expect(find.text('IMPACTO EN BÉLGICA'), findsOneWidget);
     expect(find.text('Seguridad'), findsOneWidget);
     expect(find.text('Medio'), findsOneWidget);

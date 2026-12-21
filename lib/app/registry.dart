@@ -3,6 +3,9 @@ import '../core/module.dart';
 import '../modules/ai/ai_module.dart';
 import '../modules/ai/edge_runtime.dart';
 import '../modules/ai/vector_cache.dart';
+import '../core/translate.dart';
+import 'keys/user_keys.dart';
+import 'translate/mlkit_engine.dart';
 import 'night_probe.dart';
 import '../modules/background/background_module.dart';
 import '../modules/compass/compass_module.dart';
@@ -14,6 +17,14 @@ import '../modules/intel/intel_module.dart';
 import '../modules/mesh/mesh_module.dart';
 import '../modules/navigation/navigation_module.dart';
 import '../modules/osint/osint_module.dart';
+import '../modules/watch/brief/brief_part.dart';
+import '../modules/watch/cases/cases_part.dart';
+import '../modules/watch/dims/dims_part.dart';
+import '../modules/watch/east/east_part.dart';
+import '../modules/watch/store.dart';
+import '../modules/watch/sweep/sweep_part.dart';
+import '../modules/watch/voices/voices_part.dart';
+import '../modules/watch/watch_module.dart';
 import '../modules/radar_ble/radar_ble_module.dart';
 
 /// ÚNICO sitio donde se conectan los módulos a la app.
@@ -26,6 +37,14 @@ List<SurvivalModule> buildModules() {
   final bleHub = UniversalBleScanHub(); // un solo escáner compartido
   return [
     IntelModule(),
+    WatchModule(
+      parts: [SweepPart(), EastPart(), VoicesPart(), DimsPart(), CasesPart(), BriefPart()],
+      disk: FileWatchDisk(),
+      keys: AppWatchKeys(),
+      // Traducción al español en el móvil (ML Kit); fuera de Android/iOS,
+      // solo la IA local si la hay.
+      translator: Translator(engine: MlKitEngine.maybe()),
+    ),
     EnergyModule(),
     EnvironmentModule(),
     RadarBleModule(hub: bleHub),

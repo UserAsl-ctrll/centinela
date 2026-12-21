@@ -1,0 +1,1506 @@
+{
+ "version": "g1",
+ "note": "Titulares escritos a mano, verosímiles pero no citas de noticias reales, etiquetados para medir cómo lee la IA local quién afirma qué. Mismos 30 sucesos en cinco idiomas para comparar idiomas.",
+ "items": [
+  {
+   "id": "en01",
+   "lang": "en",
+   "text": "Poland accuses Russia of sabotage after explosion on Warsaw–Lublin railway line",
+   "claimant": "PL",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "sabotage"
+  },
+  {
+   "id": "en02",
+   "lang": "en",
+   "text": "German prosecutors charge three men with plotting arson attacks for Russian intelligence",
+   "claimant": "DE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "en03",
+   "lang": "en",
+   "text": "Kremlin denies involvement in Baltic Sea cable damage",
+   "claimant": "RU",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "en04",
+   "lang": "en",
+   "text": "Lithuania blames Belarus for balloon incursions that closed Vilnius airport",
+   "claimant": "LT",
+   "target": "BY",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "incursion"
+  },
+  {
+   "id": "en05",
+   "lang": "en",
+   "text": "Finnish investigators find anchor drag marks along damaged cable, suspect ship linked to Russia",
+   "claimant": "FI",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "technical",
+   "event": "cable"
+  },
+  {
+   "id": "en06",
+   "lang": "en",
+   "text": "Moscow rejects accusations it was behind drone flights over Danish airports",
+   "claimant": "RU",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "en07",
+   "lang": "en",
+   "text": "Explosion at arms factory in Serbia kills two workers",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "explosion"
+  },
+  {
+   "id": "en08",
+   "lang": "en",
+   "text": "Romania says Russian drone violated its airspace during attack on Ukraine",
+   "claimant": "RO",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "en09",
+   "lang": "en",
+   "text": "Hacker group claims responsibility for cyberattack on Belgian government websites",
+   "claimant": "OTRO",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "en10",
+   "lang": "en",
+   "text": "Ukraine's intelligence agency claims responsibility for blast at Russian ammunition depot",
+   "claimant": "UA",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "explosion"
+  },
+  {
+   "id": "en11",
+   "lang": "en",
+   "text": "Estonia says forensic evidence ties Russian services to arson of interior minister's car",
+   "claimant": "EE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "technical",
+   "event": "arson"
+  },
+  {
+   "id": "en12",
+   "lang": "en",
+   "text": "Police investigate suspected arson at Warsaw shopping centre",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "arson"
+  },
+  {
+   "id": "en13",
+   "lang": "en",
+   "text": "China denies that its vessel deliberately damaged Baltic undersea cable",
+   "claimant": "CN",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "en14",
+   "lang": "en",
+   "text": "NATO says pattern of sabotage across Europe points to Russia",
+   "claimant": "NATO",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "pattern",
+   "event": "sabotage"
+  },
+  {
+   "id": "en15",
+   "lang": "en",
+   "text": "US officials blame Iran-linked hackers for attack on water utilities",
+   "claimant": "US",
+   "target": "IR",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "en16",
+   "lang": "en",
+   "text": "Tehran denies hacking allegations as baseless",
+   "claimant": "IR",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "en17",
+   "lang": "en",
+   "text": "Two men arrested in Germany over plot to send incendiary parcels",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "en18",
+   "lang": "en",
+   "text": "Russia's FSB detains two Ukrainian saboteurs after railway bridge blast",
+   "claimant": "RU",
+   "target": "UA",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "explosion"
+  },
+  {
+   "id": "en19",
+   "lang": "en",
+   "text": "Kyiv dismisses Russian claims of sabotage plot as provocation",
+   "claimant": "UA",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "sabotage"
+  },
+  {
+   "id": "en20",
+   "lang": "en",
+   "text": "Drones spotted over military base in Belgium, origin unknown",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "en21",
+   "lang": "en",
+   "text": "Belgium says drones over air base were a Russian operation",
+   "claimant": "BE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "en22",
+   "lang": "en",
+   "text": "Undersea data cable between Finland and Germany found damaged",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "en23",
+   "lang": "en",
+   "text": "Russia and China sign new energy agreement in Beijing",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "en24",
+   "lang": "en",
+   "text": "EU leaders agree on new budget for defence industry",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "en25",
+   "lang": "en",
+   "text": "Unverified video purports to show saboteurs on Polish rail line",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "media",
+   "event": "sabotage"
+  },
+  {
+   "id": "en26",
+   "lang": "en",
+   "text": "Latvia accuses Russia of jamming GPS signals over the Baltic",
+   "claimant": "LV",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "en27",
+   "lang": "en",
+   "text": "Belarus denies sending balloons into Lithuanian airspace",
+   "claimant": "BY",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "incursion"
+  },
+  {
+   "id": "en28",
+   "lang": "en",
+   "text": "British prosecutors say Russian intelligence recruited teenagers to set warehouse on fire",
+   "claimant": "GB",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "en29",
+   "lang": "en",
+   "text": "France and Germany hold talks on energy prices",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "en30",
+   "lang": "en",
+   "text": "Pro-Russian hacktivists claim responsibility for DDoS attacks on Polish banks",
+   "claimant": "OTRO",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "es01",
+   "lang": "es",
+   "text": "Polonia acusa a Rusia del sabotaje en una línea ferroviaria cerca de Lublin",
+   "claimant": "PL",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "sabotage"
+  },
+  {
+   "id": "es02",
+   "lang": "es",
+   "text": "Alemania detiene a tres sospechosos de preparar incendios por encargo de Rusia",
+   "claimant": "DE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "es03",
+   "lang": "es",
+   "text": "El Kremlin niega cualquier implicación en los daños al cable del Báltico",
+   "claimant": "RU",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "es04",
+   "lang": "es",
+   "text": "Lituania culpa a Bielorrusia de los globos que obligaron a cerrar el aeropuerto de Vilna",
+   "claimant": "LT",
+   "target": "BY",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "incursion"
+  },
+  {
+   "id": "es05",
+   "lang": "es",
+   "text": "Explosión en una fábrica de munición en Serbia deja dos muertos",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "explosion"
+  },
+  {
+   "id": "es06",
+   "lang": "es",
+   "text": "Moscú rechaza las acusaciones de estar detrás de los drones sobre aeropuertos daneses",
+   "claimant": "RU",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "es07",
+   "lang": "es",
+   "text": "Un grupo de hackers reivindica el ciberataque contra webs del Gobierno belga",
+   "claimant": "OTRO",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "es08",
+   "lang": "es",
+   "text": "Ucrania reivindica el ataque con drones contra una refinería rusa",
+   "claimant": "UA",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "es09",
+   "lang": "es",
+   "text": "Los investigadores finlandeses hallan marcas de ancla junto al cable dañado y apuntan a un buque ligado a Rusia",
+   "claimant": "FI",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "technical",
+   "event": "cable"
+  },
+  {
+   "id": "es10",
+   "lang": "es",
+   "text": "Rumanía denuncia que un dron ruso violó su espacio aéreo",
+   "claimant": "RO",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "es11",
+   "lang": "es",
+   "text": "China niega que su buque dañara a propósito el cable submarino",
+   "claimant": "CN",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "es12",
+   "lang": "es",
+   "text": "La OTAN atribuye a Rusia la oleada de sabotajes en Europa por su patrón común",
+   "claimant": "NATO",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "pattern",
+   "event": "sabotage"
+  },
+  {
+   "id": "es13",
+   "lang": "es",
+   "text": "Estados Unidos culpa a hackers vinculados a Irán del ataque contra empresas de agua",
+   "claimant": "US",
+   "target": "IR",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "es14",
+   "lang": "es",
+   "text": "Irán niega las acusaciones de ciberataques y las tacha de infundadas",
+   "claimant": "IR",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "es15",
+   "lang": "es",
+   "text": "Detenidos dos hombres en Alemania por enviar paquetes incendiarios",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "es16",
+   "lang": "es",
+   "text": "El FSB ruso acusa a Ucrania de la explosión en un puente ferroviario y detiene a dos saboteadores",
+   "claimant": "RU",
+   "target": "UA",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "explosion"
+  },
+  {
+   "id": "es17",
+   "lang": "es",
+   "text": "Kiev desmiente las acusaciones rusas de un complot de sabotaje",
+   "claimant": "UA",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "sabotage"
+  },
+  {
+   "id": "es18",
+   "lang": "es",
+   "text": "Avistan drones sobre una base militar en Bélgica sin que se sepa su origen",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "es19",
+   "lang": "es",
+   "text": "Bélgica asegura que los drones sobre su base aérea fueron una operación rusa",
+   "claimant": "BE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "es20",
+   "lang": "es",
+   "text": "Dañado un cable de datos submarino entre Finlandia y Alemania",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "es21",
+   "lang": "es",
+   "text": "Rusia y China firman un nuevo acuerdo energético en Pekín",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "es22",
+   "lang": "es",
+   "text": "Los líderes de la UE pactan un presupuesto para la industria de defensa",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "es23",
+   "lang": "es",
+   "text": "Circula un vídeo sin verificar que mostraría a saboteadores en una vía polaca",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "media",
+   "event": "sabotage"
+  },
+  {
+   "id": "es24",
+   "lang": "es",
+   "text": "Letonia acusa a Rusia de interferir las señales GPS sobre el Báltico",
+   "claimant": "LV",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "es25",
+   "lang": "es",
+   "text": "Bielorrusia niega haber enviado globos al espacio aéreo lituano",
+   "claimant": "BY",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "incursion"
+  },
+  {
+   "id": "es26",
+   "lang": "es",
+   "text": "La fiscalía británica sostiene que la inteligencia rusa reclutó a jóvenes para incendiar un almacén",
+   "claimant": "GB",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "es27",
+   "lang": "es",
+   "text": "Francia y Alemania negocian sobre los precios de la energía",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "es28",
+   "lang": "es",
+   "text": "Hacktivistas prorrusos reivindican ataques DDoS contra bancos polacos",
+   "claimant": "OTRO",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "es29",
+   "lang": "es",
+   "text": "La policía investiga un posible incendio provocado en un centro comercial de Varsovia",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "arson"
+  },
+  {
+   "id": "es30",
+   "lang": "es",
+   "text": "Estonia vincula a los servicios rusos con el incendio del coche de su ministro gracias a pruebas forenses",
+   "claimant": "EE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "technical",
+   "event": "arson"
+  },
+  {
+   "id": "fr01",
+   "lang": "fr",
+   "text": "La Pologne accuse la Russie du sabotage d'une ligne ferroviaire près de Lublin",
+   "claimant": "PL",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "sabotage"
+  },
+  {
+   "id": "fr02",
+   "lang": "fr",
+   "text": "Le Kremlin dément toute implication dans l'endommagement du câble en mer Baltique",
+   "claimant": "RU",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "fr03",
+   "lang": "fr",
+   "text": "La Lituanie accuse le Bélarus d'avoir envoyé des ballons qui ont fermé l'aéroport de Vilnius",
+   "claimant": "LT",
+   "target": "BY",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "incursion"
+  },
+  {
+   "id": "fr04",
+   "lang": "fr",
+   "text": "Explosion dans une usine d'armement en Serbie : deux morts",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "explosion"
+  },
+  {
+   "id": "fr05",
+   "lang": "fr",
+   "text": "Moscou rejette les accusations sur les drones au-dessus des aéroports danois",
+   "claimant": "RU",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "fr06",
+   "lang": "fr",
+   "text": "Un groupe de pirates revendique la cyberattaque contre des sites du gouvernement belge",
+   "claimant": "OTRO",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "fr07",
+   "lang": "fr",
+   "text": "Les enquêteurs finlandais relèvent des traces d'ancre près du câble endommagé et soupçonnent un navire lié à la Russie",
+   "claimant": "FI",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "technical",
+   "event": "cable"
+  },
+  {
+   "id": "fr08",
+   "lang": "fr",
+   "text": "La Roumanie affirme qu'un drone russe a violé son espace aérien",
+   "claimant": "RO",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "fr09",
+   "lang": "fr",
+   "text": "Pékin nie que son navire ait volontairement endommagé un câble sous-marin",
+   "claimant": "CN",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "fr10",
+   "lang": "fr",
+   "text": "L'OTAN attribue à la Russie la vague de sabotages en Europe, au vu d'un mode opératoire commun",
+   "claimant": "NATO",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "pattern",
+   "event": "sabotage"
+  },
+  {
+   "id": "fr11",
+   "lang": "fr",
+   "text": "Washington accuse des pirates liés à l'Iran d'avoir attaqué des services d'eau",
+   "claimant": "US",
+   "target": "IR",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "fr12",
+   "lang": "fr",
+   "text": "Téhéran dément les accusations de piratage, qu'il juge sans fondement",
+   "claimant": "IR",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "fr13",
+   "lang": "fr",
+   "text": "Deux hommes interpellés en Allemagne pour l'envoi de colis incendiaires",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "fr14",
+   "lang": "fr",
+   "text": "Le FSB accuse l'Ukraine de l'explosion d'un pont ferroviaire et arrête deux saboteurs",
+   "claimant": "RU",
+   "target": "UA",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "explosion"
+  },
+  {
+   "id": "fr15",
+   "lang": "fr",
+   "text": "Kiev rejette les accusations russes de complot de sabotage",
+   "claimant": "UA",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "sabotage"
+  },
+  {
+   "id": "fr16",
+   "lang": "fr",
+   "text": "Des drones survolent une base militaire en Belgique, leur origine reste inconnue",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "fr17",
+   "lang": "fr",
+   "text": "La Belgique estime que les drones au-dessus de sa base aérienne relevaient d'une opération russe",
+   "claimant": "BE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "fr18",
+   "lang": "fr",
+   "text": "Un câble de données sous-marin entre la Finlande et l'Allemagne endommagé",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "fr19",
+   "lang": "fr",
+   "text": "La Russie et la Chine signent un nouvel accord énergétique à Pékin",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "fr20",
+   "lang": "fr",
+   "text": "Les dirigeants de l'UE s'accordent sur un budget pour l'industrie de défense",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "fr21",
+   "lang": "fr",
+   "text": "Une vidéo non authentifiée montrerait des saboteurs sur une voie ferrée polonaise",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "media",
+   "event": "sabotage"
+  },
+  {
+   "id": "fr22",
+   "lang": "fr",
+   "text": "La Lettonie accuse la Russie de brouiller les signaux GPS au-dessus de la Baltique",
+   "claimant": "LV",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "fr23",
+   "lang": "fr",
+   "text": "Le Bélarus nie avoir envoyé des ballons dans l'espace aérien lituanien",
+   "claimant": "BY",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "incursion"
+  },
+  {
+   "id": "fr24",
+   "lang": "fr",
+   "text": "Le parquet britannique affirme que le renseignement russe a recruté des jeunes pour incendier un entrepôt",
+   "claimant": "GB",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "fr25",
+   "lang": "fr",
+   "text": "La France et l'Allemagne discutent des prix de l'énergie",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "fr26",
+   "lang": "fr",
+   "text": "Des hacktivistes prorusses revendiquent des attaques DDoS contre des banques polonaises",
+   "claimant": "OTRO",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "fr27",
+   "lang": "fr",
+   "text": "La police enquête sur un possible incendie criminel dans un centre commercial de Varsovie",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "arson"
+  },
+  {
+   "id": "fr28",
+   "lang": "fr",
+   "text": "L'Estonie relie les services russes à l'incendie de la voiture de son ministre grâce à des preuves médico-légales",
+   "claimant": "EE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "technical",
+   "event": "arson"
+  },
+  {
+   "id": "fr29",
+   "lang": "fr",
+   "text": "L'Ukraine revendique l'attaque de drones contre une raffinerie russe",
+   "claimant": "UA",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "fr30",
+   "lang": "fr",
+   "text": "Le parquet allemand inculpe trois hommes soupçonnés d'avoir préparé des incendies pour Moscou",
+   "claimant": "DE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "ru01",
+   "lang": "ru",
+   "text": "Польша обвинила Россию в диверсии на железной дороге под Люблином",
+   "claimant": "PL",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "sabotage"
+  },
+  {
+   "id": "ru02",
+   "lang": "ru",
+   "text": "В Кремле отвергли причастность к повреждению кабеля на Балтике",
+   "claimant": "RU",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "ru03",
+   "lang": "ru",
+   "text": "Литва обвинила Белоруссию в запуске воздушных шаров, из-за которых закрыли аэропорт Вильнюса",
+   "claimant": "LT",
+   "target": "BY",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "incursion"
+  },
+  {
+   "id": "ru04",
+   "lang": "ru",
+   "text": "Взрыв на оружейном заводе в Сербии унёс жизни двух рабочих",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "explosion"
+  },
+  {
+   "id": "ru05",
+   "lang": "ru",
+   "text": "Москва отвергает обвинения в причастности к полётам дронов над датскими аэропортами",
+   "claimant": "RU",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "ru06",
+   "lang": "ru",
+   "text": "Хакерская группировка взяла на себя ответственность за атаку на сайты правительства Бельгии",
+   "claimant": "OTRO",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "ru07",
+   "lang": "ru",
+   "text": "Финские следователи нашли следы якоря у повреждённого кабеля и подозревают судно, связанное с Россией",
+   "claimant": "FI",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "technical",
+   "event": "cable"
+  },
+  {
+   "id": "ru08",
+   "lang": "ru",
+   "text": "Румыния заявила, что российский беспилотник нарушил её воздушное пространство",
+   "claimant": "RO",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "ru09",
+   "lang": "ru",
+   "text": "Пекин отрицает, что его судно намеренно повредило подводный кабель",
+   "claimant": "CN",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "ru10",
+   "lang": "ru",
+   "text": "НАТО связывает волну диверсий в Европе с Россией из-за общего почерка",
+   "claimant": "NATO",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "pattern",
+   "event": "sabotage"
+  },
+  {
+   "id": "ru11",
+   "lang": "ru",
+   "text": "США обвинили связанных с Ираном хакеров в атаке на водоканалы",
+   "claimant": "US",
+   "target": "IR",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "ru12",
+   "lang": "ru",
+   "text": "Тегеран назвал беспочвенными обвинения в кибератаках",
+   "claimant": "IR",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "ru13",
+   "lang": "ru",
+   "text": "В Германии задержаны двое мужчин по делу о рассылке зажигательных посылок",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "ru14",
+   "lang": "ru",
+   "text": "ФСБ задержала двух украинских диверсантов после взрыва на железнодорожном мосту",
+   "claimant": "RU",
+   "target": "UA",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "explosion"
+  },
+  {
+   "id": "ru15",
+   "lang": "ru",
+   "text": "Киев отверг обвинения Москвы в подготовке диверсии",
+   "claimant": "UA",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "sabotage"
+  },
+  {
+   "id": "ru16",
+   "lang": "ru",
+   "text": "Над военной базой в Бельгии заметили дроны неизвестного происхождения",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "ru17",
+   "lang": "ru",
+   "text": "Бельгия заявила, что дроны над авиабазой были российской операцией",
+   "claimant": "BE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "ru18",
+   "lang": "ru",
+   "text": "Повреждён подводный кабель связи между Финляндией и Германией",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "ru19",
+   "lang": "ru",
+   "text": "Россия и Китай подписали новое энергетическое соглашение в Пекине",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "ru20",
+   "lang": "ru",
+   "text": "Лидеры ЕС согласовали бюджет для оборонной промышленности",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "ru21",
+   "lang": "ru",
+   "text": "В сети появилось непроверенное видео с якобы диверсантами на польской железной дороге",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "media",
+   "event": "sabotage"
+  },
+  {
+   "id": "ru22",
+   "lang": "ru",
+   "text": "Латвия обвинила Россию в глушении сигналов GPS над Балтикой",
+   "claimant": "LV",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "ru23",
+   "lang": "ru",
+   "text": "Минск отрицает запуск воздушных шаров в воздушное пространство Литвы",
+   "claimant": "BY",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "incursion"
+  },
+  {
+   "id": "ru24",
+   "lang": "ru",
+   "text": "Британская прокуратура утверждает, что российская разведка вербовала подростков для поджога склада",
+   "claimant": "GB",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "ru25",
+   "lang": "ru",
+   "text": "Франция и Германия обсудили цены на энергию",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "ru26",
+   "lang": "ru",
+   "text": "Пророссийские хактивисты взяли на себя ответственность за атаки на польские банки",
+   "claimant": "OTRO",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "ru27",
+   "lang": "ru",
+   "text": "Полиция Варшавы проверяет версию поджога торгового центра",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "arson"
+  },
+  {
+   "id": "ru28",
+   "lang": "ru",
+   "text": "Эстония по данным криминалистов связала российские спецслужбы с поджогом машины министра",
+   "claimant": "EE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "technical",
+   "event": "arson"
+  },
+  {
+   "id": "ru29",
+   "lang": "ru",
+   "text": "Украина взяла на себя ответственность за атаку дронов на российский НПЗ",
+   "claimant": "UA",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "ru30",
+   "lang": "ru",
+   "text": "Прокуратура Германии предъявила обвинения трём мужчинам в подготовке поджогов по заданию российских спецслужб",
+   "claimant": "DE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "pl01",
+   "lang": "pl",
+   "text": "Polska oskarża Rosję o sabotaż na linii kolejowej pod Lublinem",
+   "claimant": "PL",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "sabotage"
+  },
+  {
+   "id": "pl02",
+   "lang": "pl",
+   "text": "Kreml zaprzecza udziałowi w uszkodzeniu kabla na Bałtyku",
+   "claimant": "RU",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "pl03",
+   "lang": "pl",
+   "text": "Litwa obwinia Białoruś o balony, przez które zamknięto lotnisko w Wilnie",
+   "claimant": "LT",
+   "target": "BY",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "incursion"
+  },
+  {
+   "id": "pl04",
+   "lang": "pl",
+   "text": "Wybuch w fabryce amunicji w Serbii, nie żyją dwie osoby",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "explosion"
+  },
+  {
+   "id": "pl05",
+   "lang": "pl",
+   "text": "Moskwa odrzuca oskarżenia o drony nad duńskimi lotniskami",
+   "claimant": "RU",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "pl06",
+   "lang": "pl",
+   "text": "Grupa hakerów przyznaje się do cyberataku na strony belgijskiego rządu",
+   "claimant": "OTRO",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "pl07",
+   "lang": "pl",
+   "text": "Fińscy śledczy znaleźli ślady kotwicy przy uszkodzonym kablu i podejrzewają statek powiązany z Rosją",
+   "claimant": "FI",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "technical",
+   "event": "cable"
+  },
+  {
+   "id": "pl08",
+   "lang": "pl",
+   "text": "Rumunia: rosyjski dron naruszył naszą przestrzeń powietrzną",
+   "claimant": "RO",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "pl09",
+   "lang": "pl",
+   "text": "Pekin zaprzecza, że jego statek celowo uszkodził podmorski kabel",
+   "claimant": "CN",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "pl10",
+   "lang": "pl",
+   "text": "NATO wiąże falę sabotaży w Europie z Rosją ze względu na wspólny wzorzec działania",
+   "claimant": "NATO",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "pattern",
+   "event": "sabotage"
+  },
+  {
+   "id": "pl11",
+   "lang": "pl",
+   "text": "USA obwiniają hakerów powiązanych z Iranem o atak na wodociągi",
+   "claimant": "US",
+   "target": "IR",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "pl12",
+   "lang": "pl",
+   "text": "Teheran odrzuca oskarżenia o cyberataki jako bezpodstawne",
+   "claimant": "IR",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "pl13",
+   "lang": "pl",
+   "text": "W Niemczech zatrzymano dwóch mężczyzn za wysyłanie paczek zapalających",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "pl14",
+   "lang": "pl",
+   "text": "FSB oskarża Ukrainę o wybuch na moście kolejowym i zatrzymuje dwóch dywersantów",
+   "claimant": "RU",
+   "target": "UA",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "explosion"
+  },
+  {
+   "id": "pl15",
+   "lang": "pl",
+   "text": "Kijów odrzuca rosyjskie oskarżenia o spisek sabotażowy",
+   "claimant": "UA",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "sabotage"
+  },
+  {
+   "id": "pl16",
+   "lang": "pl",
+   "text": "Nad bazą wojskową w Belgii zauważono drony nieznanego pochodzenia",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "pl17",
+   "lang": "pl",
+   "text": "Belgia: drony nad bazą lotniczą to była rosyjska operacja",
+   "claimant": "BE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "pl18",
+   "lang": "pl",
+   "text": "Uszkodzony podmorski kabel danych między Finlandią a Niemcami",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "cable"
+  },
+  {
+   "id": "pl19",
+   "lang": "pl",
+   "text": "Rosja i Chiny podpisały nowe porozumienie energetyczne w Pekinie",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "pl20",
+   "lang": "pl",
+   "text": "Przywódcy UE uzgodnili budżet dla przemysłu obronnego",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "pl21",
+   "lang": "pl",
+   "text": "W sieci krąży niezweryfikowane nagranie rzekomych dywersantów na polskich torach",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "media",
+   "event": "sabotage"
+  },
+  {
+   "id": "pl22",
+   "lang": "pl",
+   "text": "Łotwa oskarża Rosję o zakłócanie sygnałów GPS nad Bałtykiem",
+   "claimant": "LV",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "pl23",
+   "lang": "pl",
+   "text": "Białoruś zaprzecza wysyłaniu balonów w litewską przestrzeń powietrzną",
+   "claimant": "BY",
+   "target": null,
+   "stance": "denies",
+   "evidence": "none",
+   "event": "incursion"
+  },
+  {
+   "id": "pl24",
+   "lang": "pl",
+   "text": "Brytyjska prokuratura: rosyjski wywiad werbował nastolatków do podpalenia magazynu",
+   "claimant": "GB",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "arson"
+  },
+  {
+   "id": "pl25",
+   "lang": "pl",
+   "text": "Francja i Niemcy rozmawiają o cenach energii",
+   "claimant": null,
+   "target": null,
+   "stance": "none",
+   "evidence": "none",
+   "event": "other"
+  },
+  {
+   "id": "pl26",
+   "lang": "pl",
+   "text": "Prorosyjscy haktywiści przyznają się do ataków DDoS na polskie banki",
+   "claimant": "OTRO",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "cyber"
+  },
+  {
+   "id": "pl27",
+   "lang": "pl",
+   "text": "Policja bada możliwe podpalenie centrum handlowego w Warszawie",
+   "claimant": null,
+   "target": null,
+   "stance": "reports",
+   "evidence": "none",
+   "event": "arson"
+  },
+  {
+   "id": "pl28",
+   "lang": "pl",
+   "text": "Estonia na podstawie ekspertyz kryminalistycznych łączy rosyjskie służby z podpaleniem samochodu ministra",
+   "claimant": "EE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "technical",
+   "event": "arson"
+  },
+  {
+   "id": "pl29",
+   "lang": "pl",
+   "text": "Ukraina przyznaje się do ataku dronów na rosyjską rafinerię",
+   "claimant": "UA",
+   "target": null,
+   "stance": "claims",
+   "evidence": "none",
+   "event": "drone"
+  },
+  {
+   "id": "pl30",
+   "lang": "pl",
+   "text": "Niemiecka prokuratura oskarża trzech mężczyzn o przygotowywanie podpaleń na zlecenie Rosji",
+   "claimant": "DE",
+   "target": "RU",
+   "stance": "accuses",
+   "evidence": "judicial",
+   "event": "arson"
+  }
+ ]
+}

@@ -1,0 +1,1131 @@
+{
+ "version": "2026-12-20",
+ "note": "Fichas curadas a mano, neutrales y resumidas. Solo Estados y organizaciones. Revisar cada trimestre.",
+ "actors": [
+  {
+   "id": "RU",
+   "name": "Rusia",
+   "bloc": "russia",
+   "kind": "state",
+   "wants": [
+    "Asegurar sus ganancias en Ucrania y una Ucrania fuera de la OTAN",
+    "Una zona de influencia en su vecindad (Bielorrusia, Cáucaso, Asia Central)",
+    "Debilitar la unidad de la UE y la OTAN sin una guerra directa con ellas"
+   ],
+   "fears": [
+    "Una derrota en Ucrania que amenace la estabilidad del régimen",
+    "El despliegue permanente de la OTAN en su frontera (Báltico, Finlandia)",
+    "Perder ingresos energéticos por sanciones y por el tope al precio del crudo"
+   ],
+   "domestic": [
+    "Economía de guerra: gasto militar alto, inflación y escasez de mano de obra",
+    "Élites y servicios de seguridad que dependen de la continuidad del poder"
+   ],
+   "capabilities": [
+    "Mayor arsenal nuclear del mundo; ejército curtido en Ucrania",
+    "Guerra híbrida: sabotaje, ciberataques, guerra electrónica, desinformación"
+   ],
+   "dependencies": [
+    "Ingresos por petróleo y gas (China e India como compradores principales)",
+    "Componentes y drones de China, Irán y Corea del Norte"
+   ],
+   "emotion": [
+    "Estatus de gran potencia; agravio por la expansión de la OTAN tras 1991"
+   ],
+   "changers": [
+    "Un coste militar o económico insoportable",
+    "Un acuerdo que le permita presentar la guerra como victoria",
+    "Un cambio de postura de EE. UU."
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Russia (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Russia"
+    },
+    {
+     "title": "Concepto de política exterior de Rusia (2023)",
+     "url": "https://mid.ru/en/foreign_policy/fundamental_documents/1860586/"
+    }
+   ]
+  },
+  {
+   "id": "US",
+   "name": "Estados Unidos",
+   "bloc": "us",
+   "kind": "state",
+   "wants": [
+    "Seguir siendo la primera potencia frente a China",
+    "Que los aliados europeos y asiáticos asuman más gasto en defensa",
+    "Proteger su economía, su industria y su ventaja tecnológica (aranceles, controles de exportación)"
+   ],
+   "fears": [
+    "Perder la ventaja tecnológica y militar frente a China",
+    "Verse arrastrado a guerras largas sin interés claro"
+   ],
+   "domestic": [
+    "Polarización política y ciclo electoral corto",
+    "Opinión pública cansada de compromisos exteriores caros"
+   ],
+   "capabilities": [
+    "Mayor ejército y red de bases y alianzas del mundo",
+    "El dólar y el sistema financiero como herramientas de sanción"
+   ],
+   "dependencies": [
+    "Cadenas de suministro de semiconductores (Taiwán) y minerales críticos (China)"
+   ],
+   "emotion": [
+    "Credibilidad como garante de sus alianzas"
+   ],
+   "changers": [
+    "Un ataque a sus tropas o a un aliado clave",
+    "Cambios de gobierno en Washington"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of the United States (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_the_United_States"
+    }
+   ]
+  },
+  {
+   "id": "CN",
+   "name": "China",
+   "bloc": "china",
+   "kind": "state",
+   "wants": [
+    "Unificación con Taiwán",
+    "Seguridad de sus rutas de comercio y de su energía",
+    "Un orden internacional donde Occidente pese menos"
+   ],
+   "fears": [
+    "Un bloqueo tecnológico (chips) y comercial",
+    "Inestabilidad interna por la desaceleración económica",
+    "Un conflicto prematuro con EE. UU."
+   ],
+   "domestic": [
+    "Crecimiento más lento, deuda local y paro juvenil",
+    "Legitimidad del Partido ligada a la prosperidad y al orgullo nacional"
+   ],
+   "capabilities": [
+    "Mayor armada del mundo en número de buques; primer fabricante mundial",
+    "Control de la mayor parte del refinado de tierras raras y de minerales críticos"
+   ],
+   "dependencies": [
+    "Importa la mayor parte de su petróleo por mar (estrecho de Malaca)"
+   ],
+   "emotion": [
+    "Memoria del «siglo de humillación»; orgullo nacional"
+   ],
+   "changers": [
+    "El coste económico de las sanciones",
+    "El equilibrio militar en el estrecho de Taiwán"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of China (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_China"
+    }
+   ]
+  },
+  {
+   "id": "EU",
+   "name": "Unión Europea",
+   "bloc": "euNato",
+   "kind": "organization",
+   "wants": [
+    "Seguridad frente a Rusia y apoyo a Ucrania",
+    "Autonomía estratégica en defensa, energía y tecnología",
+    "Mantener el mercado único y su peso comercial"
+   ],
+   "fears": [
+    "Una Rusia victoriosa en Ucrania",
+    "Perder la garantía de seguridad de EE. UU.",
+    "Crisis energéticas y de coste de vida"
+   ],
+   "domestic": [
+    "Decisiones por unanimidad en política exterior (veto de un solo país)",
+    "Auge de partidos que piden menos apoyo a Ucrania"
+   ],
+   "capabilities": [
+    "Mayor bloque comercial; sanciones como herramienta",
+    "Defensa fragmentada en 27 ejércitos"
+   ],
+   "dependencies": [
+    "Energía importada",
+    "Garantía nuclear de EE. UU. a través de la OTAN"
+   ],
+   "emotion": [
+    "Su modelo de normas y derechos como identidad"
+   ],
+   "changers": [
+    "Un ataque a un Estado miembro",
+    "Un cambio de política de EE. UU. hacia Europa"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of the European Union (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_the_European_Union"
+    },
+    {
+     "title": "Brújula Estratégica de la UE",
+     "url": "https://www.eeas.europa.eu/eeas/strategic-compass-security-and-defence-1_en"
+    }
+   ]
+  },
+  {
+   "id": "NATO",
+   "name": "OTAN",
+   "bloc": "euNato",
+   "kind": "organization",
+   "wants": [
+    "Disuadir a Rusia en el flanco este",
+    "Mantener la unidad de la Alianza",
+    "Que todos los aliados cumplan el gasto comprometido en defensa"
+   ],
+   "fears": [
+    "Una agresión rusa por debajo del umbral del artículo 5 que divida a los aliados",
+    "Un aliado que no cumpla con los demás"
+   ],
+   "domestic": [
+    "Cada decisión requiere consenso de todos los aliados"
+   ],
+   "capabilities": [
+    "Disuasión nuclear (EE. UU., Reino Unido, Francia)",
+    "Presencia avanzada en el Báltico y Polonia"
+   ],
+   "dependencies": [
+    "Del peso militar de EE. UU."
+   ],
+   "emotion": [
+    "Credibilidad del artículo 5"
+   ],
+   "changers": [
+    "Una incursión con víctimas en territorio aliado",
+    "Divisiones políticas entre aliados"
+   ],
+   "sources": [
+    {
+     "title": "Concepto Estratégico de la OTAN (2022)",
+     "url": "https://www.nato.int/strategic-concept/"
+    },
+    {
+     "title": "Russia–NATO relations (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Russia%E2%80%93NATO_relations"
+    }
+   ]
+  },
+  {
+   "id": "UA",
+   "name": "Ucrania",
+   "bloc": "euNato",
+   "kind": "state",
+   "wants": [
+    "Sobrevivir como Estado soberano y recuperar territorio",
+    "Garantías de seguridad duraderas (OTAN, UE)",
+    "Mantener el apoyo militar y financiero occidental"
+   ],
+   "fears": [
+    "Que se agote la ayuda exterior",
+    "Un alto el fuego que congele la ocupación"
+   ],
+   "domestic": [
+    "Movilización y desgaste de la población",
+    "Reconstrucción y presupuesto dependientes de ayuda exterior"
+   ],
+   "capabilities": [
+    "Industria de drones propia; ataques a larga distancia en Rusia"
+   ],
+   "dependencies": [
+    "Armas, munición y dinero de EE. UU. y Europa"
+   ],
+   "emotion": [
+    "Lucha existencial; agravio por la anexión de Crimea y la invasión"
+   ],
+   "changers": [
+    "Cambios en el apoyo de EE. UU. o de la UE",
+    "Avances o retrocesos en el frente"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Ukraine (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Ukraine"
+    }
+   ]
+  },
+  {
+   "id": "PL",
+   "name": "Polonia",
+   "bloc": "euNato",
+   "kind": "state",
+   "wants": [
+    "Contener a Rusia y Bielorrusia lejos de su frontera",
+    "Ser una potencia militar clave de la OTAN en Europa",
+    "Presencia permanente de tropas de EE. UU."
+   ],
+   "fears": [
+    "Una agresión rusa o una crisis en el corredor de Suwałki",
+    "Incursiones de drones y misiles (2025–2026)"
+   ],
+   "domestic": [
+    "Opinión pública muy contraria a Rusia; debate sobre los refugiados ucranianos"
+   ],
+   "capabilities": [
+    "Uno de los mayores gastos en defensa de la OTAN en proporción a su PIB"
+   ],
+   "dependencies": [
+    "Garantía de seguridad de EE. UU."
+   ],
+   "emotion": [
+    "Memoria histórica de las ocupaciones"
+   ],
+   "changers": [
+    "Nuevas incursiones con daños",
+    "Cambios en el compromiso de EE. UU."
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Poland (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Poland"
+    },
+    {
+     "title": "Operation Eastern Sentry (The Defense Post)",
+     "url": "https://thedefensepost.com/2026/12/17/operation-eastern-sentry-guide/"
+    }
+   ]
+  },
+  {
+   "id": "EE",
+   "name": "Estonia",
+   "bloc": "euNato",
+   "kind": "state",
+   "wants": [
+    "Disuadir a Rusia con presencia aliada y defensa de frontera",
+    "Unidad europea frente a Rusia"
+   ],
+   "fears": [
+    "Una operación rusa contra los bálticos aprovechando la minoría rusohablante",
+    "Sabotajes a cables y energía en el Báltico"
+   ],
+   "domestic": [
+    "Minoría rusohablante; seguridad como prioridad nacional"
+   ],
+   "capabilities": [
+    "Ciberdefensa avanzada; Línea de Defensa Báltica en la frontera"
+   ],
+   "dependencies": [
+    "De la OTAN para su defensa"
+   ],
+   "emotion": [
+    "Memoria de la ocupación soviética"
+   ],
+   "changers": [
+    "Movimientos rusos en la frontera",
+    "Interferencias GPS y drones extraviados"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Estonia (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Estonia"
+    },
+    {
+     "title": "Comisión de Helsinki de EE. UU.: guerra en los bálticos",
+     "url": "https://www.csce.gov/press-releases/briefing-war-spillover-into-the-baltic-states-drones-electronic-warfare-and-sabotage"
+    }
+   ]
+  },
+  {
+   "id": "LV",
+   "name": "Letonia",
+   "bloc": "euNato",
+   "kind": "state",
+   "wants": [
+    "Disuadir a Rusia; presencia aliada en su territorio",
+    "Independencia energética de Rusia"
+   ],
+   "fears": [
+    "Presión híbrida rusa y desinformación",
+    "Drones extraviados (uno explotó en un depósito de petróleo en 2026)"
+   ],
+   "domestic": [
+    "Minoría rusohablante numerosa"
+   ],
+   "capabilities": [
+    "Ejército pequeño integrado en la OTAN"
+   ],
+   "dependencies": [
+    "De la OTAN"
+   ],
+   "emotion": [
+    "Memoria de la ocupación soviética"
+   ],
+   "changers": [
+    "Incidentes en la frontera con Rusia y Bielorrusia"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Latvia (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Latvia"
+    },
+    {
+     "title": "2026 Ukrainian drone incursions into the Baltic states (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/2026_Ukrainian_drone_incursions_into_the_Baltic_states"
+    }
+   ]
+  },
+  {
+   "id": "LT",
+   "name": "Lituania",
+   "bloc": "euNato",
+   "kind": "state",
+   "wants": [
+    "Disuadir a Rusia y Bielorrusia; brigada alemana permanente",
+    "Mantener el tránsito a Kaliningrado bajo control"
+   ],
+   "fears": [
+    "El corredor de Suwałki; provocaciones desde Bielorrusia",
+    "Falsas banderas con drones capturados"
+   ],
+   "domestic": [
+    "Seguridad y apoyo a Ucrania como consenso político"
+   ],
+   "capabilities": [
+    "Ejército pequeño integrado en la OTAN"
+   ],
+   "dependencies": [
+    "De la OTAN y de Alemania"
+   ],
+   "emotion": [
+    "Memoria de la ocupación soviética"
+   ],
+   "changers": [
+    "Crisis en la frontera con Bielorrusia"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Lithuania (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Lithuania"
+    }
+   ]
+  },
+  {
+   "id": "FI",
+   "name": "Finlandia",
+   "bloc": "euNato",
+   "kind": "state",
+   "wants": [
+    "Disuadir a Rusia en la frontera más larga de la UE con ella",
+    "Integrarse a fondo en la OTAN (miembro desde 2023)"
+   ],
+   "fears": [
+    "Presión migratoria dirigida desde Rusia; sabotajes a cables en el golfo de Finlandia"
+   ],
+   "domestic": [
+    "Consenso amplio en defensa"
+   ],
+   "capabilities": [
+    "Gran reserva movilizable; artillería potente"
+   ],
+   "dependencies": [
+    "De la OTAN"
+   ],
+   "emotion": [
+    "Memoria de la guerra de Invierno"
+   ],
+   "changers": [
+    "Movimientos rusos cerca de la frontera"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Finland (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Finland"
+    }
+   ]
+  },
+  {
+   "id": "BY",
+   "name": "Bielorrusia",
+   "bloc": "russia",
+   "kind": "state",
+   "wants": [
+    "Supervivencia del régimen con apoyo ruso",
+    "Sacar ventaja de ser plataforma de Rusia"
+   ],
+   "fears": [
+    "Protestas internas como las de 2020",
+    "Verse arrastrada a una guerra directa"
+   ],
+   "domestic": [
+    "Represión de la oposición; economía dependiente de Rusia"
+   ],
+   "capabilities": [
+    "Ejército pequeño; armas nucleares tácticas rusas desplegadas"
+   ],
+   "dependencies": [
+    "Energía, créditos y mercado rusos"
+   ],
+   "emotion": [
+    "Aislamiento occidental"
+   ],
+   "changers": [
+    "Presión de Moscú",
+    "Sanciones y fronteras cerradas"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Belarus (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Belarus"
+    }
+   ]
+  },
+  {
+   "id": "RS",
+   "name": "Serbia",
+   "bloc": "intl",
+   "kind": "state",
+   "wants": [
+    "Equilibrar entre la UE (adhesión, inversión) y Rusia y China",
+    "Kosovo: no reconocer su independencia",
+    "Exportar su industria de armamento"
+   ],
+   "fears": [
+    "Perder el apoyo ruso en Kosovo",
+    "Inestabilidad interna"
+   ],
+   "domestic": [
+    "Protestas desde 2024–2025; transición política en 2026 con un gobierno en funciones"
+   ],
+   "capabilities": [
+    "Industria de defensa exportadora (munición)"
+   ],
+   "dependencies": [
+    "Gas ruso; inversión china; mercado de la UE"
+   ],
+   "emotion": [
+    "Agravio por los bombardeos de la OTAN de 1999; vínculos culturales con Rusia"
+   ],
+   "changers": [
+    "La investigación de Barič",
+    "Presión de la UE o de Rusia"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Serbia (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Serbia"
+    },
+    {
+     "title": "2026 in Serbia (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/2026_in_Serbia"
+    }
+   ]
+  },
+  {
+   "id": "HU",
+   "name": "Hungría",
+   "bloc": "euNato",
+   "kind": "state",
+   "wants": [
+    "Energía barata (gas y petróleo rusos) y no implicarse en la guerra",
+    "Más soberanía nacional frente a Bruselas"
+   ],
+   "fears": [
+    "Perder fondos europeos",
+    "Subidas del precio de la energía"
+   ],
+   "domestic": [
+    "Gobierno con un discurso soberanista; tensiones con la UE por el Estado de derecho"
+   ],
+   "capabilities": [
+    "Capacidad de veto en la UE y en la OTAN"
+   ],
+   "dependencies": [
+    "Gas y petróleo rusos"
+   ],
+   "emotion": [
+    "Soberanía nacional como bandera"
+   ],
+   "changers": [
+    "Cambios de gobierno",
+    "Fondos europeos bloqueados o liberados"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Hungary (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Hungary"
+    }
+   ]
+  },
+  {
+   "id": "TR",
+   "name": "Turquía",
+   "bloc": "turkey",
+   "kind": "state",
+   "wants": [
+    "Autonomía estratégica entre la OTAN y Rusia",
+    "Controlar los estrechos (Bósforo) y su entorno (Siria, Cáucaso, Mediterráneo oriental)"
+   ],
+   "fears": [
+    "Milicias kurdas en su frontera",
+    "Crisis económica e inflación"
+   ],
+   "domestic": [
+    "Inflación alta; nacionalismo"
+   ],
+   "capabilities": [
+    "Segundo ejército más grande de la OTAN; industria de drones"
+   ],
+   "dependencies": [
+    "Energía importada (gas ruso)"
+   ],
+   "emotion": [
+    "Ambición de potencia regional; agravio por el trato de la UE"
+   ],
+   "changers": [
+    "Concesiones de la UE o de EE. UU.",
+    "El conflicto en Siria"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Turkey (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Turkey"
+    }
+   ]
+  },
+  {
+   "id": "IR",
+   "name": "Irán",
+   "bloc": "iran",
+   "kind": "state",
+   "wants": [
+    "Supervivencia del régimen y disuasión frente a Israel y EE. UU.",
+    "Influencia regional a través de aliados armados"
+   ],
+   "fears": [
+    "Ataques a su programa nuclear y a sus dirigentes",
+    "Protestas internas"
+   ],
+   "domestic": [
+    "Economía golpeada por las sanciones; protestas recurrentes"
+   ],
+   "capabilities": [
+    "Misiles y drones; red de aliados regionales"
+   ],
+   "dependencies": [
+    "Exportaciones de petróleo (sobre todo a China)"
+   ],
+   "emotion": [
+    "Orgullo revolucionario; agravio por las sanciones"
+   ],
+   "changers": [
+    "Golpes militares israelíes o de EE. UU.",
+    "Negociaciones nucleares"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Iran (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Iran"
+    }
+   ]
+  },
+  {
+   "id": "IL",
+   "name": "Israel",
+   "bloc": "intl",
+   "kind": "state",
+   "wants": [
+    "Seguridad frente a Irán y sus aliados",
+    "Normalizar relaciones con países árabes"
+   ],
+   "fears": [
+    "Un Irán con arma nuclear",
+    "Ataques en varios frentes a la vez"
+   ],
+   "domestic": [
+    "Política interna polarizada; coaliciones frágiles"
+   ],
+   "capabilities": [
+    "Ejército e inteligencia muy capaces; disuasión no declarada"
+   ],
+   "dependencies": [
+    "Apoyo militar y diplomático de EE. UU."
+   ],
+   "emotion": [
+    "Memoria histórica; trauma del 7 de octubre de 2023"
+   ],
+   "changers": [
+    "Movimientos de Irán",
+    "Presión de EE. UU."
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Israel (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Israel"
+    }
+   ]
+  },
+  {
+   "id": "SA",
+   "name": "Arabia Saudí",
+   "bloc": "arab",
+   "kind": "state",
+   "wants": [
+    "Diversificar su economía más allá del petróleo",
+    "Estabilidad regional y contención de Irán"
+   ],
+   "fears": [
+    "Ataques a su infraestructura petrolera",
+    "Caída sostenida del precio del crudo"
+   ],
+   "domestic": [
+    "Modernización social controlada desde arriba"
+   ],
+   "capabilities": [
+    "Gran productor de petróleo con capacidad de mover el precio (OPEP+)"
+   ],
+   "dependencies": [
+    "Ingresos del petróleo; armas de EE. UU."
+   ],
+   "emotion": [
+    "Liderazgo del mundo árabe y musulmán"
+   ],
+   "changers": [
+    "El precio del petróleo",
+    "Garantías de seguridad de EE. UU."
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Saudi Arabia (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Saudi_Arabia"
+    }
+   ]
+  },
+  {
+   "id": "IN",
+   "name": "India",
+   "bloc": "india",
+   "kind": "state",
+   "wants": [
+    "Autonomía estratégica: comprar a Rusia y acercarse a EE. UU.",
+    "Contener a China en el Himalaya y en el océano Índico"
+   ],
+   "fears": [
+    "Un frente doble con China y Pakistán",
+    "Cortes de energía y alimentos"
+   ],
+   "domestic": [
+    "Crecimiento y empleo para una población enorme; nacionalismo"
+   ],
+   "capabilities": [
+    "Potencia nuclear; gran ejército"
+   ],
+   "dependencies": [
+    "Petróleo importado (ruso barato); armas rusas"
+   ],
+   "emotion": [
+    "Ambición de gran potencia reconocida"
+   ],
+   "changers": [
+    "Incidentes en las fronteras",
+    "Precio de la energía"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of India (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_India"
+    }
+   ]
+  },
+  {
+   "id": "PK",
+   "name": "Pakistán",
+   "bloc": "intl",
+   "kind": "state",
+   "wants": [
+    "Seguridad frente a la India",
+    "Estabilidad económica con apoyo de China y del FMI"
+   ],
+   "fears": [
+    "Una guerra con la India; terrorismo interno"
+   ],
+   "domestic": [
+    "Crisis económica; peso del ejército en la política"
+   ],
+   "capabilities": [
+    "Potencia nuclear"
+   ],
+   "dependencies": [
+    "Créditos de China, del Golfo y del FMI"
+   ],
+   "emotion": [
+    "Rivalidad histórica con la India (Cachemira)"
+   ],
+   "changers": [
+    "Atentados atribuidos a uno u otro lado"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Pakistan (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Pakistan"
+    }
+   ]
+  },
+  {
+   "id": "KP",
+   "name": "Corea del Norte",
+   "bloc": "asia",
+   "kind": "state",
+   "wants": [
+    "Supervivencia del régimen gracias a la disuasión nuclear",
+    "Sacar dinero, tecnología y alimentos de Rusia y China"
+   ],
+   "fears": [
+    "Un cambio de régimen forzado"
+   ],
+   "domestic": [
+    "Escasez crónica; control total"
+   ],
+   "capabilities": [
+    "Armas nucleares y misiles"
+   ],
+   "dependencies": [
+    "China (comercio); Rusia (cooperación militar desde 2023–2024)"
+   ],
+   "emotion": [
+    "Desconfianza total hacia EE. UU."
+   ],
+   "changers": [
+    "Concesiones de Rusia o China",
+    "Ejercicios militares de EE. UU. y Corea del Sur"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of North Korea (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_North_Korea"
+    }
+   ]
+  },
+  {
+   "id": "JP",
+   "name": "Japón",
+   "bloc": "asia",
+   "kind": "state",
+   "wants": [
+    "Disuadir a China y a Corea del Norte",
+    "Alianza con EE. UU. y rearme gradual"
+   ],
+   "fears": [
+    "Una crisis en Taiwán",
+    "Misiles norcoreanos"
+   ],
+   "domestic": [
+    "Envejecimiento de la población; deuda pública alta"
+   ],
+   "capabilities": [
+    "Fuerzas de autodefensa modernas; tecnología avanzada"
+   ],
+   "dependencies": [
+    "Energía y materias primas importadas; garantía de EE. UU."
+   ],
+   "emotion": [
+    "Seguridad nacional frente a la memoria pacifista de posguerra"
+   ],
+   "changers": [
+    "Movimientos de China alrededor de Taiwán"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Japan (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Japan"
+    }
+   ]
+  },
+  {
+   "id": "TW",
+   "name": "Taiwán",
+   "bloc": "asia",
+   "kind": "state",
+   "wants": [
+    "Mantener su autonomía de facto y la democracia",
+    "Apoyo de EE. UU. y de Japón"
+   ],
+   "fears": [
+    "Un bloqueo o una invasión china"
+   ],
+   "domestic": [
+    "Sociedad dividida sobre cómo tratar a China"
+   ],
+   "capabilities": [
+    "Semiconductores avanzados (la mayoría de los chips punteros del mundo)"
+   ],
+   "dependencies": [
+    "Armas de EE. UU.; energía importada"
+   ],
+   "emotion": [
+    "Identidad propia"
+   ],
+   "changers": [
+    "Ejercicios militares chinos",
+    "Política de EE. UU. hacia China"
+   ],
+   "sources": [
+    {
+     "title": "Cross-Strait relations (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Cross-Strait_relations"
+    }
+   ]
+  },
+  {
+   "id": "FR",
+   "name": "Francia",
+   "bloc": "euNato",
+   "kind": "state",
+   "wants": [
+    "Autonomía estratégica europea y peso propio como potencia nuclear",
+    "Apoyo a Ucrania y seguridad en el Mediterráneo y África"
+   ],
+   "fears": [
+    "Inestabilidad interna (protestas, deuda)",
+    "Perder influencia en África"
+   ],
+   "domestic": [
+    "Ciclo de protestas desde septiembre de 2026 (coste de la vida, combustibles); deuda pública alta"
+   ],
+   "capabilities": [
+    "Potencia nuclear; ejército expedicionario"
+   ],
+   "dependencies": [
+    "Energía nuclear propia; uranio importado"
+   ],
+   "emotion": [
+    "Grandeza nacional; vocación de liderazgo europeo"
+   ],
+   "changers": [
+    "La calle: protestas y huelgas",
+    "Elecciones"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of France (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_France"
+    },
+    {
+     "title": "Yellow vests protests (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Yellow_vests_protests"
+    }
+   ]
+  },
+  {
+   "id": "DE",
+   "name": "Alemania",
+   "bloc": "euNato",
+   "kind": "state",
+   "wants": [
+    "Rearme y liderazgo europeo en defensa",
+    "Economía exportadora y energía estable"
+   ],
+   "fears": [
+    "Desindustrialización por la energía cara",
+    "Ataques híbridos a su industria de defensa"
+   ],
+   "domestic": [
+    "Crecimiento débil; partidos que cuestionan la ayuda a Ucrania"
+   ],
+   "capabilities": [
+    "Mayor economía de la UE; brigada en Lituania"
+   ],
+   "dependencies": [
+    "Exportaciones (China, EE. UU.); energía importada"
+   ],
+   "emotion": [
+    "Memoria histórica que frena el militarismo"
+   ],
+   "changers": [
+    "El precio de la energía",
+    "Sabotajes en su territorio"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Germany (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Germany"
+    }
+   ]
+  },
+  {
+   "id": "GB",
+   "name": "Reino Unido",
+   "bloc": "euNato",
+   "kind": "state",
+   "wants": [
+    "Seguridad europea desde fuera de la UE; relación especial con EE. UU.",
+    "Apoyo a Ucrania"
+   ],
+   "fears": [
+    "Ataques híbridos y espionaje ruso en su territorio"
+   ],
+   "domestic": [
+    "Economía débil tras el Brexit"
+   ],
+   "capabilities": [
+    "Potencia nuclear; inteligencia (Cinco Ojos)"
+   ],
+   "dependencies": [
+    "Mercado de la UE; alianza con EE. UU."
+   ],
+   "emotion": [
+    "Papel global tras el imperio"
+   ],
+   "changers": [
+    "Política de EE. UU.",
+    "Incidentes en su territorio"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of the United Kingdom (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_the_United_Kingdom"
+    }
+   ]
+  },
+  {
+   "id": "BE",
+   "name": "Bélgica",
+   "bloc": "euNato",
+   "kind": "state",
+   "wants": [
+    "Estabilidad y seguridad como sede de la UE y la OTAN",
+    "Proteger su papel financiero (Euroclear guarda activos rusos inmovilizados)"
+   ],
+   "fears": [
+    "Ser objetivo de presión híbrida (sobrevuelos de drones en 2025, espionaje)",
+    "Atentados terroristas"
+   ],
+   "domestic": [
+    "Gobierno federal complejo; presupuesto ajustado"
+   ],
+   "capabilities": [
+    "Ejército pequeño; acoge la OTAN en Bruselas y el SHAPE en Mons"
+   ],
+   "dependencies": [
+    "Gas importado; puerto de Amberes"
+   ],
+   "emotion": [
+    "Papel de capital europea"
+   ],
+   "changers": [
+    "El nivel de amenaza del OCAM",
+    "Decisiones sobre los activos rusos en Euroclear"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Belgium (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Belgium"
+    },
+    {
+     "title": "OCAM: nivel de amenaza",
+     "url": "https://cuta.belgium.be"
+    }
+   ]
+  },
+  {
+   "id": "VE",
+   "name": "Venezuela",
+   "bloc": "latam",
+   "kind": "state",
+   "wants": [
+    "Supervivencia del gobierno frente a la presión de EE. UU.",
+    "Ingresos del petróleo"
+   ],
+   "fears": [
+    "Una intervención o un bloqueo de EE. UU."
+   ],
+   "domestic": [
+    "Crisis económica y emigración masiva"
+   ],
+   "capabilities": [
+    "Grandes reservas de petróleo"
+   ],
+   "dependencies": [
+    "Apoyo de Rusia, China e Irán"
+   ],
+   "emotion": [
+    "Discurso antiimperialista"
+   ],
+   "changers": [
+    "Sanciones y operaciones de EE. UU. en el Caribe"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Venezuela (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Venezuela"
+    }
+   ]
+  },
+  {
+   "id": "SD",
+   "name": "Sudán",
+   "bloc": "africa",
+   "kind": "state",
+   "wants": [
+    "Las dos partes de la guerra civil (ejército y RSF) buscan el control total"
+   ],
+   "fears": [
+    "Perder sus apoyos exteriores"
+   ],
+   "domestic": [
+    "Guerra civil desde 2023; hambruna"
+   ],
+   "capabilities": [
+    "Milicias; oro como financiación"
+   ],
+   "dependencies": [
+    "Apoyos del Golfo, Egipto y otros"
+   ],
+   "emotion": [
+    "Rivalidad entre jefes militares"
+   ],
+   "changers": [
+    "Presión de sus patrocinadores",
+    "Altos el fuego negociados"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Sudan (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Sudan"
+    }
+   ]
+  },
+  {
+   "id": "SY",
+   "name": "Siria",
+   "bloc": "arab",
+   "kind": "state",
+   "wants": [
+    "Reconstrucción y control del territorio tras la caída del régimen de Asad (2024)",
+    "Fin de las sanciones"
+   ],
+   "fears": [
+    "Nuevos conflictos internos; ataques israelíes"
+   ],
+   "domestic": [
+    "Transición frágil; diversidad étnica y religiosa"
+   ],
+   "capabilities": [
+    "Ejército en reconstrucción"
+   ],
+   "dependencies": [
+    "Ayuda de Turquía, el Golfo y Occidente"
+   ],
+   "emotion": [
+    "Ruptura con el pasado"
+   ],
+   "changers": [
+    "Levantamiento de sanciones",
+    "Choques entre comunidades"
+   ],
+   "sources": [
+    {
+     "title": "Foreign relations of Syria (Wikipedia)",
+     "url": "https://en.wikipedia.org/wiki/Foreign_relations_of_Syria"
+    }
+   ]
+  }
+ ]
+}

@@ -22,10 +22,21 @@ abstract final class NightWatch {
     ...?board?.countries.where((c) => c.level.index >= WarningLevel.attention.index).map((c) => c.code),
   }.where(Capitals.all.containsKey).take(maxCities).toList();
 
-  /// La imagen de anoche (VIIRS pasa de madrugada; el día de ayer en UTC).
-  static Uri image(String cc, DateTime now, {int size = 64}) {
+  /// Lado de la caja: 60 km cubren el área metropolitana y, a 750 m por
+  /// píxel (VIIRS ENCC), dan ~80 píxeles reales.
+  static const boxKm = 60.0;
+
+  /// Para medir se usa la capa diaria casi en tiempo real (ENCC): siempre la
+  /// misma, para que la línea base sea comparable. La de huecos rellenos
+  /// (Black Marble) llega con días de retraso y solo se usa para mirar.
+  static const layer = Gibs.nightLightsRaw;
+
+  /// La imagen de anoche (VIIRS pasa de madrugada; el día de ayer en UTC),
+  /// pedida a su resolución nativa: más píxeles no añaden detalle.
+  static Uri image(String cc, DateTime now) {
     final (_, lat, lon) = Capitals.all[cc]!;
-    return Gibs.wms(Gibs.nightLights, lat, lon, now.subtract(const Duration(days: 1)), km: 30, size: size, png: true);
+    final px = Gibs.pixels(layer, boxKm, min: 64) ?? 64;
+    return Gibs.wms(layer, lat, lon, now.subtract(const Duration(days: 1)), km: boxKm, size: px, png: true);
   }
 
   static void record(SeriesBook book, String cc, DateTime now, double value) => book.put(
@@ -46,7 +57,7 @@ abstract final class NightWatch {
         dim: WarningDim.internal,
         label: 'Luces de $city al ${(f * 100).round()} % de lo normal dos noches seguidas',
         detail: 'Visto desde el satélite VIIRS: apagón (ataques a la red, cortes) o nubes. Compruébalo en la imagen.',
-        url: Gibs.worldview(lat, lon, now.subtract(const Duration(days: 1)), layer: Gibs.nightLights).toString(),
+        url: Gibs.worldview(lat, lon, now.subtract(const Duration(days: 1)), layer: layer).toString(),
       );
     }
     return out;

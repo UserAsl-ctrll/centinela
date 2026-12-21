@@ -1,0 +1,469 @@
+# Historial de versiones
+
+Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
+`master` (cada unión publica su APK en Releases), nunca en las ramas.
+
+## v0.46.0: centro de inteligencia (21-12-2026)
+
+El plan maestro (`docs/PLAN_MAESTRO.md`) aplicado: un centro que vigila el
+mundo y el flanco este de Europa, escucha a todas las partes y explica por qué
+cree lo que dice.
+
+- **Cimientos:** ontología por capas, almacén persistente, mesa de alertas
+  (P0/P1/P2/rectificación, presupuesto de 3 P1 al día, histéresis), salud por
+  fuente, modo vigilancia (lo urgente cada 5 min) y exención de batería. La red
+  bloquea los medios sancionados en la UE, sus espejos y sus canales de Telegram.
+- **Briefing diario** en 9 bloques, en español, con «¿Por qué creemos esto?»,
+  aviso a las 07:00 y pulido por la IA local sin cifras inventadas.
+- **Barrido mundial:** GDELT 2.0 en bruto, picos por país y tipo frente a lo
+  normal, «lo que no sale en titulares» y relevancia para Bélgica.
+- **Flanco Este:** 7 dimensiones con línea base de 90 días; GPS degradado
+  (adsb.lol), barcos parados sobre cables (Digitraffic) y ministerios leídos por
+  otras vías cuando no hay RSS (mapa del sitio, página de noticias, Telegram
+  oficial y GDELT de respaldo), con la vía usada visible en «Fuentes y su salud».
+- **Voces de todas las partes:** temas comunes entre bloques e idiomas, lo que
+  cada uno calla y asimetría de volumen; Exteriores de Rusia, Bielorrusia y Polonia.
+- **Casos:** Admiralty, hipótesis competidoras (ACH), ICD 203, rectificaciones,
+  Prva Iskra de semilla, 30 fichas de actores y pronósticos con Brier. La IA
+  local propone afirmaciones (JSON cerrado, defensas contra inyección) y tú las
+  corriges; se mide con 150 titulares en 5 idiomas.
+- **Dimensiones:** tecnología e IA, energía, ciber, espacio y mercados de predicción.
+- **Traducción en el móvil** sin conexión (ML Kit) con glosario, cifras
+  comprobadas y el original a un toque; la IA local cubre los idiomas que faltan.
+- **Satélite sin cuenta:** EOxCloudless a 10 m; Sentinel-2 en color, vegetación
+  y quemado y radar Sentinel-1 (Planetary Computer) con antes y después; Esri,
+  MapTiler y Mapbox con tu clave gratuita; caché de teselas en disco.
+
+Límites conocidos en `docs/PLAN_MAESTRO.md`, sección 15.
+
+## v0.45.0: ver desde el satélite y luces de noche (20-12-2026)
+
+Incluye lo preparado como v0.43 y v0.44.
+
+- **Imágenes sin clave** (NASA GIBS/CMR): antes y después a 30 m (HLS) elegidos
+  por nubes, MODIS diario y VIIRS nocturno; las luces de las capitales se miden
+  cada 12 h como indicador de crisis interna.
+- **Señales previas a una guerra:** tablero por país en 10 dimensiones, con
+  convergencia, sincronía, desgaste largo y VIEWS como segunda opinión
+  (`docs/ALERTA_TEMPRANA.md`).
+- **Arquitectura de la IA local:** planificador con prioridades, biblioteca por
+  significado que se prepara sola, búsqueda vectorial y modelos que se cargan y
+  liberan solos (`docs/IA_LOCAL.md`).
+- Fotos: 44 especies más revisadas a mano y 79 fotos de partes nuevas.
+
+## v0.42.0: buscador en Saber y en todo Centinela (20-12-2026)
+
+Buscador único por palabras (BM25) y por significado (EmbeddingGemma, vectores
+guardados), con respuesta citada de la IA local y «Relacionado con lo que vigila
+Centinela».
+
+## v0.41.0: tensión social e IA local (19-12-2026)
+
+Tensión social de tu país: redes abiertas (Bluesky y vigías que elijas), huelgas
+del tren (iRail), nivel de amenaza (OCAM), tiempo y prensa de altercados; escalera
+de la protesta, fechas anunciadas y antecedentes de Bruselas. Primera IA local
+en el móvil.
+
+## v0.40: fotos revisadas una a una, y fotos de partes
+
+- Las fotos de las venenosas, de sus confusiones y de las que no servían se han revisado a mano frente a
+  las de Commons: 57 cambiadas por una en la que se ve lo que distingue a la planta, y 10 especies que no
+  tenían foto ahora la tienen (354 de 357).
+- Hasta tres **fotos de partes** debajo de la principal (30 en 29 especies: umbela y hoja de la cicuta,
+  esporas del helecho macho, fruto del saúco y del yezgo…), con su nombre y ampliables.
+- Más resolución: 960 px en las revisadas. El libro pasa de 17 a 26 MB y ya está publicado.
+
+## v0.39: inteligencia personal
+
+Ver [docs/INTELIGENCIA_PERSONAL.md](docs/INTELIGENCIA_PERSONAL.md). La tarjeta **Lo tuyo**, en Mundo, reúne cuatro cosas:
+- Qué vigilas (ámbitos y países) y de qué depende tu día a día, guardado solo en el móvil.
+- Tus puntos débiles, con las caídas en cadena y qué tener preparado.
+- **¿Y si…?**, con diez escenarios propagados por el mapa de causas.
+- El **historial de aciertos**: cada previsión probable se juzga a los 30 días.
+
+Cuando varias señales apuntan a un ámbito tuyo, llega un solo aviso con la explicación. Cada hipótesis dice qué la
+descartaría. En Grupo está el **Plan familiar**, con punto de encuentro, contacto fuera de la zona y simulacros por la
+malla.
+
+## v0.38: cómo reconocer cada planta y seta
+
+- Las 357 fichas empiezan por **«Cómo reconocerla»**: la clave en negrita y después porte,
+  hojas, flores, fruto y dónde vive, en frases cortas sacadas de la descripción de la ficha. Las
+  medidas son las de la fuente; la descripción completa sigue debajo, plegada.
+- **«Parecidas»**: las especies que la ficha describe junto a la principal, con nombre, aviso de
+  toxicidad y descripción (322 especies en 116 fichas). Se encuentran también al buscar.
+- Arreglos de datos: los avisos ya no se cortan tras una abreviatura («al igual que A.
+  napellus…»), se quitan cabeceras de página del PDF que se colaban en el texto y una especie
+  parecida ya no vuelve tóxica a la principal (*Genista hirsuta* no lo es).
+
+## v0.37.0: gripe y virus respiratorios de tu país (19-12-2026)
+
+Consultas por síntomas de gripe (ECDC/ERVISS, con Sciensano) y tema de prensa
+«gripe y epidemias».
+
+## v0.36.0: Supervivencia X8 (18-12-2026)
+
+Primera pieza del plan por capas (`docs/SUPERVIVENCIA_X8.md`): camino sin GPS
+(navegación por pasos) y brújula solar.
+
+## v0.35: qué dicen los estudios de cada remedio
+
+- Las 37 fichas de remedios dicen qué han encontrado los ensayos y revisiones en personas: 5
+  respaldadas, 20 con pruebas débiles y 12 sin estudios, con sus citas comprobadas en PubMed. Se
+  ve sin abrir la ficha («Estudios: …») y dentro, en «Qué dicen los estudios».
+- Avisos nuevos copiados de las monografías: sauce, no con enfermedad grave de hígado o riñón ni
+  con problemas de coagulación; valeriana, melisa, lavanda y pasiflora pueden dar sueño (no
+  conducir); romero en baño, con cuidado si hay tensión alta, y al médico antes si hay
+  insuficiencia del corazón o del riñón.
+- La miel en la tos ya no dice que «después de 3 días no ayuda»: los estudios no midieron más.
+
+## v0.34: fichas como láminas de espécimen
+
+- La ficha de cada planta y de cada remedio se lee como una lámina: familia y página del
+  inventario arriba, el nombre en grande con el científico debajo en gris, la foto y una fila de
+  tres cifras que se entiende de un vistazo (tóxica, se come, fichas con pruebas). Después, los
+  apartados numerados y separados por filetes, sin tarjetas: el blanco queda para los avisos.
+- Los remedios enseñan la dosis en cifras grandes («1–2 g», «3–4 veces al día», «12+ años»). Esas
+  cifras salen tal cual de la dosis de la fuente; un test falla si alguna no está en ella.
+- Piezas en `lib/app/ui/specimen.dart`; colores de la lámina y fuente monoespaciada (IBM Plex
+  Mono) en `tokens.dart`. En modo oscuro el fondo sigue negro.
+
+## v0.33: lo mejor de los proyectos abiertos de OSINT, adaptado
+
+Ideas estudiadas en World Monitor (koala73/worldmonitor, AGPL-3.0), Bellingcat y awesome-osint, y
+reescritas para Centinela (no se ha copiado código):
+
+- **Índice de inestabilidad por país** (`osint/risk.dart`): 0–100 con fórmula a la vista (aviso
+  de viaje, evacuación, cielo, actividad aérea militar, apagón, barcos, moneda, desastre, apuestas,
+  prensa y señales cruzadas), desglose por hechos y cambio en 24 h.
+- **Convergencia para "muy probable"**: hacen falta al menos dos tipos de actos distintos.
+- **Cortacircuitos por fuente**: tras 3 fallos seguidos, pausa de 5 min que se duplica (hasta 1 h);
+  sin conexión no cuenta.
+- **Copia archivada de cada fuente** (método Bellingcat): enlace al Internet Archive junto a cada
+  fuente, por si el original desaparece.
+
+## v0.32: más fichas, y filtro por edad y embarazo
+
+- 13 fichas más de la EMA (lavanda, pasiflora, tila, menta, romero, hinojo, prímula, salvia,
+  frambueso y hamamelis); 37 en total, todas con la dosis comprobada contra el PDF original.
+- Las fichas que no son para un bebé, un niño de esa edad o una embarazada ya no salen, y la
+  respuesta dice cuántas se han ocultado.
+
+## v0.31: fichas de remedios con evidencia
+
+- 24 fichas de remedios: 5 de Cochrane y OMS y 19 de las monografías de la UE (EMA), con dosis
+  copiada de la fuente, cuándo no usarlas, cuándo no bastan y su nivel de evidencia. Detalle en
+  «Saber: fichas de remedios con evidencia». Pendientes de revisión por un sanitario.
+
+## v0.30: hechos frente a palabras
+
+- Para cada país con señales cruzadas, Centinela mide en segundo plano (cada 6 h, GDELT) cuánto
+  habla la prensa mundial de conflicto allí frente a lo normal. Varios hechos y una prensa casi en
+  silencio (×1,3 o menos) es "los hechos van por delante de la prensa" y sube la confianza: así
+  empezó Yom Kipur. Mucho ruido (×2,5 o más) y ningún hecho resta. Se ve en el razonamiento y en
+  el informe.
+
+## v0.29: brotes, alimentos y ciberataques en años
+
+- **Brotes** (OMS, Disease Outbreak News): avisos oficiales de los últimos 45 días, con país y
+  gravedad (ébola, Marburgo, Nipah, gripe aviar, enfermedades nuevas…); un brote en Europa o en tu
+  país pesa mucho más en la salud que uno lejano.
+- **Alimentos** (índice FAO): +15 % en un año es señal; entra por el riesgo alimentario hasta la
+  cesta de la compra. También como tendencia.
+- **Ciberataques en años** (CISA): fallos explotados nuevos de los últimos 12 meses frente a los
+  12 anteriores, para medir con datos si la oleada se normaliza.
+
+## v0.28: seguridad de Saber antes que remedios
+
+- Reglas fijas delante de «Pregunta a la biblioteca» y de las fichas de plantas: 25 tarjetas de
+  urgencia con a quién llamar, lista negra de 19 plantas que nunca son remedio, 10 confusiones
+  mortales con cómo distinguirlas y avisos para embarazo, niños, medicación e hígado o riñón.
+  Detalle en «Saber: seguridad antes que remedios».
+
+## v0.27: historia, ciclo largo y más casos
+
+- **Libro de casos ampliado**: Kabul 2021 (aviso 110 días antes), Irán 2025 (2 días antes, mirado
+  por región: la evacuación fue en Irak), Níger 2023 (sin aviso: golpe desde dentro) y Yom Kipur
+  1973 (reconstruido: la URSS sacó a las familias de sus asesores dos días antes).
+- **La historia ya lo vio** (`core/precedents.dart`): para cada tipo de señal, precedentes con
+  fuente (1914, 1939, 1941, 1973, 1990, 2021, 2022, 2023, 2025) y lecciones de fondo (ciclos
+  largos, cañones o mantequilla, disuasión nuclear, dichos y hechos).
+- **Ciclo largo** (`osint/cycle.dart`, FMI y Banco Mundial): deuda, déficit, peso en la economía
+  mundial, natalidad, envejecimiento y gasto militar frente a sanitario de EE. UU., China,
+  Alemania, Rusia, India y tu país.
+- **Hechos y dichos** en cada caso, y temas nuevos en la prensa de tu país: medicamentos y alimentos.
+
+## v0.26: lo que hacen barcos, aerolíneas y mercados
+
+- **Barcos** (`osint/actions.dart`, IMF PortWatch): tránsitos diarios por Suez, Bab el-Mandeb,
+  Ormuz, Bósforo, Malaca, Taiwán, Panamá y Calais; una caída del 30 % frente a lo normal es
+  señal, y una subida en el cabo de Buena Esperanza indica desvíos. Llega con 5–7 días de retraso.
+- **Aerolíneas** (adsb.lol): aviones en vuelo en 16 zonas (Bruselas, Tel Aviv, Teherán, Moscú,
+  Taipéi…) frente a lo normal a esa hora; si el cielo se vacía a la mitad, señal de espacio aéreo.
+- **Electricidad** (Energy-Charts): precio mayorista en Bélgica; +50 % sobre lo normal es señal
+  que llega a energía y facturas.
+
+## v0.25: actividad aérea militar por zona y tres capas
+
+- **Actividad aérea militar inusual** (`osint/military.dart`): cada hora, cuántos aviones
+  militares de apoyo (cisternas, vigilancia y mando, transporte pesado) emiten su posición en 7
+  zonas (Golfo, Mediterráneo oriental, mar Rojo, mar Negro, Polonia y el Báltico, Taiwán, Corea),
+  frente a su normal (mediana de 60 días). Solo recuentos por zona: nunca posición, matrícula ni
+  indicativo de un avión. Se cruza con las demás señales de los países de la zona (sola no abre
+  caso) y entra en el mapa de causas (Golfo → petróleo y gas → Bélgica). Datos: adsb.lol (ODbL).
+- **Tres capas**: cerca de ti (150 km o todo el país, si es pequeño; cada 15 min), tu región
+  (Europa; para EE. UU., el país) y el mundo (cada hora). Configurable por país en `core/rings.dart`.
+
+## v0.24: calibración con crisis pasadas, el tiempo, aprendizaje e informe
+
+- **Libro de casos** (`osint/engine/casebook.dart`): Ucrania 2022, Sudán 2023, mar Rojo 2023 y
+  energía 2022, con las señales que Centinela habría visto en sus fechas reales y su fuente. Se
+  reproducen día a día con el motor actual y son pruebas permanentes. Resultado: Ucrania, aviso
+  32 días antes; Sudán, una semana tarde (golpe repentino sin señales caras); mar Rojo, no lo
+  trata como nuevo (faltan datos marítimos); energía, impacto medio en precios en Bélgica desde
+  el día de la invasión. La app enseña aciertos y fallos.
+- **Calibración aplicada**: una evacuación sola ya abre un caso (antes hacían falta dos tipos de
+  señal y Ucrania no se habría visto hasta el día de la invasión).
+- **El tiempo**: aceleración (dos tipos en menos de 7 días), orden típico de escalada (aviso →
+  evacuación → cielo cerrado) y lo crónico (todo con más de 6 meses) pesa menos.
+- **Aprende**: cada patrón confirmado entre series que el mapa representa se convierte en un
+  eslabón nuevo, con fuerza prudente y marcado como «aprendido».
+- **Asilo y tendencias lentas** (Eurostat): primeras peticiones de asilo (+30 % frente a hace un
+  año es señal), población, envejecimiento, inflación y paro.
+- **Informe** (`core/brief.dart`): conclusión primero y cada línea con sus fuentes numeradas, en
+  texto y en JSON. Es la interfaz para la futura IA local: redacta, no decide.
+
+## v0.23: motor de correlaciones e impacto en tu país
+
+- **Memoria de series** (`osint/engine/series.dart`): todo lo medido (monedas, cortes de internet,
+  temas de la prensa de tu país, búsquedas de Wikipedia, ciberataques, recuentos de sucesos) se
+  guarda como un valor por día, hasta 400 días y 260 series.
+- **Descubridor** (`engine/discovery.dart`): cruza todas las series entre sí con retrasos de 0 a
+  14 días, sin que nadie le diga qué mirar. Compara cambios diarios (no niveles: evita la
+  correlación por tendencia), en escala robusta, quita el factor común de las monedas, corrige
+  por haber probado miles de parejas (Bonferroni por retrasos + Benjamini–Hochberg) y **valida
+  fuera de muestra**: un patrón nuevo pasa a «confirmado» solo si se repite con datos posteriores.
+  Corre en otro hilo cada 12 h. Un patrón confirmado cuya serie guía se acaba de mover sale como
+  «activo ahora».
+- **Grafo causal como datos** (`engine/knowledge.dart`): papeles de cada país para el tuyo
+  (proveedor de energía, socio comercial, origen de migración, diáspora, ruta marítima…),
+  entradas (señal × papel → nodo) y aristas con fuerza, retraso típico y porqué.
+- **Impacto en tu país** (`engine/impact.dart`), de momento Bélgica: cada señal recorre el grafo
+  hasta 9 ámbitos de la vida (seguridad, energía, precios, empleo, pensiones, leyes, migración,
+  salud, transporte y suministros) y se multiplica por la exposición del país, con fuentes. Las
+  causas independientes se juntan con un O lógico; «muy probable» exige dos orígenes.
+- **Fuentes de tu país** (`engine/home_sources.dart`): GDELT por temas en la prensa belga
+  (pensiones, huelgas, migración, seguridad, coste de la vida, energía, leyes europeas), con los
+  artículos como fuentes; Eurostat (inflación y paro).
+- **Fuentes visibles**: cada cadena causal y cada suceso enseña de dónde sale, cuándo, con qué
+  fiabilidad (A–E) y el enlace al original.
+
+Pendiente: calibración con crisis pasadas, orden temporal de las señales, más perfiles de país,
+Parlamento Europeo y Cámara belga directamente, y fuentes con clave (Cloudflare, ENTSO-E, ACLED).
+
+## v0.22: «Lo que puede venir» arriba del todo y cortes de internet
+
+- **Pestaña Mundo rediseñada.** Lo primero ya no es lo que ha pasado sino lo que se está
+  fraguando: un bloque destacado con la hipótesis más sólida (país, distancia, confianza en
+  palabras y en una barra de cinco tramos), **la cadena de señales que se cruzan** hasta la
+  conclusión (evacuación → cielo cerrado → apuestas → «escalada»), qué la confirmaría y qué
+  otras explicaciones compiten. Debajo, los demás países con señales cruzadas, los indicios y
+  previsiones que se vigilan, el nivel de tu familia y, después, el estado del mundo, lo que
+  te afecta, el mapa, lo nuevo, la prensa y las fuentes. «Ver el razonamiento completo» abre
+  cada hipótesis con lo que la apoya, lo que la contradice y lo que falta.
+- **Fase 2 de la alerta temprana: cortes de internet por país** (IODA, Georgia Tech, sin
+  clave; cada hora). Un corte grande cuenta como señal de tipo «corte de internet» y refuerza
+  tanto la escalada como la crisis interna; IODA no sabe la causa (apagón, cable o corte
+  ordenado) y la app lo dice. Sus datos son «todos los derechos reservados»: antes de repartir
+  la app a mucha gente hay que confirmar sus condiciones de uso.
+- **Capturas en la CI:** cada PR genera las capturas de `tool/screenshots` y las publica en la
+  Release «capturas», para revisar el diseño antes de fusionar.
+- **Pendiente de la fase 2 (piden registro o clave):** Cloudflare Radar, ENTSO-E (red eléctrica
+  europea) y ACLED (conflictos). Para repartirlas a muchos móviles hace falta un servidor propio
+  que guarde las claves; ninguna clave personal va dentro de la app.
+
+## v0.21: alerta temprana — lo que se hace pesa más que lo que se dice
+
+Señales públicas y **agregadas** (grupos y países, nunca personas) que suelen ir por delante
+de las noticias, en `lib/modules/osint/early.dart`. Cada una se baja a su ritmo:
+
+| Fuente | Señal | Cada |
+|---|---|---|
+| Departamento de Estado de EE. UU. (API pública) | Evacuación de personal de una embajada («ordered departure»), nivel 4 «no viajar» | 6 h |
+| EASA (feed RSS de la UE) | Espacio aéreo declarado zona de conflicto para las aerolíneas | 6 h |
+| CISA, catálogo KEV | Semana con más fallos informáticos explotados de lo normal (indicio) | 12 h |
+| Wikipedia (API de Wikimedia) | Más gente de lo normal leyendo sobre refugios, yodo, guerra nuclear (indicio) | 12 h |
+| BCE vía Frankfurter | Moneda que pierde un 5 % o más frente al euro | 12 h |
+| Polymarket (API pública) | Mercados sobre conflictos con más de 1 M$ en juego: previsión, nunca hecho | 1 h |
+
+- **Motor de hipótesis** (`foresight.dart`): por país, con al menos dos tipos de señal distintos
+  en 21 días, compiten «escalada armada», «crisis interna», «catástrofe natural» y siempre
+  «precaución o coincidencia». Cada una lleva lo que la apoya, lo que la contradice y lo que
+  falta; la confianza va en palabras (de «muy improbable» a «muy probable», nunca «seguro»).
+  Lo que se hace (evacuar, cerrar el cielo) pesa más que lo que se dice o se apuesta.
+- **Nivel de alerta familiar** (1 Normal, 2 Atención, 3 Preparación, 4 Actuar), con qué hacer
+  en cada uno: de revisar la mochila a seguir las instrucciones oficiales. Sale de lo que te
+  afecta a ti y de las hipótesis de los países cercanos. Si sube, avisa; no se reparte por la
+  malla.
+- **Países** (`lib/core/countries.dart`): 238 países con nombre y centro, generados desde el
+  mapa de fronteras de la app (`tool/countries/build_countries.py`).
+- **Límites:** ninguna fuente sigue a personas ni da posiciones militares. Los avisos de
+  EE. UU. reflejan su política exterior; los mercados de predicción con poco dinero se
+  equivocan mucho; Wikipedia sube también con una película. Por eso nada de esto suena solo:
+  hacen falta señales de tipos distintos.
+
+## v0.20: avisos por la malla, preguntar a la biblioteca y motor de inteligencia
+
+- **Avisos oficiales por la malla (fase 3B).** El móvil con cobertura reparte al grupo los
+  avisos oficiales de su zona y de al lado, y lo naranja o rojo que pase cerca. Van con
+  su fuente, nivel, punto, hora y enlace (paquete `official`, firmado y, con clave, cifrado).
+  Quien no tiene cobertura los ve en Mundo marcados «Por la malla · de Ana, 1 salto», y le
+  avisa si está a menos de 50 km. Cada aviso se manda una vez y otra solo si empeora; los
+  de alguien con la identidad cambiada no se creen; los indicios nunca se reparten.
+- **Pregunta a la biblioteca (fase 3D).** En Saber. Responde con párrafos de las plantas y
+  de los libros ZIM descargados, cada uno con su libro y artículo (se abre en el lector). Es
+  un buscador de respuestas (BM25 sobre párrafos), no un modelo de lenguaje: no inventa, y
+  si la biblioteca no lo dice, lo dice. Si la pregunta suena a urgencia, lo primero es llamar
+  al 112; si sale una planta tóxica, su aviso va arriba. Un modelo generativo en el móvil
+  (llama.cpp, 1–2 GB) queda como paso siguiente.
+- **Pasar libros a otro móvil (fase 3C).** Saber → Biblioteca → «Pasar libros a otro móvil»:
+  por la wifi o el punto de acceso de uno de los dos, sin internet, con dirección y código de
+  6 cifras. Reanuda si se corta. Toda descarga (de Kiwix o de otro móvil) comprueba la suma
+  MD5 que lleva el propio ZIM.
+- **Motor de inteligencia (del PR #4, unido a la capa regional).** Cada suceso dice si es un
+  **hecho**, un **indicio** o una **hipótesis**, y su verificación (A confirmado … E
+  contradictorio): prensa = sin verificar, satélite FIRMS = provisional. El Vigía mide en cada
+  vuelta recuentos de fuentes oficiales (terremotos M4,5+, desastres naranja/rojo, incendios
+  por satélite), aprende lo normal (mediana y MAD de 60 días; hace falta un mínimo de 3 días)
+  y avisa como «Indicio:» cuando algo se sale. Varios indicios en la misma capa forman una
+  «Hipótesis». El historial vive en el móvil (90 días) y se borra con «Borrar historial».
+- **CI:** una ejecución por cambio; iOS (Mac) solo a mano. El lint «vital» de Android, que se
+  colgaba con el plugin del navegador, se desactiva.
+
+## v0.19.1: arreglos de seguridad de la malla
+
+Tras una auditoría externa del código, comprobada punto por punto:
+
+- **El almacén solo guarda lo comprobado.** Antes se guardaba (y se llevaba a otros, y
+  se volvía a entregar como historial) todo lo que llegaba, antes de comprobar la firma.
+  Ahora lo que no se puede comprobar (otro grupo, manipulado, sin firma) se sigue
+  reenviando a ciegas, pero va a un cupo aparte de 40 paquetes que vive en memoria: nadie
+  puede llenar el almacén de 300 con basura y desplazar los mensajes del grupo.
+- **"Efímero" y "solo el último" van firmados.** Antes un intermediario podía marcar un
+  mensaje ajeno como «solo el último» y borrar del almacén los anteriores de esa persona.
+  Ahora cambiarlos invalida la firma, y con cifrado de grupo se comparan con los de
+  dentro del sobre. **Cambio de protocolo: actualizad todos los móviles del grupo.** Con
+  versiones mezcladas, textos, alertas y SOS siguen llegando, pero la presencia, las
+  confirmaciones y las posiciones no.
+- **Identidad cambiada = no verificada en todo.** Antes solo los textos salían marcados.
+  Ahora, si alguien firma con otra clave: su posición no mueve su punto en el mapa; su SOS
+  se avisa igual (puede haber reinstalado la app) pero marcado «Identidad NO verificada» y
+  sin punto en el mapa; sus alertas salen marcadas y nunca como críticas.
+- **Reensamblado con tope:** como mucho 8 tramas a medias por emisor y 64 en total.
+- **Aviso de noche:** antes, en cuanto oscurecía, la regla de luz callaba. Ahora, si es de
+  noche y estás lejos del campamento o del coche, avisa de la distancia, el rumbo y a qué
+  hora vuelve la luz.
+- **Vigía:** dos sucesos del mismo tipo se unían si estaban a menos de 600 km y 3 días;
+  dos incendios distintos de la misma región salían como uno. Ahora cada tipo tiene su
+  radio (incendios e inundaciones 50 km y 1 día, ciclones 500 km y 2 días, terremotos
+  150 km y 2 h…).
+- **Pendiente:** la clave del grupo y la identidad siguen en el almacenamiento normal de la
+  app. Pasarlas al almacén seguro del sistema (Keystore / Keychain) necesita un plugin
+  nativo y probarlo en móviles reales; queda para la siguiente versión.
+
+## Fase 3A: emergencias sin conexión
+
+**¿A quién llamo aquí?** El Panel muestra el número de emergencia del país donde estás y un
+botón «Llamar al 112» que abre el marcador con el número puesto (Centinela no llama por su
+cuenta ni pide permiso de llamadas). Si el país tiene números por servicio, salen aparte
+(Japón: 119 ambulancia y bomberos, 110 policía). Con peligro en el Panel, esta tarjeta sube
+arriba del todo.
+
+- **Sin internet:** las fronteras de 239 países y territorios (~250 KB) y los números
+  (~25 KB) van dentro de la app. El módulo `emergency` mira el país con el GPS como mucho
+  cada 10 min o cada 3 km y recuerda el último, así que al arrancar sin GPS ya muestra el
+  de ayer («última posición»). En el mar, hasta 30 km de la costa vale el país más cercano;
+  sin país conocido, el 112, que los móviles GSM aceptan en casi todo el mundo.
+- **Datos:** `python3 tool/emergency/build_emergency.py`. Los números por servicio están
+  en `tool/emergency/services.tsv` (de Wikipedia, se corrige a mano). El script los
+  contrasta con libphonenumber, prefiere como principal un número que confirmen las dos
+  fuentes y lista los dudosos; los revisados a mano van en `OVERRIDES`. Ceuta, Melilla,
+  Gibraltar y Mónaco se reconocen bien (la frontera de un territorio pequeño se simplifica
+  en proporción a su tamaño, y si dos se solapan gana el menor).
+
+**¿Dónde está el hospital?** Los paquetes de zona llevan ahora hospitales, centros de salud,
+farmacias, policía y bomberos. El Panel muestra el más cercano de cada tipo en línea recta
+(«15,5 km al N») y el mapa los marca: cruz blanca sobre rojo (sanidad) o verde (farmacia),
+círculo azul (policía) y ámbar (bomberos).
+
+- **Fiabilidad antes que cantidad:** hospitales y centros de salud salen de los recintos
+  de OpenStreetMap. Los lugares de Overture traen errores (su «hospital» incluye clínicas
+  dentales y de fisioterapia, y había fichas de un hospital de Madrid en la sierra), así
+  que se filtran por nombre y solo entran con confianza alta si no hay uno de OSM cerca.
+  Mejor que falte uno a mandar a alguien con una urgencia a un sitio que no existe.
+- **Para tenerlo:** volver a descargar el paquete de la zona (Mapa → Mapas de zona). Los
+  del catálogo ya están regenerados (Cabo de Gata: 2 hospitales, 14 farmacias; Sierra de
+  Guadarrama: 5 hospitales, 10 centros de salud, 103 farmacias, 12 de policía).
+- **Límites:** distancia en línea recta, no por carretera. No sabe horarios ni guardias de
+  farmacia. Bomberos: OSM y Overture tienen pocos parques fuera de las ciudades. Para
+  llamar hace falta red de voz (de cualquier operador): sin ninguna, usa el SOS de la malla.
+
+## Fase 2: inteligencia preventiva — que no te pille la noche
+
+Quedarse sin luz lejos del campamento es una de las causas más habituales de rescate en
+montaña. Centinela calcula en el móvil, sin internet, a qué hora sale y se pone el sol y
+**hasta qué hora se ve sin linterna** (fin del crepúsculo civil, sol a −6°). Usa el
+algoritmo de la NOAA (`lib/core/sun.dart`): error de 1–2 minutos, comprobado con `astral`.
+Sirve en cualquier latitud, incluidos el sol de medianoche y la noche polar.
+
+Con el GPS y el campamento (o el coche) marcado, cruza la distancia, el tiempo andando y
+la hora de oscuridad (`lib/core/daylight.dart`):
+
+| Cuándo | Aviso |
+|---|---|
+| 45 min antes de la hora límite | ⚠ «Sal antes de las 17:30 hacia Campamento» (con km y rumbo) |
+| Pasada la hora límite | 🔴 «No llegas con luz a Campamento: llegarías hacia las 19:05, de noche. Saca el frontal…» |
+| Sin nada marcado, 1 h antes de la puesta | ℹ «Anochece a las 18:12», con cuánta luz queda |
+
+- **Panel:** tarjeta **Luz** con la luz que queda, la hora a la que se pone el sol y la
+  hora límite para salir.
+- **Notificación y grupo:** los avisos y críticos salen como notificación y llegan al
+  grupo por la malla, como el resto de alertas.
+- **Límites honestos:** el tiempo andando es una estimación en línea recta con un factor
+  de rodeo (4 km/h). No conoce el desnivel ni el camino real. Bajo un bosque cerrado o en
+  un valle profundo oscurece antes de lo calculado.
+
+**Ubicación del grupo en «guardar y llevar»:** de cada persona se guarda solo su última
+posición (bandera «solo el último» en la cabecera), así que no llena el almacén y sigue
+llegando la última posición de quien se ha perdido.
+
+## Fase 1C: seguridad activa del grupo
+
+- **Rutas directas** (como Meshtastic 2.6): cada móvil aprende por qué vecino le llega
+  cada persona (10 min de validez). Los privados, las confirmaciones y las respuestas al
+  pase de lista van solo por ese camino; si no hay ruta, o al reintentar, se inunda como
+  siempre. Para poder enrutar sin abrir el sobre, el id de nodo del destinatario va a la
+  vista (como el del remitente); nombres y contenido siguen cifrados.
+- **Pase de lista:** «Pasar lista» pregunta a todo el grupo «¿estás bien?». Cada uno
+  contesta «Estoy bien» o «Ayuda» y quien preguntó ve el recuento y quién falta por
+  responder.
+- **Aviso si no respondo** (como los comunicadores por satélite de montaña): eliges un
+  plazo (30 min a 8 h). Avisa 10 minutos antes y, si no confirmas «Estoy bien», envía
+  solo un SOS con tu última posición. Funciona aunque la app se cierre: al abrirla, si el
+  plazo venció, el SOS sale enseguida.
+
+## Fase 1B: ubicación del grupo y Wi-Fi Aware
+
+- **¿Dónde está mi gente?** Con «Compartir mi ubicación» (⚙ del grupo; desactivado por
+  defecto) el móvil envía su posición GPS por la malla al moverse 25 m o cada 10 min. Se
+  ve en el **mapa** (un círculo con la inicial de cada uno) y en **Personas** («a 850 m al
+  NE de ti, hace 5 min»). Las posiciones también viajan con «guardar y llevar»: la última
+  posición de alguien perdido llega aunque ya no tenga batería.
+- **SOS con posición:** el SOS lleva siempre la última posición GPS (si tiene menos de 15
+  min), aunque no compartas ubicación. Quien lo recibe ve «Está a 1,2 km al N de ti» y un
+  marcador rojo en el mapa.
+- **Wi-Fi Aware (Android 8+ con hardware compatible), como Knit:** los móviles se
+  descubren y se escriben directamente por Wi-Fi, sin router ni internet y con más alcance
+  que el Bluetooth. Funciona a la vez que el Bluetooth y el LoRa: lo que entra por uno sale
+  por todos. Hace falta tener el Wi-Fi encendido (no conectado a ninguna red). En iOS no
+  está disponible. Código nativo en `WifiAwareMesh.kt`.

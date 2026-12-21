@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.45.0+47
+version: 0.46.0+48
 
 environment:
   sdk: ^3.14.3
@@ -53,6 +53,13 @@ dependencies:
   flutter_edge_ai_litertlm: ^1.24.1
   pdfx: ^2.11.1
   xml: ^7.2.0
+  # Leer páginas de noticias sin RSS (listas de comunicados, vista pública de Telegram).
+  html: ^0.15.6
+  # Claves opcionales del usuario (Copernicus, Earthdata…), cifradas con el Keystore de Android.
+  flutter_secure_storage: ^11.2.0
+  # Traducción al español dentro del móvil, sin conexión (Google ML Kit, MIT).
+  google_mlkit_translation: ^1.0.3
+  google_mlkit_language_id: ^1.0.3
 
 dev_dependencies:
   flutter_test:
@@ -90,6 +97,8 @@ flutter:
     - assets/saber/biblioteca.json
     # Logo (el excursionista), a 1x, 2x y 3x; fuente vectorial en logo.svg.
     - assets/brand/logo.png
+    # Centro de inteligencia: casos curados y fichas de actor.
+    - assets/intel/
 
   # Inter (SIL OFL 1.1, ver assets/fonts/Inter-LICENSE.txt).
   fonts:

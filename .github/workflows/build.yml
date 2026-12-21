@@ -72,7 +72,7 @@ jobs:
             gh release upload "$TAG" "Centinela-$TAG.apk" --clobber
           else
             gh release create "$TAG" "Centinela-$TAG.apk" --target "$GITHUB_SHA" --title "Centinela $TAG" \
-              --notes "APK de prueba (firmado con la clave de depuración). Novedades: ver el README."
+              --notes "APK de prueba (firmado con la clave de depuración). Novedades: ver CHANGELOG.md."
           fi
 
   # Capturas de las pantallas en cada PR (tool/screenshots), publicadas en la
