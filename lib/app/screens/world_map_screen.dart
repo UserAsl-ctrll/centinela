@@ -178,12 +178,14 @@ class _WorldMapScreenState extends State<WorldMapScreen> {
       _basemap = b;
       _base = src;
     });
-    if (save) {
-      try {
-        await (await SharedPreferences.getInstance()).setString(_prefBase, b.id);
-      } catch (_) {}
-    }
+    if (save) unawaited(_saveBase(b.id));
     return true;
+  }
+
+  static Future<void> _saveBase(String id) async {
+    try {
+      await (await SharedPreferences.getInstance()).setString(_prefBase, id);
+    } catch (_) {}
   }
 
   Future<void> _layers() => showModalBottomSheet<void>(
