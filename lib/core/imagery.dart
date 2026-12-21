@@ -1,12 +1,17 @@
-/// Imágenes de satélite que se vean, en cualquier sitio y momento.
+/// Imágenes de satélite que se vean, en cualquier sitio y momento, SIN
+/// que el usuario tenga que crear ninguna cuenta.
 ///
 /// Por capas (PLAN_MAESTRO.md, sección 7):
 /// - **El sitio:** mosaico sin nubes EOxCloudless 2025 (Sentinel-2, 10 m),
-///   teselas sin clave, gratis para uso no comercial con atribución.
-/// - **Qué ha cambiado:** Sentinel-2 reciente. Con la cuenta gratuita del
-///   usuario en Copernicus Data Space: color, vegetación (NDVI), quemado
-///   (NBR) y radar Sentinel-1, que ve a través de las nubes. Sin cuenta:
-///   las escenas recientes de Microsoft Planetary Computer.
+///   teselas sin clave, gratis para uso no comercial con atribución. Con la
+///   clave gratuita del usuario, capas de más detalle (Esri, MapTiler,
+///   Mapbox: submétricas en muchas zonas) — ver [Basemaps].
+/// - **Qué ha cambiado:** Microsoft Planetary Computer, sin clave: escenas
+///   de Sentinel-2 en color real, vegetación (NDVI) y quemado (NBR) con
+///   expresiones de bandas, y radar Sentinel-1 (GRD, VV), que ve a través
+///   de las nubes y de noche. Antes de enseñar una escena se mira píxel a
+///   píxel (capa SCL) si justo encima del punto había nubes. Copernicus
+///   Data Space (cuenta del usuario) queda como alternativa opcional.
 /// - **Vista amplia:** NASA GIBS solo donde su resolución sirve (incendios,
 ///   humo, luces de noche en cajas de cientos de km).
 ///
@@ -100,15 +105,62 @@ abstract final class Gibs {
 
 /// Una pasada del satélite sobre un punto.
 class SatScene {
-  const SatScene({required this.day, required this.cloud, required this.mission, this.id});
+  const SatScene({
+    required this.day,
+    required this.cloud,
+    required this.mission,
+    this.id,
+    this.at,
+    this.baseline,
+    this.orbit,
+    this.relOrbit,
+    this.local,
+  });
   final DateTime day;
 
-  /// Nubes en toda la escena, 0–100.
+  /// Nubes en toda la escena (una tesela de 100 × 100 km), 0–100. El radar
+  /// no tiene nubes: 0.
   final double cloud;
   final String mission;
 
   /// Id de la escena en su catálogo (para pedir sus teselas).
   final String? id;
+
+  /// Hora exacta de la pasada (UTC).
+  final DateTime? at;
+
+  /// Versión del procesado de Sentinel-2 (desde la 04.00, enero de 2022,
+  /// los valores llevan un desplazamiento de +1000 que hay que quitar para
+  /// calcular índices bien).
+  final double? baseline;
+
+  /// Radar: «ascending» o «descending» y la órbita relativa. Solo se
+  /// comparan pasadas con la misma geometría.
+  final String? orbit;
+  final int? relOrbit;
+
+  /// Nubes comprobadas justo encima del punto (0–1), si se miraron.
+  final double? local;
+
+  bool get radar => mission == 'Sentinel-1';
+
+  SatScene withLocal(double? v) => SatScene(
+    day: day,
+    cloud: cloud,
+    mission: mission,
+    id: id,
+    at: at,
+    baseline: baseline,
+    orbit: orbit,
+    relOrbit: relOrbit,
+    local: v,
+  );
+
+  /// «ascendente, órbita 88».
+  String get geometry => [
+    if (orbit == 'ascending') 'ascendente' else if (orbit == 'descending') 'descendente',
+    if (relOrbit case final r?) 'órbita $r',
+  ].join(', ');
 }
 
 /// El catálogo de la NASA (CMR): qué días pasó el satélite y con cuántas
@@ -250,6 +302,8 @@ class TileSource {
     this.maxZoom = 14,
     this.fallback,
     this.transparent = false,
+    this.cacheFor,
+    this.keepStale = false,
   });
   final String id;
   final String label;
@@ -263,8 +317,20 @@ class TileSource {
   final TileSource? fallback;
   final bool transparent;
 
+  /// Cuánto se guarda cada tesela en el disco del móvil (null: nada). Las
+  /// de datos abiertos, mucho; las de servicios con clave, solo lo que
+  /// permiten sus condiciones.
+  final Duration? cacheFor;
+
+  /// Sin red, enseñar lo guardado aunque haya caducado (solo datos abiertos).
+  final bool keepStale;
+
   String url(int z, int x, int y) =>
       template.replaceAll('{z}', '$z').replaceAll('{x}', '$x').replaceAll('{y}', '$y');
+
+  /// Nombre en la caché: sin la URL, para que la clave del usuario no quede
+  /// escrita en ningún sitio y cambiarla no tire lo guardado.
+  String cacheKey(int z, int x, int y) => '$id/$z/$x/$y';
 }
 
 /// Mosaico sin nubes de Sentinel-2 de EOX (10 m, zoom 0–14 en Web Mercator).
@@ -282,33 +348,224 @@ abstract final class EoxCloudless {
     template: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-${year}_3857/default/g/{z}/{y}/{x}.jpg',
     attribution: attribution(year),
     fallback: fallback,
+    cacheFor: const Duration(days: 180),
+    keepStale: true,
   );
 
   /// El último año publicado; si falla, el anterior.
   static final current = year(2025, fallback: year(2024));
 }
 
+/// Una capa base elegible en el mapa.
+class Basemap {
+  const Basemap({
+    required this.id,
+    required this.label,
+    required this.detail,
+    required this.terms,
+    this.keyId,
+    this.signup,
+    required this.build,
+  });
+  final String id;
+  final String label;
+
+  /// Qué resolución da, en palabras.
+  final String detail;
+
+  /// Cuota gratuita, licencia y atribución obligatoria, dichas claro.
+  final String terms;
+
+  /// Clave del usuario que necesita (en «Fuentes y claves»); null: ninguna.
+  final String? keyId;
+  final String? signup;
+  final TileSource Function(String? key) build;
+
+  bool get needsKey => keyId != null;
+
+  /// La fuente lista para pedir teselas; null si falta la clave.
+  TileSource? source(String? key) => needsKey && (key == null || key.trim().isEmpty) ? null : build(key?.trim());
+}
+
+/// Capas base. Por defecto, EOxCloudless (sin clave, 10 m). Las de más
+/// detalle solo con la clave gratuita del usuario: ninguna de ellas permite
+/// usar sus teselas sin cuenta (las URL antiguas de Esri sin clave están
+/// retiradas y fuera de sus condiciones desde 2022).
+abstract final class Basemaps {
+  static const eox = 'eox';
+  static const esri = 'esri';
+  static const maptiler = 'maptiler';
+  static const mapbox = 'mapbox';
+
+  /// Las teselas de servicios con clave se guardan como mucho 12 horas
+  /// (lo que Mapbox fija para el móvil; lo prudente con las demás).
+  static const keyedCache = Duration(hours: 12);
+
+  static final all = <Basemap>[
+    Basemap(
+      id: eox,
+      label: 'Sentinel-2 sin nubes 2025 (EOX)',
+      detail: '10 m por píxel, todo el planeta, sin nubes',
+      terms: '${EoxCloudless.licence}. Sin cuenta ni clave.',
+      build: (_) => EoxCloudless.current,
+    ),
+    Basemap(
+      id: esri,
+      label: 'Esri World Imagery',
+      detail: 'Hasta 0,3–0,5 m en muchas ciudades; 10–15 m en zonas remotas',
+      keyId: 'esri',
+      signup: 'https://location.arcgis.com',
+      terms:
+          'Cuenta gratuita de ArcGIS Location Platform: 2.000.000 teselas al mes gratis. Atribución obligatoria: '
+          '«Powered by Esri».',
+      build: (k) => TileSource(
+        id: esri,
+        label: 'Esri World Imagery',
+        template: 'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=$k',
+        attribution: 'Powered by Esri | Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+        maxZoom: 19,
+        cacheFor: keyedCache,
+      ),
+    ),
+    Basemap(
+      id: maptiler,
+      label: 'MapTiler Satellite',
+      detail: 'Satélite y fotos aéreas; submétrico en buena parte de Europa',
+      keyId: 'maptiler',
+      signup: 'https://cloud.maptiler.com',
+      terms:
+          'Plan gratuito: 100.000 peticiones al mes, solo uso personal o no comercial, con el logo y '
+          '«© MapTiler © OpenStreetMap contributors» visibles.',
+      build: (k) => TileSource(
+        id: maptiler,
+        label: 'MapTiler Satellite',
+        template: 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=$k',
+        attribution: '© MapTiler © OpenStreetMap contributors',
+        maxZoom: 19,
+        cacheFor: keyedCache,
+      ),
+    ),
+    Basemap(
+      id: mapbox,
+      label: 'Mapbox Satellite',
+      detail: 'Satélite y fotos aéreas; submétrico en muchas ciudades',
+      keyId: 'mapbox',
+      signup: 'https://account.mapbox.com',
+      terms:
+          'Cuenta gratuita: 750.000 teselas raster al mes gratis. Atribución obligatoria: '
+          '«© Mapbox © OpenStreetMap».',
+      build: (k) => TileSource(
+        id: mapbox,
+        label: 'Mapbox Satellite',
+        template: 'https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token=$k',
+        attribution: '© Mapbox © OpenStreetMap © Maxar',
+        maxZoom: 19,
+        cacheFor: keyedCache,
+      ),
+    ),
+  ];
+
+  static Basemap byId(String? id) => all.where((b) => b.id == id).firstOrNull ?? all.first;
+}
+
 // ───────────────────────────────────── Sentinel-2 reciente, sin clave ──
 
-/// Microsoft Planetary Computer: catálogo STAC público y teselas de cada
-/// escena (sin clave). Tiene lagunas conocidas en 2026 (escenas de mayo a
-/// septiembre que faltan): por eso se mira la fecha de lo último.
+/// Lo que se quiere ver de una pasada.
+enum SatView {
+  trueColor('Color real'),
+  ndvi('Vegetación (NDVI)'),
+  nbr('Quemado (NBR)'),
+  radar('Radar (a través de nubes)');
+
+  const SatView(this.label);
+  final String label;
+
+  CdseView get cdse => switch (this) {
+    SatView.trueColor => CdseView.trueColor,
+    SatView.ndvi => CdseView.ndvi,
+    SatView.nbr => CdseView.nbr,
+    SatView.radar => CdseView.radar,
+  };
+
+  /// Cómo leer los colores.
+  String get legend => switch (this) {
+    SatView.trueColor => 'Como lo vería un ojo desde el espacio (10 m por píxel).',
+    SatView.ndvi =>
+      'Verde intenso: vegetación sana. Amarillo: poca. Rojo: suelo desnudo, ciudad, agua o nubes. '
+          'Compara antes y después: lo que pasa de verde a rojo ha perdido vegetación (incendio, tala, obras).',
+    SatView.nbr =>
+      'Rojo: quemado o suelo desnudo. Verde: vegetación sana. Una zona verde antes y roja después es, casi '
+          'siempre, una quemada reciente.',
+    SatView.radar =>
+      'Radar Sentinel-1 (VV): ve de noche y a través de las nubes. Claro: edificios, metal, barcos, tierra '
+          'removida. Negro: agua en calma, pistas. No es una foto: sirve para inundaciones, barcos y grandes '
+          'cambios.',
+  };
+}
+
+/// Microsoft Planetary Computer: catálogo STAC público y una API que pinta
+/// teselas de cada escena con expresiones de bandas, sin clave ni cuenta
+/// (las firmas de acceso las pone su servidor). Sentinel-2 L2A y Sentinel-1
+/// GRD están al día; Sentinel-1 RTC sí pide cuenta, por eso el radar es
+/// GRD. Tiene lagunas conocidas en 2026 (escenas de mayo a septiembre que
+/// faltan): por eso se dice la fecha de lo último.
+///
+/// Verificado en diciembre de 2026: `/api/stac/v1/search` con filtro CQL2
+/// y orden, `/api/data/v1/item/tiles/WebMercatorQuad/{z}/{x}/{y}@1x` y
+/// `/api/data/v1/item/point/{lon},{lat}` (valores de banda en un punto).
 abstract final class PlanetaryComputer {
   static const collection = 'sentinel-2-l2a';
+  static const radarCollection = 'sentinel-1-grd';
   static const page = 'https://planetarycomputer.microsoft.com';
+  static const api = 'https://planetarycomputer.microsoft.com/api';
+  static const attribution = 'Contiene datos modificados de Copernicus Sentinel · Microsoft Planetary Computer';
 
-  /// Escenas que cubren el punto entre [from] y [to].
-  static Uri items(double lat, double lon, DateTime from, DateTime to, {double km = 4, int limit = 100}) {
+  /// Desde esta fecha (procesado 04.00) Sentinel-2 L2A suma 1000 a cada
+  /// valor: los índices se calculan quitándolo.
+  static final offsetSince = DateTime.utc(2022, 1, 25);
+
+  /// Escenas de Sentinel-2 que cubren el punto entre [from] y [to], las más
+  /// recientes primero y sin las tapadas del todo ([maxCloud], en %).
+  static Uri items(
+    double lat,
+    double lon,
+    DateTime from,
+    DateTime to, {
+    double km = 4,
+    int limit = 60,
+    double maxCloud = 90,
+  }) => _search(collection, lat, lon, from, to, km: km, limit: limit, filter: 'eo:cloud_cover<=${maxCloud.round()}');
+
+  /// Pasadas de radar Sentinel-1 (modo IW, el de tierra) sobre el punto.
+  static Uri radarItems(double lat, double lon, DateTime from, DateTime to, {int limit = 40}) =>
+      _search(radarCollection, lat, lon, from, to, km: 2, limit: limit, filter: "sar:instrument_mode='IW'");
+
+  static Uri _search(
+    String col,
+    double lat,
+    double lon,
+    DateTime from,
+    DateTime to, {
+    required double km,
+    required int limit,
+    String? filter,
+  }) {
     final (s, w, n, e) = Gibs.bbox(lat, lon, km);
-    return Uri.parse(
-      'https://planetarycomputer.microsoft.com/api/stac/v1/collections/$collection/items'
-      '?bbox=${w.toStringAsFixed(4)},${s.toStringAsFixed(4)},${e.toStringAsFixed(4)},${n.toStringAsFixed(4)}'
-      '&datetime=${_iso(from)}/${_iso(to)}&limit=$limit',
+    return Uri.parse('$api/stac/v1/search').replace(
+      queryParameters: {
+        'collections': col,
+        'bbox': [w, s, e, n].map((v) => v.toStringAsFixed(4)).join(','),
+        'datetime': '${_iso(from)}/${_iso(to)}',
+        'limit': '$limit',
+        'sortby': '-datetime',
+        if (filter != null) ...{'filter-lang': 'cql2-text', 'filter': filter},
+      },
     );
   }
 
   static String _iso(DateTime d) => '${d.toUtc().toIso8601String().split('.').first.replaceAll('Z', '')}Z';
 
+  /// Lee las escenas (Sentinel-2 o Sentinel-1) de una respuesta STAC.
   static List<SatScene> parse(Object? json) {
     final feats = json is Map ? json['features'] : null;
     if (feats is! List) return const [];
@@ -318,29 +575,119 @@ abstract final class PlanetaryComputer {
       final p = f['properties'];
       final t = p is Map ? DateTime.tryParse('${p['datetime'] ?? ''}') : null;
       if (p is! Map || t == null || f['id'] is! String) continue;
+      final radar = '${f['collection'] ?? ''}' == radarCollection || p['sar:instrument_mode'] != null;
+      if (radar) {
+        final pol = p['sar:polarizations'];
+        if (pol is List && !pol.map((e) => '$e'.toUpperCase()).contains('VV')) continue;
+      }
       out.add(
         SatScene(
           day: DateTime.utc(t.year, t.month, t.day),
-          cloud: (p['eo:cloud_cover'] as num?)?.toDouble() ?? 100,
-          mission: 'Sentinel-2',
+          at: t.toUtc(),
+          cloud: radar ? 0.0 : ((p['eo:cloud_cover'] as num?)?.toDouble() ?? 100),
+          mission: radar ? 'Sentinel-1' : 'Sentinel-2',
           id: f['id'] as String,
+          baseline: double.tryParse('${p['s2:processing_baseline'] ?? ''}'),
+          orbit: p['sat:orbit_state'] is String ? p['sat:orbit_state'] as String : null,
+          relOrbit: p['sat:relative_orbit'] is num ? (p['sat:relative_orbit'] as num).toInt() : null,
         ),
       );
     }
     return out;
   }
 
-  /// Las teselas en color real de una escena.
-  static TileSource scene(String itemId, {String label = 'Sentinel-2'}) => TileSource(
-    id: 'pc:$itemId',
-    label: label,
-    template:
-        'https://planetarycomputer.microsoft.com/api/data/v1/item/tiles/WebMercatorQuad/{z}/{x}/{y}@1x'
-        '?collection=$collection&item=${Uri.encodeQueryComponent(itemId)}'
-        '&assets=visual&asset_bidx=visual%7C1%2C2%2C3&nodata=0&format=png',
-    attribution: 'Contiene datos modificados de Copernicus Sentinel · Microsoft Planetary Computer',
-    transparent: true,
-  );
+  /// ¿Esta escena lleva el desplazamiento de +1000?
+  static bool hasOffset(SatScene s) => s.baseline != null ? s.baseline! >= 4 : !s.day.isBefore(offsetSince);
+
+  /// La expresión de bandas del índice (null en color real y radar).
+  static String? expression(SatView v, {bool offset = true}) {
+    String band(String b) => offset ? '($b-1000)' : b;
+    return switch (v) {
+      SatView.ndvi => '(${band('B08')}-${band('B04')})/(${band('B08')}+${band('B04')})',
+      SatView.nbr => '(${band('B08')}-${band('B12')})/(${band('B08')}+${band('B12')})',
+      SatView.trueColor || SatView.radar => null,
+    };
+  }
+
+  /// Parámetros de pintado de cada vista (los de Planetary Computer, con el
+  /// desplazamiento corregido en los índices).
+  static Map<String, String> renderParams(SatView v, {bool offset = true}) => switch (v) {
+    SatView.trueColor => {'assets': 'visual', 'asset_bidx': 'visual|1,2,3', 'nodata': '0'},
+    SatView.ndvi || SatView.nbr => {
+      'expression': expression(v, offset: offset)!,
+      'rescale': '-1,1',
+      'colormap_name': 'rdylgn',
+      'asset_as_band': 'true',
+      'nodata': '0',
+    },
+    SatView.radar => {'assets': 'vv', 'rescale': '0,250', 'colormap_name': 'gray', 'nodata': '0'},
+  };
+
+  /// Las teselas de una escena en la vista pedida.
+  static TileSource scene(String itemId, {SatView view = SatView.trueColor, bool offset = true, String label = ''}) {
+    final col = view == SatView.radar ? radarCollection : collection;
+    final q = {'collection': col, 'item': itemId, ...renderParams(view, offset: offset), 'format': 'png'};
+    final query = q.entries.map((e) => '${e.key}=${Uri.encodeQueryComponent(e.value)}').join('&');
+    return TileSource(
+      id: 'pc:${view.name}:$itemId',
+      label: label.isEmpty ? view.label : label,
+      template: '$api/data/v1/item/tiles/WebMercatorQuad/{z}/{x}/{y}@1x?$query',
+      attribution: attribution,
+      maxZoom: 15,
+      transparent: true,
+      cacheFor: const Duration(days: 60),
+      keepStale: true,
+    );
+  }
+
+  /// La escena tal como se ve en la vista (para el mapa de antes y después).
+  static TileSource of(SatScene s, SatView view) =>
+      scene(s.id ?? '', view: view, offset: hasOffset(s), label: '${view.label} · ${s.mission}');
+
+  /// Valor de una banda en un punto (para mirar nubes con la capa SCL).
+  static Uri point(String itemId, double lat, double lon, {String asset = 'SCL', String col = collection}) =>
+      Uri.parse(
+        '$api/data/v1/item/point/${lon.toStringAsFixed(5)},${lat.toStringAsFixed(5)}'
+        '?collection=$col&item=${Uri.encodeQueryComponent(itemId)}&assets=$asset',
+      );
+
+  static double? pointValue(Object? json) {
+    final v = json is Map ? json['values'] : null;
+    return v is List && v.isNotEmpty && v.first is num ? (v.first as num).toDouble() : null;
+  }
+
+  /// Clase SCL de Sentinel-2: true despejado, false nube o sombra de nube,
+  /// null sin datos (la escena no cubre el punto).
+  static bool? sclClear(double? v) {
+    final c = v?.round();
+    return switch (c) {
+      null || 0 => null,
+      3 || 8 || 9 || 10 => false,
+      _ => true,
+    };
+  }
+
+  /// Puntos donde mirar las nubes: el centro y cuatro a ~300 m.
+  static List<(double, double)> probes(double lat, double lon, {double m = 300}) {
+    final dLat = m / 111000;
+    final cos = math.cos(lat * math.pi / 180);
+    final dLon = m / (111000 * (cos < 0.1 ? 0.1 : cos));
+    return [(lat, lon), (lat + dLat, lon), (lat - dLat, lon), (lat, lon + dLon), (lat, lon - dLon)];
+  }
+
+  /// Antes y después del radar con la misma geometría: la pasada más
+  /// reciente después de [event] y la última de antes en la misma órbita
+  /// relativa (si no hay, en el mismo sentido).
+  static ({SatScene? before, SatScene? after}) radarPair(List<SatScene> scenes, DateTime event) {
+    final sorted = scenes.where((s) => s.radar).toList()..sort((a, b) => (b.at ?? b.day).compareTo(a.at ?? a.day));
+    final ev = DateTime.utc(event.year, event.month, event.day);
+    final after = sorted.where((s) => !s.day.isBefore(ev)).firstOrNull;
+    if (after == null) return (before: sorted.where((s) => s.day.isBefore(ev)).firstOrNull, after: null);
+    final prior = sorted.where((s) => s.day.isBefore(ev)).toList();
+    final same = prior.where((s) => s.relOrbit != null && s.relOrbit == after.relOrbit && s.orbit == after.orbit);
+    final dir = prior.where((s) => s.orbit != null && s.orbit == after.orbit);
+    return (before: same.firstOrNull ?? dir.firstOrNull ?? prior.firstOrNull, after: after);
+  }
 }
 
 // ─────────────────────────── Copernicus Data Space (cuenta del usuario) ──
@@ -515,17 +862,18 @@ class PuMeter {
 
 /// Por qué no hay imagen (dicho claro, en vez de "Sin imagen").
 enum ImageryIssue {
-  noKey('Añade tu cuenta gratuita de Copernicus para ver imágenes recientes, vegetación, quemado y radar.'),
+  noKey('Esta vista usa tu cuenta gratuita de Copernicus: añádela en «Fuentes y claves». Sin ella se usa Planetary Computer.'),
   badKey('Copernicus no acepta la clave: revisa el client id y el secret en «Fuentes y claves».'),
   quota('Se ha gastado la cuota gratuita de Copernicus de este mes.'),
   noPass('El satélite no pasó por aquí en esas fechas.'),
   clouds(
-    'Todas las pasadas de esas fechas estaban tapadas por nubes (normal en invierno en el norte de Europa). '
-    'El radar ve a través.',
+    'Todas las pasadas de esas fechas estaban tapadas por nubes justo aquí (normal en invierno en el norte de '
+    'Europa). El radar ve a través.',
   ),
   tooCoarse('Esta capa no tiene detalle para una zona tan pequeña.'),
   server('El servidor de imágenes devolvió un error.'),
-  offline('Sin conexión con el servidor de imágenes.');
+  offline('Sin conexión con el servidor de imágenes.'),
+  needsKey('Esta capa necesita tu clave gratuita del servicio: añádela en «Fuentes y claves».');
 
   const ImageryIssue(this.message);
   final String message;
