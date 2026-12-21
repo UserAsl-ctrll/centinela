@@ -231,8 +231,11 @@ class Harness {
     await settle();
   }
 
-  Future<List<Observation>> collect([int batch = 0]) =>
-      part.collectors[batch].collect(CollectContext(net: net, now: clock, store: store, home: 'BE'));
+  /// Una vuelta del lote [batch] (los lotes salen del catálogo, al cargarlo).
+  Future<List<Observation>> collect([int batch = 0]) async {
+    await part.load(store);
+    return part.collectors[batch].collect(CollectContext(net: net, now: clock, store: store, home: 'BE'));
+  }
 
   Future<void> publish(AppEvent e) async {
     bus.publish(e);
