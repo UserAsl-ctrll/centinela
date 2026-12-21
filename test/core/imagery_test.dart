@@ -131,10 +131,12 @@ void main() {
             event: DateTime.utc(2026, 12, 10),
             now: now,
             service: SatService(net: FakeWatchNet(), keys: UserKeys(MemorySecretStore()), units: MemoryPuStore()),
-            scenes: Future.value([
-              SatScene(day: DateTime.utc(2026, 12, 2), cloud: 3, mission: 'Sentinel-2', id: 'S2A_A'),
-              SatScene(day: DateTime.utc(2026, 12, 15), cloud: 12, mission: 'Sentinel-2', id: 'S2B_B'),
-            ]),
+            pairs: (v) async => SatPair(
+              before: SatScene(day: DateTime.utc(2026, 12, 2), cloud: 3, mission: 'Sentinel-2', id: 'S2A_A', local: 0),
+              after: SatScene(day: DateTime.utc(2026, 12, 15), cloud: 12, mission: 'Sentinel-2', id: 'S2B_B', local: 0.2),
+              checked: 3,
+              window: SatWindows.of(DateTime.utc(2026, 12, 10), now),
+            ),
           ),
         ),
       ),
@@ -143,8 +145,14 @@ void main() {
     await tester.pump();
     expect(find.text('Kiev desde el satélite'), findsOneWidget);
     expect(find.textContaining('MOSAICO SIN NUBES'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Antes · 2/12/2026 · nubes 3 %').last, 300, scrollable: find.byType(Scrollable).first);
-    expect(find.text('Después · 15/12/2026 · nubes 12 %'), findsWidgets);
+    await tester.scrollUntilVisible(
+      find.text('Antes · 2/12/2026 · nubes aquí 0 %').last,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('Después · 15/12/2026 · nubes aquí 20 %'), findsWidgets);
+    expect(find.textContaining('Nubes comprobadas justo en este punto'), findsOneWidget);
+    expect(find.text('Radar (a través de nubes)'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('NASA Worldview'), 300, scrollable: find.byType(Scrollable).first);
     expect(find.text('NASA Worldview'), findsOneWidget);
   });

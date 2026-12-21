@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/imagery.dart';
 import '../ui/tokens.dart';
+import 'tile_cache.dart';
 
 /// Una marca sobre el mapa (sucesos, países del tablero, incidentes).
 class MapMarker {
@@ -49,6 +50,7 @@ class TileMap extends StatefulWidget {
     this.controller,
     this.showAttribution = true,
     this.pin,
+    this.cache,
   });
 
   final TileSource base;
@@ -70,6 +72,9 @@ class TileMap extends StatefulWidget {
 
   /// Un punto fijo destacado (el lugar del suceso).
   final (double, double)? pin;
+
+  /// Dónde se guardan las teselas (por defecto, [TileCache.shared]).
+  final TileCache? cache;
 
   @override
   State<TileMap> createState() => _TileMapState();
@@ -154,9 +159,13 @@ class _TileMapState extends State<TileMap> {
     _clampCenter();
   }
 
-  List<Widget> _tiles(TileSource src, {double opacity = 1}) {
-    final floor = _zoom.floor();
+  /// Las teselas visibles de [src]. Con [back] > 0, las de [back] zooms
+  /// menos y solo las ya guardadas: hacen de fondo mientras llegan las
+  /// nuevas, para que al acercar no se vea negro.
+  List<Widget> _tiles(TileSource src, {double opacity = 1, int back = 0}) {
+    final floor = _zoom.floor() - back;
     final z = floor < 0 ? 0 : (floor > src.maxZoom ? src.maxZoom : floor);
+    if (back > 0 && z >= (_zoom.floor() > src.maxZoom ? src.maxZoom : _zoom.floor())) return const [];
     final n = 1 << z;
     final tile = 256 * math.pow(2, _zoom - z).toDouble();
     final cx = _x * n, cy = _y * n;
@@ -170,12 +179,15 @@ class _TileMapState extends State<TileMap> {
         final top = _size.height / 2 + (ty - cy) * tile;
         out.add(
           Positioned(
-            key: ValueKey('${src.id}/$z/$tx/$ty'),
+            key: ValueKey('${back > 0 ? 'b' : 't'}:${src.id}/$z/$tx/$ty'),
             left: left,
             top: top,
             width: tile + 0.5,
             height: tile + 0.5,
-            child: Opacity(opacity: opacity, child: _TileImage(src: src, z: z, x: wx, y: ty)),
+            child: Opacity(
+              opacity: opacity,
+              child: _TileImage(src: src, z: z, x: wx, y: ty, offlineOnly: back > 0, cache: widget.cache),
+            ),
           ),
         );
       }
@@ -191,6 +203,7 @@ class _TileMapState extends State<TileMap> {
         clipBehavior: Clip.hardEdge,
         children: [
           const Positioned.fill(child: ColoredBox(color: Color(0xFF0B1A2A))),
+          ..._tiles(widget.base, back: 1),
           ..._tiles(widget.base),
           if (widget.overlay case final o?) ..._tiles(o, opacity: widget.overlayOpacity),
           for (final m in widget.markers)
@@ -271,22 +284,23 @@ class _TileMapState extends State<TileMap> {
 }
 
 class _TileImage extends StatelessWidget {
-  const _TileImage({required this.src, required this.z, required this.x, required this.y});
+  const _TileImage({required this.src, required this.z, required this.x, required this.y, this.offlineOnly = false, this.cache});
   final TileSource src;
   final int z;
   final int x;
   final int y;
+  final bool offlineOnly;
+  final TileCache? cache;
 
   @override
-  Widget build(BuildContext context) => Image.network(
-    src.url(z, x, y),
+  Widget build(BuildContext context) => Image(
+    image: TileImage(src, z, x, y, offlineOnly: offlineOnly, cache: cache),
     fit: BoxFit.fill,
     gaplessPlayback: true,
     filterQuality: FilterQuality.medium,
-    headers: const {'User-Agent': 'Centinela/1.0 (app personal; github.com/UserAsl-ctrll/centinela)'},
     errorBuilder: (_, _, _) => switch (src.fallback) {
-      final fb? => _TileImage(src: fb, z: z, x: x, y: y),
-      null => src.transparent ? const SizedBox.shrink() : const ColoredBox(color: Color(0xFF13263A)),
+      final fb? when !offlineOnly => _TileImage(src: fb, z: z, x: x, y: y, cache: cache),
+      _ => src.transparent || offlineOnly ? const SizedBox.shrink() : const ColoredBox(color: Color(0xFF13263A)),
     },
   );
 }
