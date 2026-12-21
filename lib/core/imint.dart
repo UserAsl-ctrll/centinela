@@ -23,6 +23,7 @@ library;
 import 'dart:math' as math;
 
 import 'events.dart';
+import 'vhr.dart';
 
 // ─────────────────────────────────────────────────────────────── Sitios ──
 
@@ -484,9 +485,20 @@ class ImintBoard extends AppEvent {
     this.usedToday = 0,
     this.budgetToday = 0,
     this.note,
+    this.active = const [],
+    this.lastReport,
   });
+
+  /// Todos los sitios vigilados: los del catálogo y los que añadió el usuario
+  /// (estos con id que empieza por «user-»).
   final List<ImintSite> sites;
   final Map<String, SiteStatus> status;
+
+  /// Zonas en seguimiento activo.
+  final List<ImintActiveZone> active;
+
+  /// Último informe periódico, si lo hay.
+  final ImintReport? lastReport;
 
   /// Cambios de los últimos 60 días, lo más reciente primero.
   final List<SiteChange> changes;

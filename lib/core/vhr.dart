@@ -629,7 +629,8 @@ class ImintUserSite extends AppEvent {
   final bool remove;
 }
 
-/// Estado de la alta resolución y de las zonas activas.
+/// Estado de la alta resolución (lo publica el servicio de compra). Las zonas
+/// activas y los sitios propios van en el ImintBoard.
 class VhrBoard extends AppEvent {
   const VhrBoard({
     required super.source,
@@ -638,8 +639,6 @@ class VhrBoard extends AppEvent {
     this.orders = const {},
     this.images = const [],
     this.analyses = const {},
-    this.active = const [],
-    this.userSites = const [],
     this.spentMonthUsd = 0,
     this.capMonthUsd = 0,
     this.autoBuy = false,
@@ -656,8 +655,6 @@ class VhrBoard extends AppEvent {
 
   /// Análisis por id de imagen.
   final Map<String, VhrAnalysis> analyses;
-  final List<ImintActiveZone> active;
-  final List<ImintSite> userSites;
   final double spentMonthUsd;
   final double capMonthUsd;
   final bool autoBuy;
