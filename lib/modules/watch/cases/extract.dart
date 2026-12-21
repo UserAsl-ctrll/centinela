@@ -16,19 +16,26 @@ abstract final class CaseRules {
   /// Incidentes que suelen tener atribución en disputa.
   static final incident = RegExp(
     r'explos|blast|sabotag|arson|cyber.?attack|cyberattaque|ciberataque|hack(ed|ers|ing)|drone|cable (cut|damage)|'
-    r'undersea cable|incendi|взрыв|диверс|поджог|кибератак|eksploz|diverzij|sabotaż|wybuch',
+    r'undersea cable|incendi|взрыв|диверс|поджог|кибератак|eksploz|diverzij|sabotaż|wybuch|podpal|dywers|cyberatak|'
+    r'câble|kabl|кабел|беспилот|dron',
     caseSensitive: false,
   );
 
-  /// Verbos de atribución y de negación (EN, ES, FR, RU y serbio).
+  /// Verbos de atribución y de negación (EN, ES, FR, RU, PL y serbio).
   static final accuse = _words(
-    r'blame[sd]?|accus\p{L}*|behind|responsib\p{L}*|attribut\p{L}*|culpa\p{L}*|acus\p{L}*|detrás|responsable|'
-    r'обвин\p{L}*|причаст\p{L}*|optuž\p{L}*|krivi\p{L}*|carried out by|orchestrated',
+    r'blame[sd]?|accus\p{L}*|behind|responsib\p{L}*|attribu\p{L}*|culpa\p{L}*|acus\p{L}*|detrás|responsable|'
+    r'vincula\p{L}*|atribuy\p{L}*|denuncia\p{L}*|relie|associe|'
+    r'обвин\p{L}*|причаст\p{L}*|связыва\p{L}*|связал\p{L}*|optuž\p{L}*|krivi\p{L}*|carried out by|orchestrated|'
+    r'oskarż\p{L}*|obwini\p{L}*|wiąże|łączy',
   );
   static final deny = _words(
-    r'den(?:y|ies|ied)|rejects?|dismiss\p{L}*|nieg\p{L}*|rechaz\p{L}*|dément\p{L}*|démenti\p{L}*|отрица\p{L}*|отверг\p{L}*|negira\p{L}*',
+    r'den(?:y|ies|ied)|rejects?|dismiss\p{L}*|nieg\p{L}*|rechaz\p{L}*|desmient\p{L}*|dément\p{L}*|démenti\p{L}*|rejett\p{L}*|'
+    r'отрица\p{L}*|отверг\p{L}*|опроверг\p{L}*|беспочвенн\p{L}*|negira\p{L}*|zaprzecz\p{L}*|odrzuc\p{L}*|dementuj\p{L}*',
   );
-  static final claimResponsibility = RegExp(r'claim(s|ed)? responsibility|reivindic', caseSensitive: false);
+  static final claimResponsibility = RegExp(
+    r'claim(s|ed)? responsibility|reivindic|revendiqu|взял\S* на себя ответственност|przyznaj\S* się',
+    caseSensitive: false,
+  );
 
   static final _judicial = RegExp(r'arrest|detain|charged|indict|convict|court|detenid|imputad|арест|задерж|uhapš', caseSensitive: false);
   static final _technical = RegExp(r'forensic|traces of|malware|explosive residue|cctv analysis|investigators found|forense|restos de|криминалист', caseSensitive: false);
@@ -38,24 +45,24 @@ abstract final class CaseRules {
 
   /// Quién es quién (orden: lo más específico primero).
   static final actors = <ActorTerm>[
-    (re: _words(r'GRU|FSB|SVR|Kremlin|Moscow|Moscú|Russia\p{L}*|Rusia|Rus[oa]s?|Zakharova|Zajárova|Peskov|Lavrov|Росси\p{L}*|Кремл\p{L}*|Москв\p{L}*'), code: 'RU', name: 'Rusia', bloc: Bloc.russia),
-    (re: _words(r'CIA|Pentagon|Washington|White House|U\.?S\.? (?:officials|intelligence)|United States|American|EE\. ?UU\.?|Estados Unidos|США'), code: 'US', name: 'EE. UU.', bloc: Bloc.us),
-    (re: _words(r'Kyiv|Kiev|Ukrain\p{L}*|Ucrania\p{L}*|SBU|HUR|Украин\p{L}*|Киев\p{L}*'), code: 'UA', name: 'Ucrania', bloc: Bloc.euNato),
+    (re: _words(r'GRU|FSB|SVR|ФСБ|ГРУ|Kremlin|Kreml\p{L}*|Moscow|Moscú|Moscou|Moskw\p{L}*|Russia\p{L}*|Russie|Rusia|Rus[oa]s?|Rosj\p{L}*|Rosyj\p{L}*|rus[oa]s?|Zakharova|Zajárova|Peskov|Lavrov|Росси\p{L}*|Кремл\p{L}*|Москв\p{L}*'), code: 'RU', name: 'Rusia', bloc: Bloc.russia),
+    (re: _words(r'CIA|Pentagon|Washington|White House|U\.?S\.? (?:officials|intelligence)|United States|American|EE\. ?UU\.?|Estados Unidos|USA|США'), code: 'US', name: 'EE. UU.', bloc: Bloc.us),
+    (re: _words(r'Kyiv|Kiev|Kijów|Ukrain\p{L}*|Ucrania\p{L}*|SBU|HUR|Украин\p{L}*|Киев\p{L}*'), code: 'UA', name: 'Ucrania', bloc: Bloc.euNato),
     (re: _words(r'NATO|OTAN|НАТО', caseSensitive: true), code: 'NATO', name: 'OTAN', bloc: Bloc.euNato),
-    (re: _words(r'Beijing|China|Chinese|Pekín|Китай\p{L}*'), code: 'CN', name: 'China', bloc: Bloc.china),
-    (re: _words(r'Tehran|Iran\p{L}*|Irán|Teherán'), code: 'IR', name: 'Irán', bloc: Bloc.iran),
-    (re: _words(r'Minsk|Belarus\p{L}*|Bielorrusia'), code: 'BY', name: 'Bielorrusia', bloc: Bloc.russia),
-    (re: _words(r'Belgrade|Belgrado|Serbia\p{L}*|Serbian|Vu[cč]i[cć]|Srbij\p{L}*|Beograd\p{L}*|Сербия|Сербии'), code: 'RS', name: 'Serbia', bloc: Bloc.intl),
-    (re: _words(r'Warsaw|Varsovia|Poland|Polish|Polonia|Polska'), code: 'PL', name: 'Polonia', bloc: Bloc.euNato),
-    (re: _words(r'Berlin|Berlín|Germany|German|Alemania'), code: 'DE', name: 'Alemania', bloc: Bloc.euNato),
-    (re: _words(r'London|Londres|Britain|British|UK|Reino Unido', caseSensitive: true), code: 'GB', name: 'Reino Unido', bloc: Bloc.euNato),
-    (re: _words(r'Paris|París|France|French|Francia'), code: 'FR', name: 'Francia', bloc: Bloc.euNato),
-    (re: _words(r'Brussels|Bruselas|Belgium|Belgian|Bélgica'), code: 'BE', name: 'Bélgica', bloc: Bloc.euNato),
-    (re: _words(r'Lithuania\p{L}*|Lituania|Vilnius'), code: 'LT', name: 'Lituania', bloc: Bloc.euNato),
-    (re: _words(r'Latvia\p{L}*|Letonia|Riga'), code: 'LV', name: 'Letonia', bloc: Bloc.euNato),
-    (re: _words(r'Estonia\p{L}*|Tallinn'), code: 'EE', name: 'Estonia', bloc: Bloc.euNato),
-    (re: _words(r'Finland|Finnish|Finlandia|Helsinki'), code: 'FI', name: 'Finlandia', bloc: Bloc.euNato),
-    (re: _words(r'Romania\p{L}*|Rumanía|Bucharest|Bucarest'), code: 'RO', name: 'Rumanía', bloc: Bloc.euNato),
+    (re: _words(r'Beijing|China|Chinese|Chine|Chiny|Pekín|Pékin|Pekin\p{L}*|Китай\p{L}*|Пекин\p{L}*'), code: 'CN', name: 'China', bloc: Bloc.china),
+    (re: _words(r'Tehran|Iran\p{L}*|Irán|Teherán|Téhéran|Teheran|Иран\p{L}*|Тегеран\p{L}*'), code: 'IR', name: 'Irán', bloc: Bloc.iran),
+    (re: _words(r'Minsk|Минск\p{L}*|Belarus\p{L}*|Bélarus|Bielorrusia|Białoru\p{L}*|Белорус\p{L}*|Беларус\p{L}*'), code: 'BY', name: 'Bielorrusia', bloc: Bloc.russia),
+    (re: _words(r'Belgrade|Belgrado|Serbia\p{L}*|Serbian|Serbie|Vu[cč]i[cć]|Srbij\p{L}*|Beograd\p{L}*|Сербия|Сербии'), code: 'RS', name: 'Serbia', bloc: Bloc.intl),
+    (re: _words(r'Warsaw|Varsovia|Varsovie|Warszaw\p{L}*|Poland|Polish|Polonia|Pologne|Polsk\p{L}*|Польш\p{L}*|Варшав\p{L}*'), code: 'PL', name: 'Polonia', bloc: Bloc.euNato),
+    (re: _words(r'Berlin|Berlín|Germany|German|Alemania|Allemagne|Niemc\p{L}*|Niemieck\p{L}*|Германи\p{L}*'), code: 'DE', name: 'Alemania', bloc: Bloc.euNato),
+    (re: _words(r'London|Londres|Britain|British|UK|Reino Unido|[Bb]ritannique|[Bb]rytyjsk\p{L}*|[Bb]ritánic\p{L}*|[Бб]ританск\p{L}*', caseSensitive: true), code: 'GB', name: 'Reino Unido', bloc: Bloc.euNato),
+    (re: _words(r'Paris|París|France|French|Francia|Francj\p{L}*|Франци\p{L}*'), code: 'FR', name: 'Francia', bloc: Bloc.euNato),
+    (re: _words(r'Brussels|Bruselas|Bruxelles|Belgium|Belgian|Bélgica|Belgique|Belgi\p{L}*|Бельги\p{L}*'), code: 'BE', name: 'Bélgica', bloc: Bloc.euNato),
+    (re: _words(r'Lithuania\p{L}*|Lituan\p{L}*|Litw\p{L}*|Литв\p{L}*|Vilnius|Wilno|Wilnie'), code: 'LT', name: 'Lituania', bloc: Bloc.euNato),
+    (re: _words(r'Latvia\p{L}*|Letonia|Lettonie|Łotw\p{L}*|Латви\p{L}*|Riga'), code: 'LV', name: 'Letonia', bloc: Bloc.euNato),
+    (re: _words(r'Estoni\p{L}*|Эстони\p{L}*|Tallinn'), code: 'EE', name: 'Estonia', bloc: Bloc.euNato),
+    (re: _words(r'Finland\p{L}*|Finnish|Finlandia|Finlandii|fińsk\p{L}*|finlandais\p{L}*|finlandes\p{L}*|Финлянди\p{L}*|финск\p{L}*|Helsinki'), code: 'FI', name: 'Finlandia', bloc: Bloc.euNato),
+    (re: _words(r'Romania\p{L}*|Rumanía|Roumanie|Rumuni\p{L}*|Румыни\p{L}*|Bucharest|Bucarest'), code: 'RO', name: 'Rumanía', bloc: Bloc.euNato),
     (re: _words(r'Israel\p{L}*'), code: 'IL', name: 'Israel', bloc: Bloc.intl),
   ];
 

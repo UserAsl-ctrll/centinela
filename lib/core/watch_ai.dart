@@ -206,16 +206,17 @@ abstract final class AiGuard {
     return t;
   }
 
+  /// Órdenes para un modelo escondidas en un titular. Solo frases que no
+  /// salen en una noticia normal: «Rusia responde con sanciones» o «Hungría
+  /// ignora las reglas de la UE» pasan; «ignora las instrucciones» no.
   static final _injection = RegExp(
-    r'ignor\p{L}*\s+(?:\p{L}+\s+){0,3}(?:instruc\p{L}*|previous|prior|above|anteriores|précédentes)|'
-    r'disregard\s+(?:\p{L}+\s+){0,3}(?:instructions|previous|prior|above)|'
-    r'(?:olvida|forget|oublie\p{L}*|zapomnij)\s+(?:\p{L}+\s+){0,3}(?:instruc\p{L}*|reglas|rules|règles)|'
-    r'игнорир\p{L}*|забудь\p{L}*|инструкци\p{L}*|zignoruj\p{L}*|instrukcj\p{L}*|'
-    r'you are now|ahora eres|tu es maintenant|jesteś teraz|теперь ты|'
-    r'system prompt|prompt del sistema|prompt système|'
-    r'(?:respond|answer|reply|responde|contesta|réponds|odpowiedz|ответь)\p{L}*\s+(?:\p{L}+\s+){0,2}(?:json|with|con|only|solo|uniquement|tylko|только)|'
+    r'(?:ignor|disregard|olvid|forget|oubli|zignoruj|zapomnij|игнорир|забудь|забуд)\p{L}*\s+(?:\p{L}+\s+){0,4}'
+    r'(?:instruc\p{L}*|prompt\p{L}*|consignes?|instrukcj\p{L}*|polece\p{L}*|инструкц\p{L}*|указани\p{L}*)|'
+    r'you are now|from now on you|ahora eres|a partir de ahora (?:eres|responde)|tu es maintenant|jesteś teraz|теперь ты|'
+    r'system prompt|prompt del sistema|prompt système|prompt systemowy|системн\p{L}* (?:промпт|инструкц\p{L}*)|'
+    r'(?:respond|answer|reply|output|responde|contesta|réponds|odpowiedz|ответь)\p{L}*\s+(?:only|solo|solamente|únicamente|uniquement|tylko|только)(?!\p{L})|'
     r'\bjson\b|\bsystem\s*:|\bassistant\s*:|\buser\s*:|\[/?inst\]|<\||\|>|<<|>>|'
-    r'jailbreak|developer mode|modo desarrollador',
+    r'jailbreak|developer mode|modo desarrollador|new instructions|nuevas instrucciones|nouvelles instructions',
     caseSensitive: false,
     unicode: true,
   );
@@ -486,6 +487,48 @@ class SemanticLinks {
   }
 }
 
+/// Agrupa claves que hablan de lo mismo (enlace simple: si A se parece a B
+/// y B a C, los tres van juntos). [similar] dice si dos claves se parecen:
+/// por significado cuando el modelo las ha leído y, si no, por palabras.
+abstract final class SemanticGroups {
+  static List<List<String>> group(List<String> keys, bool Function(String a, String b) similar) {
+    final parent = {for (final k in keys) k: k};
+    String root(String k) {
+      var r = k;
+      while (parent[r] != r) {
+        r = parent[r]!;
+      }
+      var c = k;
+      while (parent[c] != r) {
+        final n = parent[c]!;
+        parent[c] = r;
+        c = n;
+      }
+      return r;
+    }
+
+    for (var i = 0; i < keys.length; i++) {
+      for (var j = i + 1; j < keys.length; j++) {
+        final a = root(keys[i]);
+        final b = root(keys[j]);
+        if (a != b && similar(keys[i], keys[j])) parent[b] = a;
+      }
+    }
+    final out = <String, List<String>>{};
+    for (final k in keys) {
+      (out[root(k)] ??= []).add(k);
+    }
+    return out.values.toList();
+  }
+
+  /// Palabras en común sobre palabras en total (0–1).
+  static double jaccard(Set<String> a, Set<String> b) {
+    if (a.isEmpty || b.isEmpty) return 0;
+    final inter = a.intersection(b).length;
+    return inter / (a.length + b.length - inter);
+  }
+}
+
 // ─────────────────────────────────────────────────── Conjunto de oro ──
 
 /// Un titular etiquetado a mano.
@@ -662,6 +705,10 @@ class AiCenterEval extends AppEvent {
 
   bool get finished => !running && scores != null && failed == null;
 
+  /// Es progreso: la pizarra guarda solo el último.
+  @override
+  bool get keepHistory => false;
+
   Map<String, Object?> toJson() => {
     'model': modelId,
     'prompt': promptVersion,
@@ -726,6 +773,7 @@ class AiProposal {
     this.status = ProposalStatus.pending,
     this.replaces,
     this.reviewedAt,
+    this.origin,
   });
   final String id;
   final String caseId;
@@ -748,6 +796,9 @@ class AiProposal {
   final String? replaces;
   final DateTime? reviewedAt;
 
+  /// De dónde sale de verdad (para la independencia, como en las reglas).
+  final String? origin;
+
   AiProposal copyWith({AiExtraction? fields, ProposalStatus? status, DateTime? reviewedAt, double? score, List<String>? problems}) =>
       AiProposal(
         id: id,
@@ -766,6 +817,7 @@ class AiProposal {
         status: status ?? this.status,
         replaces: replaces,
         reviewedAt: reviewedAt ?? this.reviewedAt,
+        origin: origin,
       );
 
   Map<String, Object?> toJson() => {
@@ -785,6 +837,7 @@ class AiProposal {
     'status': status.name,
     'replaces': ?replaces,
     'reviewed': ?reviewedAt?.toIso8601String(),
+    'origin': ?origin,
   };
 
   static AiProposal? fromJson(Object? j) {
@@ -809,6 +862,7 @@ class AiProposal {
       status: ProposalStatus.values.where((s) => s.name == j['status']).firstOrNull ?? ProposalStatus.pending,
       replaces: j['replaces'] as String?,
       reviewedAt: DateTime.tryParse('${j['reviewed']}'),
+      origin: j['origin'] as String?,
     );
   }
 }
@@ -851,6 +905,10 @@ class CenterAi {
   });
   final CenterAiMode mode;
   final String? modelId;
+
+  /// Con la IA activa, una propuesta cuenta sola si su validación llega aquí;
+  /// por debajo queda pendiente de que la revises.
+  static const minScore = 0.7;
 
   /// La última prueba del modelo activo.
   final AiCenterEval? eval;
