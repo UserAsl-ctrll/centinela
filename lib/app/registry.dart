@@ -4,6 +4,7 @@ import '../modules/ai/ai_module.dart';
 import '../modules/ai/edge_runtime.dart';
 import '../modules/ai/vector_cache.dart';
 import '../core/translate.dart';
+import 'imint/network_kind.dart';
 import 'keys/user_keys.dart';
 import 'translate/mlkit_engine.dart';
 import 'night_probe.dart';
@@ -21,6 +22,7 @@ import '../modules/watch/brief/brief_part.dart';
 import '../modules/watch/cases/cases_part.dart';
 import '../modules/watch/dims/dims_part.dart';
 import '../modules/watch/east/east_part.dart';
+import '../modules/watch/imint/imint_part.dart';
 import '../modules/watch/store.dart';
 import '../modules/watch/sweep/sweep_part.dart';
 import '../modules/watch/voices/voices_part.dart';
@@ -38,7 +40,16 @@ List<SurvivalModule> buildModules() {
   return [
     IntelModule(),
     WatchModule(
-      parts: [SweepPart(), EastPart(), VoicesPart(), DimsPart(), CasesPart(), BriefPart()],
+      parts: [
+        SweepPart(),
+        EastPart(),
+        VoicesPart(),
+        DimsPart(),
+        CasesPart(),
+        // Vigía por satélite: tope de datos de 300 MB al día con wifi, 25 MB sin él.
+        ImintPart(unmetered: NetworkKind().unmetered),
+        BriefPart(),
+      ],
       disk: FileWatchDisk(),
       keys: AppWatchKeys(),
       // Traducción al español en el móvil (ML Kit); fuera de Android/iOS,
