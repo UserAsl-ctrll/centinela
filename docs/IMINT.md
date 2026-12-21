@@ -173,3 +173,34 @@ Sin comprobar todavía contra el servidor real (se verá en la primera vuelta en
 el móvil): PNG gris con alfa al reescalar, clases SCL exactas y la respuesta
 del servidor fuera de la escena. Pendiente: «Probar con casos conocidos»
 (Yelnya 2021, Novaya Vilga, Kamenka, Smuravyevo) y la fase 2.
+
+## 11. Alta resolución, zonas activas e informe cada 2 días (fase en curso)
+
+Basado en la investigación del 21-12-2026. Contrato: `lib/core/vhr.dart`.
+
+- **Imágenes submétricas** (30–70 cm) compradas por el usuario con su cuenta
+  de SkyFi (API con clave `X-Skyfi-Api-Key`; especificación en
+  `https://app.skyfi.com/platform-api/openapi.json`). Archivo desde 1 km²
+  (Vantor a ~19 $/km² a 30 cm; Satellogic ~4 $/km² a 70 cm) y datos abiertos
+  gratis (Umbra, Capella; CC BY 4.0).
+- **Tip and cue**: el vigía a 10 m detecta el cambio → busca en el catálogo
+  (gratis) del sitio → el usuario compra con el precio a la vista (o compra
+  automática con tope mensual, apagada por defecto) → recorte en el móvil.
+- **Solo en sitios del lado ruso o bielorruso.** OTAN y sitios propios: solo 10 m.
+- **Recuadros**: la segunda opinión en la nube (Gemini, OpenAI o Anthropic con
+  la clave del usuario) propone recuadros por clase; el analista confirma,
+  corrige o descarta. Solo lo revisado cuenta para el cliente. Fase siguiente:
+  detector propio en el móvil (MMRotate/Detectron2, Apache-2.0, entrenado con
+  RarePlanes, CC BY-SA 4.0); nada de YOLO AGPL ni pesos DOTA/xView (académicos).
+- **Zonas activas**: fijadas por el usuario o automáticas 14 días tras un
+  cambio importante; más vueltas, búsqueda de alta resolución cada 12 h y sitio
+  fijo en cada informe.
+- **Informe cada 2 días**: BLUF, secciones por zona, recuentos y diferencias,
+  cambios medidos, confianza, alternativas (señuelos, exhibiciones), créditos y
+  limitaciones. Texto de la IA local atado a los hechos, con respaldo por reglas.
+  Exportación en PDF para el cliente con retraso mínimo configurable (72 h por
+  defecto), revisión obligatoria y sin capas con licencia no comercial
+  (EOxCloudless 2018–2025 es CC BY-NC-SA).
+- **Legal**: desde el 25-11-2025 el Reglamento (UE) 833/2014, art. 5n, prohíbe dar
+  estos servicios al Gobierno ruso o a entidades establecidas en Rusia: filtrar
+  clientes. Google Earth no tiene licencia comercial: no se usa.
