@@ -341,19 +341,26 @@ Orden: A → (B + E en paralelo) → C → D → F, con un APK utilizable al fin
 
 ---
 
-## 15. Estado de ejecución (v0.46, 20-12-2026)
+## 15. Estado de ejecución (v0.47, 21-12-2026)
 
 **Hecho**
-- Cimientos (sección 2): ontología por capas, almacén persistente, red que bloquea los medios sancionados en la UE, mesa de alertas (P0/P1/P2/rectificación, presupuesto de 3 P1 al día, histéresis), salud por fuente, modo vigilancia (lo urgente cada 5 min) y exención de batería.
-- Barrido mundial: GDELT 2.0 en bruto (rebanadas de 15 min, FIPS→ISO), picos por país × tipo con estacionalidad y arranque en frío, «lo que no sale en titulares» y relevancia para Bélgica.
-- Flanco Este: 7 dimensiones con línea base de 90 días y cambio de régimen; ministerios de Defensa de DE, EE, LT y RO, más TASS (solo lo del flanco); GPS degradado medido con adsb.lol; barcos parados sobre cables del golfo de Finlandia (AIS de Digitraffic); aviones militares del vigía.
-- Voces de todas las partes: temas comunes entre bloques con el mismo espacio, lo que cada uno calla y asimetría de volumen; lista de sanciones ampliada a espejos.
-- Casos: afirmaciones con código Admiralty, ACH determinista, ICD 203 con techos por tipo de prueba, rectificaciones; Prva Iskra de semilla y 30 fichas de actores; pronósticos con Brier, mejora sobre la tasa base y calibración; feedback de alertas.
-- Dimensiones: tecnología, IA y empleo; energía (Energy-Charts; gas AGSI con clave); ciber (CISA KEV, CERT-EU, CCB, ransomware.live, Cloudflare con clave); espacio (Launch Library 2, NOAA SWPC); mercados (Polymarket, Manifold).
-- Satélite: «Ver el mundo» (EOxCloudless a 10 m, sin clave), escenas recientes de Sentinel-2 (Planetary Computer), Copernicus con tu cuenta (color, vegetación, quemado, radar), GIBS solo en cajas grandes y diagnósticos claros; claves cifradas en el móvil.
-- Briefing diario en 9 bloques, «¿Por qué creemos esto?», aviso a las 07:00 y pulido por la IA local sin cifras inventadas.
+- Cimientos (sección 2): ontología por capas, almacén persistente, red que bloquea los medios sancionados en la UE (y sus canales de Telegram), mesa de alertas (P0/P1/P2/rectificación, presupuesto de 3 P1 al día, histéresis), salud por fuente, modo vigilancia (lo urgente cada 5 min) y exención de batería.
+- Barrido mundial: GDELT 2.0 en bruto (rebanadas de 15 min, FIPS→ISO), picos por país × tipo con estacionalidad y arranque en frío, «lo que no sale en titulares», relevancia para Bélgica y agrupación de historias por significado.
+- Flanco Este: 7 dimensiones con línea base de 90 días y cambio de régimen; GPS degradado (adsb.lol); barcos parados sobre cables (AIS de Digitraffic); aviones militares del vigía.
+- Ministerios y fuentes sin RSS, leídos por otras vías con cadena de respaldo (RSS → mapa del sitio → página de noticias → Telegram oficial → GDELT por dominio) y la vía usada visible en «Fuentes y su salud»: Defensa de DE, EE, LT, RO, PL, LV, NO, SE y MD; Fuerza Aérea de Ucrania; Defensa de Rusia y Bielorrusia (solo lo que mira a la OTAN); Exteriores de Rusia, Bielorrusia y Polonia en Voces.
+- Voces de todas las partes: temas comunes entre bloques e idiomas (EmbeddingGemma, con respaldo por palabras), lo que cada uno calla y asimetría de volumen.
+- Casos: Admiralty, ACH, ICD 203, rectificaciones, Prva Iskra y 30 fichas de actores, pronósticos con Brier; la IA local propone afirmaciones (JSON cerrado validado, defensas contra inyección, solo fuentes A–D) y tú las corriges.
+- Conjunto de oro de 150 titulares en EN/ES/FR/RU/PL; «Probar la IA en el centro» en el móvil, guardado con modelo y versión del prompt; si suspende, vuelve a reglas.
+- Traducción en el móvil sin conexión (ML Kit) con glosario de siglas, cifras comprobadas, caché y el original siempre a un toque; la IA local cubre los idiomas que ML Kit no tiene.
+- Dimensiones: tecnología e IA; energía; ciber; espacio; mercados de predicción.
+- Satélite sin cuenta: EOxCloudless a 10 m; Sentinel-2 en color, vegetación (NDVI) y quemado (NBR) y radar Sentinel-1 GRD (Planetary Computer), nubes comprobadas en el punto, antes y después con deslizador; Esri, MapTiler y Mapbox con tu clave gratuita; caché de teselas en disco; Copernicus opcional.
+- Briefing diario en 9 bloques, en español, con «¿Por qué creemos esto?», aviso a las 07:00 y pulido por la IA local sin cifras inventadas.
 
-**Pendiente (siguiente oleada)**
-- IA local en la extracción de afirmaciones (el hueco existe), conjunto de oro y evaluación en el móvil, agrupación de temas con EmbeddingGemma y traducción.
-- Fuentes que no se pudieron leer de forma estable: OTAN (su RSS sirve una copia de 2022), ISW, sahasec, ministerios de Polonia, Letonia y Finlandia. Se buscará otra vía (HTML con cuidado o comunicados alternativos).
-- Push opcional (GitHub Actions + ntfy), Black Marble con clave de Earthdata y C2PA.
+**Límites conocidos**
+- La traducción automática no es perfecta: Google la describe como de uso informal y pasa por el inglés. Por eso el original está siempre a mano.
+- OTAN, SHAPE, AIRCOM, MARCOM e ISW solo entran por GDELT o por vías aún por confirmar; Finlandia y Bulgaria, por vías probables. La salud de la fuente lo dirá. sahasec no se usa (sin datos públicos ni licencia).
+- El radar RTC de Planetary Computer pide cuenta: se usa el GRD.
+- Las reglas de casos se ajustaron con el mismo conjunto de oro: su nota en él es algo optimista.
+
+**Pendiente (opcional)**
+- Push sin tener la app abierta (GitHub Actions + ntfy), Black Marble con clave de Earthdata y C2PA.
