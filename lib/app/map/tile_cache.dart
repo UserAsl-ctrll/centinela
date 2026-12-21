@@ -50,6 +50,10 @@ class TileCache {
 
   Future<Directory?>? _dir;
   final _inflight = <String, Future<Uint8List?>>{};
+  final _pending = <Future<void>>{};
+
+  /// Espera a que terminen de guardarse las teselas descargadas.
+  Future<void> flush() => Future.wait(_pending.toList());
 
   /// Cómo va cada fuente en esta sesión (para decir por qué no se ve).
   final health = <String, TileHealth>{};
@@ -121,9 +125,9 @@ class TileCache {
     try {
       final f = await _file(key);
       if (f == null) return;
+      _bytes ??= await size();
       await f.writeAsBytes(bytes);
       await f.setLastModified(clock());
-      _bytes ??= await size();
       _bytes = _bytes! + bytes.length;
       if (_bytes! > maxBytes || ++_writes % 200 == 0) await trim();
     } catch (_) {
@@ -202,7 +206,11 @@ class TileCache {
       final b = await fetch(url);
       if (!looksLikeImage(b)) throw const TileError('el servidor no devolvió una imagen');
       _note(src);
-      if (ttl != null) unawaited(write(key, b));
+      if (ttl != null) {
+        final w = write(key, b);
+        _pending.add(w);
+        unawaited(w.whenComplete(() => _pending.remove(w)));
+      }
       return b;
     } catch (e) {
       // Fuera de la escena (404) no es un fallo de la fuente.
