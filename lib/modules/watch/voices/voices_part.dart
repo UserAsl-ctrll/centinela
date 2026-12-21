@@ -1,5 +1,7 @@
+import '../../../core/ai.dart';
 import '../../../core/sanctions.dart';
 import '../../../core/watch.dart';
+import '../../../core/watch_ai.dart';
 import '../../../core/watch_voices.dart';
 import '../part.dart';
 import 'entities.dart';
@@ -85,6 +87,61 @@ class VoicesPart implements WatchPart {
 
   List<IntelSource> get sources => [for (final f in feeds) f.source];
 
+  /// Parecidos por significado que manda la IA local (si hay modelo de
+  /// búsqueda); sin ellos se agrupa solo por palabras.
+  final links = SemanticLinks();
+  final _asked = <String>{};
+  String? _pending;
+  DateTime? _pendingAt;
+  DateTime? _retryAt;
+
+  /// Titulares por petición, los más recientes.
+  static const groupMax = 400;
+
+  void _semantic(WatchRun run, List<VoiceItem> its) {
+    if (_pending case final p?) {
+      for (final r in run.board.recent<AiGroupResult>()) {
+        if (r.purpose != id || r.requestId != p) continue;
+        if (r.failed != null) {
+          _retryAt = run.now.add(const Duration(minutes: 30));
+          _asked.clear();
+        } else {
+          if (links.modelId != null && r.modelId != links.modelId) _asked.clear();
+          links.absorb(r);
+        }
+        _pending = null;
+        break;
+      }
+      if (_pending != null && run.now.difference(_pendingAt!) > const Duration(minutes: 30)) {
+        _pending = null;
+        _asked.clear();
+      }
+    }
+    final keys = {for (final i in its) VoiceTopics.keyOf(i)};
+    links.retain(keys);
+    _asked.retainWhere(keys.contains);
+    final st = run.board.latest<AiState>();
+    if (st == null || !st.supported || st.active[AiTask.search] == null) return;
+    if (_pending != null || (_retryAt != null && run.now.isBefore(_retryAt!))) return;
+    final recent = [...its]..sort((a, b) => b.at.compareTo(a.at));
+    final send = recent.take(groupMax).toList();
+    if (!send.any((i) => !links.has(VoiceTopics.keyOf(i)) && !_asked.contains(VoiceTopics.keyOf(i)))) return;
+    final req = stableId('aig', '$id|${run.now.toIso8601String()}|${send.length}');
+    _pending = req;
+    _pendingAt = run.now;
+    _asked.addAll([for (final i in send) VoiceTopics.keyOf(i)]);
+    run.publish(
+      AiGroupRequest(
+        source: 'watch',
+        at: run.now,
+        id: req,
+        purpose: id,
+        items: [for (final i in send) (key: VoiceTopics.keyOf(i), text: i.title)],
+        known: links.keys.toSet(),
+      ),
+    );
+  }
+
   /// Observaciones del almacén convertidas en titulares con su bloque.
   List<VoiceItem> items(Iterable<Observation> obs) => [
     for (final o in obs)
@@ -112,7 +169,8 @@ class VoicesPart implements WatchPart {
     for (final i in its) {
       volume[i.bloc] = (volume[i.bloc] ?? 0) + 1;
     }
-    final topics = VoiceTopics.build(its, run.now);
+    _semantic(run, its);
+    final topics = VoiceTopics.build(its, run.now, links: links.isEmpty ? null : links);
     run.publish(VoicesBoard(source: 'watch', at: run.now, topics: topics, volume: volume, sources: sources));
     run.publish(BriefContribution(source: 'watch', at: run.now, part: id, items: brief(topics, run.now)));
   }
