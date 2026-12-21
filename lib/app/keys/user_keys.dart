@@ -38,9 +38,9 @@ abstract final class UserKeySpecs {
       secret: false,
       url: 'https://dataspace.copernicus.eu',
       help:
-          'Cuenta gratuita. En el Dashboard: User Settings → OAuth clients → Create. Copia el client ID y el secret '
-          'enseguida (el secret no se vuelve a mostrar). Da imágenes recientes de Sentinel-2, vegetación, quemado y '
-          'radar Sentinel-1 (10.000 unidades al mes).',
+          'Opcional: sin ella ya se ven imágenes recientes, vegetación, quemado y radar (Planetary Computer). Con ella, '
+          'además mosaicos de Copernicus con menos nubes y radar corregido del relieve (10.000 unidades al mes). '
+          'En el Dashboard: User Settings → OAuth clients → Create; copia el client ID y el secret enseguida.',
     ),
     KeySpec(
       id: cdseSecret,
@@ -48,6 +48,33 @@ abstract final class UserKeySpecs {
       label: 'Client secret',
       url: 'https://dataspace.copernicus.eu',
       help: 'El secret del mismo cliente OAuth.',
+    ),
+    KeySpec(
+      id: 'esri',
+      service: 'Esri (ArcGIS Location Platform)',
+      label: 'API key',
+      url: 'https://location.arcgis.com',
+      help:
+          'Opcional: satélite de mucho detalle (submétrico en muchas ciudades) en «Ver el mundo». Cuenta gratuita: '
+          '2.000.000 teselas al mes. Crea una API key con permiso de «Basemaps».',
+    ),
+    KeySpec(
+      id: 'maptiler',
+      service: 'MapTiler',
+      label: 'API key',
+      url: 'https://cloud.maptiler.com',
+      help:
+          'Opcional: satélite y fotos aéreas de detalle. Plan gratuito: 100.000 peticiones al mes, solo uso personal '
+          'o no comercial. La clave está en «API keys» de tu cuenta.',
+    ),
+    KeySpec(
+      id: 'mapbox',
+      service: 'Mapbox',
+      label: 'Token público',
+      url: 'https://account.mapbox.com',
+      help:
+          'Opcional: satélite de detalle. Cuenta gratuita: 750.000 teselas al mes. Usa el token público por defecto '
+          '(empieza por pk.).',
     ),
     KeySpec(
       id: 'earthdata',

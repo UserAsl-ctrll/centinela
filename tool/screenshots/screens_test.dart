@@ -5,18 +5,25 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:centinela/app/home_page.dart';
+import 'package:centinela/app/keys/user_keys.dart';
 import 'package:centinela/app/library/library.dart';
 import 'package:centinela/app/library/plant_photos.dart';
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/packs.dart';
+import 'package:centinela/app/map/tile_cache.dart';
+import 'package:centinela/app/map/tile_map.dart';
 import 'package:centinela/app/map/world_map.dart';
+import 'package:centinela/app/sat/sat_service.dart';
 import 'package:centinela/app/screens/ask_screen.dart';
 import 'package:centinela/app/screens/plant_screen.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
+import 'package:centinela/app/screens/satellite_sheet.dart';
+import 'package:centinela/app/screens/world_map_screen.dart';
 import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/geo.dart';
+import 'package:centinela/core/imagery.dart';
 import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
@@ -25,9 +32,12 @@ import 'package:centinela/core/safety.dart';
 import 'package:centinela/modules/osint/engine/casebook.dart';
 import 'package:centinela/modules/osint/engine/impact.dart';
 import 'package:centinela/modules/osint/foresight.dart';
+import 'package:centinela/modules/watch/net.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../test/support/fake_tiles.dart';
 
 class _Demo implements SurvivalModule {
   _Demo(this.id, this.name, this.description, [this.unavailable]);
@@ -769,4 +779,159 @@ void main() {
   testWidgets('oscuro: grupo', (t) => shot(t, '6c_oscuro_grupo', 4, dark: true));
   testWidgets('oscuro: módulos', (t) => shot(t, '6d_oscuro_modulos', 5, height: 1240, dark: true));
   testWidgets('oscuro: saber', (t) => shot(t, '6f_oscuro_saber', HomePage.saber, dark: true, before: _settleIo));
+
+  // Satélite sin cuenta, con teselas falsas (paisaje con una quemada en las
+  // escenas «después»): para revisar el diseño sin red.
+  group('satélite', () {
+    late TileCache shared;
+    setUp(() {
+      shared = TileCache.shared;
+      TileCache.shared = TileCache(dir: () async => null, fetch: FakeTiles().call);
+    });
+    tearDown(() => TileCache.shared = shared);
+
+    final event = DateTime.utc(2026, 12, 12);
+    final night = FakeTiles.png(
+      256,
+      256,
+      (x, y) => ((x * 7 + y * 13) % 97 == 0 || (x - 128).abs() + (y - 128).abs() < 18) ? (250, 214, 120) : (6, 10, 28),
+    );
+    SatService service() => SatService(
+      net: FakeWatchNet({'https://gibs.earthdata.nasa.gov': night}),
+      keys: UserKeys(MemorySecretStore()),
+      units: MemoryPuStore(),
+      clock: () => _now,
+    );
+    Future<SatPair> pairs(SatView v, {bool clouds = false}) async => v == SatView.radar
+        ? SatPair(
+            before: SatScene(
+              day: DateTime.utc(2026, 12, 6),
+              at: DateTime.utc(2026, 12, 6, 16, 32),
+              cloud: 0,
+              mission: 'Sentinel-1',
+              id: 'S1C_BEFORE',
+              orbit: 'ascending',
+              relOrbit: 102,
+            ),
+            after: SatScene(
+              day: DateTime.utc(2026, 12, 15),
+              at: DateTime.utc(2026, 12, 15, 16, 32),
+              cloud: 0,
+              mission: 'Sentinel-1',
+              id: 'S1D_AFTER',
+              orbit: 'ascending',
+              relOrbit: 102,
+            ),
+            latest: SatScene(day: DateTime.utc(2026, 12, 15), cloud: 0, mission: 'Sentinel-1', id: 'S1D_AFTER'),
+            window: SatWindows.of(event, _now, radar: true),
+          )
+        : SatPair(
+            before: SatScene(
+              day: DateTime.utc(2026, 12, 2),
+              at: DateTime.utc(2026, 12, 2, 9, 40),
+              cloud: 18,
+              mission: 'Sentinel-2',
+              id: 'S2A_BEFORE',
+              local: 0,
+            ),
+            after: clouds
+                ? null
+                : SatScene(
+                    day: DateTime.utc(2026, 12, 15),
+                    at: DateTime.utc(2026, 12, 15, 9, 50),
+                    cloud: 64,
+                    mission: 'Sentinel-2',
+                    id: 'S2B_AFTER',
+                    local: 0,
+                  ),
+            issue: clouds ? ImageryIssue.clouds : null,
+            checked: clouds ? 6 : 3,
+            latest: SatScene(day: DateTime.utc(2026, 12, 16), cloud: 92, mission: 'Sentinel-2', id: 'S2C_LAST'),
+            window: SatWindows.of(event, _now),
+          );
+
+    Future<void> satShot(
+      WidgetTester t,
+      String name,
+      Widget home, {
+      double height = 1750,
+      Future<void> Function(WidgetTester)? before,
+    }) async {
+      t.view.physicalSize = Size(390 * 2, height * 2);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      Ui.use(Palette.light);
+      await t.pumpWidget(
+        RepaintBoundary(
+          key: _frame,
+          child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: home),
+        ),
+      );
+      await _settleIo(t);
+      if (before != null) {
+        await before(t);
+        await _settleIo(t);
+      }
+      debugDisableShadows = false;
+      await t.pump();
+      await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/$name.png'));
+      debugDisableShadows = true;
+    }
+
+    Widget sheet({bool clouds = false}) => Scaffold(
+      body: SatelliteSheet(
+        name: 'Prva Iskra (Barič)',
+        lat: 44.70,
+        lon: 20.30,
+        event: event,
+        now: _now,
+        service: service(),
+        pairs: (v) => pairs(v, clouds: clouds),
+      ),
+    );
+
+    Future<void> chip(WidgetTester t, String label) async {
+      await t.tap(find.text(label));
+      await t.pump();
+    }
+
+    testWidgets('satélite: color real antes y después', (t) => satShot(t, '8_satelite_color', sheet()));
+    testWidgets(
+      'satélite: vegetación (NDVI)',
+      (t) => satShot(t, '8b_satelite_ndvi', sheet(), before: (t) => chip(t, 'Vegetación (NDVI)')),
+    );
+    testWidgets(
+      'satélite: radar',
+      (t) => satShot(t, '8c_satelite_radar', sheet(), before: (t) => chip(t, 'Radar (a través de nubes)')),
+    );
+    testWidgets('satélite: todo nublado', (t) => satShot(t, '8d_satelite_nubes', sheet(clouds: true), height: 1300));
+    Widget world() => WorldMapScreen(
+      lat: 50.2,
+      lon: 18.0,
+      zoom: 5,
+      now: _now,
+      keys: UserKeys(MemorySecretStore({'esri': 'x'})),
+      markers: const [
+        MapMarker(lat: 44.70, lon: 20.30, label: 'Prva Iskra'),
+        MapMarker(lat: 54.69, lon: 25.28, label: 'Vilna', color: Color(0xFFD98A0B)),
+        MapMarker(lat: 50.45, lon: 30.52, label: 'Kiev'),
+      ],
+      here: (50.85, 4.35),
+    );
+    testWidgets('mundo: mapa del satélite', (t) => satShot(t, '8e_mundo_satelite', world(), height: 844));
+    testWidgets(
+      'mundo: capas del mapa',
+      (t) => satShot(
+        t,
+        '8f_mundo_capas',
+        world(),
+        height: 844,
+        before: (t) async {
+          await t.tap(find.byTooltip('Capas del mapa'));
+          await t.pump();
+          await t.pump(const Duration(milliseconds: 400));
+        },
+      ),
+    );
+  });
 }

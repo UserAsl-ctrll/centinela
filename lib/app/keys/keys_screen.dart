@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/imagery.dart';
+import '../map/tile_cache.dart';
 import '../sat/sat_service.dart';
 import '../screens/world_home.dart' show openSource;
 import '../ui/tokens.dart';
@@ -53,6 +54,7 @@ class _KeysScreenState extends State<KeysScreen> {
     final v = _ctl[s.id]!.text.trim();
     if (v.isEmpty) return;
     await _keys.set(s.id, v);
+    TileCache.shared.resetHealth(s.id);
     _ctl[s.id]!.clear();
     if (mounted) {
       setState(() => _saved.add(s.id));
@@ -62,6 +64,7 @@ class _KeysScreenState extends State<KeysScreen> {
 
   Future<void> _delete(KeySpec s) async {
     await _keys.set(s.id, null);
+    TileCache.shared.resetHealth(s.id);
     if (mounted) setState(() => _saved.remove(s.id));
   }
 
@@ -74,7 +77,7 @@ class _KeysScreenState extends State<KeysScreen> {
     if (!mounted) return;
     setState(() {
       _checking = false;
-      _check = issue?.message ?? 'Copernicus acepta la cuenta: ya puedes ver imágenes recientes, vegetación, quemado y radar.';
+      _check = issue?.message ?? 'Copernicus acepta la cuenta: ya puedes usar sus mosaicos y su radar corregido del relieve.';
     });
   }
 
