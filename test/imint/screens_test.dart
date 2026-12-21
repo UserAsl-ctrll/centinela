@@ -233,6 +233,33 @@ void main() {
     expect(find.byType(CircularProgressIndicator), findsNothing);
   });
 
+  testWidgets('antes y después: el «antes» se recorta en el deslizador y deja ver el «después»', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: const Center(
+          child: SizedBox(
+            width: 200,
+            height: 100,
+            child: BeforeAfter(
+              before: ColoredBox(color: Color(0xFFFF0000)),
+              after: ColoredBox(color: Color(0xFF0000FF)),
+            ),
+          ),
+        ),
+      ),
+    );
+    Rect shown() {
+      final f = find.descendant(of: find.byType(BeforeAfter), matching: find.byType(ClipRect));
+      return tester.widget<ClipRect>(f).clipper!.getClip(tester.getSize(f));
+    }
+
+    expect(shown().width, 100, reason: 'a la mitad al empezar');
+    await tester.tapAt(tester.getTopLeft(find.byType(BeforeAfter)) + const Offset(30, 50));
+    await tester.pump();
+    expect(shown().width, 30, reason: 'el resto es el «después»');
+  });
+
   testWidgets('centro de inteligencia: la tarjeta arriba y el botón abren el vigía por satélite', (tester) async {
     tall(tester, 1600);
     noTiles();
