@@ -15,12 +15,16 @@ import 'package:centinela/app/map/tile_map.dart';
 import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/sat/sat_service.dart';
 import 'package:centinela/app/screens/ask_screen.dart';
+import 'package:centinela/app/screens/intel_hub.dart';
 import 'package:centinela/app/screens/plant_screen.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
 import 'package:centinela/app/screens/satellite_sheet.dart';
+import 'package:centinela/app/screens/watch_imint.dart';
 import 'package:centinela/app/screens/world_map_screen.dart';
 import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
+import 'package:centinela/core/blackboard.dart';
+import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/imagery.dart';
@@ -38,6 +42,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../test/support/fake_tiles.dart';
+import '../../test/support/imint_demo.dart';
 
 class _Demo implements SurvivalModule {
   _Demo(this.id, this.name, this.description, [this.unavailable]);
@@ -932,6 +937,91 @@ void main() {
           await t.pump(const Duration(milliseconds: 400));
         },
       ),
+    );
+  });
+
+  // Vigía por satélite con un tablero de ejemplo y teselas falsas: en el
+  // «después» del radar de Kamenka sale una mancha brillante justo en las
+  // celdas que marca el cambio (al noroeste del recuadro).
+  group('vigía por satélite', () {
+    late TileCache shared;
+    setUp(() {
+      shared = TileCache.shared;
+      final tiles = FakeTiles(burnLat: 60.988, burnLon: 29.027, burnKm: 0.75);
+      TileCache.shared = TileCache(dir: () async => null, fetch: tiles.call);
+    });
+    tearDown(() => TileCache.shared = shared);
+
+    Future<void> imintShot(
+      WidgetTester t,
+      String name,
+      Widget Function(Blackboard board, EventBus bus) home, {
+      double height = 1500,
+      Future<void> Function(WidgetTester)? before,
+    }) async {
+      t.view.physicalSize = Size(390 * 2, height * 2);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      Ui.use(Palette.light);
+      final bus = EventBus();
+      final board = Blackboard(bus);
+      addTearDown(board.dispose);
+      bus.publish(imintDemoBoard(_now));
+      await t.pumpWidget(
+        RepaintBoundary(
+          key: _frame,
+          child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: home(board, bus)),
+        ),
+      );
+      await _settleIo(t);
+      if (before != null) {
+        await before(t);
+        await _settleIo(t);
+      }
+      await _settleIo(t);
+      debugDisableShadows = false;
+      await t.pump();
+      await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/$name.png'));
+      debugDisableShadows = true;
+    }
+
+    Widget site(Blackboard board, EventBus bus) =>
+        ImintSiteScreen(board: board, bus: bus, now: () => _now, siteId: imintDemoKamenka);
+
+    testWidgets(
+      'vigía por satélite: mapa, filtros y cambios',
+      (t) => imintShot(t, '9_imint_centro', (board, bus) => ImintScreen(board: board, bus: bus, now: () => _now), height: 2700),
+    );
+    testWidgets(
+      'vigía por satélite: ficha de un sitio',
+      (t) => imintShot(
+        t,
+        '9b_imint_sitio',
+        site,
+        height: 1700,
+        // El deslizador casi a la izquierda: se ve el «después» sobre las celdas que cambiaron.
+        before: (t) async {
+          await t.tapAt(t.getTopLeft(find.byType(BeforeAfter)) + const Offset(14, 80));
+          await t.pump();
+        },
+      ),
+    );
+    testWidgets(
+      'vigía por satélite: explicación y segunda opinión',
+      (t) => imintShot(
+        t,
+        '9c_imint_explicacion',
+        site,
+        height: 1500,
+        before: (t) async {
+          await t.ensureVisible(find.byKey(const ValueKey('imint-x:movil')));
+          await t.pump();
+        },
+      ),
+    );
+    testWidgets(
+      'vigía por satélite: tarjeta en el centro de inteligencia',
+      (t) => imintShot(t, '9d_imint_tarjeta', (board, bus) => IntelHubScreen(board: board, bus: bus, now: () => _now), height: 844),
     );
   });
 }

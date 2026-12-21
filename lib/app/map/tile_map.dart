@@ -332,10 +332,11 @@ class _BeforeAfterState extends State<BeforeAfter> {
         child: Stack(
           children: [
             Positioned.fill(child: widget.after),
+            // El «antes» ocupa todo y se recorta hasta el deslizador. (Con Align y widthFactor
+            // no se recortaba: dentro de Positioned.fill las restricciones son fijas y el
+            // «antes» tapaba siempre el «después».)
             Positioned.fill(
-              child: ClipRect(
-                child: Align(alignment: Alignment.centerLeft, widthFactor: _split, child: widget.before),
-              ),
+              child: ClipRect(clipper: _LeftOf(_split), child: widget.before),
             ),
             Positioned(
               left: w * _split - 1,
@@ -350,6 +351,18 @@ class _BeforeAfterState extends State<BeforeAfter> {
       );
     },
   );
+}
+
+/// La parte izquierda, hasta [split] (0–1) del ancho.
+class _LeftOf extends CustomClipper<Rect> {
+  _LeftOf(this.split);
+  final double split;
+
+  @override
+  Rect getClip(Size size) => Rect.fromLTWH(0, 0, size.width * split, size.height);
+
+  @override
+  bool shouldReclip(_LeftOf old) => old.split != split;
 }
 
 class _Tag extends StatelessWidget {
