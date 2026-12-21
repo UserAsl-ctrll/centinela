@@ -1,11 +1,14 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../../core/ai.dart';
 import '../../core/events.dart';
+import '../../core/imint.dart';
+import '../../core/imint_explain.dart';
 import '../../core/module.dart';
 import '../../core/personal.dart';
 import '../../core/search.dart';
@@ -17,6 +20,7 @@ import '../../core/watch_ai.dart';
 import '../../core/watch_brief.dart';
 import 'briefing_prompt.dart';
 import 'extract_prompt.dart';
+import 'imint_prompt.dart';
 import 'intel_prompt.dart';
 import 'library_index.dart';
 import 'runtime.dart';
@@ -121,6 +125,8 @@ class AiModule implements SurvivalModule {
       ..add(ctx.bus.on<AiTranslateRequest>().listen((e) => unawaited(translate(e))))
       ..add(ctx.bus.on<AiGroupRequest>().listen((e) => unawaited(group(e))))
       ..add(ctx.bus.on<AiCenterEvalRequest>().listen((e) => unawaited(evaluate(e))))
+      // La segunda opinión en la nube (cloud) la atiende la app, no la IA local.
+      ..add(ctx.bus.on<ImintExplainRequest>().where((e) => !e.cloud).listen((e) => unawaited(explainImint(e))))
       ..add(ctx.bus.on<SearchCorpus>().listen((c) => library.setDocs(c.name, c.docs)))
       ..add(ctx.bus.on<TensionReport>().listen((t) => library.setDocs('tension', Search.tension(t))))
       ..add(ctx.bus.on<WarningBoard>().listen((w) => library.setDocs('guerra', Search.warnings(w))))
@@ -676,6 +682,70 @@ class AiModule implements SurvivalModule {
       _evaluating = false;
     }
   }
+
+  // ── Vigía por satélite ──────────────────────────────────────────────────
+
+  /// «Cómo estaba y cómo está ahora»: el modelo de visión mira el antes y el
+  /// después y su respuesta se valida contra lo medido. Si no hay modelo de
+  /// visión, si falla o si estamos en ahorro, la explicación sale de las
+  /// reglas: siempre hay explicación ([ImintExplainResult.failed] dice
+  /// entonces por qué no la escribió la IA). Va por detrás del resto, salvo
+  /// los cambios importantes, que van con el resumen.
+  Future<ImintExplainResult?> explainImint(ImintExplainRequest e) async {
+    final modelId = _active[AiTask.vision];
+    ImintExplainResult pub(ImintExplanation x, {String? failed}) {
+      final r = ImintExplainResult(source: id, at: _ctx.now(), id: e.id, explanation: x, failed: failed);
+      _ctx.bus.publish(r);
+      return r;
+    }
+
+    ImintExplainResult rules(String why) => pub(
+      ImintExplain.rules(e.site, e.change, beforeLabel: e.beforeLabel, afterLabel: e.afterLabel),
+      failed: '$why Explicación por reglas.',
+    );
+
+    if (!_supported || modelId == null) return rules('Sin modelo de visión.');
+    if (e.before.isEmpty || e.after.isEmpty) return rules('Faltan las imágenes de antes o de después.');
+    if (_ctx.energyMode.value == EnergyMode.saver) return rules('Modo ahorro: la IA espera.');
+    final priority = e.change.level == ChangeLevel.warning ? AiPriority.brief : AiPriority.background;
+    try {
+      final raw = await scheduler.run(priority, () async {
+        _working(modelId, true);
+        try {
+          final buf = StringBuffer();
+          await _rt
+              .generateVision(
+                modelId,
+                system: ImintPrompt.system,
+                prompt: ImintPrompt.user(e),
+                images: [_bytes(e.before), _bytes(e.after)],
+                maxOutputTokens: ImintPrompt.maxOutputTokens,
+              )
+              .timeout(timeout)
+              .forEach(buf.write);
+          return buf.toString();
+        } finally {
+          _working(modelId, false);
+          _chatUsed();
+        }
+      }, key: 'imint:${e.id}');
+      final x = ImintExplain.validate(
+        raw,
+        site: e.site,
+        change: e.change,
+        by: ImintPrompt.by(modelId),
+        context: [e.beforeLabel, e.afterLabel],
+      );
+      if (x == null) return rules('La IA no devolvió el JSON pedido.');
+      return pub(x);
+    } on AiSuperseded {
+      return null; // la misma petición, más nueva, ya está en la cola
+    } catch (err) {
+      return rules(err is TimeoutException ? 'El modelo de visión tardó demasiado.' : 'El modelo de visión falló ($err).');
+    }
+  }
+
+  static Uint8List _bytes(List<int> b) => b is Uint8List ? b : Uint8List.fromList(b);
 
   final _groups = <String, VectorStore>{};
   String? _groupModel;
