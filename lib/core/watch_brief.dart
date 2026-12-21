@@ -16,6 +16,7 @@ class DailyBriefing extends AppEvent {
     this.sourcesOk = 0,
     this.sourcesTotal = 0,
     this.stale = const [],
+    this.translated = const {},
   });
 
   /// Día del briefing (aaaa-mm-dd, hora local).
@@ -30,6 +31,11 @@ class DailyBriefing extends AppEvent {
   /// Fuentes sin datos recientes (para no confundir silencio con calma).
   final List<String> stale;
 
+  /// Frases con algo traducido (texto en español → su original).
+  final Map<String, BriefTranslation> translated;
+
+  BriefTranslation? translationOf(BriefItem i) => translated[i.text];
+
   List<BriefItem> of(BriefSection s) => sections[s] ?? const [];
   bool isNew(BriefItem i) => newSinceYesterday.contains(Briefing.key(i));
 
@@ -41,6 +47,16 @@ class DailyBriefing extends AppEvent {
 
   @override
   bool get keepHistory => false;
+}
+
+/// Una frase del briefing con algo traducido: el original y de qué idioma.
+class BriefTranslation {
+  const BriefTranslation({required this.original, required this.hint, this.doubtful = false});
+  final String original;
+
+  /// «Traducido del ruso».
+  final String hint;
+  final bool doubtful;
 }
 
 /// La redacción pulida por la IA local, por bloque. Si no hay IA, se

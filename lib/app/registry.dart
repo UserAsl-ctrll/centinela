@@ -3,7 +3,9 @@ import '../core/module.dart';
 import '../modules/ai/ai_module.dart';
 import '../modules/ai/edge_runtime.dart';
 import '../modules/ai/vector_cache.dart';
+import '../core/translate.dart';
 import 'keys/user_keys.dart';
+import 'translate/mlkit_engine.dart';
 import 'night_probe.dart';
 import '../modules/background/background_module.dart';
 import '../modules/compass/compass_module.dart';
@@ -39,6 +41,9 @@ List<SurvivalModule> buildModules() {
       parts: [SweepPart(), EastPart(), VoicesPart(), DimsPart(), CasesPart(), BriefPart()],
       disk: FileWatchDisk(),
       keys: AppWatchKeys(),
+      // Traducción al español en el móvil (ML Kit); fuera de Android/iOS,
+      // solo la IA local si la hay.
+      translator: Translator(engine: MlKitEngine.maybe()),
     ),
     EnergyModule(),
     EnvironmentModule(),

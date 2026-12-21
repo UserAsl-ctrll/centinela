@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/watch_sweep.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import '../translate/translations.dart';
 import 'world_home.dart' show openSource;
 
 Tone sweepTone(int level) => switch (level) {
@@ -70,7 +71,7 @@ class GlobalSweepCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text('LO QUE NO SALE EN TITULARES', style: Txt.caption.copyWith(fontSize: 10)),
             const SizedBox(height: 4),
-            Text(o.title, style: Txt.body.copyWith(fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis),
+            TrText(o.title, style: Txt.body.copyWith(fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
           const SizedBox(height: 8),
           Text(
@@ -123,7 +124,7 @@ class GlobalSweepScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(o.title, style: Txt.label.copyWith(fontSize: 15)),
+                  TrText(o.title, style: Txt.label.copyWith(fontSize: 15)),
                   const SizedBox(height: 6),
                   Text(o.why, style: Txt.bodySoft.copyWith(fontSize: 12)),
                 ],
@@ -190,8 +191,10 @@ class _AnomalyTile extends StatelessWidget {
               onTap: r.url.isEmpty ? null : () => openSource(r.url),
               child: Padding(
                 padding: const EdgeInsets.only(bottom: 4),
-                child: Text(
-                  '• ${r.title} — ${r.domain}',
+                child: TrText(
+                  r.title,
+                  prefix: '• ',
+                  suffix: ' — ${r.domain}',
                   style: Txt.body.copyWith(fontSize: 12),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,

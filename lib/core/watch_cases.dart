@@ -17,6 +17,7 @@ import 'dart:math' as math;
 
 import 'events.dart';
 import 'watch.dart';
+import 'watch_ai.dart';
 
 // ─────────────────────────────────────────────────────────── Pesos ──
 
@@ -412,10 +413,13 @@ abstract final class CaseEval {
 }
 
 class CasesBoard extends AppEvent {
-  const CasesBoard({required super.source, required super.at, required this.cases});
+  const CasesBoard({required super.source, required super.at, required this.cases, this.ai = const CenterAi()});
 
   /// De más reciente a más antiguo.
   final List<CaseView> cases;
+
+  /// La IA local dentro de los casos: modo, prueba y sus propuestas.
+  final CenterAi ai;
 
   @override
   bool get keepHistory => false;

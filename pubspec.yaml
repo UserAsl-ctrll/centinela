@@ -57,6 +57,9 @@ dependencies:
   html: ^0.15.6
   # Claves opcionales del usuario (Copernicus, Earthdata…), cifradas con el Keystore de Android.
   flutter_secure_storage: ^11.2.0
+  # Traducción al español dentro del móvil, sin conexión (Google ML Kit, MIT).
+  google_mlkit_translation: ^1.0.3
+  google_mlkit_language_id: ^1.0.3
 
 dev_dependencies:
   flutter_test:

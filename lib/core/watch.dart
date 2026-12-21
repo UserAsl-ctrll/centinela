@@ -149,6 +149,8 @@ class Observation {
     this.values = const {},
     this.lat,
     this.lon,
+    this.titleEs,
+    this.summaryEs,
   });
 
   /// Estable: la misma noticia vista dos veces tiene el mismo id.
@@ -172,6 +174,37 @@ class Observation {
   final double? lat;
   final double? lon;
 
+  /// Traducción al español (en el móvil) del título y del resumen. El
+  /// original se conserva siempre en [title] y [summary]: los análisis
+  /// trabajan con él y la pantalla deja verlo con un toque.
+  final String? titleEs;
+  final String? summaryEs;
+
+  bool get translated => titleEs != null || summaryEs != null;
+
+  /// Lo que se enseña: el español si lo hay, si no el original.
+  String get shownTitle => titleEs ?? title;
+  String get shownSummary => summaryEs ?? summary;
+
+  /// La misma observación con su traducción (null deja lo que hubiera).
+  Observation withSpanish({String? title, String? summary}) => Observation(
+    id: id,
+    sourceId: sourceId,
+    at: at,
+    title: this.title,
+    dimension: dimension,
+    summary: this.summary,
+    url: url,
+    lang: lang,
+    countries: countries,
+    tags: tags,
+    values: values,
+    lat: lat,
+    lon: lon,
+    titleEs: title ?? titleEs,
+    summaryEs: summary ?? summaryEs,
+  );
+
   Map<String, Object?> toJson() => {
     'id': id,
     's': sourceId,
@@ -186,6 +219,8 @@ class Observation {
     if (values.isNotEmpty) 'v': values,
     'la': ?lat,
     'lo': ?lon,
+    'te': ?titleEs,
+    'me': ?summaryEs,
   };
 
   static Observation? fromJson(Object? j) {
@@ -210,6 +245,8 @@ class Observation {
       },
       lat: (j['la'] as num?)?.toDouble(),
       lon: (j['lo'] as num?)?.toDouble(),
+      titleEs: j['te'] as String?,
+      summaryEs: j['me'] as String?,
     );
   }
 }

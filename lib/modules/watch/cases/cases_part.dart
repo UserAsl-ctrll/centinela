@@ -5,6 +5,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import '../../../core/watch.dart';
 import '../../../core/watch_cases.dart';
 import '../part.dart';
+import 'ai_desk.dart';
 import 'extract.dart';
 
 typedef AssetLoader = Future<String> Function(String path);
@@ -24,6 +25,7 @@ class CasesPart implements WatchPart {
 
   static const casesAsset = 'assets/intel/cases.json';
   static const actorsAsset = 'assets/intel/actors.json';
+  static const goldAsset = 'assets/intel/gold_claims.json';
 
   final AssetLoader _load;
   final ClaimExtractor extractor;
@@ -52,6 +54,9 @@ class CasesPart implements WatchPart {
   DateTime? _read;
 
   List<CaseView> views = const [];
+
+  /// La IA local: qué se le pide, qué propone y tus revisiones.
+  final ai = CaseAiDesk();
 
   /// Cambia el estado de una afirmación (la interfaz o la IA lo proponen;
   /// si pasa a desmentida o retractada, sale una rectificación).
@@ -95,6 +100,9 @@ class CasesPart implements WatchPart {
         );
       }
     } catch (_) {}
+    try {
+      ai.loadGold(await _load(goldAsset));
+    } catch (_) {}
     _restore(run.store.part(id));
   }
 
@@ -119,6 +127,7 @@ class CasesPart implements WatchPart {
       if (Forecast.fromJson(f) case final x?) _forecasts[x.id] = x;
     }
     _read = DateTime.tryParse('${s['read']}');
+    ai.restore(s['ai']);
   }
 
   Map<String, Object?> _state() => {
@@ -130,6 +139,7 @@ class CasesPart implements WatchPart {
     'seen': {for (final e in _seen.entries) e.key: e.value.name},
     'forecasts': [for (final f in _forecasts.values) f.toJson()],
     'read': _read?.toIso8601String(),
+    'ai': ai.state(),
   };
 
   // ───────────────────────────────────────────────── De lo que entra ──
@@ -193,7 +203,13 @@ class CasesPart implements WatchPart {
 
   // ─────────────────────────────────────────────────────── Análisis ──
 
-  List<IntelCase> get _all => [
+  IntelCase? _caseOf(String id) => _auto[id] ?? _pack.where((c) => c.id == id).firstOrNull;
+
+  List<IntelCase> _all(Map<String, SourceInfo> sources) => [
+    for (final c in _merged) ai.apply(c, auto: _auto.containsKey(c.id), source: (s) => sources[s]),
+  ];
+
+  List<IntelCase> get _merged => [
     for (final c in [..._pack, ..._auto.values])
       IntelCase(
         id: c.id,
@@ -221,21 +237,29 @@ class CasesPart implements WatchPart {
         s.id: (reliability: s.reliability, bloc: s.bloc, name: s.name),
     };
 
+    // 0. La IA: su estado, sus respuestas y tus revisiones.
+    ai.update(run, caseOf: _caseOf, auto: _auto.containsKey);
+
     // 1. Lo nuevo: a qué caso va y qué afirma.
     for (final o in run.fresh) {
       if (!CaseRules.isIncident(o)) continue;
       final target = _packFor(o) ?? _autoFor(o) ?? (CaseRules.isDisputed(o) ? _autoCase(o) : null);
       if (target == null) continue;
       final c = _auto.containsKey(target.id) ? _autoCase(o) : target;
+      var byRules = const <IntelClaim>[];
       try {
-        for (final cl in await extractor.extract(o, c, sources[o.sourceId])) {
+        byRules = await extractor.extract(o, c, sources[o.sourceId]);
+        for (final cl in byRules) {
           addClaim(cl);
         }
       } catch (_) {}
+      // Lo que las reglas no resuelven bien, a la IA (si la fuente es fiable).
+      ai.consider(o, c, byRules, sources[o.sourceId]);
     }
+    ai.send(run);
 
     // 2. Evaluar todo.
-    final cases = _all;
+    final cases = _all(sources);
     views = [
       for (final c in cases) CaseEval.evaluate(c, auto: _auto.containsKey(c.id)),
     ]..sort((a, b) => b.data.at.compareTo(a.data.at));
@@ -293,7 +317,7 @@ class CasesPart implements WatchPart {
     _updateForecasts(run, views);
 
     // 6. Publicar.
-    run.publish(CasesBoard(source: 'watch', at: run.now, cases: views));
+    run.publish(CasesBoard(source: 'watch', at: run.now, cases: views, ai: ai.board()));
     final actors = _actors;
     if (actors != null) run.publish(actors);
     run.publish(_quality(run));
@@ -430,7 +454,7 @@ class CasesPart implements WatchPart {
         out.add(
           BriefItem(
             section: BriefSection.changes,
-            text: 'Nueva afirmación en «${v.data.title}»: ${c.claimant} (${c.code}): ${c.text}',
+            text: 'Nueva afirmación en «${v.data.title}»: ${c.claimant} (${c.code}): ${c.text}${c.byAi ? ' (leída por la IA local)' : ''}',
             at: c.at,
             weight: 0.5,
             basis: [c.id],
