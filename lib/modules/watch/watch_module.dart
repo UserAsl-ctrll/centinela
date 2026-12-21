@@ -115,6 +115,10 @@ class WatchModule implements SurvivalModule {
       );
     vigilant = store.part('vigil') == true;
     if (vigilant) ctx.bus.publish(WatchVigilance(source: id, at: ctx.now(), on: true));
+    // Las partes que atienden el bus (pantallas, IA).
+    for (final l in parts.whereType<WatchListener>()) {
+      l.attach(WatchListenContext(bus: ctx.bus, readStore: () => store, net: net, now: ctx.now));
+    }
     // Lo guardado, al momento (sin esperar a la red).
     await _analyze(const [], full: false);
     _publishHealth();
@@ -247,6 +251,9 @@ class WatchModule implements SurvivalModule {
       await s.cancel();
     }
     _subs.clear();
+    for (final l in parts.whereType<WatchListener>()) {
+      await l.detach();
+    }
     await save();
     await translate?.stop();
   }

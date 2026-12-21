@@ -1,4 +1,5 @@
 import '../../core/blackboard.dart';
+import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/watch.dart';
 import 'net.dart';
@@ -75,4 +76,25 @@ abstract class WatchPart {
 
   /// Se llama al arrancar (con lo guardado) y tras cada vuelta.
   Future<void> analyze(WatchRun run);
+}
+
+/// Lo que recibe una parte que escucha el bus.
+class WatchListenContext {
+  WatchListenContext({required this.bus, required this.readStore, required this.net, required this.now});
+  final EventBus bus;
+
+  /// Da el almacén vigente del centro (se lee cada vez: el módulo lo carga
+  /// del disco al arrancar).
+  final WatchStore Function() readStore;
+  WatchStore get store => readStore();
+  final WatchNet net;
+  final DateTime Function() now;
+}
+
+/// Opcional para una parte: atender eventos del bus fuera de las vueltas
+/// (peticiones de la pantalla, respuestas de la IA). El módulo llama a
+/// [attach] al arrancar, con lo guardado ya cargado, y a [detach] al parar.
+abstract class WatchListener {
+  void attach(WatchListenContext c);
+  Future<void> detach();
 }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:centinela/core/ai.dart';
 import 'package:centinela/core/events.dart';
@@ -54,6 +55,15 @@ class FakeRuntime implements AiRuntime {
       yield '$w ';
     }
   }
+
+  @override
+  Stream<String> generateVision(
+    String modelId, {
+    required String system,
+    required String prompt,
+    required List<Uint8List> images,
+    int maxOutputTokens = 600,
+  }) => generate(modelId, system: system, prompt: prompt, maxOutputTokens: maxOutputTokens);
 
   /// Vectores de juguete: cada dimensión es un "concepto" con sus sinónimos,
   /// para comprobar que se encuentra lo que dice lo mismo con otras palabras.

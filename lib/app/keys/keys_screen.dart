@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/imagery.dart';
+import '../imint/cloud_vision.dart';
 import '../map/tile_cache.dart';
 import '../sat/sat_service.dart';
 import '../screens/world_home.dart' show openSource;
@@ -107,6 +108,19 @@ class _KeysScreenState extends State<KeysScreen> {
             style: Txt.bodySoft.copyWith(fontSize: 12),
           ),
           for (final MapEntry(key: service, value: specs) in services.entries) ...[
+            if (specs.first.id == UserKeySpecs.gemini) ...[
+              const SizedBox(height: 28),
+              Text('SEGUNDA OPINIÓN CON IA (VIGÍA POR SATÉLITE)', style: Txt.label),
+              const SizedBox(height: 4),
+              Text(
+                'Opcional: la IA del móvil ya explica cada cambio sin conexión. Con una de estas claves puedes pedir, con '
+                'un botón, que otra IA mire el mismo antes y después. Solo se manda eso (imágenes públicas Sentinel, los '
+                'datos públicos del sitio y lo medido), nunca nada tuyo. La clave se guarda cifrada en este móvil y solo va '
+                'a su servicio. Se usa la primera que haya: Gemini, OpenAI o Anthropic. Modelos por defecto: '
+                '${[for (final p in CloudVisionProvider.values) '${p.label} ${p.defaultModel}'].join(', ')}.',
+                style: Txt.bodySoft.copyWith(fontSize: 12),
+              ),
+            ],
             const SizedBox(height: 20),
             Row(
               children: [

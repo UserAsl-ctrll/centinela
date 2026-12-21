@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 /// El motor que ejecuta los modelos. El módulo de IA solo habla con esta
 /// interfaz: el adaptador real ([EdgeAiRuntime]) usa LiteRT-LM en el móvil,
 /// y los tests usan uno falso. Así se puede cambiar de motor (ONNX, llama.cpp)
@@ -15,6 +17,17 @@ abstract class AiRuntime {
 
   /// Genera texto con [modelId] y lo devuelve a trozos.
   Stream<String> generate(String modelId, {required String system, required String prompt, int maxOutputTokens = 600});
+
+  /// Como [generate], mirando además [images] (PNG o JPEG, en ese orden y
+  /// antes del texto) con un modelo de visión. Lanza [AiUnsupported] si
+  /// [modelId] no ve imágenes.
+  Stream<String> generateVision(
+    String modelId, {
+    required String system,
+    required String prompt,
+    required List<Uint8List> images,
+    int maxOutputTokens = 600,
+  });
 
   /// Vectores de [texts] con el modelo de búsqueda [modelId], en orden.
   /// [query]: true para la pregunta, false para los documentos (los modelos

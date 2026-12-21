@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app/home_page.dart';
+import 'app/imint/cloud_vision.dart';
 import 'app/registry.dart';
 import 'app/translate/translations.dart';
 import 'app/ui/appearance.dart';
@@ -11,6 +12,8 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   final host = ModuleHost(modules: buildModules());
   Translations.attach(host.bus);
+  // Segunda opinión del vigía por satélite con la IA en la nube del usuario.
+  CloudVisionService().attach(host.bus);
   final appearance = Appearance()..load();
   runApp(CentinelaApp(host: host, appearance: appearance));
 }

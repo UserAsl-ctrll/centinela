@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
@@ -20,7 +21,17 @@ class EdgeAiRuntime implements AiRuntime {
   static final _variants = <String, LiteRtLmVariant>{
     'qwen3.5-2b': LiteRtLmModels.qwen3_5_2b.int8,
     'qwen3.5-0.8b': LiteRtLmModels.qwen3_5_0_8b.mixed48H1024,
+    // gemma-4-E2B-it.litertlm (litert-community/gemma-4-E2B-it-litert-lm):
+    // texto, imagen y audio en un solo archivo; el codificador de imagen de
+    // Gemma 4 corre en la CPU.
+    'gemma-4-e2b': LiteRtLmModels.gemma4E2bIt.generic,
   };
+
+  /// Modelos que ven imágenes: se cargan con el codificador de imagen.
+  static const _vision = {'gemma-4-e2b'};
+
+  /// Imágenes por mensaje (el antes y el después).
+  static const maxImages = 2;
 
   /// Modelos de búsqueda (vectores).
   static final _embedders = <String, LiteRtEmbedderVariant>{
@@ -90,7 +101,13 @@ class EdgeAiRuntime implements AiRuntime {
     final i = await _installation(modelId);
     if (i == null) throw AiUnsupported('El modelo no está instalado');
     await FlutterEdgeAi.activateModel(i.installationId);
-    final m = await FlutterEdgeAi.getActiveModel(maxTokens: 4096, preferredBackend: PreferredBackend.cpu);
+    final vision = _vision.contains(modelId);
+    final m = await FlutterEdgeAi.getActiveModel(
+      maxTokens: 4096,
+      preferredBackend: PreferredBackend.cpu,
+      supportImage: vision ? true : null,
+      maxNumImages: vision ? maxImages : null,
+    );
     _model = m;
     _loaded = modelId;
     return m;
@@ -102,6 +119,36 @@ class EdgeAiRuntime implements AiRuntime {
     final chat = await model.openChat(temperature: 0.3, systemInstruction: system, maxOutputTokens: maxOutputTokens);
     try {
       await chat.addQueryChunk(Message.text(text: prompt, isUser: true));
+      await for (final r in chat.generateChatResponseAsync()) {
+        if (r is TextResponse) yield r.token;
+      }
+    } finally {
+      await chat.close();
+    }
+  }
+
+  /// La imagen va en el mismo mensaje que el texto, como partes:
+  /// `Message.withImages(text:, imageBytes: [...], isUser: true)`. Para
+  /// Gemma 4 el motor pone primero las imágenes y luego el texto.
+  @override
+  Stream<String> generateVision(
+    String modelId, {
+    required String system,
+    required String prompt,
+    required List<Uint8List> images,
+    int maxOutputTokens = 600,
+  }) async* {
+    if (!_vision.contains(modelId)) throw AiUnsupported('Este modelo no ve imágenes: $modelId');
+    if (images.isEmpty || images.length > maxImages) throw AiUnsupported('Hacen falta entre 1 y $maxImages imágenes');
+    final model = await _open(modelId);
+    final chat = await model.openChat(
+      temperature: 0.2,
+      systemInstruction: system,
+      maxOutputTokens: maxOutputTokens,
+      supportImage: true,
+    );
+    try {
+      await chat.addQueryChunk(Message.withImages(text: prompt, imageBytes: images, isUser: true));
       await for (final r in chat.generateChatResponseAsync()) {
         if (r is TextResponse) yield r.token;
       }
