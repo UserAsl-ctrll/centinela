@@ -321,6 +321,10 @@ enum ChangeKind {
   construction('Obras o edificios nuevos', 'Aparece suelo construido o removido donde antes no había.'),
   clearing('Desbroce o camino nuevo', 'Desaparece la vegetación de forma duradera (tala, explanada, camino).'),
   ships('Cambio de barcos', 'Cambia el número de objetos brillantes en el agua del puerto.'),
+  aircraft(
+    'Cambio de aviones grandes',
+    'Cambia de forma duradera el número de aviones grandes (30 m o más) contados a 10 m en las plataformas.',
+  ),
   flooding('Agua o inundación', 'Aparece agua donde no la había.'),
   burn('Quemado', 'Señal de incendio o zona quemada.'),
   other('Cambio sin clasificar', 'Algo cambió de forma duradera, sin una causa clara.');
@@ -473,6 +477,138 @@ class SiteStatus {
   final String? note;
 }
 
+// ─────────────────────────────────────────────────── Recuentos a 10 m ──
+
+/// Un recuento automático de objetos grandes en una pasada a 10 m: aviones
+/// de 30 m o más en las plataformas de un aeródromo ([VhrClass.largeAircraft])
+/// o barcos en el agua de un puerto ([VhrClass.ship]). Los cazas (unos 20 m,
+/// 2 píxeles) no se cuentan: a 10 m no se ven.
+///
+/// [boxes] van en coordenadas 0–1 del recuadro del sitio (ImintSite.box; x
+/// hacia el este e y hacia el sur, esquina superior izquierda). Llevan
+/// también los reflectores fijos (grúas, muelles, hangares) con estado
+/// «descartado» y su nota: no cuentan en [count], pero se pueden enseñar.
+class ObjectCount {
+  const ObjectCount({
+    required this.siteId,
+    required this.sceneId,
+    required this.at,
+    required this.sensor,
+    required this.cls,
+    required this.count,
+    this.boxes = const [],
+    this.track,
+    this.valid = 1,
+    this.joinedScene,
+  });
+
+  final String siteId;
+  final String sceneId;
+  final DateTime at;
+  final ImintSensor sensor;
+
+  /// [VhrClass.largeAircraft] o [VhrClass.ship].
+  final VhrClass cls;
+
+  /// Objetos contados (sin los reflectores fijos).
+  final int count;
+  final List<VhrBox> boxes;
+
+  /// Radar: «asc:88»… (los reflectores fijos se buscan en la misma órbita).
+  final String? track;
+
+  /// Fracción de la máscara (plataformas o agua) con datos en esta pasada.
+  final double valid;
+
+  /// Radar y óptico del mismo día juntos: la escena óptica.
+  final String? joinedScene;
+
+  /// La serie de reflectores fijos: cada órbita de radar aparte, el óptico en una.
+  String get seriesKey => sensor == ImintSensor.s1 ? 's1:${track ?? '?'}' : 's2';
+
+  /// Los recuadros que cuentan (sin los reflectores fijos).
+  List<VhrBox> get counted => [
+    for (final b in boxes)
+      if (b.status != VhrBoxStatus.rejected) b,
+  ];
+
+  /// Reflectores fijos quitados.
+  int get fixed => boxes.length - counted.length;
+
+  ObjectCount copyWith({int? count, List<VhrBox>? boxes, String? joinedScene}) => ObjectCount(
+    siteId: siteId,
+    sceneId: sceneId,
+    at: at,
+    sensor: sensor,
+    cls: cls,
+    count: count ?? this.count,
+    boxes: boxes ?? this.boxes,
+    track: track,
+    valid: valid,
+    joinedScene: joinedScene ?? this.joinedScene,
+  );
+
+  Map<String, Object?> toJson() => {
+    'site': siteId,
+    'scene': sceneId,
+    'at': at.toUtc().toIso8601String(),
+    'sensor': sensor.name,
+    'cls': cls.name,
+    'count': count,
+    'boxes': [for (final b in boxes) b.toJson()],
+    'track': ?track,
+    'valid': double.parse(valid.toStringAsFixed(3)),
+    'joined': ?joinedScene,
+  };
+
+  static ObjectCount? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final at = DateTime.tryParse('${j['at']}');
+    final sensor = ImintSensor.values.where((s) => s.name == j['sensor']).firstOrNull;
+    final cls = VhrClass.values.where((c) => c.name == j['cls']).firstOrNull;
+    if (j['site'] is! String || j['scene'] is! String || at == null || sensor == null || cls == null) return null;
+    final boxes = [for (final b in (j['boxes'] as List? ?? const [])) ?VhrBox.fromJson(b)];
+    return ObjectCount(
+      siteId: j['site'] as String,
+      sceneId: j['scene'] as String,
+      at: at,
+      sensor: sensor,
+      cls: cls,
+      count: (j['count'] as num?)?.toInt() ?? boxes.where((b) => b.status != VhrBoxStatus.rejected).length,
+      boxes: boxes,
+      track: j['track'] as String?,
+      valid: (j['valid'] as num?)?.toDouble() ?? 1,
+      joinedScene: j['joined'] as String?,
+    );
+  }
+}
+
+/// Los recuentos a 10 m de un sitio, para la pantalla y el informe.
+class SiteCounts {
+  const SiteCounts({
+    required this.siteId,
+    this.latest = const {},
+    this.series = const {},
+    this.baseline = const {},
+    this.note,
+  });
+  final String siteId;
+
+  /// El último recuento de cada clase, con sus recuadros (radar y óptico del
+  /// mismo día, juntos).
+  final Map<VhrClass, ObjectCount> latest;
+
+  /// Serie corta para el gráfico, de la más antigua a la más nueva (sin
+  /// recuadros).
+  final Map<VhrClass, List<ObjectCount>> series;
+
+  /// Mediana de la línea base de cada clase, si ya la hay.
+  final Map<VhrClass, double> baseline;
+
+  /// Por qué no se cuenta (sin máscara, sin pasadas…), si es el caso.
+  final String? note;
+}
+
 /// El tablero del vigía por satélite.
 class ImintBoard extends AppEvent {
   const ImintBoard({
@@ -487,12 +623,16 @@ class ImintBoard extends AppEvent {
     this.note,
     this.active = const [],
     this.lastReport,
+    this.counts = const {},
   });
 
   /// Todos los sitios vigilados: los del catálogo y los que añadió el usuario
   /// (estos con id que empieza por «user-»).
   final List<ImintSite> sites;
   final Map<String, SiteStatus> status;
+
+  /// Recuentos a 10 m (aviones grandes y barcos) por id de sitio.
+  final Map<String, SiteCounts> counts;
 
   /// Zonas en seguimiento activo.
   final List<ImintActiveZone> active;
