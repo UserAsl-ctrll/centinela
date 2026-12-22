@@ -33,6 +33,7 @@ import 'package:centinela/core/events.dart';
 import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/imagery.dart';
 import 'package:centinela/core/module.dart';
+import 'package:centinela/core/channels.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
 import 'package:centinela/core/remedies.dart';
@@ -623,6 +624,50 @@ void main() {
 
   // Centro de inteligencia: mensajes reales de canales OSINT del 22-12-2026.
   void intel(ModuleHost h) => h.bus.publish(intelFeed(_now));
+  // Tu cuenta de Telegram: los pasos de la hoja, con estados de ejemplo.
+  Future<void> openAccount(WidgetTester t) async {
+    await t.tap(find.byTooltip('Canales'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Tu cuenta de Telegram'));
+    await t.pumpAndSettle();
+  }
+
+  void tg(TgStep step, {String? hint, List<TgChat> chats = const []}) => testWidgets(
+    'intel: cuenta ${step.name}',
+    (t) => shot(
+      t,
+      '00e_intel_cuenta_${step.name}',
+      HomeTab.intel,
+      feed: (h) {
+        intel(h);
+        h.bus.publish(TgState(source: 'telegram', at: _now, step: step, hint: hint, me: 'Ana', chats: chats));
+      },
+      before: openAccount,
+    ),
+  );
+  tg(TgStep.needsApi);
+  tg(TgStep.needsCode, hint: 'Te ha llegado a la app de Telegram, en el chat «Telegram».');
+  tg(
+    TgStep.ready,
+    chats: [
+      TgChat(
+        id: -1001,
+        title: 'Vecinos de Kramatorsk',
+        kind: 'Supergrupo',
+        following: true,
+        lastAt: _now.subtract(const Duration(minutes: 4)),
+      ),
+      TgChat(
+        id: -1002,
+        title: 'Voluntarios Járkov',
+        kind: 'Grupo',
+        following: true,
+        lastAt: _now.subtract(const Duration(minutes: 31)),
+      ),
+      TgChat(id: -1003, title: 'Familia', kind: 'Grupo', lastAt: _now.subtract(const Duration(hours: 2))),
+      TgChat(id: -1004, title: 'Mapa del frente (privado)', kind: 'Canal', lastAt: _now.subtract(const Duration(hours: 5))),
+    ],
+  );
   testWidgets('intel', (t) => shot(t, '00_intel', HomeTab.intel, feed: intel));
   testWidgets(
     'intel: foco',

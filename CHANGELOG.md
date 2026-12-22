@@ -3,6 +3,17 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.60.0: tu cuenta de Telegram, también grupos privados (22-12-2026)
+
+- **Intel → Canales → Tu cuenta de Telegram:** entras con tu cuenta (clave de aplicación
+  de my.telegram.org, número, código y, si la tienes, contraseña) y eliges qué grupos y
+  canales leer, **también privados**. Sus mensajes salen en el centro con los demás: en
+  el mapa si nombran un sitio, traducidos, y con el filtro «Mis grupos».
+- Solo lee: no escribe, no marca nada como leído y no te pone «en línea». Los chats con
+  personas no se tocan.
+- La sesión de Telegram y los mensajes del centro se guardan cifrados en el móvil.
+  «Cerrar sesión» borra la sesión y los mensajes de tus grupos.
+
 ## v0.59.0: vuelven las noticias, sin bloqueos y traducido (22-12-2026)
 
 - **El centro de inteligencia vuelve a leer sus fuentes.** La firma que la app manda a
