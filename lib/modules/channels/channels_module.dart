@@ -367,13 +367,13 @@ class ChannelsModule implements SurvivalModule {
     if (t == null || _translating) return;
     _translating = true;
     try {
-      await _translateSome(t);
+      await _translateSome(t, max, budget);
     } finally {
       _translating = false;
     }
   }
 
-  Future<void> _translateSome(Translator t) async {
+  Future<void> _translateSome(Translator t, int max, Duration budget) async {
     if (_target != null && _target != t.target) {
       // La persona ha cambiado de idioma: lo traducido al anterior ya no vale.
       for (final p in _posts.values.toList()) {
