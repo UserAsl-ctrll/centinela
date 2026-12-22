@@ -13,6 +13,7 @@ import '../keys/keys_screen.dart';
 import '../translate/languages_screen.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'imint_reports.dart';
 import 'watch_cases.dart';
 import 'watch_dims.dart';
 import 'watch_east.dart';
@@ -98,6 +99,13 @@ class IntelHubScreen extends StatelessWidget {
               board: board.latest<ImintBoard>(),
               now: t,
               onOpen: () => ImintScreen.open(context, board: board, bus: bus, now: now),
+            ),
+            const SizedBox(height: Ui.gap),
+            // El último informe IMINT (cada 48 h) y las zonas activas.
+            ImintReportsCard(
+              board: board.latest<ImintBoard>(),
+              now: t,
+              onOpen: () => ImintReportsScreen.open(context, board: board, bus: bus, now: now),
             ),
             const SizedBox(height: Ui.gap),
             ...extraCards(board, t),

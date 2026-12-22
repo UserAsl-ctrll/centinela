@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.62.0+64
+version: 0.63.0+65
 
 environment:
   sdk: ^3.14.3
@@ -60,10 +60,16 @@ dependencies:
   # Traducción al español dentro del móvil, sin conexión (Google ML Kit, MIT).
   google_mlkit_translation: ^1.0.3
   google_mlkit_language_id: ^1.0.3
+  # Escuchar el parte con la voz del móvil (funciona sin conexión).
+  flutter_tts: ^4.2.0
   # Vigía por satélite: decodificar y pintar PNG en el móvil (MIT, Dart puro).
   image: ^4.13.1
   # Vigía por satélite: saber si la red es wifi para el tope diario de datos (BSD-3).
   connectivity_plus: ^7.0.0
+  # Informe IMINT: el PDF para el cliente (Apache-2.0, Dart puro).
+  pdf: ^3.13.1
+  # Informe IMINT: compartir el PDF (BSD-3).
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

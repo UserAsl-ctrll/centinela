@@ -10,10 +10,12 @@ import '../../core/events.dart';
 import '../../core/imint.dart';
 import '../../core/imint_explain.dart';
 import '../../core/module.dart';
+import '../../core/news.dart';
 import '../../core/personal.dart';
 import '../../core/search.dart';
 import '../../core/tension.dart';
 import '../../core/translate.dart';
+import '../../core/vhr.dart';
 import '../../core/warning.dart';
 import '../../core/watch.dart';
 import '../../core/watch_ai.dart';
@@ -21,11 +23,13 @@ import '../../core/watch_brief.dart';
 import 'briefing_prompt.dart';
 import 'extract_prompt.dart';
 import 'imint_prompt.dart';
+import 'imint_report_prompt.dart';
 import 'intel_prompt.dart';
 import 'library_index.dart';
 import 'runtime.dart';
 import 'scheduler.dart';
 import 'search_prompt.dart';
+import 'story_prompt.dart';
 import 'vector_cache.dart';
 
 /// IA local: gestiona los modelos (descargar, quitar, elegir uno por tarea)
@@ -127,9 +131,12 @@ class AiModule implements SurvivalModule {
       ..add(ctx.bus.on<AiCenterEvalRequest>().listen((e) => unawaited(evaluate(e))))
       // La segunda opinión en la nube (cloud) la atiende la app, no la IA local.
       ..add(ctx.bus.on<ImintExplainRequest>().where((e) => !e.cloud).listen((e) => unawaited(explainImint(e))))
+      ..add(ctx.bus.on<ImintReportTextRequest>().listen((e) => unawaited(reportText(e))))
       ..add(ctx.bus.on<SearchCorpus>().listen((c) => library.setDocs(c.name, c.docs)))
       ..add(ctx.bus.on<TensionReport>().listen((t) => library.setDocs('tension', Search.tension(t))))
       ..add(ctx.bus.on<WarningBoard>().listen((w) => library.setDocs('guerra', Search.warnings(w))))
+      ..add(ctx.bus.on<StoryInvestigate>().listen((e) => unawaited(investigate(e.storyId, question: e.question))))
+      ..add(ctx.bus.on<NewsBoard>().listen((b) => unawaited(_investigateTop(b))))
       ..add(
         ctx.bus.on<DailyBriefing>().listen((b) => unawaited(polish(b))),
       )
@@ -342,6 +349,80 @@ class AiModule implements SurvivalModule {
     });
     _ctx.bus.publish(out);
     return out;
+  }
+
+  /// Sucesos ya investigados → con cuántos medios (si crece mucho, se repite).
+  final _investigated = <String, int>{};
+  bool _autoStory = false;
+
+  /// Sin que nadie lo pida: los tres sucesos que más importan, de uno en uno.
+  Future<void> _investigateTop(NewsBoard b) async {
+    if (_autoStory || !_supported || _active[AiTask.intel] == null) return;
+    if (_ctx.energyMode.value == EnergyMode.saver) return;
+    _autoStory = true;
+    try {
+      for (final s in b.stories.where((s) => s.outlets.length >= 3).take(3)) {
+        final before = _investigated[s.id];
+        if (before != null && s.outlets.length < before + 3) continue;
+        await investigate(s.id, auto: true);
+      }
+    } finally {
+      _autoStory = false;
+    }
+  }
+
+  /// Cruza lo que dicen los medios de un suceso (o contesta una pregunta
+  /// sobre él). Solo con sus notas: lo que no está en ellas se marca.
+  Future<StoryDossier?> investigate(String storyId, {String? question, bool auto = false}) async {
+    final story = _ctx.blackboard.latest<NewsBoard>()?.story(storyId);
+    final modelId = _active[AiTask.intel];
+    StoryDossier pub(StoryDossier d) {
+      _ctx.bus.publish(d);
+      return d;
+    }
+
+    StoryDossier fail(String why) =>
+        pub(StoryDossier(source: id, at: _ctx.now(), storyId: storyId, question: question, failed: why));
+    if (story == null) return auto ? null : fail('Ese suceso ya no está en la lista.');
+    if (!_supported || modelId == null) return auto ? null : fail('Para que investigue, descarga un modelo de inteligencia.');
+    final ev = NewsDesk.evidence(story);
+    if (!auto) pub(StoryDossier(source: id, at: _ctx.now(), storyId: storyId, question: question, working: true));
+    try {
+      return await scheduler.run(auto ? AiPriority.brief : AiPriority.answer, () async {
+        _working(modelId, true);
+        final buf = StringBuffer();
+        try {
+          await _rt
+              .generate(
+                modelId,
+                system: StoryPrompt.system,
+                prompt: StoryPrompt.user(ev, question: question),
+                maxOutputTokens: question == null ? 420 : 220,
+              )
+              .timeout(timeout)
+              .forEach(buf.write);
+          final text = buf.toString().replaceAll(RegExp(r'[*#]+'), '').trim();
+          if (question == null) _investigated[storyId] = story.outlets.length;
+          return pub(
+            StoryDossier(
+              source: id,
+              at: _ctx.now(),
+              storyId: storyId,
+              question: question,
+              text: text,
+              evidence: ev,
+              unverified: IntelPrompt.unverified(text, ev),
+              model: modelId,
+            ),
+          );
+        } finally {
+          _working(modelId, false);
+          _chatUsed();
+        }
+      });
+    } catch (e) {
+      return auto ? null : fail(e is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $e');
+    }
   }
 
   String? _polishedDigest;
@@ -746,6 +827,68 @@ class AiModule implements SurvivalModule {
   }
 
   static Uint8List _bytes(List<int> b) => b is Uint8List ? b : Uint8List.fromList(b);
+
+  /// El texto del informe periódico del vigía por satélite: el modelo de
+  /// inteligencia redacta, por detrás del resto, a partir de los hechos que
+  /// manda el vigía (limpios y entre delimitadores) y contesta con un JSON
+  /// cerrado ([ImintReportPrompt]). Se publica el texto tal cual, con modelo
+  /// y versión del prompt: lo valida el vigía. Sin modelo, en ahorro o si
+  /// falla, [ImintReportTextResult.failed] dice por qué (el vigía tiene su
+  /// respaldo por reglas).
+  Future<ImintReportTextResult> reportText(ImintReportTextRequest e) async {
+    final modelId = _active[AiTask.intel];
+    ImintReportTextResult pub(ImintReportTextResult r) {
+      _ctx.bus.publish(r);
+      return r;
+    }
+
+    ImintReportTextResult fail(String why, {String? text}) => pub(
+      ImintReportTextResult(
+        source: id,
+        at: _ctx.now(),
+        id: e.id,
+        text: text,
+        by: modelId == null ? null : ImintReportPrompt.by(modelId),
+        failed: why,
+      ),
+    );
+
+    if (!_supported || modelId == null) return fail('Sin modelo de inteligencia.');
+    if (_ctx.energyMode.value == EnergyMode.saver) return fail('Modo ahorro: la IA espera.');
+    final facts = ImintReportPrompt.facts(e.factsJson);
+    if (facts == null) return fail('Los hechos no son un JSON válido o no caben en el modelo del móvil.');
+    try {
+      final raw = await scheduler.run(AiPriority.background, () async {
+        _working(modelId, true);
+        try {
+          final buf = StringBuffer();
+          await _rt
+              .generate(
+                modelId,
+                system: ImintReportPrompt.system,
+                prompt: ImintReportPrompt.user(facts.json, trimmed: facts.trimmed),
+                maxOutputTokens: ImintReportPrompt.maxOutputTokens,
+              )
+              .timeout(timeout)
+              .forEach(buf.write);
+          return buf.toString();
+        } finally {
+          _working(modelId, false);
+          _chatUsed();
+        }
+      }, key: 'imint-report');
+      final text = raw.trim();
+      if (text.isEmpty) return fail('El modelo no devolvió texto.');
+      if (ImintExplain.parse(text) == null) return fail('La IA no devolvió el JSON pedido.', text: text);
+      return pub(
+        ImintReportTextResult(source: id, at: _ctx.now(), id: e.id, text: text, by: ImintReportPrompt.by(modelId)),
+      );
+    } on AiSuperseded {
+      return fail('Sustituido por un informe más reciente.');
+    } catch (err) {
+      return fail(err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err');
+    }
+  }
 
   final _groups = <String, VectorStore>{};
   String? _groupModel;

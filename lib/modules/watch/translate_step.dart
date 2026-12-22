@@ -3,6 +3,7 @@ import 'dart:async';
 import '../../core/ai.dart';
 import '../../core/events.dart';
 import '../../core/module.dart';
+import '../../core/news.dart';
 import '../../core/translate.dart';
 import '../../core/watch.dart';
 import '../../core/watch_dims.dart';
@@ -158,12 +159,20 @@ class TranslateStep {
         }
       }
       pending = wants.length - n;
+      _translatedSome = _dirty;
     } finally {
       _busy = false;
       publishBook();
       publishState();
+      // Lo recién traducido, al disco: al reabrir sale ya traducido.
+      if (_translatedSome) unawaited(onIdle?.call() ?? Future<void>.value());
+      _translatedSome = false;
     }
   }
+
+  /// Guarda el estado al acabar de traducir (lo pone el módulo).
+  Future<void> Function()? onIdle;
+  bool _translatedSome = false;
 
   Future<Observation?> _observation(Observation o, {required bool summary}) async {
     final e = o.titleEs != null ? null : await translator.toSpanish(o.title, lang: o.lang, detect: o.lang == 'en' || o.sourceId == 'gdelt');
@@ -197,7 +206,16 @@ class TranslateStep {
       out[t] = _Want(t, lang: lang ?? o?.lang, obs: summary ? null : o?.id, detect: detect, summary: summary);
     }
 
-    // 1) Lo que se ve en pantalla.
+    // 1) Lo que se ve en pantalla: primero, las noticias de Hoy. Sus idiomas
+    // (francés, neerlandés…) se bajan aunque sean pocos titulares.
+    for (final (i, s) in (b.latest<NewsBoard>()?.stories ?? const <NewsStory>[]).indexed) {
+      for (final r in s.refs.take(i < 15 ? 8 : 2)) {
+        final l = Langs.canon(r.lang);
+        if (l != null && l != translator.target) translator.want(l);
+        add(r.title, lang: r.lang, obs: r.id);
+        if (i < 12 && r.summary.length > 20) add(r.summary, lang: r.lang, summary: true);
+      }
+    }
     for (final i in b.latest<EastFlankBoard>()?.incidents ?? const <EastIncident>[]) {
       add(i.title, obs: i.id);
     }

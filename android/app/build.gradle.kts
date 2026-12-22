@@ -51,6 +51,11 @@ android {
 
     buildTypes {
         release {
+            // Sin R8: quitaba los constructores que Google ML Kit busca por su
+            // nombre y el traductor no llegaba a registrarse (hasta la v0.62 el
+            // APK no traducía nada). El APK casi no crece: pesan las librerías nativas.
+            isMinifyEnabled = false
+            isShrinkResources = false
             signingConfig = signingConfigs.findByName("fixed") ?: signingConfigs.getByName("debug")
         }
     }

@@ -215,6 +215,7 @@ class ChannelsModule implements SurvivalModule {
       _publish();
     } finally {
       _running = false;
+      _drain();
     }
   }
 
@@ -339,6 +340,7 @@ class ChannelsModule implements SurvivalModule {
     _target = t.target;
     final until = DateTime.now().add(budget);
     var n = 0;
+    var done = 0;
     for (final p in _sorted()) {
       if (n >= max || DateTime.now().isAfter(until)) break;
       if (p.textEs != null) continue;
@@ -346,7 +348,11 @@ class ChannelsModule implements SurvivalModule {
       try {
         // want: el idioma del canal se baja solo aunque el centro no lo use.
         final e = await t.toSpanish(p.text, max: Translator.maxSummary, want: true);
-        if (e != null) _posts[p.id] = p.withSpanish(e.es);
+        if (e != null) {
+          _posts[p.id] = p.withSpanish(e.es);
+          // Se van viendo según salen, no al acabar con todos.
+          if (++done % 10 == 0) _publish();
+        }
       } catch (_) {}
     }
   }
@@ -354,7 +360,13 @@ class ChannelsModule implements SurvivalModule {
   /// Al cambiar el idioma o bajar un modelo: traducir ya, sin esperar a la vuelta.
   Future<void> _onTranslation(TranslationState s) async {
     final t = translator;
-    if (t == null || _running) return;
+    if (t == null) return;
+    if (_running) {
+      // Ocupado: se mira en cuanto acabe (antes este aviso se perdía y lo
+      // recién bajado no se usaba hasta mucho después).
+      _pendingState = s;
+      return;
+    }
     final retarget = _target != null && _target != t.target;
     final fresh = s.downloaded.difference(_models);
     _models = s.downloaded;
@@ -368,7 +380,16 @@ class ChannelsModule implements SurvivalModule {
     } catch (_) {
     } finally {
       _running = false;
+      _drain();
     }
+  }
+
+  TranslationState? _pendingState;
+
+  void _drain() {
+    final s = _pendingState;
+    _pendingState = null;
+    if (s != null) unawaited(_onTranslation(s));
   }
 
   Set<String> _models = const {};

@@ -938,6 +938,15 @@ class WorldFeedStatus {
   final String? error;
 }
 
+/// La última vuelta al mundo no salió bien: por qué.
+class WorldTrouble extends AppEvent {
+  const WorldTrouble({required super.source, required super.at, required this.why});
+  final String why;
+
+  @override
+  bool get keepHistory => false;
+}
+
 /// Foto del mundo tras cada vuelta del módulo OSINT. Sustituye a la anterior.
 class WorldSnapshot extends AppEvent {
   const WorldSnapshot({

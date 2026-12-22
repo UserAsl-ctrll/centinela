@@ -50,6 +50,16 @@ jobs:
             echo "::warning::Sin el secreto CENTINELA_KEYSTORE: se firma con la clave de pruebas"
           fi
       - run: flutter build apk --release
+        env:
+          CENTINELA_KEY_PASSWORD: ${{ secrets.CENTINELA_KEY_PASSWORD || 'centinela-firma' }}
+      # El fallo de la v0.62: el APK compilaba, pero sin las piezas del
+      # traductor. Si vuelve a pasar, que no se publique.
+      - name: El APK lleva el traductor entero
+        run: |
+          mkdir -p /tmp/dex && unzip -qo build/app/outputs/flutter-apk/app-release.apk 'classes*.dex' -d /tmp/dex
+          grep -qa 'com/google/mlkit/nl/translate/NaturalLanguageTranslateRegistrar' /tmp/dex/*.dex
+          grep -qa 'com/google_mlkit_translation/GoogleMlKitTranslationPlugin' /tmp/dex/*.dex
+          test ! -f build/app/outputs/mapping/release/mapping.txt
       - uses: actions/upload-artifact@v4
         with:
           name: centinela-apk
