@@ -716,8 +716,7 @@ class Wayback {
       final rels = await withLocalChanges(site.lat, site.lon);
       // Los metadatos de una versión en un punto no cambian: se reutilizan.
       final known = <int, WaybackMeta>{
-        for (final v in old?.versions ?? const <WaybackVersion>[])
-          if (v.meta case final m?) v.release.number: m,
+        for (final v in old?.versions ?? const <WaybackVersion>[]) v.release.number: ?v.meta,
       };
       final metas = List<WaybackMeta?>.filled(rels.length, null);
       for (var i = 0; i < rels.length; i += 4) {
