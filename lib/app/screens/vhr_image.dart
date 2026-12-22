@@ -680,7 +680,11 @@ class _VhrImageScreenState extends State<VhrImageScreen> {
                     _drawing = null;
                     _start = null;
                   });
-                  if (r != null && r.width * w >= 6 && r.height * h >= 6) unawaited(_addBox(r));
+                  // Uno cada vez: al soltar, se elige la clase y se vuelve a tocar recuadros.
+                  if (r != null && r.width * w >= 6 && r.height * h >= 6) {
+                    setState(() => _adding = false);
+                    unawaited(_addBox(r));
+                  }
                 },
               ),
             ),
@@ -1031,19 +1035,24 @@ class _BoxSheetState extends State<_BoxSheet> {
             const SizedBox(height: 18),
             Row(
               children: [
-                if (b.status != VhrBoxStatus.rejected)
-                  OutlinedButton.icon(
-                    key: const ValueKey('vhr-box-reject'),
-                    onPressed: () => Navigator.pop(context, _out(VhrBoxStatus.rejected)),
-                    icon: Icon(Icons.block_rounded, size: 18, color: Tone.red.fg),
-                    label: const Text('Descartar'),
+                if (b.status != VhrBoxStatus.rejected) ...[
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const ValueKey('vhr-box-reject'),
+                      onPressed: () => Navigator.pop(context, _out(VhrBoxStatus.rejected)),
+                      icon: Icon(Icons.block_rounded, size: 18, color: Tone.red.fg),
+                      label: const Text('Descartar'),
+                    ),
                   ),
-                const Spacer(),
-                FilledButton.icon(
-                  key: const ValueKey('vhr-box-confirm'),
-                  onPressed: () => Navigator.pop(context, _out(VhrBoxStatus.confirmed)),
-                  icon: const Icon(Icons.check_rounded, size: 18),
-                  label: Text(b.status == VhrBoxStatus.rejected ? 'Recuperar' : 'Confirmar'),
+                  const SizedBox(width: 10),
+                ],
+                Expanded(
+                  child: FilledButton.icon(
+                    key: const ValueKey('vhr-box-confirm'),
+                    onPressed: () => Navigator.pop(context, _out(VhrBoxStatus.confirmed)),
+                    icon: const Icon(Icons.check_rounded, size: 18),
+                    label: Text(b.status == VhrBoxStatus.rejected ? 'Recuperar' : 'Confirmar'),
+                  ),
                 ),
               ],
             ),

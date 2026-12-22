@@ -1110,6 +1110,8 @@ void main() {
         (board, bus) => ImintSiteScreen(board: board, bus: bus, now: () => _now, siteId: vhrDemoSite),
         height: 1900,
         before: (t) async {
+          await t.scrollUntilVisible(find.byKey(const ValueKey('vhr-section')), 500, scrollable: find.byType(Scrollable).first);
+          await t.pump();
           await t.ensureVisible(find.byKey(const ValueKey('vhr-section')));
           await t.pump();
           await t.drag(find.byType(ListView).first, const Offset(0, 70));

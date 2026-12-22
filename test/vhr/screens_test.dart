@@ -170,6 +170,7 @@ void main() {
       await tester.dragFrom(c - const Offset(40, 30), const Offset(70, 50));
       await tester.pumpAndSettle();
       expect(find.text('Recuadro nuevo'), findsOneWidget);
+      expect(find.byKey(const ValueKey('vhr-draw')), findsNothing, reason: 'uno cada vez');
       await tester.tap(find.byKey(const ValueKey('vhr-cls:armored')));
       await tester.pump();
       await tester.tap(find.byKey(const ValueKey('vhr-box-confirm')));
@@ -252,6 +253,7 @@ void main() {
         credit: 'Umbra',
         sar: true,
       );
+      await tester.pumpWidget(const SizedBox());
       await tester.pumpWidget(app(VhrCompareScreen(board: r.board, before: far, after: image(vhrDemoNow))));
       await tester.pump();
       expect(find.byKey(const ValueKey('vhr-side-by-side')), findsOneWidget);
@@ -445,7 +447,8 @@ void main() {
       expect(find.text('Zonas activas · 2'), findsOneWidget);
       expect(find.byKey(const ValueKey('imint-reports')), findsOneWidget);
 
-      await tester.longPress(find.byType(TileMap));
+      // En una esquina, lejos de las marcas (que tienen su propio aviso al mantener).
+      await tester.longPressAt(tester.getTopLeft(find.byType(TileMap)) + const Offset(24, 24));
       await tester.pumpAndSettle();
       expect(find.text('Vigilar un sitio propio'), findsOneWidget);
       final coords = tester.widget<TextField>(find.byKey(const ValueKey('user-site-coords'))).controller!.text;
@@ -471,7 +474,7 @@ void main() {
   group('informes', () {
     testWidgets('lista: historial y último, «Analizar ahora» y la vista con todas sus partes', (tester) async {
       SharedPreferences.setMockInitialValues({});
-      tall(tester, 5200);
+      tall(tester, 12000);
       final last = vhrDemoReport(now);
       final old = vhrDemoReport(now, id: 'imint-20261215', ago: const Duration(hours: 51));
       final r = await rig(
@@ -523,7 +526,7 @@ void main() {
 
     testWidgets('el botón de exportar dice qué falta y no exporta', (tester) async {
       SharedPreferences.setMockInitialValues({});
-      tall(tester, 5200);
+      tall(tester, 12000);
       final r = await rig(tester, imint: demoImint(), hub: vhrDemoHub(now, images, prevReviewed: false));
       await tester.pumpWidget(app(ImintReportScreen(board: r.board, bus: r.bus, now: () => now, report: vhrDemoReport(now))));
       await tester.pump();

@@ -58,7 +58,14 @@ class VhrPill extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (icon case final i?) ...[Icon(i, size: 12, color: tone.fg), const SizedBox(width: 4)],
-        Text(text, style: Txt.label.copyWith(fontSize: 11.5, fontWeight: FontWeight.w600)),
+        Flexible(
+          child: Text(
+            text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Txt.label.copyWith(fontSize: 11.5, fontWeight: FontWeight.w600),
+          ),
+        ),
       ],
     ),
   );
