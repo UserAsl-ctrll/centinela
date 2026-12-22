@@ -796,8 +796,8 @@ class IoSkyfiHttp implements SkyfiHttp {
 class SkyfiSource extends VhrOrderSource {
   SkyfiSource({
     UserKeys? keys,
-    SkyfiHttp? http,
-    Uri? base,
+    this.http,
+    this.base,
     Future<Directory?> Function()? dir,
     DateTime Function()? clock,
     Future<void> Function(Duration)? sleep,
@@ -807,15 +807,15 @@ class SkyfiSource extends VhrOrderSource {
     this.searchKm = 1.0,
     this.lookBack = const Duration(days: 365),
   }) : keys = keys ?? UserKeys(),
-       _http = http,
-       _base = base,
        _dirFn = dir ?? VhrService.defaultDir,
        _now = clock ?? DateTime.now,
        _sleep = sleep ?? Future<void>.delayed;
 
   final UserKeys keys;
-  final SkyfiHttp? _http;
-  final Uri? _base;
+
+  /// Transporte y dirección de la API (las pruebas ponen los suyos).
+  final SkyfiHttp? http;
+  final Uri? base;
   final Future<Directory?> Function() _dirFn;
   final DateTime Function() _now;
   final Future<void> Function(Duration) _sleep;
@@ -849,7 +849,7 @@ class SkyfiSource extends VhrOrderSource {
   Future<SkyfiClient> _client() async {
     final k = await _key();
     if (k.isEmpty) throw const SkyfiException(401, 'Falta la clave de SkyFi (Fuentes y claves).');
-    return SkyfiClient(key: k, http: _http, base: _base, sleep: _sleep);
+    return SkyfiClient(key: k, http: http, base: base, sleep: _sleep);
   }
 
   /// Si una imagen del archivo vale para el catálogo.

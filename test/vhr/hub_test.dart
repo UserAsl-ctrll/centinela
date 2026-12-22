@@ -819,10 +819,10 @@ void main() {
 
   group('GeoTIFF', () {
     test('UTM de WGS84 igual que la referencia de Krüger (al centímetro)', () {
-      final (x, y) = GeoTiffCrs.utm(lat, lon, 35);
+      final (x, y) = GeoTiffCrs.utmForward(lat, lon, 35);
       expect(x, closeTo(east, 0.01));
       expect(y, closeTo(north, 0.01));
-      final (sx, sy) = GeoTiffCrs.utm(-33.9, 18.4, 34, south: true);
+      final (sx, sy) = GeoTiffCrs.utmForward(-33.9, 18.4, 34, south: true);
       expect(sx, closeTo(259583.2217, 0.01));
       expect(sy, closeTo(6245888.0455, 0.01));
       expect(GeoTiffCrs.fromEpsg(32635)!.zone, 35);

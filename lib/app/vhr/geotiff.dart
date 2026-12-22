@@ -115,14 +115,14 @@ class GeoTiffCrs {
       _a * lon * math.pi / 180,
       _a * math.log(math.tan(math.pi / 4 + lat.clamp(-85.0, 85.0) * math.pi / 360)),
     ),
-    GeoTiffCrsKind.utm => utm(lat, lon, zone, south: south),
+    GeoTiffCrsKind.utm => utmForward(lat, lon, zone, south: south),
   };
 
   static const _a = 6378137.0;
 
   /// Transversa de Mercator de WGS84 (fórmulas de Snyder; menos de un
   /// milímetro de diferencia con las series de Krüger dentro de la zona).
-  static (double, double) utm(double lat, double lon, int zone, {bool south = false}) {
+  static (double, double) utmForward(double lat, double lon, int zone, {bool south = false}) {
     const f = 1 / 298.257223563;
     const k0 = 0.9996;
     const e2 = f * (2 - f);
