@@ -532,14 +532,18 @@ Reglas (las hace cumplir `test/architecture_test.dart`):
 
 ## Interfaz
 
-Fondo gris claro y tarjetas blancas muy redondeadas. Cada tarjeta lleva una cabecera
-corta en mayúsculas: a la izquierda, qué es (LUZ, EMERGENCIA…); a la derecha, en naranja,
-el dato que importa ahora (PUESTA 16:53, 4,2 KM AL NE). Las cifras grandes van en trazo
-fino. Abajo, una barra de navegación flotante con el elemento activo en negro. Tema claro
-u oscuro. Capturas en `tool/screenshots/goldens/` (las `6_*` son del tema oscuro).
+Minimalista: fondo gris claro y tarjetas blancas planas, sin sombra. Cada tarjeta lleva
+una cabecera corta en gris y sin mayúsculas: a la izquierda, qué es (Luz, Emergencia…);
+a la derecha, el dato que importa ahora (Puesta 16:53), en gris salvo que avise de algo.
+El color solo significa algo: rojo, ámbar y verde son estados, nunca adorno, y los iconos
+de las cabeceras van en gris salvo los rojos. Lo principal va en una cifra grande de trazo
+fino («4,1 sobre 10», «73 %») y el estado en dos tonos: negro lo que es, gris el porqué
+(«Atento. La presión cae rápido»). Abajo, una barra flotante de cinco pestañas con la
+activa en negro. Tema claro u oscuro. Capturas en `tool/screenshots/goldens/` (las `6_*`
+son del tema oscuro).
 
-La cabecera es `CardHeader` (en `lib/app/ui/components.dart`), y el color de acento,
-`Ui.accent`.
+La cabecera es `CardHeader` y la etiqueta `TagPill` (en `lib/app/ui/components.dart`);
+los tamaños y colores, en `lib/app/ui/tokens.dart`.
 
 La barra tiene cinco pestañas, siempre a la vista, y el buscador al lado. Cada una
 responde a una pregunta y cada dato sale una sola vez:

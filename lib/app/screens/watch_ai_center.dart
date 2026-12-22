@@ -208,9 +208,9 @@ class _ProposalFixSheetState extends State<ProposalFixSheet> {
           Text('Cómo se lee de verdad', style: Txt.title),
           const SizedBox(height: 4),
           Text('Tu lectura manda sobre la IA y se suma al conjunto con el que se la prueba.', style: Txt.bodySoft.copyWith(fontSize: 12)),
-          _section('POSTURA'),
+          _section('Postura'),
           _chips(AiStance.values, f.stance, (s) => s.label, (s) => f = f.copyWith(stance: s, clearTarget: s != AiStance.accuses)),
-          _section('QUIÉN LO AFIRMA'),
+          _section('Quién lo afirma'),
           DropdownButton<String>(
             isExpanded: true,
             value: f.claimant ?? _none,
@@ -218,7 +218,7 @@ class _ProposalFixSheetState extends State<ProposalFixSheet> {
             onChanged: (v) => setState(() => f = (v == null || v == _none) ? f.copyWith(clearClaimant: true) : f.copyWith(claimant: v)),
           ),
           if (f.stance == AiStance.accuses) ...[
-            _section('A QUIÉN SEÑALA'),
+            _section('A quién señala'),
             DropdownButton<String>(
               isExpanded: true,
               value: f.target ?? _none,
@@ -226,9 +226,9 @@ class _ProposalFixSheetState extends State<ProposalFixSheet> {
               onChanged: (v) => setState(() => f = (v == null || v == _none) ? f.copyWith(clearTarget: true) : f.copyWith(target: v)),
             ),
           ],
-          _section('TIPO DE PRUEBA'),
+          _section('Tipo de prueba'),
           _chips(AiProof.names.keys.toList(), f.evidence, (e) => e.label, (e) => f = f.copyWith(evidence: e)),
-          _section('SUCESO'),
+          _section('Suceso'),
           _chips(AiEventKind.values, f.event, (e) => e.label, (e) => f = f.copyWith(event: e)),
           const SizedBox(height: 20),
           Row(
@@ -288,7 +288,7 @@ class AiCenterScreen extends StatelessWidget {
             '(A–D). Las probabilidades, la matriz ACH y las alertas las sigue calculando el código.',
             style: Txt.bodySoft.copyWith(fontSize: 12),
           ),
-          _section('PRUEBA CON EL CONJUNTO DE ORO'),
+          _section('Prueba con el conjunto de oro'),
           StreamBuilder<AiCenterEval>(
             stream: bus.on<AiCenterEval>(),
             initialData: ai.eval,
@@ -318,7 +318,7 @@ class AiCenterScreen extends StatelessWidget {
             '${(AiFieldScores.minStance * 100).round()} % en la postura. Si no llega, vuelve a solo reglas.',
             style: Txt.bodySoft.copyWith(fontSize: 11),
           ),
-          _section('SUS PROPUESTAS'),
+          _section('Sus propuestas'),
           Text(
             [
               '${ai.proposals.length} propuestas',
@@ -341,10 +341,10 @@ class AiCenterScreen extends StatelessWidget {
             Text('Tus ${ai.localGold.length} revisiones se suman a la prueba completa.', style: Txt.bodySoft.copyWith(fontSize: 12)),
           ],
           if (pending.isNotEmpty) ...[
-            _section('POR REVISAR'),
+            _section('Por revisar'),
             for (final p in pending) ProposalTile(key: ValueKey(p.id), proposal: p, now: now, bus: bus),
           ],
-          _section('DEFENSAS'),
+          _section('Defensas'),
           for (final t in const [
             'El titular va como dato entre marcas; se le dice que no contiene órdenes y que no obedezca nada de lo que diga.',
             'Antes se limpia: sin HTML, enlaces, marcas de control ni caracteres invisibles, y con un límite de longitud.',

@@ -65,8 +65,11 @@ class WorldScreen extends StatelessWidget {
           if (snap == null)
             const _Waiting()
           else ...[
-            // 1. La respuesta: cómo está el mundo y si te toca.
+            // 1. La respuesta: cómo está el mundo y si te toca (y a tu familia, si hay algo que hacer).
             _StatusCard(snap, t),
+            const SizedBox(height: Ui.gap),
+            _NearCard(snap, near, t),
+            if (family != null && family.level > 1) ...[const SizedBox(height: Ui.gap), _FamilyCard(family)],
             const SizedBox(height: Ui.gap),
           ],
           // 2. Lo esencial de hoy, redactado.
@@ -90,10 +93,6 @@ class WorldScreen extends StatelessWidget {
                 ),
               ),
             ),
-            // 4. Lo que te afecta, y tu familia solo si hay que hacer algo.
-            const SizedBox(height: Ui.gap),
-            _NearCard(snap, near, t),
-            if (family != null && family.level > 1) ...[const SizedBox(height: Ui.gap), _FamilyCard(family)],
             // 5. Dónde pasa y qué pasa.
             const SizedBox(height: Ui.gap),
             _MapCard(items: snap.items),
@@ -349,77 +348,42 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = _bandTone(s.index);
-    // Lo que te afecta primero; los avisos de zonas vecinas no cuentan aquí.
-    final near = s.nearby.where((i) => i.level != WorldLevel.low && (i.affectsYou || i.feed != 'cap')).toList();
-    final trendIcon = switch (s.trend) {
-      WorldTrend.worse => Icons.trending_up_rounded,
-      WorldTrend.better => Icons.trending_down_rounded,
-      WorldTrend.steady => Icons.trending_flat_rounded,
-    };
     final checked = s.checkedAt.toLocal();
+    // Una cifra grande y el estado en dos tonos. Lo que te afecta va en la tarjeta
+    // de debajo (antes salía también aquí, en una franja roja).
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Wrap: en un móvil estrecho o con letra grande, «Sin conexión» baja de línea.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              TagPill(icon: Icons.public_rounded, label: 'Estado del mundo', tone: tone),
-              if (s.fromCache) const TagPill(icon: Icons.cloud_off_rounded, label: 'Sin conexión', tone: Tone.neutral),
-            ],
+          CardHeader(
+            tag: TagPill(icon: Icons.public_rounded, label: 'Estado del mundo', tone: tone),
+            trailing: s.fromCache ? 'Sin conexión' : 'Revisado a las ${fmtClock(checked)}',
+            trailingColor: s.fromCache ? Tone.amber.fg : null,
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Caption('Ahora'),
-                    const SizedBox(height: 6),
-                    Text(_band(s.index), style: Txt.headline),
-                    const SizedBox(height: 6),
-                    Text(_summary(), style: Txt.bodySoft, maxLines: 4, overflow: TextOverflow.ellipsis),
-                  ],
+          const SizedBox(height: 18),
+          BigNumber(value: fmt1(s.index / 10), unit: 'sobre 10'),
+          const SizedBox(height: 12),
+          ToneBar(value: s.index / 100, tone: tone),
+          const SizedBox(height: 16),
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: '${_band(s.index)}. '),
+                TextSpan(
+                  text: _summary(),
+                  style: TextStyle(color: Ui.sheetGrey),
                 ),
-              ),
-              const SizedBox(width: 12),
-              ScoreRing(score: s.index / 10, tone: tone, icon: trendIcon),
-            ],
+              ],
+            ),
+            style: Txt.label.copyWith(fontSize: 16, height: 1.4, fontWeight: FontWeight.w600),
           ),
-          if (near.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: Tone.red.bg, borderRadius: BorderRadius.circular(Ui.rInner)),
-              child: Row(
-                children: [
-                  Icon(Icons.near_me_rounded, size: 16, color: Tone.red.fg),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      near.first.affectsYou
-                          ? 'Te afecta: ${near.first.title}'
-                          : 'Cerca de ti: ${near.first.title} a ${near.first.distanceKm!.round()} km',
-                      style: Txt.label.copyWith(fontSize: 13, color: Tone.red.fg),
-                    ),
-                  ),
-                ],
-              ),
+          if (s.fromCache) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Datos guardados de las ${fmtClock(checked)} (${fmtAgo(s.checkedAt, now)}).',
+              style: Txt.bodySoft.copyWith(fontSize: 12, color: Ui.inkFaint),
             ),
           ],
-          Divider(height: 28, color: Ui.line),
-          Text(
-            s.fromCache
-                ? 'Datos guardados de las ${fmtClock(checked)} (${fmtAgo(s.checkedAt, now)}).'
-                : 'Revisado a las ${fmtClock(checked)}'
-                      '${s.nextCheckAt == null ? '' : ' · próxima a las ${fmtClock(s.nextCheckAt!.toLocal())}'}.',
-            style: Txt.bodySoft.copyWith(fontSize: 12, color: Ui.inkFaint),
-          ),
         ],
       ),
     );
@@ -757,7 +721,7 @@ class _ItemSheet extends StatelessWidget {
             ],
             if (i.refs.isNotEmpty) ...[
               const SizedBox(height: 16),
-              SourcesList(sources: i.refs, now: now, title: 'ARTÍCULOS Y DOCUMENTOS'),
+              SourcesList(sources: i.refs, now: now, title: 'Artículos y documentos'),
             ],
           ],
         ),

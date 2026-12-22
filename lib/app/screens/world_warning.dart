@@ -64,7 +64,7 @@ class WarningCard extends StatelessWidget {
         children: [
           CardHeader(
             tag: TagPill(icon: Icons.radar_outlined, label: 'Señales previas a una guerra', tone: tone),
-            trailing: (first?.level ?? WarningLevel.quiet).label.toUpperCase(),
+            trailing: (first?.level ?? WarningLevel.quiet).label,
           ),
           const SizedBox(height: 8),
           Text(
@@ -138,13 +138,13 @@ class WarningSheet extends StatelessWidget {
         _section('PAÍSES'),
         if (board.countries.isEmpty) Text('Aún sin datos de esta vuelta.', style: Txt.bodySoft),
         for (final c in board.countries.take(15)) _CountryBlock(country: c, now: now),
-        _section('LO QUE CENTINELA NO PUEDE VER'),
+        _section('Lo que Centinela no puede ver'),
         for (final b in WarningBoard.blindSpots)
           Padding(
             padding: const EdgeInsets.only(bottom: 6),
             child: Text('• $b', style: Txt.body.copyWith(fontSize: 12)),
           ),
-        _section('FUENTES'),
+        _section('Fuentes'),
         Text(
           'Hechos del vigía (embajadas, espacio aéreo, aviones militares, monedas, cortes de internet, barcos), '
           'prensa mundial por dimensión frente a lo normal de cada país (GDELT), desgaste largo (FMI y Banco Mundial) '

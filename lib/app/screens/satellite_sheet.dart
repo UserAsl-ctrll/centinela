@@ -461,7 +461,7 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
             'A 10 m se ven incendios, inundaciones, zonas quemadas, campamentos, obras nuevas o barcos grandes; '
             'no tanques ni tropas (eso es satélite de pago).',
           ),
-          _section('EL SITIO · MOSAICO SIN NUBES 2025 · 10 M'),
+          _section('El sitio · mosaico sin nubes 2025 · 10 m'),
           // Dentro de la hoja no se arrastra (se movería el mapa en vez de la
           // hoja): un toque abre el mapa del mundo en este punto.
           GestureDetector(
@@ -487,9 +487,9 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
               label: const Text('Abrir en el mapa del mundo'),
             ),
           ),
-          _section('QUÉ HA CAMBIADO · SIN CUENTA'),
+          _section('Qué ha cambiado · sin cuenta'),
           _change(),
-          _section('VISTA AMPLIA · 200 KM'),
+          _section('Vista amplia · 200 km'),
           _note('Donde sirven las imágenes diarias de la NASA: humo, incendios activos, nieve y luces de ciudades.'),
           const SizedBox(height: 8),
           FutureBuilder<(SatImage, SatImage, SatImage)>(
@@ -521,7 +521,7 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
               );
             },
           ),
-          _section('MIRARLO TÚ'),
+          _section('Mirarlo tú'),
           Wrap(
             spacing: 8,
             runSpacing: 8,

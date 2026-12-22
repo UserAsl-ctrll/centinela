@@ -535,7 +535,7 @@ class _AnswerBox extends StatelessWidget {
             children: [
               Icon(Icons.auto_awesome_rounded, size: 16, color: Tone.violet.fg),
               const SizedBox(width: 6),
-              Expanded(child: Text('RESPUESTA DE LA IA LOCAL', style: Txt.caption)),
+              Expanded(child: Text('Respuesta de la IA local', style: Txt.caption)),
               if (a.working) const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
             ],
           ),

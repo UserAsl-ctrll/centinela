@@ -55,8 +55,8 @@ void main() {
   testWidgets('por temas, con lo instalado listo para abrir', (tester) async {
     final opened = <String>[];
     await pump(tester, LibraryScreen(library: lib, catalog: Future.value(catalog), open: (_, b) => opened.add(b.id)));
-    expect(find.text('MEDICINA'), findsOneWidget);
-    expect(find.text('CULTIVO'), findsOneWidget);
+    expect(find.text('Medicina'), findsOneWidget);
+    expect(find.text('Cultivo'), findsOneWidget);
     expect(find.textContaining('1 libro en el móvil'), findsOneWidget);
     expect(find.text('Descargar · 555 MB'), findsOneWidget);
     await tester.tap(find.text('Abrir'));
@@ -82,7 +82,7 @@ void main() {
       }
     });
     await tester.pumpAndSettle();
-    expect(find.text('TUS ARCHIVOS'), findsOneWidget);
+    expect(find.text('Tus archivos'), findsOneWidget);
     expect(find.text('Biblioteca de prueba'), findsWidgets);
   });
 
@@ -94,9 +94,9 @@ void main() {
         body: SaberScreen(book: Future.value(book), library: lib),
       ),
     );
-    expect(find.text('BIBLIOTECA'), findsOneWidget);
-    expect(find.text('1 LIBRO'), findsOneWidget);
+    expect(find.text('Biblioteca'), findsOneWidget);
+    expect(find.text('1 libro'), findsOneWidget);
     expect(find.text('Abrir biblioteca'), findsOneWidget);
-    expect(find.text('PLANTAS SILVESTRES DE ESPAÑA'), findsOneWidget);
+    expect(find.text('Plantas silvestres de España'), findsOneWidget);
   });
 }

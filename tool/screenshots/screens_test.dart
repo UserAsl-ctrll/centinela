@@ -620,7 +620,7 @@ void main() {
       '2_radar',
       HomePage.panel,
       before: (t) async {
-        await t.tap(find.text('CERCA'));
+        await t.tap(find.text('Cerca'));
         await t.pumpAndSettle();
       },
     ),

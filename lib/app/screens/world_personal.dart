@@ -52,7 +52,7 @@ class PersonalCard extends StatelessWidget {
         children: [
           CardHeader(
             tag: const TagPill(icon: Icons.person_pin_circle_outlined, label: 'Lo tuyo', tone: Tone.violet),
-            trailing: p.isEmpty ? null : 'SOLO EN TU MÓVIL',
+            trailing: p.isEmpty ? null : 'Solo en tu móvil',
           ),
           const SizedBox(height: 6),
           if (p.isEmpty)
@@ -176,7 +176,7 @@ class _PersonalSheetState extends State<PersonalSheet> {
           const SizedBox(height: 6),
           Text('Se guarda solo en este móvil. No se manda a ninguna fuente ni por la malla.', style: Txt.bodySoft.copyWith(fontSize: 12)),
           const SizedBox(height: 16),
-          Text('ÁMBITOS QUE VIGILAS', style: Txt.caption),
+          Text('Ámbitos que vigilas', style: Txt.caption),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -192,7 +192,7 @@ class _PersonalSheetState extends State<PersonalSheet> {
             ],
           ),
           const SizedBox(height: 16),
-          Text('PAÍSES QUE VIGILAS ADEMÁS DEL TUYO', style: Txt.caption),
+          Text('Países que vigilas además del tuyo', style: Txt.caption),
           const SizedBox(height: 6),
           Wrap(
             spacing: 8,
@@ -220,7 +220,7 @@ class _PersonalSheetState extends State<PersonalSheet> {
               }),
             ),
           const SizedBox(height: 16),
-          Text('DE QUÉ DEPENDE TU DÍA A DÍA', style: Txt.caption),
+          Text('De qué depende tu día a día', style: Txt.caption),
           const SizedBox(height: 4),
           for (final d in Dependency.values)
             CheckboxListTile(
@@ -321,7 +321,7 @@ class TwinSheet extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 8),
-                    Text('TEN PREPARADO', style: Txt.caption),
+                    Text('Ten preparado', style: Txt.caption),
                     const SizedBox(height: 2),
                     Text(w.service.backup, style: Txt.body.copyWith(fontSize: 13)),
                   ],

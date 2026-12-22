@@ -51,7 +51,7 @@ class DimensionCard extends StatelessWidget {
         children: [
           CardHeader(
             tag: TagPill(icon: dimIcon(board.dimension), label: board.dimension.label, tone: dimTone(w)),
-            trailing: w == IndicatorState.unknown ? null : w.label.toUpperCase(),
+            trailing: w == IndicatorState.unknown ? null : w.label,
           ),
           const SizedBox(height: 8),
           Text(board.summary, style: Txt.body),
@@ -178,12 +178,12 @@ class _DimensionView extends StatelessWidget {
       Text(_notes[board.dimension] ?? '', style: Txt.bodySoft.copyWith(fontSize: 12)),
       if (board.indicators.isNotEmpty) ...[
         const SizedBox(height: 18),
-        Text('INDICADORES', style: Txt.caption),
+        Text('Indicadores', style: Txt.caption),
         const SizedBox(height: 8),
         for (final i in board.indicators) _IndicatorTile(i: i, now: now),
       ],
       const SizedBox(height: 18),
-      Text('DESTACADO', style: Txt.caption),
+      Text('Destacado', style: Txt.caption),
       const SizedBox(height: 8),
       if (board.items.isEmpty) Text('Nada destacado en los últimos días.', style: Txt.bodySoft),
       for (final it in board.items)

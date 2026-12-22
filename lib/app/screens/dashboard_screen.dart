@@ -333,14 +333,17 @@ class _NowCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               if (m.pressureHPa != null) ...[
-                InlineValue(icon: Icons.compress_rounded, text: '${m.pressureHPa!.round()} hPa'),
-                InlineValue(icon: trendIcon, text: trendText, tone: trendTone),
+                SoftChip(icon: Icons.compress_rounded, label: '${m.pressureHPa!.round()} hPa'),
+                SoftChip(
+                  icon: trendIcon,
+                  label: trendText,
+                  iconColor: trendTone == Tone.red || trendTone == Tone.amber ? trendTone.fg : null,
+                ),
               ] else
-                const InlineValue(icon: Icons.compress_rounded, text: 'Midiendo la presión'),
-              InlineValue(
+                const SoftChip(icon: Icons.compress_rounded, label: 'Midiendo la presión'),
+              SoftChip(
                 icon: Icons.groups_rounded,
-                text: m.groupPeers == 1 ? '1 del grupo al alcance' : '${m.groupPeers} del grupo al alcance',
-                tone: Tone.violet,
+                label: m.groupPeers == 1 ? '1 del grupo al alcance' : '${m.groupPeers} del grupo al alcance',
               ),
             ],
           ),

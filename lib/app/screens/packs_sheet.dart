@@ -197,7 +197,7 @@ class _PacksSheetState extends State<_PacksSheet> {
                     ),
                   )
                 else if (catalog.isNotEmpty) ...[
-                  Text('DISPONIBLES', style: Txt.caption.copyWith(letterSpacing: 0.8)),
+                  Text('Disponibles', style: Txt.caption.copyWith(letterSpacing: 0.8)),
                   const SizedBox(height: 4),
                   for (final e in catalog)
                     _CatalogRow(

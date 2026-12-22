@@ -94,7 +94,7 @@ class TensionCard extends StatelessWidget {
         children: [
           CardHeader(
             tag: TagPill(icon: Icons.groups_2_outlined, label: 'Tensión social', tone: tone),
-            trailing: r.levelLabel.toUpperCase(),
+            trailing: r.levelLabel,
           ),
           const SizedBox(height: 8),
           Text(r.headline, style: Txt.label.copyWith(fontSize: 16)),
@@ -160,7 +160,7 @@ class TensionSheet extends StatelessWidget {
             'la mayoría de las protestas son pacíficas.',
             style: Txt.bodySoft.copyWith(fontSize: 12),
           ),
-          _section('EN QUÉ PELDAÑO ESTAMOS'),
+          _section('En qué peldaño estamos'),
           _Ladder(stage: r.stage, big: true),
           const SizedBox(height: 8),
           for (final s in TensionStage.values)
@@ -171,7 +171,7 @@ class TensionSheet extends StatelessWidget {
                 style: (s == r.stage ? Txt.label : Txt.bodySoft).copyWith(fontSize: 12),
               ),
             ),
-          _section('LOS PRÓXIMOS SIETE DÍAS'),
+          _section('Los próximos siete días'),
           for (final d in r.days)
             Padding(
               padding: const EdgeInsets.only(bottom: 6),
@@ -186,10 +186,10 @@ class TensionSheet extends StatelessWidget {
               ),
             ),
           if (r.advice.isNotEmpty) ...[
-            _section('QUÉ HACER'),
+            _section('Qué hacer'),
             for (final a in r.advice) Text('• $a', style: Txt.body.copyWith(fontSize: 13)),
           ],
-          _section('POR QUÉ: LOS FACTORES Y SU TEORÍA'),
+          _section('Por qué: los factores y su teoría'),
           for (final f in r.factors)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
@@ -228,7 +228,7 @@ class TensionSheet extends StatelessWidget {
               ),
             ),
           if (r.dates.isNotEmpty) ...[
-            _section('FECHAS ANUNCIADAS Y DE RIESGO'),
+            _section('Fechas anunciadas y de riesgo'),
             for (final d in r.dates.take(8))
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
@@ -239,7 +239,7 @@ class TensionSheet extends StatelessWidget {
               ),
           ],
           if (r.places.isNotEmpty) ...[
-            _section('SITIOS QUE MÁS SE MENCIONAN HOY'),
+            _section('Sitios que más se mencionan hoy'),
             Wrap(
               spacing: 8,
               runSpacing: 8,
@@ -250,7 +250,7 @@ class TensionSheet extends StatelessWidget {
             ),
           ],
           if (r.threatLevel != null) ...[
-            _section('NIVEL DE AMENAZA OFICIAL'),
+            _section('Nivel de amenaza oficial'),
             Text(
               'OCAM: nivel ${r.threatLevel} de 4. Con 3 o más hay más policía y militares en estaciones y sitios '
               'concurridos, y más controles en grandes actos.',
@@ -258,7 +258,7 @@ class TensionSheet extends StatelessWidget {
             ),
           ],
           if (r.precedents.isNotEmpty) ...[
-            _section('ESTO YA PASÓ AQUÍ'),
+            _section('Esto ya pasó aquí'),
             for (final p in r.precedents)
               Padding(
                 padding: const EdgeInsets.only(bottom: 10),
@@ -278,7 +278,7 @@ class TensionSheet extends StatelessWidget {
                 ),
               ),
           ],
-          _section('LO QUE SE ESTÁ DICIENDO'),
+          _section('Lo que se está diciendo'),
           if (r.posts.isEmpty) Text('Nada reciente sobre protestas o altercados.', style: Txt.bodySoft),
           for (final p in r.posts.take(12))
             Padding(
@@ -298,7 +298,7 @@ class TensionSheet extends StatelessWidget {
                 ),
               ),
             ),
-          _section('TUS VIGÍAS'),
+          _section('Tus vigías'),
           WatchersEditor(board: board, bus: bus, now: now),
         ],
       ),

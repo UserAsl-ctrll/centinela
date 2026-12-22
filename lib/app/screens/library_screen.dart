@@ -114,7 +114,7 @@ class LibraryScreen extends StatelessWidget {
         ),
         for (final topic in topics) ...[
           const SizedBox(height: 22),
-          Caption(topic.toUpperCase()),
+          Caption(topic),
           const SizedBox(height: 10),
           for (final b in catalog.where((b) => b.topic == topic)) ...[
             _BookTile(library: library, book: b, onOpen: openBook),
@@ -123,7 +123,7 @@ class LibraryScreen extends StatelessWidget {
         ],
         if (own.isNotEmpty) ...[
           const SizedBox(height: 22),
-          const Caption('TUS ARCHIVOS'),
+          const Caption('Tus archivos'),
           const SizedBox(height: 10),
           for (final b in own) ...[
             _InstalledTile(library: library, book: b, onOpen: openBook),
@@ -131,7 +131,7 @@ class LibraryScreen extends StatelessWidget {
           ],
         ],
         const SizedBox(height: 22),
-        const Caption('SIN INTERNET'),
+        const Caption('Sin internet'),
         const SizedBox(height: 10),
         SurfaceCard(
           onTap: () => Navigator.of(context).push(

@@ -500,7 +500,7 @@ class _LayersSheetState extends State<_LayersSheet> {
               ),
             ],
             const SizedBox(height: 20),
-            Text('CACHÉ DEL MAPA', style: Txt.caption),
+            Text('Caché del mapa', style: Txt.caption),
             const SizedBox(height: 6),
             FutureBuilder<int>(
               future: _size,

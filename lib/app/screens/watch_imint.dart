@@ -486,7 +486,7 @@ class _ImintScreenState extends State<ImintScreen> {
       ),
       const SizedBox(height: 12),
       _data(b),
-      _section('CAMBIOS RECIENTES'),
+      _section('Cambios recientes'),
       if (changes.isEmpty)
         Text('Sin cambios en estos sitios en los últimos 60 días.', style: Txt.bodySoft.copyWith(fontSize: 13)),
       for (final c in changes.take(40))
@@ -879,9 +879,9 @@ class _ImintSiteScreenState extends State<ImintSiteScreen> {
     final changes = b.changes.where((c) => c.siteId == s.id).toList()..sort((a, c) => c.at.compareTo(a.at));
     return [
       _header(s, SiteLook.of(b, s, t)),
-      _section('ÚLTIMAS PASADAS Y CAMBIOS (60 DÍAS)'),
+      _section('Últimas pasadas y cambios (60 días)'),
       _passes(b.status[s.id], changes, t),
-      _section('CAMBIOS'),
+      _section('Cambios'),
       if (changes.isEmpty)
         Text('Sin cambios duraderos en los últimos 60 días.', style: Txt.bodySoft.copyWith(fontSize: 13)),
       for (final c in changes) ...[
@@ -1184,7 +1184,7 @@ class _ChangeCard extends StatelessWidget {
             children: [
               Icon(Icons.straighten_rounded, size: 15, color: Ui.ink),
               const SizedBox(width: 6),
-              Text('LO MEDIDO', style: Txt.caption.copyWith(color: Ui.ink)),
+              Text('Lo medido', style: Txt.caption.copyWith(color: Ui.ink)),
             ],
           ),
           const SizedBox(height: 6),

@@ -40,7 +40,7 @@ void main() {
 
     await tester.tap(find.byTooltip('Saber'));
     await tester.pumpAndSettle();
-    expect(find.text('SI ALGUIEN SE INTOXICA'), findsOneWidget);
+    expect(find.text('Si alguien se intoxica'), findsOneWidget);
     expect(find.byTooltip('Buscar en Centinela'), findsOneWidget);
 
     // El botón Actualizar pide una vuelta al módulo OSINT.
@@ -90,7 +90,7 @@ void main() {
     expect(find.text('1008 hPa'), findsOneWidget);
     expect(find.text('64'), findsOneWidget); // cifra grande de batería
     expect(find.textContaining('Atento. El tiempo va a empeorar', findRichText: true), findsOneWidget);
-    expect(find.text('Calma 7,5/10'.toUpperCase()), findsOneWidget); // un aviso: 10 − 2,5 = 7,5
+    expect(find.text('Calma 7,5/10'), findsOneWidget); // un aviso: 10 − 2,5 = 7,5
     expect(find.text('El tiempo va a empeorar'), findsNothing, reason: 'el aviso no se repite en otra lista');
     expect(find.text('ALERTAS'), findsNothing);
 
@@ -152,10 +152,10 @@ void main() {
     await tester.tap(find.byTooltip('Panel'));
     await tester.pump();
     expect(compass.last, isFalse, reason: 'fuera del mapa la brújula se apaga');
-    await tester.tap(find.text('CERCA'));
+    await tester.tap(find.text('Cerca'));
     await tester.pumpAndSettle();
     expect(find.text('Dispositivo abcd1234'), findsOneWidget);
-    expect(find.text('1 SE ACERCA'), findsOneWidget);
+    expect(find.text('1 se acerca'), findsOneWidget);
     await tester.tap(find.byTooltip('Volver'));
     await tester.pumpAndSettle();
 

@@ -50,7 +50,7 @@ void main() {
     await card(imintDemoBoard(now, usedToday: 25 * 1024 * 1024));
     expect(find.textContaining('14 sitios vigilados'), findsOneWidget);
     expect(find.textContaining('(13 ya medidos)'), findsOneWidget, reason: 'Korzunovo aún sin pasadas');
-    expect(find.text('3 EN 7 DÍAS'), findsOneWidget);
+    expect(find.text('3 en 7 días'), findsOneWidget);
     // Lo importante primero; lo de «para saber» (Rukla) y lo de hace 16 días, fuera.
     expect(find.text('Kamenka (Víborg)'), findsOneWidget);
     expect(find.text('Más vehículos o material · hace 2\u00A0días'), findsOneWidget);
@@ -148,7 +148,7 @@ void main() {
     expect(find.textContaining('Campamento militar junto a Finlandia'), findsOneWidget);
     expect(find.text('openstreetmap.org'), findsOneWidget);
     expect(find.text('es.wikipedia.org/wiki/Víborg'), findsOneWidget);
-    expect(find.text('LO MEDIDO'), findsOneWidget);
+    expect(find.text('Lo medido'), findsOneWidget);
     expect(
       find.text('Sube la señal del metal en 5 celdas (18 ha) al noroeste del recuadro; confirmado en 3 pasadas.'),
       findsOneWidget,
@@ -275,7 +275,7 @@ void main() {
     bus.publish(imintDemoBoard(now));
     await tester.pump();
     await tester.pump();
-    expect(find.text('3 EN 7 DÍAS'), findsOneWidget);
+    expect(find.text('3 en 7 días'), findsOneWidget);
     await tester.tap(find.byType(ImintCard));
     await tester.pumpAndSettle();
     expect(find.text(imintHonest), findsOneWidget);

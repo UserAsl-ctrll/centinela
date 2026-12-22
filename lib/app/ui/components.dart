@@ -14,10 +14,10 @@ class SurfaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
+      // Plana: sin sombra, el fondo gris ya separa la tarjeta.
       decoration: BoxDecoration(
         color: Ui.card,
         borderRadius: const BorderRadius.all(Radius.circular(Ui.rCard)),
-        boxShadow: Ui.shadow,
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -31,8 +31,9 @@ class SurfaceCard extends StatelessWidget {
   }
 }
 
-/// Cabecera de tarjeta: icono en el color del estado y texto en mayúsculas,
-/// gris ("BATERÍA", "LUZ"…). Para un dato a la derecha, usar [CardHeader].
+/// Cabecera de tarjeta: nombre corto en gris, sin mayúsculas ("Batería", "Luz").
+/// El icono va en gris; solo se colorea en rojo, cuando pide atención: así el color
+/// significa algo en vez de decorar. Para un dato a la derecha, usar [CardHeader].
 class TagPill extends StatelessWidget {
   const TagPill({super.key, required this.icon, required this.label, required this.tone});
   final IconData icon;
@@ -44,11 +45,11 @@ class TagPill extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: tone.fg),
+        Icon(icon, size: 14, color: tone == Tone.red ? tone.fg : Ui.inkFaint),
         const SizedBox(width: 6),
         Flexible(
           child: Text(
-            label.toUpperCase(),
+            label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Txt.caption.copyWith(color: Ui.inkSoft),
@@ -60,7 +61,7 @@ class TagPill extends StatelessWidget {
 }
 
 /// Cabecera de tarjeta completa: [tag] a la izquierda y un dato breve a la
-/// derecha en el color de acento ("ESPAÑA", "≈ 9 H 20 MIN").
+/// derecha, en gris salvo que se le dé color ("España", "Puesta 16:53").
 class CardHeader extends StatelessWidget {
   const CardHeader({super.key, required this.tag, this.trailing, this.trailingColor});
   final TagPill tag;
@@ -82,11 +83,11 @@ class CardHeader extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                trailing!.toUpperCase(),
+                trailing!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
-                style: Txt.caption.copyWith(color: trailingColor ?? Ui.accent),
+                style: Txt.caption.copyWith(color: trailingColor ?? Ui.inkFaint),
               ),
             ),
           ],
@@ -351,13 +352,13 @@ class MiniBarChart extends StatelessWidget {
   }
 }
 
-/// Texto pequeño en mayúsculas para rotular bloques.
+/// Texto pequeño en gris para rotular bloques (sin mayúsculas: se lee mejor).
 class Caption extends StatelessWidget {
   const Caption(this.text, {super.key});
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(text.toUpperCase(), style: Txt.caption);
+  Widget build(BuildContext context) => Text(text, style: Txt.caption);
 }
 
 /// Cuadrado de icono sólido (nodos de módulos, filas).

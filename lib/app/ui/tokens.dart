@@ -210,7 +210,7 @@ abstract final class Ui {
   static const onAccent = Color(0xFF111111);
 
   // Radios y espacios.
-  static const rCard = 30.0;
+  static const rCard = 24.0;
   static const rInner = 14.0;
   static const pad = 20.0;
   static const gap = 12.0;
@@ -323,10 +323,10 @@ class _TxtSet {
       label = TextStyle(fontFamily: Ui.font, fontSize: 13, height: 1.2, fontWeight: FontWeight.w500, color: p.ink),
       caption = TextStyle(
         fontFamily: Ui.font,
-        fontSize: 11.5,
+        fontSize: 12.5,
         height: 1.2,
         fontWeight: FontWeight.w500,
-        letterSpacing: 0.7,
+        letterSpacing: 0,
         color: p.inkSoft,
       ),
       mono = TextStyle(

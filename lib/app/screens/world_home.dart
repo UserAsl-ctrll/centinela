@@ -45,7 +45,7 @@ Future<void> openSource(String url) async {
 
 /// Lista de fuentes: nombre, hora, fiabilidad (A–E) y enlace al original.
 class SourcesList extends StatelessWidget {
-  const SourcesList({super.key, required this.sources, required this.now, this.title = 'FUENTES'});
+  const SourcesList({super.key, required this.sources, required this.now, this.title = 'Fuentes'});
   final List<SourceRef> sources;
   final DateTime now;
   final String title;
@@ -232,7 +232,7 @@ class ImpactSheet extends StatelessWidget {
           if (impact.chains.isEmpty)
             Text('Ahora mismo ninguna señal del mundo llega hasta aquí.', style: Txt.bodySoft)
           else ...[
-            Text('POR QUÉ TE PUEDE AFECTAR', style: Txt.caption),
+            Text('Por qué te puede afectar', style: Txt.caption),
             const SizedBox(height: 8),
             for (final c in impact.chains) ...[_ChainCard(chain: c, now: now), const SizedBox(height: Ui.gap)],
           ],
@@ -241,7 +241,7 @@ class ImpactSheet extends StatelessWidget {
           const SizedBox(height: 4),
           Text(impact.exposure, style: Txt.body),
           const SizedBox(height: 8),
-          SourcesList(sources: impact.exposureSources, now: now, title: 'DE DÓNDE SALE'),
+          SourcesList(sources: impact.exposureSources, now: now, title: 'De dónde sale'),
           const SizedBox(height: 16),
           Text(
             'Cómo se calcula: cada señal entra en un mapa de causas ("esto empuja a aquello") con una fuerza y un retraso '
@@ -578,7 +578,7 @@ class CalibrationSheet extends StatelessWidget {
                     const SizedBox(height: 8),
                     Text(c.lesson, style: Txt.body.copyWith(fontSize: 13)),
                     const SizedBox(height: 8),
-                    SourcesList(sources: c.sources, now: now, title: 'SEÑALES Y SUS FUENTES'),
+                    SourcesList(sources: c.sources, now: now, title: 'Señales y sus fuentes'),
                   ],
                 ),
               ),
@@ -910,7 +910,7 @@ class CycleSheet extends StatelessWidget {
                 ),
               ),
             ),
-          Text('LECCIONES DE LA HISTORIA', style: Txt.caption),
+          Text('Lecciones de la historia', style: Txt.caption),
           for (final l in Precedents.lessons)
             InkWell(
               onTap: () => openSource(l.url),
@@ -1026,7 +1026,7 @@ class RiskSheet extends StatelessWidget {
             style: Txt.bodySoft,
           ),
           const SizedBox(height: 16),
-          Text('DE QUÉ SALE', style: Txt.caption),
+          Text('De qué sale', style: Txt.caption),
           for (final p in risk.parts)
             InkWell(
               onTap: byId[p.itemId] == null ? null : () => onItem(byId[p.itemId]!),

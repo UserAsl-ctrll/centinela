@@ -3,6 +3,21 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.49.0: diseño minimalista (22-12-2026)
+
+Menos ruido visual en toda la app, cambiando las piezas comunes una vez.
+
+- **Sin mayúsculas:** cabeceras, rótulos y datos de la derecha en texto normal
+  («Cerca», «Puesta 16:53»), no «CERCA», «PUESTA 16:53». Los textos fijos en
+  mayúsculas de las pantallas, también.
+- **El color significa algo:** los iconos de las cabeceras van en gris y solo se
+  colorean en rojo; el dato de la derecha va en gris salvo que avise.
+- **Tarjetas planas**, sin sombra y algo menos redondeadas.
+- **Mundo:** el estado es una cifra grande («4,1 sobre 10») con su barra y la frase
+  en dos tonos. La franja roja «Te afecta» repetía la tarjeta de debajo: fuera, y
+  «Te afecta» sube justo bajo el estado.
+- **Panel:** los datos del bloque «Ahora» van en píldoras pequeñas.
+
 ## v0.48.0: una app más simple, cada dato una vez (21-12-2026)
 
 Simplificación de la interfaz: lo mismo, en menos sitio y sin repetir nada.
