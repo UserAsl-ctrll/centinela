@@ -18,8 +18,12 @@ class ModuleStatus {
 /// Arranca, para y supervisa los módulos. Un módulo que falla o no tiene
 /// hardware se marca y el resto sigue funcionando.
 class ModuleHost {
-  ModuleHost({required this.modules, EventBus? bus, DateTime Function()? clock})
-    : bus = bus ?? EventBus(),
+  ModuleHost({
+    required this.modules,
+    EventBus? bus,
+    DateTime Function()? clock,
+    this.startPatience = const Duration(seconds: 12),
+  }) : bus = bus ?? EventBus(),
       _clock = clock ?? DateTime.now {
     blackboard = Blackboard(this.bus);
     _autoSaverSub = this.bus.on<BatteryStatus>().listen(_applyEnergyPolicy);
@@ -27,6 +31,12 @@ class ModuleHost {
 
   final List<SurvivalModule> modules;
   final EventBus bus;
+
+  /// Lo que se espera a un módulo antes de pasar al siguiente. El que tarda
+  /// más (un permiso sin contestar, un almacén que no responde) sigue
+  /// arrancando por detrás, pero ya no frena a los demás: antes, uno colgado
+  /// dejaba sin arrancar el Mundo, la IA y el segundo plano.
+  final Duration startPatience;
   final DateTime Function() _clock;
   late final Blackboard blackboard;
 
@@ -41,7 +51,10 @@ class ModuleHost {
 
   Future<void> startAll() async {
     for (final m in modules) {
-      await _start(m);
+      await _start(m).timeout(
+        startPatience,
+        onTimeout: () => _set(m.id, const ModuleStatus(ModuleState.idle, 'Arrancando despacio…')),
+      );
     }
   }
 

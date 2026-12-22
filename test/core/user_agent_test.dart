@@ -24,9 +24,18 @@ void main() {
     expect(bad, isEmpty);
   });
 
-  test('HttpClient acepta la cabecera del vigía', () {
-    final c = HttpClient()..userAgent = HttpWatchNet.userAgent;
-    expect(c.userAgent, HttpWatchNet.userAgent);
-    c.close(force: true);
+  test('una petición real del vigía sale con su cabecera', () async {
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    String? seen;
+    server.listen((r) {
+      seen = r.headers.value(HttpHeaders.userAgentHeader);
+      r.response
+        ..write('ok')
+        ..close();
+    });
+    final got = await HttpWatchNet().text(Uri.parse('http://127.0.0.1:${server.port}/'));
+    await server.close(force: true);
+    expect(got, 'ok');
+    expect(seen, HttpWatchNet.userAgent);
   });
 }
