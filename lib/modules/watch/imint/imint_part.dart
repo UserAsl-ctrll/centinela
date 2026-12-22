@@ -14,6 +14,16 @@
 ///   los cambios importantes y publica el tablero y su aporte al briefing.
 /// - Atiende la pantalla: «explícame este cambio» (con la IA del móvil o la
 ///   segunda opinión) y guarda las explicaciones que llegan.
+/// - Zonas activas (sección 11): fijadas por el usuario o automáticas 14 días
+///   tras un cambio importante nuevo. Van primero en los lotes, miran el
+///   catálogo en cada vuelta (6 h) sea cual sea su prioridad y, si son del
+///   lado ruso o bielorruso, piden alta resolución (VhrCue) como mucho cada
+///   12 h, y al momento si aparece un cambio importante nuevo.
+/// - Sitios propios (id «user-…», como mucho 30): prioridad 2, solo a 10 m.
+/// - Informe cada 48 h (y a demanda): reúne los hechos, pide el texto a la IA
+///   del móvil, lo valida y, si no hay IA, falla o tarda más de 10 minutos,
+///   lo escribe por reglas. Guarda los 20 últimos y avisa (P2) en la vuelta
+///   siguiente.
 library;
 
 import 'dart:async';
@@ -23,9 +33,13 @@ import 'dart:typed_data';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../../../core/ai.dart';
+import '../../../core/events.dart';
 import '../../../core/imagery.dart';
 import '../../../core/imint.dart';
 import '../../../core/imint_detect.dart';
+import '../../../core/imint_report.dart';
+import '../../../core/vhr.dart';
 import '../../../core/watch.dart';
 import '../cases/cases_part.dart' show AssetLoader;
 import '../net.dart';
@@ -34,6 +48,7 @@ import '../store.dart';
 import 'budget.dart';
 import 'images.dart';
 import 'measure.dart';
+import 'report.dart';
 import 'scenes.dart';
 
 class ImintPart implements WatchPart, WatchListener {
@@ -89,6 +104,36 @@ class ImintPart implements WatchPart, WatchListener {
   /// La clave de la alerta de un cambio.
   static String alertKey(String changeId) => 'imint:$changeId';
 
+  /// La clave de la alerta de un informe.
+  static String reportAlertKey(String reportId) => 'imint:informe:$reportId';
+
+  /// Una zona activa automática dura tanto tras el cambio importante.
+  static const activeFor = Duration(days: 14);
+
+  /// Una zona activa del lado ruso o bielorruso pide alta resolución como
+  /// mucho tan a menudo.
+  static const cueEvery = Duration(hours: 12);
+
+  /// Sitios propios como mucho (los añade el usuario; id «user-…»).
+  static const maxUserSites = 30;
+
+  /// Cada cuánto sale el informe, cuánto se espera a la IA y cuántos se
+  /// guardan.
+  static const reportEvery = Duration(hours: 48);
+  static const reportWait = Duration(minutes: 10);
+  static const keepReports = 20;
+
+  /// Dónde se guardan los informes.
+  static const reportsPart = 'imint:informes';
+
+  /// ¿Lo añadió el usuario?
+  static bool isUserSite(String id) => id.startsWith('user-');
+
+  /// ¿Se le puede buscar alta resolución? Solo del lado ruso o bielorruso y
+  /// nunca los sitios propios.
+  static bool vhrEligible(ImintSite s) =>
+      !isUserSite(s.id) && (s.side == ImintSide.russia || s.side == ImintSide.belarus);
+
   final AssetLoader _load;
 
   /// ¿Va la conexión por una red sin medir? La da la app (wifi o cable).
@@ -117,10 +162,14 @@ class ImintPart implements WatchPart, WatchListener {
   @override
   List<Collector> get collectors => _collectors;
 
-  /// Los sitios del catálogo, por prioridad.
+  /// Los sitios vigilados (los del catálogo y los propios), por prioridad.
   List<ImintSite> sites = const [];
+  List<ImintSite> _catalog = const [];
   final _byId = <String, ImintSite>{};
-  List<Collector> _collectors = const [];
+
+  /// Los lotes: los sitios en zona activa primero.
+  final _collectors = <_Batch>[];
+  List<ImintSite> _order = const [];
   bool _catalogRead = false;
   String? _catalogNote;
 
@@ -133,6 +182,27 @@ class ImintPart implements WatchPart, WatchListener {
   final _asked = <String, DateTime>{};
   final _dirty = <String>{};
   int? _cap;
+
+  /// Sitios propios, zonas activas y última petición de alta resolución.
+  final _user = <String, ImintSite>{};
+  final _active = <String, ImintActiveZone>{};
+  final _cued = <String, DateTime>{};
+  String? _userNote;
+
+  /// Cuándo vio el vigía cada cambio por primera vez (para «nuevo»).
+  final _seen = <String, DateTime>{};
+
+  /// Informe: primera vuelta (ancla del calendario), último automático, el
+  /// que espera a la IA y el que falta avisar.
+  DateTime? _started;
+  DateTime? _reportAuto;
+  _Pending? _awaiting;
+  String? _reportAlert;
+  var _reports = <ImintReport>[];
+
+  /// Lo último de la alta resolución y de la IA del móvil.
+  VhrBoard? _vhr;
+  AiState? _ai;
 
   WatchListenContext? _ctx;
   final _subs = <StreamSubscription<dynamic>>[];
@@ -160,35 +230,87 @@ class ImintPart implements WatchPart, WatchListener {
       } catch (_) {
         _catalogNote = 'Falta el catálogo de sitios (${ImintCatalog.asset}): el vigía por satélite no vigila nada.';
       }
-      sites = [...list]
-        ..sort((a, b) {
-          final p = a.priority.compareTo(b.priority);
-          if (p != 0) return p;
-          final z = a.zone.index.compareTo(b.zone.index);
-          return z != 0 ? z : a.id.compareTo(b.id);
-        });
-      _byId
-        ..clear()
-        ..addAll({for (final s in sites) s.id: s});
-      _collectors = [
-        for (var i = 0; i * batchSize < sites.length; i++)
-          _Batch(this, i + 1, sites.sublist(i * batchSize, math.min(sites.length, (i + 1) * batchSize))),
-      ];
+      _catalog = [for (final s in list) if (!isUserSite(s.id)) s];
     }
     try {
       _restore(store.part(stateKey));
     } catch (_) {
       // Estado ilegible: se empieza de cero (las series siguen en su sitio).
     }
+    try {
+      _reports = [
+        for (final r in (store.part(reportsPart) as List? ?? const [])) ?ImintReport.fromJson(r),
+      ]..sort((a, b) => b.at.compareTo(a.at));
+    } catch (_) {
+      _reports = [];
+    }
+    _reindex();
   }
 
-  void _restore(Object? j) {
+  static int _bySite(ImintSite a, ImintSite b) {
+    final p = a.priority.compareTo(b.priority);
+    if (p != 0) return p;
+    final z = a.zone.index.compareTo(b.zone.index);
+    return z != 0 ? z : a.id.compareTo(b.id);
+  }
+
+  /// Rehace la lista de sitios (catálogo y propios) y los lotes.
+  void _reindex() {
+    sites = [..._catalog, ..._user.values]..sort(_bySite);
+    _byId
+      ..clear()
+      ..addAll({for (final s in sites) s.id: s});
+    _rebatch();
+  }
+
+  /// Los lotes: los sitios en zona activa primero y luego por prioridad. Los
+  /// recolectores se conservan (su salud va por id); solo cambia qué sitios
+  /// lleva cada uno.
+  void _rebatch() {
+    _order = [...sites]
+      ..sort((a, b) {
+        final x = _active.containsKey(a.id), y = _active.containsKey(b.id);
+        if (x != y) return x ? -1 : 1;
+        return _bySite(a, b);
+      });
+    final n = (_order.length + batchSize - 1) ~/ batchSize;
+    while (_collectors.length < n) {
+      _collectors.add(_Batch(this, _collectors.length + 1));
+    }
+    if (_collectors.length > n) _collectors.removeRange(n, _collectors.length);
+  }
+
+  /// Los sitios del lote [n] (desde 1).
+  List<ImintSite> _batchSites(int n) {
+    final i = (n - 1) * batchSize;
+    if (i < 0 || i >= _order.length) return const [];
+    return _order.sublist(i, math.min(_order.length, i + batchSize));
+  }
+
+  void _clear() {
     _state.clear();
     _changes = [];
     _explained.clear();
     _asked.clear();
     _dirty.clear();
+    _user.clear();
+    _active.clear();
+    _cued.clear();
+    _seen.clear();
+    _started = null;
+    _reportAuto = null;
+    _awaiting = null;
+    _reportAlert = null;
+    _userNote = null;
+  }
+
+  void _restore(Object? j) {
+    _clear();
     if (j is! Map) return;
+    for (final s in (j['user'] as List? ?? const [])) {
+      if (ImintSite.fromJson(s) case final x? when isUserSite(x.id)) _user[x.id] = x;
+    }
+    _reindex();
     for (final e in ((j['sites'] as Map?) ?? const {}).entries) {
       if (_byId.containsKey('${e.key}')) _state['${e.key}'] = _SiteState.fromJson(e.value);
     }
@@ -210,6 +332,20 @@ class ImintPart implements WatchPart, WatchListener {
       if (_byId.containsKey('$d')) _dirty.add('$d');
     }
     _cap = (j['cap'] as num?)?.toInt();
+    for (final z in (j['active'] as List? ?? const [])) {
+      if (ImintActiveZone.fromJson(z) case final x? when _byId.containsKey(x.siteId)) _active[x.siteId] = x;
+    }
+    DateTime? at(Object? v) => v == null ? null : DateTime.tryParse('$v');
+    for (final e in ((j['cued'] as Map?) ?? const {}).entries) {
+      if (at(e.value) case final t? when _byId.containsKey('${e.key}')) _cued['${e.key}'] = t;
+    }
+    for (final e in ((j['seen'] as Map?) ?? const {}).entries) {
+      if (at(e.value) case final t? when ids.contains('${e.key}')) _seen['${e.key}'] = t;
+    }
+    _started = at(j['started']);
+    _reportAuto = at(j['reportAuto']);
+    _awaiting = _Pending.fromJson(j['pending']);
+    _reportAlert = j['reportAlert'] as String?;
   }
 
   void _save(WatchStore store) => store.setPart(stateKey, {
@@ -222,7 +358,17 @@ class ImintPart implements WatchPart, WatchListener {
     'asked': {for (final e in _asked.entries) e.key: e.value.toUtc().toIso8601String()},
     if (_dirty.isNotEmpty) 'dirty': _dirty.toList(),
     'cap': ?_cap,
+    if (_user.isNotEmpty) 'user': [for (final s in _user.values) s.toJson()],
+    if (_active.isNotEmpty) 'active': [for (final z in _active.values) z.toJson()],
+    if (_cued.isNotEmpty) 'cued': {for (final e in _cued.entries) e.key: e.value.toUtc().toIso8601String()},
+    if (_seen.isNotEmpty) 'seen': {for (final e in _seen.entries) e.key: e.value.toUtc().toIso8601String()},
+    'started': ?_started?.toUtc().toIso8601String(),
+    'reportAuto': ?_reportAuto?.toUtc().toIso8601String(),
+    'pending': ?_awaiting?.toJson(),
+    'reportAlert': ?_reportAlert,
   });
+
+  void _saveReports(WatchStore store) => store.setPart(reportsPart, [for (final r in _reports) r.toJson()]);
 
   _SiteState _site(String id) => _state[id] ??= _SiteState();
 
@@ -317,10 +463,13 @@ class ImintPart implements WatchPart, WatchListener {
     }
     final net = budget.wrap(c.net);
     final clock = Stopwatch()..start();
-    // Primero los que llevan más tiempo sin mirarse: si el lote no da para
-    // todos, la próxima vuelta empieza por los que quedaron.
+    // Primero las zonas activas y luego los que llevan más tiempo sin
+    // mirarse: si el lote no da para todos, la próxima vuelta empieza por
+    // los que quedaron.
     final order = [...batch]
       ..sort((a, b) {
+        final x = isActive(a.id, c.now), y = isActive(b.id, c.now);
+        if (x != y) return x ? -1 : 1;
         final ta = _state[a.id]?.tried, tb = _state[b.id]?.tried;
         if (ta != tb) {
           if (ta == null) return -1;
@@ -356,7 +505,9 @@ class ImintPart implements WatchPart, WatchListener {
     final st = _site(site.id)..tried = now;
     if (st.queue.isEmpty) {
       final looked = st.looked;
-      if (st.loaded && site.priority > 1 && looked != null && now.difference(looked) < lookAgain) return;
+      // Las zonas activas miran el catálogo en cada vuelta, sea cual sea su prioridad.
+      final slow = site.priority > 1 && !isActive(site.id, now);
+      if (st.loaded && slow && looked != null && now.difference(looked) < lookAgain) return;
       final plan = await _plan(site, st, store, net, now);
       st
         ..looked = now
@@ -556,6 +707,10 @@ class ImintPart implements WatchPart, WatchListener {
   Future<void> analyze(WatchRun run) async {
     await load(run.store);
     final now = run.now;
+    _vhr = run.board.latest<VhrBoard>() ?? _vhr;
+    _ai = run.board.latest<AiState>() ?? _ai;
+    _started ??= now;
+    var rebatch = _expire(now);
     final known = {for (final c in _changes) c.id: c};
     final fresh = <SiteChange>[];
     for (final id in _dirty.toList()) {
@@ -572,14 +727,35 @@ class ImintPart implements WatchPart, WatchListener {
     final ids = {for (final c in _changes) c.id};
     _explained.removeWhere((k, _) => !ids.contains(k));
     _asked.removeWhere((k, _) => !ids.contains(k));
+    _seen.removeWhere((k, _) => !ids.contains(k));
+    for (final c in _changes) {
+      // Lo que ya se conocía sin fecha (de antes de guardarla): su inicio.
+      _seen.putIfAbsent(c.id, () => known.containsKey(c.id) ? c.since : now);
+    }
 
     // Alertas: lo nuevo y lo que sube de nivel.
+    final warnings = <SiteChange>[];
     for (final c in _changes) {
       if (c.level == ChangeLevel.info) continue;
       final prev = known[c.id];
       if (prev != null && prev.level.index >= c.level.index) continue;
       run.alert(alertFor(_byId[c.siteId]!, c, now, up: prev != null));
+      if (c.level == ChangeLevel.warning) warnings.add(c);
     }
+
+    // Un cambio importante nuevo activa su zona 14 días y, en el lado ruso o
+    // bielorruso, pide alta resolución al momento (una vez por sitio).
+    final cuedNow = <String>{};
+    for (final c in warnings) {
+      final s = _byId[c.siteId]!;
+      rebatch = _autoActivate(s, c, now) || rebatch;
+      if (vhrEligible(s) && cuedNow.add(s.id)) {
+        _cued[s.id] = now;
+        run.publish(VhrCue(source: 'watch', at: now, site: s, reason: cueReason(s, c), changeId: c.id));
+      }
+    }
+    if (rebatch) _rebatch();
+    _cueActive(run.publish, now);
 
     // La IA del móvil explica sola los cambios importantes.
     final ctx = _ctx;
@@ -592,6 +768,15 @@ class ImintPart implements WatchPart, WatchListener {
         _asked[c.id] = now;
         _track(_explain(ctx, c, cloud: false, auto: true));
       }
+    }
+
+    // Informe: cada 48 h, o el que espera a la IA; su aviso, en la vuelta.
+    _reportTick(run.store, run.publish, now);
+    final ready = _reportAlert;
+    if (ready != null) {
+      _reportAlert = null;
+      final r = _reports.where((x) => x.id == ready).firstOrNull;
+      if (r != null) run.alert(reportAlertFor(r, now));
     }
 
     _save(run.store);
@@ -622,8 +807,11 @@ class ImintPart implements WatchPart, WatchListener {
       explanations: {for (final e in _explained.entries) e.key: List.unmodifiable(e.value)},
       usedToday: budget.used(now),
       budgetToday: cap,
+      active: activeZones(now),
+      lastReport: _reports.firstOrNull,
       note:
           _catalogNote ??
+          _userNote ??
           budget.note ??
           (waiting == 0
               ? null
@@ -631,6 +819,213 @@ class ImintPart implements WatchPart, WatchListener {
                     'el resto se completa en las próximas vueltas (cada 6 horas).'),
     );
   }
+
+  // ──────────────────────────────────────────────── Zonas activas ──
+
+  /// Las zonas en seguimiento activo ahora: las fijadas primero.
+  List<ImintActiveZone> activeZones(DateTime now) => [
+    for (final z in _active.values)
+      if (!_expired(z, now)) z,
+  ]..sort((a, b) {
+    if (a.auto != b.auto) return a.auto ? 1 : -1;
+    final t = a.since.compareTo(b.since);
+    return t != 0 ? t : a.siteId.compareTo(b.siteId);
+  });
+
+  /// ¿Está [siteId] en seguimiento activo?
+  bool isActive(String siteId, DateTime now) {
+    final z = _active[siteId];
+    return z != null && !_expired(z, now);
+  }
+
+  static bool _expired(ImintActiveZone z, DateTime now) {
+    final until = z.until;
+    return z.auto && until != null && !now.isBefore(until);
+  }
+
+  /// Quita las automáticas caducadas (y las de sitios que ya no están).
+  bool _expire(DateTime now) {
+    final n = _active.length;
+    _active.removeWhere((k, z) => _expired(z, now) || !_byId.containsKey(k));
+    return _active.length != n;
+  }
+
+  /// Activa (o alarga) la zona de un cambio importante nuevo. Una fijada por
+  /// el usuario se queda como está. True si la zona es nueva.
+  bool _autoActivate(ImintSite s, SiteChange c, DateTime now) {
+    final z = _active[s.id];
+    if (z != null && !z.auto) return false;
+    _active[s.id] = ImintActiveZone(
+      siteId: s.id,
+      since: z?.since ?? now,
+      until: now.add(activeFor),
+      auto: true,
+      reason: 'Cambio importante: ${c.kind.label.toLowerCase()} desde el ${_day(c.since)}',
+    );
+    return z == null;
+  }
+
+  /// El motivo de la petición de alta resolución por un cambio importante.
+  static String cueReason(ImintSite s, SiteChange c) =>
+      'Cambio importante en ${s.name}: ${c.kind.label.toLowerCase()} desde el ${_day(c.since)}, unas ${_ha(c.areaHa)} ha '
+      '${ImintDetector.where(c.cells)} del recuadro (confianza ${(c.confidence * 100).round()} %).';
+
+  /// Las zonas activas del lado ruso o bielorruso piden alta resolución como
+  /// mucho cada [cueEvery].
+  void _cueActive(void Function(AppEvent e) publish, DateTime now) {
+    _cued.removeWhere((k, t) => !_byId.containsKey(k) || (!_active.containsKey(k) && now.difference(t) >= cueEvery));
+    for (final z in activeZones(now)) {
+      final s = _byId[z.siteId];
+      if (s == null || !vhrEligible(s)) continue;
+      final last = _cued[s.id];
+      if (last != null && now.difference(last) < cueEvery) continue;
+      _cued[s.id] = now;
+      final c = _changes.where((x) => x.siteId == s.id && x.level != ChangeLevel.info).firstOrNull;
+      final why = z.reason.trim().replaceAll(RegExp(r'[.\s]+$'), '');
+      publish(
+        VhrCue(
+          source: 'watch',
+          at: now,
+          site: s,
+          reason: 'Zona activa (${z.auto ? 'automática' : 'fijada'})${why.isEmpty ? '' : '. $why'}.',
+          changeId: c?.id,
+        ),
+      );
+    }
+  }
+
+  // ──────────────────────────────────────────────────────── Informe ──
+
+  /// Los informes guardados, el más nuevo primero.
+  List<ImintReport> get reports => List.unmodifiable(_reports);
+
+  void _reportTick(WatchStore store, void Function(AppEvent e) publish, DateTime now) {
+    final p = _awaiting;
+    if (p != null) {
+      if (p.draft == null) {
+        // Tras reiniciar, la petición se perdió con la IA: se vuelve a pedir.
+        _request(store, publish, now, id: p.id, demand: p.demand);
+      } else if (now.difference(p.at) >= reportWait) {
+        // La IA no respondió a tiempo: reglas.
+        _finish(store, publish, now, why: 'la IA del móvil no respondió en ${reportWait.inMinutes} minutos.');
+      }
+      return;
+    }
+    final anchor = _reportAuto ?? _started ?? now;
+    if (sites.isEmpty || now.difference(anchor) < reportEvery) return;
+    _reportAuto = now;
+    _request(store, publish, now);
+  }
+
+  /// Reúne los hechos y pide el texto a la IA del móvil.
+  void _request(WatchStore store, void Function(AppEvent e) publish, DateTime now, {String? id, bool demand = false}) {
+    final draft = _draft(store, id ?? _reportId(now), now);
+    _awaiting = _Pending(draft.id, now, demand: demand, draft: draft);
+    if (_ai?.supported == false) {
+      // Este móvil no puede con la IA: reglas al momento.
+      _finish(store, publish, now, why: 'este móvil no puede ejecutar la IA local.');
+      return;
+    }
+    _save(store);
+    publish(ImintReportTextRequest(source: 'watch', at: now, id: draft.id, factsJson: draft.factsJson));
+  }
+
+  /// Monta el informe con el texto de la IA (validado) o con las reglas, lo
+  /// guarda y lo publica. El aviso sale en la vuelta siguiente.
+  void _finish(
+    WatchStore store,
+    void Function(AppEvent e) publish,
+    DateTime now, {
+    String? text,
+    String? by,
+    String? why,
+  }) {
+    final p = _awaiting;
+    if (p == null) return;
+    _awaiting = null;
+    final draft = p.draft ?? _draft(store, p.id, now);
+    final valid = text == null || text.trim().isEmpty ? null : draft.validate(text);
+    final report = draft.build(
+      text: valid,
+      by: by,
+      why: why ?? (valid == null && text != null ? 'la IA no devolvió el JSON pedido.' : null),
+    );
+    _reports = [
+      report,
+      for (final r in _reports)
+        if (r.id != report.id) r,
+    ];
+    if (_reports.length > keepReports) _reports = _reports.sublist(0, keepReports);
+    _reportAlert = report.id;
+    _saveReports(store);
+    _save(store);
+    publish(ImintReportReady(source: 'watch', at: now, report: report));
+    publish(board(store, now));
+  }
+
+  ImintReportDraft _draft(WatchStore store, String id, DateTime now) {
+    final cap = _cap ?? mobileCap;
+    return ImintReportDraft.compose(
+      id: id,
+      at: now,
+      sites: [
+        for (final s in sites)
+          ImintReportSite(site: s, scenes: _state[s.id]?.scenes ?? 0, lastPass: _lastPass(_state[s.id])),
+      ],
+      changes: _changes,
+      seen: _seen,
+      active: activeZones(now),
+      vhr: _vhr,
+      reportedImages: {for (final r in _reports) ...r.imageIds},
+      usedToday: ImintBudget(store, cap: cap, clock: () => now).used(now),
+      budgetToday: cap,
+      period: reportEvery,
+    );
+  }
+
+  static DateTime? _lastPass(_SiteState? st) {
+    final a = st?.lastS1, b = st?.lastS2;
+    if (a == null) return b;
+    if (b == null) return a;
+    return a.isAfter(b) ? a : b;
+  }
+
+  /// Id del informe: la hora UTC de la petición («20261223-1200»).
+  String _reportId(DateTime now) {
+    final u = now.toUtc();
+    String two(int x) => x.toString().padLeft(2, '0');
+    final base = '${u.year}${two(u.month)}${two(u.day)}-${two(u.hour)}${two(u.minute)}';
+    var id = base;
+    for (var i = 2; _reports.any((r) => r.id == id); i++) {
+      id = '$base-$i';
+    }
+    return id;
+  }
+
+  /// El aviso de un informe listo: P2, de tipo «para saber».
+  static IntelAlert reportAlertFor(ImintReport r, DateTime now) => IntelAlert(
+    source: 'watch',
+    at: now,
+    key: reportAlertKey(r.id),
+    priority: IntelPriority.p2,
+    title: 'Informe IMINT listo',
+    what: r.bluf,
+    why: [
+      'Periodo: del ${_stamp(r.from)} al ${_stamp(r.to)}.',
+      r.by == ImintReports.rulesBy
+          ? 'Escrito por reglas (sin IA), a partir de lo medido.'
+          : 'Escrito por ${r.by} y validado contra lo medido.',
+      'Confianza: ${r.confidence.label}.',
+    ],
+    meaning:
+        'El análisis de cada 2 días del vigía por satélite: cambios medidos a 10 m, zonas en seguimiento activo y '
+        'recuentos de alta resolución revisados. No dice intenciones: lo que se ve puede ser defensa, maniobras, '
+        'señuelos o una exhibición.',
+    actions: const ['Abre el vigía por satélite para leer el informe entero.'],
+    dimension: Dimension.imagery,
+    basis: [r.id],
+    level: ChangeLevel.info.index,
+  );
 
   /// La alerta de un cambio: qué, dónde, desde cuándo, qué significa y qué
   /// no se puede saber.
@@ -702,6 +1097,12 @@ class ImintPart implements WatchPart, WatchListener {
     return '${u.day}/${u.month}/${u.year}';
   }
 
+  static String _stamp(DateTime d) {
+    final u = d.toUtc();
+    String two(int x) => x.toString().padLeft(2, '0');
+    return '${_day(u)} ${two(u.hour)}:${two(u.minute)} UTC';
+  }
+
   static String _ha(double ha) => ha >= 20 ? '${(ha / 10).round() * 10}' : '${math.max(1, ha.round())}';
 
   static String _trackName(String t) {
@@ -723,7 +1124,13 @@ class ImintPart implements WatchPart, WatchListener {
     _track(load(c.store));
     _subs
       ..add(c.bus.on<ImintAsk>().listen((e) => _track(_ask(c, e))))
-      ..add(c.bus.on<ImintExplainResult>().listen((e) => _track(_result(c, e))));
+      ..add(c.bus.on<ImintExplainResult>().listen((e) => _track(_result(c, e))))
+      ..add(c.bus.on<ImintActivate>().listen((e) => _track(_activate(c, e))))
+      ..add(c.bus.on<ImintUserSite>().listen((e) => _track(_userSite(c, e))))
+      ..add(c.bus.on<ImintReportNow>().listen((_) => _track(_reportNow(c))))
+      ..add(c.bus.on<ImintReportTextResult>().listen((e) => _track(_reportText(c, e))))
+      ..add(c.bus.on<VhrBoard>().listen((e) => _vhr = e))
+      ..add(c.bus.on<AiState>().listen((e) => _ai = e));
   }
 
   @override
@@ -851,14 +1258,138 @@ class ImintPart implements WatchPart, WatchListener {
     _save(store);
     ctx.bus.publish(board(store, ctx.now()));
   }
+
+  /// Fijar o quitar una zona activa (la pantalla).
+  Future<void> _activate(WatchListenContext ctx, ImintActivate e) async {
+    await load(ctx.store);
+    final now = ctx.now();
+    if (e.active) {
+      if (!_byId.containsKey(e.siteId)) return;
+      final why = e.reason.trim();
+      _active[e.siteId] = ImintActiveZone(
+        siteId: e.siteId,
+        since: isActive(e.siteId, now) ? _active[e.siteId]!.since : now,
+        reason: why.isEmpty ? 'Fijada por el usuario' : why,
+      );
+    } else if (_active.remove(e.siteId) == null) {
+      return;
+    }
+    _rebatch();
+    _cueActive(ctx.bus.publish, now);
+    final store = ctx.store;
+    _save(store);
+    ctx.bus.publish(board(store, now));
+  }
+
+  /// Añadir, cambiar o quitar un sitio propio (la pantalla pone zona y lado).
+  Future<void> _userSite(WatchListenContext ctx, ImintUserSite e) async {
+    await load(ctx.store);
+    final store = ctx.store;
+    final id = e.site.id;
+    if (!isUserSite(id)) return;
+    if (e.remove) {
+      if (_user.remove(id) == null) return;
+      _forget(store, id);
+      _userNote = null;
+    } else {
+      final site = _asUser(e.site);
+      final old = _user[id];
+      if (site == null) {
+        _userNote = 'Sitio propio no válido: revisa el nombre, las coordenadas y el tamaño del recuadro (hasta 25 km).';
+      } else if (old == null && _user.length >= maxUserSites) {
+        _userNote = 'Tope de $maxUserSites sitios propios: quita uno para añadir otro.';
+      } else {
+        // Si se mueve el recuadro, su serie ya no vale.
+        if (old != null && (old.lat != site.lat || old.lon != site.lon || old.halfKm != site.halfKm)) _forget(store, id);
+        _user[id] = site;
+        _userNote = null;
+      }
+    }
+    _reindex();
+    _save(store);
+    ctx.bus.publish(board(store, ctx.now()));
+  }
+
+  /// Un sitio propio tal como se vigila: validado y con prioridad 2.
+  static ImintSite? _asUser(ImintSite s) {
+    final ok = ImintCatalog.parse([s.toJson()]).firstOrNull;
+    if (ok == null || !isUserSite(ok.id)) return null;
+    return ImintSite(
+      id: ok.id,
+      name: ok.name.trim(),
+      zone: ok.zone,
+      side: ok.side,
+      kind: ok.kind,
+      lat: ok.lat,
+      lon: ok.lon,
+      halfKm: ok.halfKm,
+      why: ok.why,
+      sources: ok.sources,
+      signals: ok.signals,
+    );
+  }
+
+  /// Olvida lo medido y lo detectado de un sitio (su serie incluida).
+  void _forget(WatchStore store, String id) {
+    store.setPart(seriesPart(id), null);
+    _state.remove(id);
+    _dirty.remove(id);
+    final gone = {
+      for (final c in _changes)
+        if (c.siteId == id) c.id,
+    };
+    _changes = [
+      for (final c in _changes)
+        if (c.siteId != id) c,
+    ];
+    _explained.removeWhere((k, _) => gone.contains(k));
+    _asked.removeWhere((k, _) => gone.contains(k));
+    _seen.removeWhere((k, _) => gone.contains(k));
+    _active.remove(id);
+    _cued.remove(id);
+    _pictures.removeWhere((k, _) => k.startsWith('$id|'));
+  }
+
+  /// «Analizar ahora»: un informe fuera de calendario (uno a la vez).
+  Future<void> _reportNow(WatchListenContext ctx) async {
+    await load(ctx.store);
+    final p = _awaiting;
+    if (p != null && p.draft != null) return; // ya hay uno esperando a la IA
+    // El que se perdió al reiniciar se pide ya, con su id.
+    _request(ctx.store, ctx.bus.publish, ctx.now(), id: p?.id, demand: true);
+  }
+
+  /// El texto de la IA para el informe que espera.
+  Future<void> _reportText(WatchListenContext ctx, ImintReportTextResult r) async {
+    await load(ctx.store);
+    final p = _awaiting;
+    if (p == null || p.id != r.id) return;
+    final failed = r.failed?.trim();
+    if (failed != null && failed.isNotEmpty) {
+      _finish(ctx.store, ctx.bus.publish, ctx.now(), why: _sentence(failed));
+    } else {
+      _finish(ctx.store, ctx.bus.publish, ctx.now(), text: r.text ?? '', by: r.by);
+    }
+  }
+
+  /// [s] con minúscula inicial y punto final, para seguir a «por reglas:».
+  static String _sentence(String s) {
+    final t = s.trim();
+    if (t.isEmpty) return t;
+    final first = t.length > 1 && t[1] == t[1].toUpperCase() ? t[0] : t[0].toLowerCase();
+    final body = '$first${t.substring(1)}';
+    return RegExp(r'[.!?…]$').hasMatch(body) ? body : '$body.';
+  }
 }
 
 /// Un lote de sitios: un recolector lento.
 class _Batch implements Collector {
-  _Batch(this.part, this.n, this.sites);
+  _Batch(this.part, this.n);
   final ImintPart part;
   final int n;
-  final List<ImintSite> sites;
+
+  /// Los sitios del lote ahora (cambian con las zonas activas y los propios).
+  List<ImintSite> get sites => part._batchSites(n);
 
   @override
   String get id => 'imint:$n';
@@ -887,8 +1418,33 @@ class _Batch implements Collector {
   /// Mide y guarda; no da observaciones (el análisis va en la parte).
   @override
   Future<List<Observation>> collect(CollectContext c) async {
+    await part.load(c.store);
     await part._collect(sites, c);
     return const [];
+  }
+}
+
+/// El informe que espera el texto de la IA.
+class _Pending {
+  _Pending(this.id, this.at, {this.demand = false, this.draft});
+  final String id;
+
+  /// Cuándo se pidió (cuenta el tiempo de espera).
+  final DateTime at;
+
+  /// Lo pidió el usuario («Analizar ahora»).
+  final bool demand;
+
+  /// Solo en memoria: tras reiniciar se vuelven a reunir los hechos y se pide otra vez.
+  final ImintReportDraft? draft;
+
+  Map<String, Object?> toJson() => {'id': id, 'at': at.toUtc().toIso8601String(), if (demand) 'demand': true};
+
+  static _Pending? fromJson(Object? j) {
+    if (j is! Map || j['id'] is! String) return null;
+    final at = DateTime.tryParse('${j['at']}');
+    if (at == null) return null;
+    return _Pending(j['id'] as String, at, demand: j['demand'] == true);
   }
 }
 
