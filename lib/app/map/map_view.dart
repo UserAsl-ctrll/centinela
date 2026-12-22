@@ -5,7 +5,13 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/geo.dart';
+import '../../core/imagery.dart';
+import '../../core/terrain.dart';
 import '../ui/tokens.dart';
+import 'mgrs_grid.dart';
+import 'osm_tiles.dart';
+import 'raster_layer.dart';
+import 'relief.dart';
 import 'world_map.dart';
 
 /// Carga única del mapa base empaquetado en la app.
@@ -37,6 +43,16 @@ abstract final class MapColors {
   static Color get water => _m.water;
   static Color get halo => _m.halo;
   static Color get trackHalo => _m.trackHalo;
+  static Color get forest => _m.forest;
+  static Color get scrub => _m.scrub;
+  static Color get grass => _m.grass;
+  static Color get bare => _m.bare;
+  static Color get crop => _m.crop;
+  static Color get wetland => _m.wetland;
+  static Color get urban => _m.urban;
+  static Color get building => _m.building;
+  static Color get contour => _m.contour;
+  static Color get contourMajor => _m.contourMajor;
   // Iguales en las dos paletas.
   static const track = Ui.connector;
   static const me = Color(0xFF1E7BF0);
@@ -111,8 +127,26 @@ class WorldMapView extends StatefulWidget {
     required this.controller,
     this.packs = const [],
     this.track = const [],
+    this.onLongPress,
+    this.raster,
+    this.osm,
+    this.grid = false,
   });
   final WorldMap map;
+
+  /// Mapa mundial de OpenStreetMap, encima del mapa base y debajo de los
+  /// paquetes (que añaden curvas de nivel y relieve).
+  final OsmTiles? osm;
+
+  /// Capa en imagen encima del mapa propio (satélite, topográfico). Donde aún
+  /// no hay tesela se ve el mapa propio debajo.
+  final RasterTiles? raster;
+
+  /// Cuadrícula militar (UTM/MGRS) encima de todo.
+  final bool grid;
+
+  /// Pulsación larga: el punto exacto bajo el dedo.
+  final void Function(GeoPoint point)? onLongPress;
 
   /// Paquetes de zona: se pintan encima del mapa base donde los haya.
   final List<WorldMap> packs;
@@ -128,6 +162,27 @@ class _WorldMapViewState extends State<WorldMapView> {
   final _labels = _LabelCache();
   double _startZoom = 0;
   Offset _lastFocal = Offset.zero;
+
+  // Relieve sombreado por paquete y tema: se pide una vez y se repinta al llegar.
+  final _asked = <(ElevationGrid, bool)>{};
+
+  List<ReliefImage> _reliefFor() {
+    final dark = Ui.palette.brightness == Brightness.dark;
+    final out = <ReliefImage>[];
+    for (final m in widget.packs) {
+      final g = m.terrain;
+      if (g == null) continue;
+      final img = ReliefImage.cached(g, dark: dark);
+      if (img != null) {
+        out.add(img);
+      } else if (_asked.add((g, dark))) {
+        ReliefImage.obtain(g, dark: dark).then((_) {
+          if (mounted) setState(() {});
+        });
+      }
+    }
+    return out;
+  }
   Offset? _doubleTapAt;
 
   @override
@@ -152,10 +207,33 @@ class _WorldMapViewState extends State<WorldMapView> {
           },
           onDoubleTapDown: (d) => _doubleTapAt = d.localPosition,
           onDoubleTap: () => c.zoomAround(_doubleTapAt ?? size.center(Offset.zero), size, c.zoom + 1),
+          onLongPressStart: widget.onLongPress == null
+              ? null
+              : (d) {
+                  final (mx, my) = c.toMercator(d.localPosition, size);
+                  widget.onLongPress!(Geo.fromMercator(mx, my));
+                },
           child: RepaintBoundary(
             child: CustomPaint(
               size: size,
-              painter: _MapPainter([widget.map, ...widget.packs], c, widget.track, _cache, _labels),
+              painter: _MapPainter(
+                [
+                  if (widget.osm case final o?) ...[
+                    [widget.map],
+                    [o.map, ...widget.packs],
+                  ] else
+                    [widget.map, ...widget.packs],
+                ],
+                c,
+                widget.track,
+                _cache,
+                _labels,
+                _reliefFor(),
+                raster: widget.raster,
+                osm: widget.osm,
+                grid: widget.grid,
+                pixelRatio: MediaQuery.devicePixelRatioOf(context),
+              ),
             ),
           ),
         );
@@ -165,8 +243,34 @@ class _WorldMapViewState extends State<WorldMapView> {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.maps, this.cam, this.track, this.cache, this.labels) : palette = Ui.palette, super(repaint: cam);
+  _MapPainter(
+    this.groups,
+    this.cam,
+    this.track,
+    this.cache,
+    this.labels,
+    this.relief, {
+    this.raster,
+    this.osm,
+    this.grid = false,
+    this.pixelRatio = 1,
+  }) : palette = Ui.palette,
+       maps = [for (final g in groups) ...g],
+       super(repaint: Listenable.merge([cam, raster, osm]));
   final Palette palette;
+  final RasterTiles? raster;
+  final OsmTiles? osm;
+  final bool grid;
+  final double pixelRatio;
+
+  /// La foto aérea lleva los nombres del mapa propio encima (claros, con sombra
+  /// oscura); el topográfico ya trae los suyos.
+  bool get _satellite => raster != null && raster!.source.id == Ign.satellite.id;
+  final List<ReliefImage> relief;
+
+  /// Se pintan uno tras otro, cada uno con todas sus capas: el de arriba tapa
+  /// entero al de abajo donde tiene tesela (el mundial sobre el básico).
+  final List<List<WorldMap>> groups;
   final List<WorldMap> maps;
   final MapController cam;
   final List<GeoPoint> track;
@@ -176,11 +280,27 @@ class _MapPainter extends CustomPainter {
   // De abajo arriba. Las carreteras van en dos pasadas: borde y relleno.
   static List<_Style> get _layers => [
     _Style(MapKind.land, MapColors.land),
+    // Lo que cubre el suelo: de más a menos extenso, para que lo pequeño quede encima.
+    _Style(MapKind.crop, MapColors.crop),
+    _Style(MapKind.grass, MapColors.grass),
+    _Style(MapKind.scrub, MapColors.scrub),
+    _Style(MapKind.forest, MapColors.forest),
+    _Style(MapKind.bare, MapColors.bare),
+    _Style(MapKind.wetland, MapColors.wetland),
+    _Style(MapKind.urban, MapColors.urban),
     _Style(MapKind.lake, MapColors.ocean),
+    // Zonas militares: rayado rojo suave y borde, como en los mapas oficiales.
+    _Style(MapKind.military, const Color(0x26D32F2F)),
+    _Style(MapKind.military, const Color(0xB3D32F2F), 1.4),
+    // El relieve, fino y fijo: se lee la forma del terreno sin tapar los caminos.
+    _Style(MapKind.contour, MapColors.contour, 0.7),
+    _Style(MapKind.contourMajor, MapColors.contourMajor, 1.2),
     _Style(MapKind.river, MapColors.river, 1.0),
     _Style(MapKind.stream, MapColors.river, 1.3, true),
+    _Style(MapKind.building, MapColors.building),
     _Style(MapKind.border, MapColors.border, 1.0),
     _Style(MapKind.cliff, MapColors.cliff, 1.5, true),
+    _Style(MapKind.rail, MapColors.cliff, 1.2),
     _Style(MapKind.track, MapColors.dirtTrack, 1.7, true),
     _Style(MapKind.path, MapColors.footpath, 1.6, true),
     _Style(MapKind.minor, MapColors.minorCasing, 4.2, true),
@@ -191,59 +311,128 @@ class _MapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    labels.palette = palette; // los textos cacheados llevan el color de la paleta
+    // Los textos cacheados llevan el color de la paleta (clara sobre la foto aérea).
+    labels.palette = _satellite ? Palette.dark : palette;
     canvas.drawRect(Offset.zero & size, Paint()..color = MapColors.ocean);
     final (left, top) = cam.toMercator(Offset.zero, size);
     final (right, bottom) = cam.toMercator(Offset(size.width, size.height), size);
 
     // Caminos más finos al alejarse: a zoom 11 un 45 %, a zoom 15 o más, completos.
     final shrink = ((cam.zoom - 9) / 6).clamp(0.45, 1.0);
-    for (final style in _layers) {
-      final paint = Paint()
-        ..color = style.color
-        ..isAntiAlias = true;
-      if (style.width != null) {
-        paint
-          ..style = PaintingStyle.stroke
-          ..strokeCap = StrokeCap.round
-          ..strokeJoin = StrokeJoin.round;
-      }
-      for (final map in maps) {
-        final set = map.tilesetFor(style.kind, cam.zoom);
-        if (set == null) continue;
-        for (final t in _visible(set, left, top, right, bottom)) {
-          final path = cache.get(set, t, style.kind);
-          if (path == null) continue;
-          final n = set.tilesPerSide;
-          final scale = cam.worldPx / n / set.extent;
-          canvas
-            ..save()
-            ..translate(
-              (t.x / n - cam.x) * cam.worldPx + size.width / 2,
-              (t.y / n - cam.y) * cam.worldPx + size.height / 2,
-            )
-            ..scale(scale);
-          final w = style.width;
-          if (w != null) paint.strokeWidth = (style.scaled ? w * shrink : w) / scale;
-          canvas
-            ..drawPath(path, paint)
-            ..restore();
-        }
+    // El IGN solo cubre España: fuera, el mapa mundial debajo; dentro, sobra.
+    final nw = Geo.fromMercator(left.clamp(0.0, 1.0), top.clamp(0.0, 1.0));
+    final se = Geo.fromMercator(right.clamp(0.0, 1.0), bottom.clamp(0.0, 1.0));
+    final rasterHere = raster != null && Ign.touches(nw.lon, se.lat, se.lon, nw.lat);
+    final osmMap = osm?.map;
+    // De lejos basta el mapa del mundo de la app: las teselas mundiales de
+    // poco zoom pesan cientos de KB. Y el topográfico ya cubre el mundo hasta
+    // el zoom 8 (mapas provinciales y del mundo del IGN).
+    final skipOsm =
+        cam.zoom < 5 ||
+        (raster != null && (Ign.coversAll(nw.lon, se.lat, se.lon, nw.lat) || (!_satellite && cam.zoom < 8)));
+    final groups = osmMap != null && skipOsm
+        ? [
+            [
+              for (final g in this.groups)
+                for (final m in g)
+                  if (m != osmMap) m,
+            ],
+          ]
+        : this.groups;
+    final maps = [for (final g in groups) ...g];
+    for (final group in groups) {
+      final last = identical(group, groups.last);
+      for (final style in _layers) {
+        if (last && style.kind == MapKind.lake && cam.zoom >= 8) _paintRelief(canvas, size);
+        _paintStyle(canvas, size, group, style, shrink, left, top, right, bottom);
       }
     }
 
+    if (raster case final r? when rasterHere) paintRaster(canvas, size, cam, r, pixelRatio: pixelRatio);
     _paintTrack(canvas, size);
-    _paintLabels(canvas, size, left, top, right, bottom);
+    if (raster == null || _satellite || !rasterHere) _paintLabels(canvas, size, maps, left, top, right, bottom);
+    if (grid) MgrsGrid.paint(canvas, size, cam, onImage: _satellite);
   }
 
-  Iterable<MapTile> _visible(MapTileset set, double left, double top, double right, double bottom) sync* {
+  void _paintStyle(
+    Canvas canvas,
+    Size size,
+    List<WorldMap> group,
+    _Style style,
+    double shrink,
+    double left,
+    double top,
+    double right,
+    double bottom,
+  ) {
+    final paint = Paint()
+      ..color = style.color
+      ..isAntiAlias = true;
+    if (style.width != null) {
+      paint
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round;
+    }
+    for (final map in group) {
+      final first = map.tilesetFor(style.kind, cam.zoom);
+      if (first == null) continue;
+      for (final (set, t) in _visible(map, first, left, top, right, bottom)) {
+        final path = cache.get(set, t, style.kind);
+        if (path == null) continue;
+        final n = set.tilesPerSide;
+        final scale = cam.worldPx / n / set.extent;
+        canvas
+          ..save()
+          ..translate(
+            (t.x / n - cam.x) * cam.worldPx + size.width / 2,
+            (t.y / n - cam.y) * cam.worldPx + size.height / 2,
+          )
+          ..scale(scale);
+        final w = style.width;
+        if (w != null) paint.strokeWidth = (style.scaled ? w * shrink : w) / scale;
+        canvas
+          ..drawPath(path, paint)
+          ..restore();
+      }
+    }
+  }
+
+  void _paintRelief(Canvas canvas, Size size) {
+    final paint = Paint()..filterQuality = FilterQuality.medium;
+    for (final r in relief) {
+      final g = r.grid;
+      final (x0, y0) = Geo.toMercator(GeoPoint(g.north, g.west));
+      final (x1, y1) = Geo.toMercator(GeoPoint(g.south, g.east));
+      final dst = Rect.fromPoints(cam.toScreen(x0, y0, size), cam.toScreen(x1, y1, size));
+      if (!dst.overlaps(Offset.zero & size)) continue;
+      final img = r.image;
+      canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), dst, paint);
+    }
+  }
+
+  /// Las teselas a la vista; donde aún no ha llegado una, la de menos zoom que
+  /// la cubre (una sola vez aunque cubra varias).
+  Iterable<(MapTileset, MapTile)> _visible(
+    WorldMap map,
+    MapTileset set,
+    double left,
+    double top,
+    double right,
+    double bottom,
+  ) sync* {
     final n = set.tilesPerSide;
     final x0 = (left * n).floor().clamp(0, n - 1), x1 = (right * n).floor().clamp(0, n - 1);
     final y0 = (top * n).floor().clamp(0, n - 1), y1 = (bottom * n).floor().clamp(0, n - 1);
+    Set<MapTile>? stand;
     for (var y = y0; y <= y1; y++) {
       for (var x = x0; x <= x1; x++) {
         final t = set.tile(x, y);
-        if (t != null) yield t;
+        if (t != null) {
+          yield (set, t);
+        } else if (map.standIn(set, x, y) case (final s, final p) when (stand ??= {}).add(p)) {
+          yield (s, p);
+        }
       }
     }
   }
@@ -297,14 +486,22 @@ class _MapPainter extends CustomPainter {
       );
   }
 
-  void _paintLabels(Canvas canvas, Size size, double left, double top, double right, double bottom) {
+  void _paintLabels(
+    Canvas canvas,
+    Size size,
+    List<WorldMap> maps,
+    double left,
+    double top,
+    double right,
+    double bottom,
+  ) {
     final candidates = <(MapPlace, Offset)>[];
     for (final map in maps) {
       for (final kind in MapKind.points) {
-        final set = map.tilesetFor(kind, cam.zoom);
-        if (set == null) continue;
-        final n = set.tilesPerSide;
-        for (final t in _visible(set, left, top, right, bottom)) {
+        final first = map.tilesetFor(kind, cam.zoom);
+        if (first == null) continue;
+        for (final (set, t) in _visible(map, first, left, top, right, bottom)) {
+          final n = set.tilesPerSide;
           for (final p in t.places) {
             if (p.kind != kind) continue;
             // Las ciudades se adelantan un poco; los puntos de monte, a su zoom.
@@ -316,11 +513,25 @@ class _MapPainter extends CustomPainter {
         }
       }
     }
-    candidates.sort((a, b) => a.$1.minZoom.compareTo(b.$1.minZoom));
+    // Primero lo que se busca (pueblos, agua, refugios, cumbres); las cotas de las curvas, al final.
+    int rank(MapPlace p) => p.kind == MapKind.contourLabel ? 1 : 0;
+    candidates.sort((a, b) {
+      final r = rank(a.$1).compareTo(rank(b.$1));
+      return r != 0 ? r : a.$1.minZoom.compareTo(b.$1.minZoom);
+    });
     final taken = <Rect>[];
-    var drawn = 0;
+    var drawn = 0, heights = 0;
     for (final (p, s) in candidates) {
       final tp = labels.get(p.name, p.kind);
+      if (p.kind == MapKind.contourLabel) {
+        // La cota va centrada sobre la curva, sin marca.
+        final rect = Rect.fromCenter(center: s, width: tp.width, height: tp.height).inflate(6);
+        if (taken.any(rect.overlaps)) continue;
+        taken.add(rect);
+        tp.paint(canvas, s - Offset(tp.width / 2, tp.height / 2));
+        if (++heights >= 24) break;
+        continue;
+      }
       final rect = Rect.fromLTWH(s.dx - 5, s.dy - tp.height / 2, tp.width + 13, tp.height).inflate(2);
       if (taken.any(rect.overlaps)) continue;
       taken.add(rect);
@@ -371,12 +582,19 @@ class _MapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) => old.track != track || old.palette != palette || !listEquals(old.maps, maps);
+  bool shouldRepaint(_MapPainter old) =>
+      old.track != track ||
+      old.palette != palette ||
+      old.raster != raster ||
+      old.osm != osm ||
+      old.grid != grid ||
+      !listEquals(old.maps, maps) ||
+      !listEquals(old.relief, relief);
 }
 
 /// Paths por tesela y tipo, construidos una vez y reutilizados (LRU).
 class _PathCache {
-  static const capacity = 400;
+  static const capacity = 1500; // ~25 capas × las teselas de dos o tres pantallas
   final _paths = <String, Path?>{};
 
   Path? get(MapTileset set, MapTile t, int kind) {
@@ -389,7 +607,7 @@ class _PathCache {
     Path? path;
     if (parts != null && parts.isNotEmpty) {
       final polygon = MapKind.polygons.contains(kind);
-      path = Path()..fillType = PathFillType.evenOdd;
+      path = Path()..fillType = set.nonZero ? PathFillType.nonZero : PathFillType.evenOdd;
       for (final pts in parts) {
         path.moveTo(pts[0].toDouble(), pts[1].toDouble());
         for (var i = 2; i < pts.length; i += 2) {
@@ -399,7 +617,11 @@ class _PathCache {
       }
       // Los senderos, discontinuos (como en los mapas de montaña). Se trocean
       // una sola vez, en unidades de tesela; a zoom 15–16 salen trazos de ~6 px.
-      if (kind == MapKind.path) path = _dashed(path, set.extent / 4096 * 18, set.extent / 4096 * 11);
+      if (kind == MapKind.path) {
+        // Las del mapa mundial se ven a su zoom o más cerca: trazos de ~5 px.
+        final u = set.nonZero ? set.extent / 256 : set.extent / 4096 * 3.6;
+        path = _dashed(path, u * 5, u * 3);
+      }
     }
     _paths[key] = path;
     if (_paths.length > capacity) _paths.remove(_paths.keys.first);
@@ -436,6 +658,7 @@ class _LabelCache {
     MapKind.pharmacy => Tone.green.fg,
     MapKind.police => Tone.blue.fg,
     MapKind.fire => Tone.amber.fg,
+    MapKind.contourLabel => MapColors.contourMajor,
     _ => Ui.inkSoft,
   };
 
@@ -447,7 +670,7 @@ class _LabelCache {
       text: TextSpan(
         text: name,
         style: Txt.label.copyWith(
-          fontSize: 11,
+          fontSize: kind == MapKind.contourLabel ? 9.5 : 11,
           color: _color(kind),
           fontWeight: kind == MapKind.place ? null : FontWeight.w500,
           shadows: [Shadow(color: MapColors.halo, blurRadius: 3)],

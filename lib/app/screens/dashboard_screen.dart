@@ -5,17 +5,33 @@ import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../../core/module_host.dart';
 import '../map/nearby_help.dart';
+import '../features.dart';
 import '../map/packs.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'dashboard_model.dart';
 import 'emergency_card.dart';
+import 'modules_screen.dart';
+import 'radar_screen.dart';
 
-/// Panel: un resumen en una frase y las cifras que importan.
+/// Panel: cómo estás aquí y ahora en un bloque, y debajo las cifras que importan.
+/// Cada dato sale una sola vez: el estado y sus avisos arriba; batería, cerca,
+/// luz y emergencia en su propia tarjeta.
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key, required this.host, this.now = DateTime.now, this.packs});
+  const DashboardScreen({
+    super.key,
+    required this.host,
+    this.now = DateTime.now,
+    this.packs,
+    this.radar = Features.radar,
+    this.group = Features.group,
+  });
   final ModuleHost host;
   final DateTime Function() now;
+
+  /// Tarjeta «Cerca» (radar Bluetooth) y grupo al alcance: en pausa (ver `features.dart`).
+  final bool radar;
+  final bool group;
 
   /// Paquetes de zona: de ahí salen el hospital, la farmacia… más cercanos.
   final PackLibrary? packs;
@@ -41,24 +57,26 @@ class DashboardScreen extends StatelessWidget {
         children: [
           _Header(host: host),
           const SizedBox(height: 16),
-          _SummaryCard(m),
+          _NowCard(m, group: group),
           if (danger) ...[const SizedBox(height: Ui.gap), emergency],
           const SizedBox(height: Ui.gap),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _BatteryCard(m)),
-                const SizedBox(width: Ui.gap),
-                Expanded(child: _NearbyCard(m)),
-              ],
-            ),
-          ),
+          if (radar)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _BatteryCard(m)),
+                  const SizedBox(width: Ui.gap),
+                  Expanded(
+                    child: _NearbyCard(m, onOpen: () => RadarScreen.open(context, host.blackboard)),
+                  ),
+                ],
+              ),
+            )
+          else
+            IntrinsicHeight(child: _BatteryCard(m)), // su Spacer necesita una altura acotada
           if (m.daylight case final d?) ...[const SizedBox(height: Ui.gap), _DaylightCard(d)],
-          const SizedBox(height: Ui.gap),
-          _SituationCard(m),
           if (!danger) ...[const SizedBox(height: Ui.gap), emergency],
-          if (m.alerts.isNotEmpty) ...[const SizedBox(height: Ui.gap), _AlertsCard(m.alerts)],
         ],
       ),
     );
@@ -89,82 +107,12 @@ class _Header extends StatelessWidget {
               onChanged: host.setEnergyMode,
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard(this.m);
-  final DashboardModel m;
-
-  static InlineSpan _chip(IconData icon, String text, [Tone? tone]) => WidgetSpan(
-    alignment: PlaceholderAlignment.middle,
-    child: InlineValue(icon: icon, text: text, tone: tone),
-  );
-
-  List<InlineSpan> _spans() {
-    final s = <InlineSpan>[];
-    if (m.pressureHPa != null) {
-      s
-        ..add(const TextSpan(text: 'La presión está en '))
-        ..add(_chip(Icons.compress_rounded, '${m.pressureHPa!.round()} hPa'));
-      final c = m.pressureChange3h;
-      if (c == null) {
-        s.add(const TextSpan(text: ' (tendencia en 30 min). '));
-      } else {
-        final (icon, text, tone) = c <= -1
-            ? (Icons.trending_down_rounded, 'baja ${fmt1(-c)}', c <= -3 ? Tone.red : Tone.amber)
-            : c >= 1
-            ? (Icons.trending_up_rounded, 'sube ${fmt1(c)}', Tone.green)
-            : (Icons.trending_flat_rounded, 'estable', Tone.green);
-        s
-          ..add(const TextSpan(text: ' y '))
-          ..add(_chip(icon, text, tone))
-          ..add(const TextSpan(text: ' en 3 h. '));
-      }
-    } else {
-      s.add(const TextSpan(text: 'Midiendo la presión. '));
-    }
-
-    if (m.battery != null) {
-      s
-        ..add(const TextSpan(text: 'Te queda '))
-        ..add(_chip(Icons.battery_5_bar_rounded, '${m.battery} %', m.battery! <= 20 ? Tone.red : Tone.blue));
-      if (m.charging) {
-        s.add(const TextSpan(text: ' y está cargando. '));
-      } else if (m.minutesToEmpty != null) {
-        s
-          ..add(const TextSpan(text: ' de batería, para unas '))
-          ..add(_chip(Icons.schedule_rounded, fmtDuration(m.minutesToEmpty!)))
-          ..add(const TextSpan(text: '. '));
-      } else {
-        s.add(const TextSpan(text: ' de batería. '));
-      }
-    }
-
-    s
-      ..add(const TextSpan(text: 'Hay '))
-      ..add(_chip(Icons.radar_rounded, '${m.nearbyCount}', m.nearest.any((p) => p.approaching) ? Tone.red : null))
-      ..add(TextSpan(text: m.nearbyCount == 1 ? ' dispositivo cerca y ' : ' dispositivos cerca y '))
-      ..add(_chip(Icons.groups_rounded, '${m.groupPeers}', Tone.violet))
-      ..add(TextSpan(text: m.groupPeers == 1 ? ' móvil del grupo al alcance. ' : ' móviles del grupo al alcance. '))
-      ..add(const TextSpan(text: 'Tu nivel de calma es '))
-      ..add(_chip(Icons.shield_outlined, fmt1(m.situation.score), _toneOf(m.situation.level)))
-      ..add(const TextSpan(text: ' sobre 10.'));
-    return s;
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return SurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const TagPill(icon: Icons.notes_rounded, label: 'Resumen', tone: Tone.violet),
-          const SizedBox(height: 14),
-          Text.rich(TextSpan(style: Txt.prose, children: _spans())),
+          const SizedBox(width: 8),
+          RoundOutlineButton(
+            icon: Icons.tune_rounded,
+            tooltip: 'Ajustes',
+            onPressed: () => ModulesScreen.open(context, host),
+          ),
         ],
       ),
     );
@@ -206,18 +154,30 @@ class _BatteryCard extends StatelessWidget {
 }
 
 class _NearbyCard extends StatelessWidget {
-  const _NearbyCard(this.m);
+  const _NearbyCard(this.m, {required this.onOpen});
   final DashboardModel m;
+
+  /// Abre el radar completo.
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
     final tone = m.nearest.isNotEmpty && m.nearest.first.approaching ? Tone.red : Tone.amber;
     return SurfaceCard(
       padding: const EdgeInsets.all(16),
+      onTap: onOpen,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TagPill(icon: Icons.radar_rounded, label: 'Cerca', tone: tone),
+          Row(
+            children: [
+              Expanded(child: TagPill(icon: Icons.radar_rounded, label: 'Cerca', tone: tone)),
+              Tooltip(
+                message: 'Radar',
+                child: Icon(Icons.chevron_right_rounded, size: 20, color: Ui.inkFaint),
+              ),
+            ],
+          ),
           const SizedBox(height: 14),
           if (m.nearest.isEmpty)
             Text('Nadie al alcance del Bluetooth.', style: Txt.bodySoft.copyWith(fontSize: 12))
@@ -293,7 +253,14 @@ class _DaylightCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              BigNumber(value: big, unit: unit),
+              // «Todo el día» o «Noche» no caben a tamaño de cifra: se encogen.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.bottomLeft,
+                  child: BigNumber(value: big, unit: unit),
+                ),
+              ),
               const SizedBox(width: 8),
               if (left != null)
                 Padding(
@@ -327,94 +294,98 @@ Tone _toneOf(SituationLevel l) => switch (l) {
   SituationLevel.danger => Tone.red,
 };
 
-class _SituationCard extends StatelessWidget {
-  const _SituationCard(this.m);
+/// Ahora: el estado en dos tonos («Atento.» y por qué), lo que lo explica
+/// (presión, grupo, avisos) y la presión de las últimas 3 h. Sustituye al
+/// resumen en frase, a la tarjeta de estado y a la de alertas, que repetían lo mismo.
+class _NowCard extends StatelessWidget {
+  const _NowCard(this.m, {required this.group});
   final DashboardModel m;
+
+  /// Con el grupo en pausa no se enseña cuántos hay al alcance.
+  final bool group;
 
   @override
   Widget build(BuildContext context) {
     final s = m.situation;
     final tone = _toneOf(s.level);
     final (label, icon) = switch (s.level) {
-      SituationLevel.calm => ('Tranquilo', Icons.thumb_up_alt_rounded),
+      SituationLevel.calm => ('Tranquilo', Icons.verified_user_outlined),
       SituationLevel.attentive => ('Atento', Icons.visibility_rounded),
       SituationLevel.danger => ('Peligro', Icons.warning_rounded),
     };
     final change = m.pressureChange3h;
-    final barTone = change == null || change > -1
-        ? Tone.green
-        : change > -3
-        ? Tone.amber
-        : Tone.red;
+    final (trendIcon, trendText, trendTone) = change == null
+        ? (Icons.more_horiz_rounded, 'tendencia en 30 min', Tone.neutral)
+        : change <= -1
+        ? (Icons.trending_down_rounded, 'baja ${fmt1(-change)} en 3 h', change <= -3 ? Tone.red : Tone.amber)
+        : change >= 1
+        ? (Icons.trending_up_rounded, 'sube ${fmt1(change)} en 3 h', Tone.green)
+        : (Icons.trending_flat_rounded, 'estable', Tone.green);
     final hasBars = m.pressureBars.whereType<double>().length >= 2;
+    // El primer aviso ya es el «por qué» del titular: aquí solo su detalle.
+    final rest = m.alerts.where((a) => a.title != s.reason && '${a.from}: ${a.title}' != s.reason).take(3);
+    final lead = m.alerts.where((a) => a.title == s.reason || '${a.from}: ${a.title}' == s.reason).firstOrNull;
 
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const TagPill(icon: Icons.verified_user_outlined, label: 'Estado', tone: Tone.green),
+          CardHeader(
+            tag: TagPill(icon: icon, label: 'Ahora', tone: tone),
+            trailing: 'Calma ${fmt1(s.score)}/10',
+            trailingColor: tone.fg,
+          ),
           const SizedBox(height: 14),
-          Text('Centinela cruza todas tus señales y te avisa antes de que pase.', style: Txt.label),
-          Divider(height: 28, color: Ui.line),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Caption('Ahora'),
-                    const SizedBox(height: 6),
-                    Text(label, style: Txt.headline),
-                    const SizedBox(height: 6),
-                    Text(s.reason, style: Txt.bodySoft, maxLines: 3, overflow: TextOverflow.ellipsis),
-                  ],
+          Text.rich(
+            TextSpan(
+              children: [
+                TextSpan(text: '$label. '),
+                TextSpan(
+                  text: s.reason,
+                  style: TextStyle(color: Ui.sheetGrey),
                 ),
-              ),
-              const SizedBox(width: 12),
-              ScoreRing(score: s.score, tone: tone, icon: icon),
+              ],
+            ),
+            style: Txt.specimen,
+          ),
+          if (lead != null && lead.body.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            Text(lead.body, style: Txt.bodySoft),
+          ],
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (m.pressureHPa != null) ...[
+                SoftChip(icon: Icons.compress_rounded, label: '${m.pressureHPa!.round()} hPa'),
+                SoftChip(
+                  icon: trendIcon,
+                  label: trendText,
+                  iconColor: trendTone == Tone.red || trendTone == Tone.amber ? trendTone.fg : null,
+                ),
+              ] else
+                const SoftChip(icon: Icons.compress_rounded, label: 'Midiendo la presión'),
+              if (group)
+                SoftChip(
+                  icon: Icons.groups_rounded,
+                  label: m.groupPeers == 1 ? '1 del grupo al alcance' : '${m.groupPeers} del grupo al alcance',
+                ),
             ],
           ),
-          Divider(height: 28, color: Ui.line),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Presión', style: Txt.bodySoft.copyWith(color: Ui.inkFaint, fontSize: 12)),
-                    Text(
-                      hasBars ? 'últimas 3 h' : 'necesita 30 min de datos',
-                      style: Txt.bodySoft.copyWith(color: Ui.inkFaint, fontSize: 12),
-                    ),
-                  ],
+          for (final a in rest) _AlertRow(a),
+          if (hasBars) ...[
+            Divider(height: 28, color: Ui.line),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Text('Presión, últimas 3 h', style: Txt.bodySoft.copyWith(color: Ui.inkFaint, fontSize: 12)),
                 ),
-              ),
-              SizedBox(
-                width: 150,
-                child: hasBars ? MiniBarChart(values: m.pressureBars, tone: barTone) : const SizedBox(height: 56),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AlertsCard extends StatelessWidget {
-  const _AlertsCard(this.alerts);
-  final List<AlertItem> alerts;
-
-  @override
-  Widget build(BuildContext context) {
-    return SurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const TagPill(icon: Icons.notifications_rounded, label: 'Alertas', tone: Tone.amber),
-          const SizedBox(height: 6),
-          for (final a in alerts.take(5)) _AlertRow(a),
+                SizedBox(width: 150, child: MiniBarChart(values: m.pressureBars, tone: trendTone)),
+              ],
+            ),
+          ],
         ],
       ),
     );

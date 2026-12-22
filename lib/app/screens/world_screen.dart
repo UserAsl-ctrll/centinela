@@ -1,4 +1,3 @@
-import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,14 +6,11 @@ import '../../core/ai.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
-import '../../core/imint.dart';
 import '../../core/personal.dart';
 import '../../core/tension.dart';
 import '../../core/warning.dart';
-import '../../core/watch_east.dart';
 import '../../core/track_record.dart';
-import '../map/map_view.dart';
-import '../map/world_map.dart';
+import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'ai_sheet.dart';
@@ -24,10 +20,7 @@ import 'world_personal.dart';
 import 'world_tension.dart';
 import 'world_warning.dart';
 import 'intel_hub.dart';
-import 'intel_map.dart';
-import 'watch_east.dart';
 import 'watch_brief.dart';
-import 'watch_imint.dart';
 import 'satellite_sheet.dart';
 
 /// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
@@ -54,6 +47,9 @@ class WorldScreen extends StatelessWidget {
     final active = snap == null
         ? const <WorldItem>[]
         : snap.items.where((i) => i.change == WorldChange.none && !nearIds.contains(i.id)).take(activeRows).toList();
+    // Lo nuevo primero y luego lo que sigue activo, en una sola lista (antes eran dos).
+    final happening = [...changed, ...active].take(activeRows).toList();
+    final family = snap?.family;
     return SafeArea(
       bottom: false,
       child: ListView(
@@ -63,26 +59,21 @@ class WorldScreen extends StatelessWidget {
             onRefresh: () => bus.publish(WorldRefresh(source: 'ui', at: now())),
           ),
           const SizedBox(height: 16),
-          // El briefing del centro de inteligencia va primero: lo esencial de hoy.
-          BriefingCard(board: board, now: t),
-          const SizedBox(height: Ui.gap),
-          // Lo más vigilado: la frontera de Europa con Rusia.
-          if (board.latest<EastFlankBoard>() case final east?) ...[
-            EastFlankCard(board: east, now: t),
-            const SizedBox(height: Ui.gap),
-          ],
-          if (board.latest<ImintBoard>() case final imint?) ...[
-            ImintCard(board: imint, now: t, onOpen: () => ImintScreen.open(context, board: board, bus: bus, now: now)),
-            const SizedBox(height: Ui.gap),
-          ],
-          IntelHubEntry(board: board, bus: bus, now: now),
-          const SizedBox(height: Ui.gap),
-          WorldMapEntry(board: board, now: now),
-          const SizedBox(height: Ui.gap),
           if (snap == null)
             const _Waiting()
           else ...[
-            // Primero lo que puede venir y por qué; luego tu familia; después lo que ya pasa.
+            // 1. La respuesta: cómo está el mundo y si te toca (y a tu familia, si hay algo que hacer).
+            _StatusCard(snap, t),
+            const SizedBox(height: Ui.gap),
+            _NearCard(snap, near, t),
+            if (family != null && family.level > 1) ...[const SizedBox(height: Ui.gap), _FamilyCard(family)],
+            const SizedBox(height: Ui.gap),
+          ],
+          // 2. Lo esencial de hoy, redactado.
+          BriefingCard(board: board, now: t),
+          if (snap != null) ...[
+            const SizedBox(height: Ui.gap),
+            // 3. Lo que puede venir y por qué.
             FutureSection(
               snapshot: snap,
               now: t,
@@ -99,69 +90,56 @@ class WorldScreen extends StatelessWidget {
                 ),
               ),
             ),
-            if (snap.home != null) ...[
-              const SizedBox(height: Ui.gap),
-              RingsCard(snapshot: snap, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
-            ],
-            if (snap.risk.isNotEmpty) ...[
-              const SizedBox(height: Ui.gap),
-              RiskCard(risk: snap.risk, items: snap.items, now: t, onItem: (i) => _ItemSheet.show(context, i, t)),
-            ],
-            if (board.latest<WarningBoard>() case final wb? when wb.countries.isNotEmpty) ...[
-              const SizedBox(height: Ui.gap),
-              WarningCard(board: wb, now: t),
-            ],
-            if (snap.impacts.isNotEmpty) ...[const SizedBox(height: Ui.gap), HomeImpactSection(snapshot: snap, now: t)],
-            if (board.latest<AiState>() != null) ...[
-              const SizedBox(height: Ui.gap),
-              AiCard(board: board, bus: bus, now: now),
-            ],
-            if (board.latest<TensionReport>() case final tr?) ...[
-              const SizedBox(height: Ui.gap),
-              TensionCard(report: tr, board: board, bus: bus, now: now),
-            ],
-            if (snap.home != null) ...[
-              const SizedBox(height: Ui.gap),
-              PersonalCard(board: board, bus: bus, now: now, home: snap.home?.name),
-            ],
-            if (snap.home != null) ...[const SizedBox(height: Ui.gap), BriefCard(snapshot: snap)],
-            if (snap.family case final f?) ...[const SizedBox(height: Ui.gap), _FamilyCard(f)],
-            const SizedBox(height: Ui.gap),
-            _StatusCard(snap, t),
-            const SizedBox(height: Ui.gap),
-            _NearCard(snap, near, t),
-            const SizedBox(height: Ui.gap),
-            _MapCard(items: snap.items),
-            if (changed.isNotEmpty) ...[
-              const SizedBox(height: Ui.gap),
-              _ItemsCard(icon: Icons.fiber_new_rounded, label: 'Lo nuevo', tone: Tone.violet, items: changed, now: t),
-            ],
+            // 5. Qué pasa.
             const SizedBox(height: Ui.gap),
             _ItemsCard(
               icon: Icons.warning_amber_rounded,
-              label: 'Activo ahora',
+              label: 'Lo que pasa',
               tone: Tone.amber,
-              items: active,
+              items: happening,
               now: t,
-              empty: 'Nada activo en el mundo fuera de lo nuevo.',
+              empty: 'Nada activo en el mundo ahora.',
             ),
-            if (snap.pulse != null || snap.headlines.isNotEmpty) ...[
-              const SizedBox(height: Ui.gap),
-              _PulseCard(snap, t),
-            ],
-            if (snap.home != null) ...[const SizedBox(height: Ui.gap), DiscoveriesSection(snapshot: snap, now: t)],
-            if (snap.cycle.isNotEmpty) ...[const SizedBox(height: Ui.gap), CycleCard(countries: snap.cycle, now: t)],
-            if (snap.calibration.isNotEmpty) ...[const SizedBox(height: Ui.gap), CalibrationSection(cases: snap.calibration, now: t)],
-            if (snap.home case final h? when snap.trends.isNotEmpty) ...[
-              const SizedBox(height: Ui.gap),
-              TrendsCard(trends: snap.trends, home: h.name, now: t),
-            ],
-            const SizedBox(height: Ui.gap),
-            _FeedsCard(snap, onClear: () => bus.publish(WorldClearHistory(source: 'ui', at: now()))),
           ],
+          const SizedBox(height: Ui.gap),
+          // 6. El porqué, todo junto: satélite, Flanco Este, casos, voces, tu país, fuentes…
+          IntelHubEntry(board: board, bus: bus, now: now),
         ],
       ),
     );
+  }
+
+  /// Muestra la ficha de un suceso (fuentes, nivel, por qué).
+  static void showItem(BuildContext context, WorldItem i, DateTime now) => _ItemSheet.show(context, i, now);
+
+  /// El análisis de fondo del mundo y de tu país, que antes iba apilado en esta
+  /// pestaña: va en el centro de inteligencia, una sola vez.
+  static List<Widget> analysis(BuildContext context, Blackboard board, EventBus bus, DateTime Function() now) {
+    final snap = board.latest<WorldSnapshot>();
+    if (snap == null) return const [];
+    final t = now();
+    void item(WorldItem i) => _ItemSheet.show(context, i, t);
+    Widget gap() => const SizedBox(height: Ui.gap);
+    return [
+      if (snap.home != null) ...[RingsCard(snapshot: snap, now: t, onItem: item), gap()],
+      if (snap.risk.isNotEmpty) ...[RiskCard(risk: snap.risk, items: snap.items, now: t, onItem: item), gap()],
+      if (board.latest<WarningBoard>() case final wb? when wb.countries.isNotEmpty) ...[WarningCard(board: wb, now: t), gap()],
+      if (snap.impacts.isNotEmpty) ...[HomeImpactSection(snapshot: snap, now: t), gap()],
+      if (board.latest<TensionReport>() case final tr?) ...[TensionCard(report: tr, board: board, bus: bus, now: now), gap()],
+      if (snap.home != null) ...[PersonalCard(board: board, bus: bus, now: now, home: snap.home?.name), gap()],
+      if (board.latest<AiState>() != null) ...[AiCard(board: board, bus: bus, now: now), gap()],
+      if (snap.home != null) ...[BriefCard(snapshot: snap), gap()],
+      if (snap.pulse != null || snap.headlines.isNotEmpty) ...[_PulseCard(snap, t), gap()],
+      if (snap.home != null) ...[DiscoveriesSection(snapshot: snap, now: t), gap()],
+      if (snap.cycle.isNotEmpty) ...[CycleCard(countries: snap.cycle, now: t), gap()],
+      if (snap.calibration.isNotEmpty) ...[CalibrationSection(cases: snap.calibration, now: t), gap()],
+      if (snap.home case final h? when snap.trends.isNotEmpty) ...[
+        TrendsCard(trends: snap.trends, home: h.name, now: t),
+        gap(),
+      ],
+      _FeedsCard(snap, onClear: () => bus.publish(WorldClearHistory(source: 'ui', at: now()))),
+      gap(),
+    ];
   }
 }
 
@@ -356,177 +334,42 @@ class _StatusCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final tone = _bandTone(s.index);
-    // Lo que te afecta primero; los avisos de zonas vecinas no cuentan aquí.
-    final near = s.nearby.where((i) => i.level != WorldLevel.low && (i.affectsYou || i.feed != 'cap')).toList();
-    final trendIcon = switch (s.trend) {
-      WorldTrend.worse => Icons.trending_up_rounded,
-      WorldTrend.better => Icons.trending_down_rounded,
-      WorldTrend.steady => Icons.trending_flat_rounded,
-    };
     final checked = s.checkedAt.toLocal();
+    // Una cifra grande y el estado en dos tonos. Lo que te afecta va en la tarjeta
+    // de debajo (antes salía también aquí, en una franja roja).
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Wrap: en un móvil estrecho o con letra grande, «Sin conexión» baja de línea.
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              TagPill(icon: Icons.public_rounded, label: 'Estado del mundo', tone: tone),
-              if (s.fromCache) const TagPill(icon: Icons.cloud_off_rounded, label: 'Sin conexión', tone: Tone.neutral),
-            ],
+          CardHeader(
+            tag: TagPill(icon: Icons.public_rounded, label: 'Estado del mundo', tone: tone),
+            trailing: s.fromCache ? 'Sin conexión' : 'Revisado a las ${fmtClock(checked)}',
+            trailingColor: s.fromCache ? Tone.amber.fg : null,
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Caption('Ahora'),
-                    const SizedBox(height: 6),
-                    Text(_band(s.index), style: Txt.headline),
-                    const SizedBox(height: 6),
-                    Text(_summary(), style: Txt.bodySoft, maxLines: 4, overflow: TextOverflow.ellipsis),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              ScoreRing(score: s.index / 10, tone: tone, icon: trendIcon),
-            ],
-          ),
-          if (near.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(color: Tone.red.bg, borderRadius: BorderRadius.circular(Ui.rInner)),
-              child: Row(
-                children: [
-                  Icon(Icons.near_me_rounded, size: 16, color: Tone.red.fg),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      near.first.affectsYou
-                          ? 'Te afecta: ${near.first.title}'
-                          : 'Cerca de ti: ${near.first.title} a ${near.first.distanceKm!.round()} km',
-                      style: Txt.label.copyWith(fontSize: 13, color: Tone.red.fg),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-          Divider(height: 28, color: Ui.line),
-          Text(
-            s.fromCache
-                ? 'Datos guardados de las ${fmtClock(checked)} (${fmtAgo(s.checkedAt, now)}).'
-                : 'Revisado a las ${fmtClock(checked)}'
-                      '${s.nextCheckAt == null ? '' : ' · próxima a las ${fmtClock(s.nextCheckAt!.toLocal())}'}.',
-            style: Txt.bodySoft.copyWith(fontSize: 12, color: Ui.inkFaint),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Mapa del mundo con un punto por suceso (color y tamaño según el nivel).
-class _MapCard extends StatefulWidget {
-  const _MapCard({required this.items});
-  final List<WorldItem> items;
-
-  @override
-  State<_MapCard> createState() => _MapCardState();
-}
-
-class _MapCardState extends State<_MapCard> {
-  final _map = WorldMapAsset.load();
-  final _cam = MapController();
-
-  @override
-  void dispose() {
-    _cam.dispose();
-    super.dispose();
-  }
-
-  static double _radius(WorldLevel l) => switch (l) {
-    WorldLevel.low => 3,
-    WorldLevel.elevated => 4.5,
-    WorldLevel.high => 6,
-    WorldLevel.critical => 7.5,
-  };
-
-  Widget _dot(WorldItem i, Size size) {
-    final o = _cam.geoToScreen(i.point!, size);
-    final r = _radius(i.level);
-    return Positioned(
-      left: o.dx - r,
-      top: o.dy - r,
-      child: Container(
-        width: r * 2,
-        height: r * 2,
-        decoration: BoxDecoration(
-          color: toneOf(i.level).fg,
-          shape: BoxShape.circle,
-          border: Border.all(color: Ui.card, width: i.isNear ? 2.5 : 1.2),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // Los más graves, encima.
-    final dots = widget.items.where((i) => i.point != null).toList()..sort((a, b) => a.level.index - b.level.index);
-    return SurfaceCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
-            child: Row(
+          const SizedBox(height: 18),
+          BigNumber(value: fmt1(s.index / 10), unit: 'sobre 10'),
+          const SizedBox(height: 12),
+          ToneBar(value: s.index / 100, tone: tone),
+          const SizedBox(height: 16),
+          Text.rich(
+            TextSpan(
               children: [
-                const TagPill(icon: Icons.map_outlined, label: 'Mapa', tone: Tone.blue),
-                const Spacer(),
-                Text('${dots.length} en el mapa', style: Txt.bodySoft.copyWith(fontSize: 12)),
+                TextSpan(text: '${_band(s.index)}. '),
+                TextSpan(
+                  text: _summary(),
+                  style: TextStyle(color: Ui.sheetGrey),
+                ),
               ],
             ),
+            style: Txt.label.copyWith(fontSize: 16, height: 1.4, fontWeight: FontWeight.w600),
           ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(Ui.rInner),
-            child: SizedBox(
-              height: 190,
-              child: FutureBuilder<WorldMap>(
-                future: _map,
-                builder: (context, snap) {
-                  final map = snap.data;
-                  if (map == null) return ColoredBox(color: MapColors.ocean);
-                  return LayoutBuilder(
-                    builder: (context, box) {
-                      final size = box.biggest;
-                      // El mundo entero a lo ancho, centrado algo al norte (donde hay más tierra).
-                      _cam.set(0.5, 0.45, log(max(size.width, 64.0) / 256) / ln2);
-                      return Stack(
-                        children: [
-                          Positioned.fill(
-                            // Solo para mirar: el gesto de arrastre es de la lista.
-                            child: IgnorePointer(
-                              child: WorldMapView(map: map, controller: _cam),
-                            ),
-                          ),
-                          for (final i in dots) _dot(i, size),
-                        ],
-                      );
-                    },
-                  );
-                },
-              ),
+          if (s.fromCache) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Datos guardados de las ${fmtClock(checked)} (${fmtAgo(s.checkedAt, now)}).',
+              style: Txt.bodySoft.copyWith(fontSize: 12, color: Ui.inkFaint),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -674,7 +517,7 @@ class _ItemRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  TrText(
                     i.title,
                     style: Txt.label.copyWith(fontWeight: FontWeight.w600, fontSize: 14),
                     maxLines: 2,
@@ -734,7 +577,7 @@ class _ItemSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            Text(i.title, style: Txt.headline.copyWith(fontSize: 21)),
+            TrText(i.title, style: Txt.headline.copyWith(fontSize: 21)),
             const SizedBox(height: 8),
             Text(
               [
@@ -764,7 +607,7 @@ class _ItemSheet extends StatelessWidget {
             ],
             if (i.refs.isNotEmpty) ...[
               const SizedBox(height: 16),
-              SourcesList(sources: i.refs, now: now, title: 'ARTÍCULOS Y DOCUMENTOS'),
+              SourcesList(sources: i.refs, now: now, title: 'Artículos y documentos'),
             ],
           ],
         ),
@@ -882,7 +725,7 @@ class _PulseCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(h.title, style: Txt.title),
+                          TrText(h.title, style: Txt.title),
                           const SizedBox(height: 8),
                           Text([?h.domain, fmtAgo(h.at, now)].join(' · '), style: Txt.bodySoft),
                           const SizedBox(height: 12),
@@ -897,7 +740,7 @@ class _PulseCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      TrText(
                         h.title,
                         style: Txt.label.copyWith(fontSize: 14),
                         maxLines: 2,

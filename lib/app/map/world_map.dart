@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../core/geo.dart';
+import '../../core/terrain.dart';
 
 /// Tipos de capa (mismos códigos que tool/worldmap y tool/trailpack).
 abstract final class MapKind {
@@ -22,8 +23,6 @@ abstract final class MapKind {
   static const cliff = 14;
   static const shelter = 15;
 
-  static const polygons = {land, lake};
-
   // Puntos de emergencia (paquetes desde v0.14).
   static const hospital = 16;
   static const health = 17;
@@ -32,8 +31,28 @@ abstract final class MapKind {
   static const fire = 20;
   static const emergency = {hospital, health, pharmacy, police, fire};
 
+  // Detalle topográfico (paquetes desde v0.51): relieve, vegetación y edificios.
+  static const contour = 21;
+  static const contourMajor = 22;
+  static const contourLabel = 23; // cota escrita sobre la curva maestra
+  static const forest = 24;
+  static const scrub = 25;
+  static const grass = 26;
+  static const bare = 27; // roca, arena, nieve
+  static const crop = 28;
+  static const wetland = 29;
+  static const urban = 30;
+  static const building = 31;
+  static const cover = {forest, scrub, grass, bare, crop, wetland, urban};
+
+  // Mapa mundial de OpenStreetMap (desde v0.54).
+  static const military = 32; // zona militar (landuse=military)
+  static const rail = 33;
+
+  static const polygons = {land, lake, ...cover, building, military};
+
   /// Se guardan como punto con nombre (no como línea).
-  static const points = {place, peak, water, shelter, ...emergency};
+  static const points = {place, peak, water, shelter, ...emergency, contourLabel};
 }
 
 class MapPlace {
@@ -77,6 +96,10 @@ class MapTileset {
 
   int get tilesPerSide => 1 << tileZ;
   int get tileCount => _raw.length;
+
+  /// Relleno por sentido de giro (polígonos MVT, que pueden solaparse) en vez
+  /// de par-impar (los paquetes, con agujeros sin orientar).
+  bool get nonZero => false;
 
   /// Decodifica bajo demanda y guarda: solo se paga lo que se mira.
   MapTile? tile(int x, int y) {
@@ -166,9 +189,12 @@ class PackInfo {
 /// Mapa vectorial cuantizado: el del mundo (CWM1) o un paquete regional (CWP1,
 /// misma estructura con una cabecera [info]). Ver tool/worldmap y tool/trailpack.
 class WorldMap {
-  WorldMap(this.tilesets, [this.info]);
+  WorldMap(this.tilesets, [this.info, this.terrain]);
   final List<MapTileset> tilesets;
   final PackInfo? info;
+
+  /// Alturas del paquete (desde v0.52), o null en los anteriores.
+  final ElevationGrid? terrain;
 
   static WorldMap parse(Uint8List data) {
     if (data.length < 5) throw const FormatException('Archivo vacío o incompleto');
@@ -199,7 +225,12 @@ class WorldMap {
       }
       sets.add(MapTileset(tileZ, minZoom, extent, kinds, raw));
     }
-    return WorldMap(sets, info);
+    // Detrás de las teselas puede venir la rejilla de alturas.
+    ElevationGrid? terrain;
+    if (r.remaining >= 44 && String.fromCharCodes(Uint8List.sublistView(data, r.pos, r.pos + 4)) == 'DEM1') {
+      terrain = ElevationGrid.parse(Uint8List.sublistView(data, r.pos));
+    }
+    return WorldMap(sets, info, terrain);
   }
 
   /// Decodifica todas las teselas: si el archivo está dañado, falla aquí
@@ -233,6 +264,10 @@ class WorldMap {
 
   /// Puntos de emergencia del paquete (se calculan la primera vez que se piden).
   late final List<MapPoint> emergencyPoints = pointsOf(MapKind.emergency);
+
+  /// Mientras llega una tesela (mapas que se cargan al mirar), otra de menos
+  /// zoom que cubra su sitio. Los mapas de archivo lo tienen todo: null.
+  (MapTileset, MapTile)? standIn(MapTileset set, int x, int y) => null;
 
   /// El nivel más detallado que tiene [kind] y vale para [zoom].
   MapTileset? tilesetFor(int kind, double zoom) {

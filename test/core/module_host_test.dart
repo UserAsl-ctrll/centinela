@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:centinela/core/blackboard.dart';
 import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
@@ -32,6 +34,26 @@ class _FakeModule implements SurvivalModule {
   Future<void> stop() async => started = false;
 }
 
+class _FlakyModule extends _FakeModule {
+  _FlakyModule(super.id);
+  bool fail = true;
+  @override
+  Future<void> start(ModuleContext ctx) async {
+    if (fail) throw StateError('pasajero');
+    started = true;
+  }
+}
+
+class _SlowModule extends _FakeModule {
+  _SlowModule(super.id);
+  final gate = Completer<void>();
+  @override
+  Future<Availability> checkAvailability() async {
+    await gate.future; // un permiso sin contestar, un almacén que no responde…
+    return const Availability.ok();
+  }
+}
+
 void main() {
   test('un módulo sin hardware o que falla no impide arrancar al resto', () async {
     final ok = _FakeModule('ok');
@@ -45,6 +67,37 @@ void main() {
     expect(host.status.value['nohw']!.state, ModuleState.unavailable);
     expect(host.status.value['nohw']!.message, 'sin hardware');
     expect(host.status.value['broken']!.state, ModuleState.error);
+    await host.dispose();
+  });
+
+  test('un módulo colgado no impide arrancar a los de detrás', () async {
+    final slow = _SlowModule('lento');
+    final after = _FakeModule('mundo');
+    final host = ModuleHost(modules: [slow, after], startPatience: const Duration(milliseconds: 50));
+    await host.startAll();
+
+    expect(after.started, isTrue);
+    expect(host.status.value['mundo']!.state, ModuleState.running);
+    expect(host.status.value['lento']!.state, ModuleState.idle);
+
+    slow.gate.complete(); // cuando por fin responde, arranca
+    await pumpEventQueue();
+    expect(slow.started, isTrue);
+    expect(host.status.value['lento']!.state, ModuleState.running);
+    await host.dispose();
+  });
+
+  test('un módulo que falló se vuelve a intentar solo', () async {
+    var t = DateTime(2026);
+    final flaky = _FlakyModule('flaky');
+    final host = ModuleHost(modules: [flaky], clock: () => t);
+    await host.startAll();
+    expect(host.status.value['flaky']!.state, ModuleState.error);
+
+    flaky.fail = false;
+    t = t.add(const Duration(minutes: 11));
+    await host.retryFailed();
+    expect(host.status.value['flaky']!.state, ModuleState.running);
     await host.dispose();
   });
 

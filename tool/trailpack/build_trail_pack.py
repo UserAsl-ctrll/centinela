@@ -5,7 +5,7 @@ Fuente: Overture Maps (datos de OpenStreetMap, licencia ODbL), leído
 directamente de su copia pública en Amazon S3. Solo se descargan los
 bloques de Parquet que tocan la región: unos 0,5 GB por región, en ~20 s.
 
-Requisitos: Python 3.10+, `pip install shapely pyarrow requests`.
+Requisitos: Python 3.10+, `pip install shapely pyarrow requests tifffile imagecodecs contourpy`.
 Uso:
   python3 tool/trailpack/build_trail_pack.py --name "Cabo de Gata" \\
       --bbox -2.35,36.70,-1.95,36.95 [--out cabo_de_gata.cwp]
@@ -16,6 +16,12 @@ Formato CWP1 = cabecera + cuerpo CWM1 (el mismo del mapa del mundo):
 Tipos nuevos: 7 carretera, 8 calle/pista asfaltada, 9 pista de tierra,
 10 arroyo, 11 sendero, 12 cumbre, 13 agua, 14 cortado, 15 refugio/cueva.
 Puntos de emergencia (v0.14): 16 hospital, 17 centro de salud, 18 farmacia, 19 policía, 20 bomberos.
+Detalle topográfico (v0.51): 21 curva de nivel, 22 curva maestra, 23 cota de curva (punto), 24 bosque,
+25 matorral, 26 pasto, 27 roca o arena, 28 cultivo, 29 humedal, 30 casco urbano, 31 edificio; 6 pueblos.
+Las curvas salen del modelo digital de elevaciones Copernicus GLO-30 (30 m, © DLR e.V. 2010-2014 y
+© Airbus Defence and Space GmbH 2014-2018, distribuido por la ESA; uso libre con atribución), leído de
+su copia pública en Amazon S3. La vegetación, de Overture base/land_cover (ESA WorldCover, CC BY 4.0);
+los edificios, de Overture buildings (OSM y otros, ODbL); los pueblos, de Overture divisions.
 Hospitales y centros de salud salen de los recintos de OpenStreetMap (base/land_use, subtipo medical):
 nombre y sitio fiables. Lo demás, de los lugares de Overture (CDLA-Permissive-2.0), que tienen errores:
 su "hospital" mezcla clínicas de todo tipo y hay fichas en otra ciudad (el Ramón y Cajal de Madrid
@@ -34,6 +40,7 @@ import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 
+import contourpy
 import numpy as np
 import pyarrow as pa
 import pyarrow.compute as pc
@@ -54,8 +61,20 @@ LAKE = 2
 ROAD, MINOR, TRACK, STREAM, PATH, PEAK, WATER, CLIFF, SHELTER = 7, 8, 9, 10, 11, 12, 13, 14, 15
 HOSPITAL, HEALTH, PHARMACY, POLICE, FIRE = 16, 17, 18, 19, 20
 EMERGENCY = (HOSPITAL, HEALTH, PHARMACY, POLICE, FIRE)
-POLYGONS = {LAKE}
-POINTS = {PEAK, WATER, SHELTER, *EMERGENCY}
+PLACE = 6
+CONTOUR, CONTOUR_MAJOR, CONTOUR_LABEL = 21, 22, 23
+FOREST, SCRUB, GRASS, BARE, CROP, WETLAND, URBAN, BUILDING = 24, 25, 26, 27, 28, 29, 30, 31
+COVER = (FOREST, SCRUB, GRASS, BARE, CROP, WETLAND, URBAN)
+POLYGONS = {LAKE, *COVER, BUILDING}
+POINTS = {PLACE, PEAK, WATER, SHELTER, *EMERGENCY, CONTOUR_LABEL}
+
+# Clases de cubierta del suelo de Overture (ESA WorldCover) → tipo.
+COVER_CLASS = {'forest': FOREST, 'mangrove': FOREST, 'shrub': SCRUB, 'grass': GRASS, 'moss': GRASS,
+               'barren': BARE, 'snow': BARE, 'crop': CROP, 'wetland': WETLAND, 'urban': URBAN}
+# Pueblos: localidad > aldea; zoom mínimo de su nombre.
+PLACE_ZOOM = {'locality': 10.5, 'macrohood': 12.5, 'neighborhood': 14, 'microhood': 15}
+
+DEM_URL = 'https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_{t}_DEM/Copernicus_DSM_COG_10_{t}_DEM.tif'
 
 ROAD_CLASS = {
     'motorway': ROAD, 'trunk': ROAD, 'primary': ROAD, 'secondary': ROAD,
@@ -70,9 +89,12 @@ WATER_LINE = {'stream', 'river', 'canal', 'drain', 'ditch'}
 
 # (tileZ, minZoom, tipos): un nivel general y otro de detalle.
 TILESETS = [
-    (10, 10, [LAKE, ROAD, MINOR, TRACK, STREAM, PEAK, WATER, SHELTER, *EMERGENCY]),
-    (13, 13, [LAKE, ROAD, MINOR, TRACK, STREAM, PATH, CLIFF]),
+    (10, 10, [*COVER, LAKE, CONTOUR_MAJOR, ROAD, MINOR, TRACK, STREAM, PLACE, PEAK, WATER, SHELTER, *EMERGENCY]),
+    (13, 13, [*COVER, LAKE, CONTOUR, CONTOUR_MAJOR, ROAD, MINOR, TRACK, STREAM, PATH, CLIFF, CONTOUR_LABEL]),
+    (14, 14, [BUILDING]),
 ]
+# A z10 solo lo principal: sin calles de servicio ni arroyos menores; la cubierta, sin teselas diminutas.
+COARSE_MIN_AREA = 2e-11  # en unidades Mercator² (~0,3 ha a 37°)
 # A z10 solo lo principal: sin calles de servicio ni arroyos menores.
 COARSE_SKIP = {('minor', 'service'), ('minor', 'unknown'), ('stream', 'drain'), ('stream', 'ditch')}
 
@@ -316,6 +338,134 @@ def collect(bbox):
     return lines, points + found
 
 
+def dem_tiles(bbox):
+    w, s, e, n = bbox
+    for lat in range(int(np.floor(s)), int(np.ceil(n))):
+        for lon in range(int(np.floor(w)), int(np.ceil(e))):
+            ns, ew = ('N' if lat >= 0 else 'S'), ('E' if lon >= 0 else 'W')
+            yield lat, lon, f'{ns}{abs(lat):02d}_00_{ew}{abs(lon):03d}_00'
+
+
+def read_dem(bbox):
+    """Alturas (m) de Copernicus GLO-30 que cubren bbox: (rejilla, lon0, lat0, paso_lon, paso_lat)."""
+    import tifffile
+    w, s, e, n = bbox
+    pieces = []
+    for lat, lon, name in dem_tiles(bbox):
+        r = http.get(DEM_URL.format(t=name), timeout=300)
+        if r.status_code == 404:  # mar abierto: no hay tesela
+            continue
+        r.raise_for_status()
+        with tifffile.TiffFile(io.BytesIO(r.content)) as t:
+            a = t.pages[0].asarray().astype(np.float32)
+        pieces.append((lat, lon, a))
+    if not pieces:
+        return None
+    # Las teselas al norte de 50° son más estrechas: se remuestrean todas a 1 segundo.
+    step = 1 / 3600
+    x0, y1 = np.floor(w * 3600) / 3600, np.ceil(n * 3600) / 3600
+    nx, ny = int(round((e - x0) / step)) + 2, int(round((y1 - s) / step)) + 2
+    grid = np.zeros((ny, nx), np.float32)
+    for lat, lon, a in pieces:
+        rows, cols = a.shape
+        ys = y1 - np.arange(ny) * step
+        xs = x0 + np.arange(nx) * step
+        iy = np.clip(((lat + 1 - ys) * rows).astype(int), 0, rows - 1)
+        ix = np.clip(((xs - lon) * cols).astype(int), 0, cols - 1)
+        inside_y = (ys > lat) & (ys <= lat + 1)
+        inside_x = (xs >= lon) & (xs < lon + 1)
+        sub = a[np.ix_(iy, ix)]
+        m = np.outer(inside_y, inside_x)
+        grid[m] = sub[m]
+    print(f'  relieve: {len(pieces)} teselas de 30 m, {grid.min():.0f}–{grid.max():.0f} m', file=sys.stderr)
+    return grid, x0, y1, step
+
+
+def dem_section(dem, bbox):
+    """Rejilla de alturas para la app (sombreado, altitud, perfil, línea de visión).
+
+    'DEM1' u16 columnas, u16 filas, 4×f64 oeste, sur, este, norte (bordes de la rejilla),
+    u32 bytes, y zlib de int16 LE en metros, por filas de norte a sur, cada valor como
+    diferencia con el de su izquierda (el primero de cada fila, con el primero de la
+    anterior): el terreno cambia poco de una celda a la siguiente y así comprime mucho.
+    Celdas de 3″ (~90 m): la media de 3×3 celdas de 1″ del modelo de 30 m.
+    """
+    import zlib
+    grid, x0, y1, step = dem
+    w, s, e, n = bbox
+    k = 3
+    c0, r0 = int((w - x0) / step), int((y1 - n) / step)
+    cols, rows = int((e - w) / step) // k, int((n - s) / step) // k
+    sub = grid[r0:r0 + rows * k, c0:c0 + cols * k]
+    rows, cols = sub.shape[0] // k, sub.shape[1] // k
+    sub = sub[:rows * k, :cols * k].reshape(rows, k, cols, k).mean(axis=(1, 3))
+    q = np.clip(np.round(sub), -500, 9000).astype(np.int32)
+    d = np.empty_like(q)
+    d[:, 1:] = q[:, 1:] - q[:, :-1]
+    d[1:, 0] = q[1:, 0] - q[:-1, 0]
+    d[0, 0] = q[0, 0]
+    raw = zlib.compress(d.astype('<i2').tobytes(), 9)
+    gw, gn = x0 + c0 * step, y1 - r0 * step
+    ge, gs = gw + cols * k * step, gn - rows * k * step
+    print(f'  alturas: {cols}×{rows} celdas de 3″, {len(raw) / 1024:.0f} KB', file=sys.stderr)
+    return b'DEM1' + struct.pack('<HH4dI', cols, rows, gw, gs, ge, gn, len(raw)) + raw
+
+
+def contours(dem):
+    """Curvas de nivel cada 10 m (maestras cada 50 m) y cotas a lo largo de las maestras."""
+    lines = {CONTOUR: [], CONTOUR_MAJOR: []}
+    labels = []
+    if dem is None:
+        return lines, labels
+    grid, x0, y1, step = dem
+    # Suavizado 3×3 dos veces: el modelo de superficie tiene ruido de árboles y tejados.
+    for _ in range(2):
+        p = np.pad(grid, 1, mode='edge')
+        grid = sum(p[dy:dy + grid.shape[0], dx:dx + grid.shape[1]] for dy in range(3) for dx in range(3)) / 9
+    relief = float(grid.max() - max(grid.min(), 0))
+    interval = 10 if relief < 1200 else 20
+    major = interval * 5
+    gen = contourpy.contour_generator(z=grid, line_type='Separate')
+    lo = max(interval, int(np.ceil(max(grid.min(), 0) / interval)) * interval)
+    for level in range(lo, int(grid.max()) + 1, interval):
+        kind = CONTOUR_MAJOR if level % major == 0 else CONTOUR
+        for seg in gen.lines(level):
+            if len(seg) < 4:
+                continue
+            ll = np.column_stack([x0 + seg[:, 0] * step, y1 - seg[:, 1] * step])
+            g = shapely.LineString(ll)
+            lines[kind].append((g, None))
+            if kind == CONTOUR_MAJOR and g.length > 0.01:
+                # Una cota cada ~1,5 km de curva.
+                for d in np.arange(0.005, g.length, 0.015):
+                    pt = g.interpolate(d)
+                    labels.append((CONTOUR_LABEL, pt.x, pt.y, f'{level}', 13.5))
+    print(f'  curvas: cada {interval} m, {len(lines[CONTOUR]) + len(lines[CONTOUR_MAJOR])} líneas, '
+          f'{len(labels)} cotas', file=sys.stderr)
+    return lines, labels
+
+
+def land_detail(bbox):
+    """Cubierta del suelo, edificios y pueblos."""
+    lines = {k: [] for k in (*COVER, BUILDING)}
+    points = []
+    for r in read_overture('base', 'land_cover', ['subtype', 'geometry'], bbox):
+        kind = COVER_CLASS.get(r['subtype'])
+        if kind:
+            lines[kind].append((wkb.loads(r['geometry']), None))
+    for r in read_overture('buildings', 'building', ['geometry'], bbox):
+        lines[BUILDING].append((wkb.loads(r['geometry']), None))
+    for r in read_overture('divisions', 'division', ['subtype', 'names', 'geometry'], bbox):
+        mz = PLACE_ZOOM.get(r['subtype'])
+        name = name_of(r)
+        if mz and name:
+            g = wkb.loads(r['geometry'])
+            if g.geom_type != 'Point':
+                g = g.representative_point()
+            points.append((PLACE, g.x, g.y, name, mz))
+    return lines, points
+
+
 def build(bbox, lines, points):
     w, s, e, n = bbox
     (mx0, my1), (mx1, my0) = mercator(w, s), mercator(e, n)
@@ -337,12 +487,14 @@ def build(bbox, lines, points):
                 continue
             polygon = kind in POLYGONS
             geoms = []
-            for g, tag in lines[kind]:
+            for g, tag in lines.get(kind, ()):
                 if tile_z == 10 and tag in COARSE_SKIP:
                     continue
                 g = shapely.transform(g, mercator_array)
                 if polygon:
                     g = make_valid(g)
+                    if tile_z == 10 and kind in COVER and g.area < COARSE_MIN_AREA:
+                        continue
                 g = g.intersection(region).simplify(tol, preserve_topology=polygon)
                 if not g.is_empty:
                     geoms.append(g)
@@ -370,6 +522,7 @@ def main():
     ap.add_argument('--name', required=True, help='nombre que verá el usuario')
     ap.add_argument('--bbox', required=True, help='oeste,sur,este,norte en grados')
     ap.add_argument('--out', help='fichero de salida (por defecto, el nombre en minúsculas)')
+    ap.add_argument('--no-relief', action='store_true', help='sin curvas de nivel (más rápido)')
     args = ap.parse_args()
     bbox = [float(v) for v in args.bbox.split(',')]
     w, s, e, n = bbox
@@ -379,14 +532,27 @@ def main():
         sys.exit('Región demasiado grande (máx. 4 grados², p. ej. 2°×2°). Divídela en varias.')
     print(f'{args.name}: {bbox}', file=sys.stderr)
     lines, points = collect(bbox)
+    dem = None if args.no_relief else read_dem(bbox)
+    if dem is not None:
+        relief_lines, labels = contours(dem)
+        lines.update(relief_lines)
+        points += labels
+    detail_lines, places = land_detail(bbox)
+    lines.update(detail_lines)
+    points += places
     body = build(bbox, lines, points)
     meta = json.dumps({
         'name': args.name,
         'bbox': bbox,
         'date': datetime.date.today().isoformat(),
-        'source': f'© OpenStreetMap (ODbL) y Overture Maps Foundation (CDLA-Permissive-2.0), versión {RELEASE}',
+        'source': f'© OpenStreetMap (ODbL), Overture Maps Foundation (CDLA-Permissive-2.0), versión {RELEASE}; '
+                  'ESA WorldCover (CC BY 4.0); relieve Copernicus GLO-30 © DLR e.V. y Airbus DS, distribuido por la ESA',
+        'format': 2,
     }, ensure_ascii=False).encode('utf-8')
     data = b'CWP1' + varint(len(meta)) + meta + body
+    if dem is not None:
+        # Al final: las versiones anteriores de la app leen las teselas y no miran lo que sigue.
+        data += dem_section(dem, bbox)
     out = args.out or re.sub(r'[^a-z0-9]+', '_', args.name.lower()).strip('_') + '.cwp'
     with open(out, 'wb') as f:
         f.write(data)

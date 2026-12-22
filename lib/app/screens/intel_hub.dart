@@ -14,8 +14,6 @@ import '../translate/languages_screen.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'imint_reports.dart';
-import 'intel_map.dart';
-import 'watch_brief.dart';
 import 'watch_cases.dart';
 import 'watch_dims.dart';
 import 'watch_east.dart';
@@ -23,6 +21,7 @@ import 'watch_imint.dart';
 import 'watch_sweep.dart';
 import 'watch_voices.dart';
 import 'world_home.dart' show openSource;
+import 'world_screen.dart';
 
 /// Entrada al centro de inteligencia desde Mundo.
 class IntelHubEntry extends StatelessWidget {
@@ -36,29 +35,13 @@ class IntelHubEntry extends StatelessWidget {
     final h = board.latest<SourceHealthReport>();
     final t = now();
     final ok = h?.health.values.where((x) => x.fresh(t, const Duration(hours: 24))).length ?? 0;
-    return SurfaceCard(
+    return EntryTile(
+      icon: Icons.hub_outlined,
+      title: 'Centro de inteligencia',
+      detail: h == null
+          ? 'Satélite, Flanco Este, casos, voces y tu país a fondo.'
+          : 'Satélite, Flanco Este, casos, voces y tu país a fondo · $ok de ${h.health.length} fuentes al día.',
       onTap: () => IntelHubScreen.open(context, board: board, bus: bus, now: now),
-      child: Row(
-        children: [
-          Icon(Icons.hub_outlined, color: Tone.blue.fg),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Centro de inteligencia', style: Txt.title),
-                const SizedBox(height: 2),
-                Text(
-                  'Flanco Este, barrido mundial, voces de todas las partes, casos y fichas de actores'
-                  '${h == null ? '' : ' · $ok de ${h.health.length} fuentes al día'}',
-                  style: Txt.bodySoft.copyWith(fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-          Icon(Icons.chevron_right_rounded, color: Ui.inkSoft),
-        ],
-      ),
     );
   }
 }
@@ -125,21 +108,16 @@ class IntelHubScreen extends StatelessWidget {
               onOpen: () => ImintReportsScreen.open(context, board: board, bus: bus, now: now),
             ),
             const SizedBox(height: Ui.gap),
-            BriefingCard(board: board, now: t),
-            const SizedBox(height: Ui.gap),
             ...extraCards(board, t),
             if (sweep != null) ...[GlobalSweepCard(sweep: sweep, now: t), const SizedBox(height: Ui.gap)],
             if (cases != null) ...[CasesCard(board: cases, now: t, bus: bus), const SizedBox(height: Ui.gap)],
             if (voices != null) ...[VoicesCard(board: voices, now: t), const SizedBox(height: Ui.gap)],
+            // Tu país y el mundo a fondo: lo que antes se apilaba en la pestaña Mundo.
+            ...WorldScreen.analysis(context, board, bus, now),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               children: [
-                OutlinedButton.icon(
-                  onPressed: () => ImintScreen.open(context, board: board, bus: bus, now: now),
-                  icon: const Icon(Icons.travel_explore_rounded, size: 18),
-                  label: const Text('Vigía por satélite'),
-                ),
                 if (actors != null)
                   OutlinedButton.icon(
                     onPressed: () => ActorBookScreen.open(context, actors),
@@ -152,11 +130,6 @@ class IntelHubScreen extends StatelessWidget {
                     icon: const Icon(Icons.fact_check_outlined, size: 18),
                     label: const Text('Calidad y aciertos'),
                   ),
-                OutlinedButton.icon(
-                  onPressed: () => openWorldMap(context, board, now()),
-                  icon: const Icon(Icons.satellite_alt_outlined, size: 18),
-                  label: const Text('Ver el mundo'),
-                ),
                 OutlinedButton.icon(
                   onPressed: () => KeysScreen.open(context),
                   icon: const Icon(Icons.key_outlined, size: 18),

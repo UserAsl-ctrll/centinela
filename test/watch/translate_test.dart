@@ -259,6 +259,45 @@ void main() {
     });
   });
 
+  group('en toda la plataforma', () {
+    test('un idioma que solo usan los canales se baja si la fuente lo pide', () async {
+      final e = FakeEngine();
+      final t = tr(e); // el centro no usa el ucraniano
+      expect(await t.toSpanish('Збили дрони над Харковом', lang: 'uk'), isNull);
+      await pumpEventQueue();
+      expect(e.downloads, isEmpty);
+
+      expect(await t.toSpanish('Дрони атаковали Київ', lang: 'uk', want: true), isNull);
+      await pumpEventQueue();
+      expect(e.downloads, ['uk']);
+      expect(t.autoAllowed('uk'), isTrue);
+      // Con el modelo ya en el móvil, se traduce.
+      expect(await t.toSpanish('Дрони атаковали Київ', lang: 'uk', want: true), isNotNull);
+    });
+
+    test('se traduce al idioma que elige la persona, sin el glosario en español', () async {
+      final e = FakeEngine();
+      final t = tr(e);
+      await t.toSpanish('Над Белгородом сбиты 25 БПЛА', lang: 'ru');
+      expect(t.cache.length, 1);
+
+      t.retarget('fr');
+      expect(t.target, 'fr');
+      expect(t.cache.length, 0, reason: 'lo traducido al español ya no vale');
+      expect(await t.toSpanish('Над Белгородом сбиты 25 БПЛА', lang: 'ru'), isNull);
+      await pumpEventQueue();
+      expect(e.downloads, contains('fr'));
+      final r = (await t.toSpanish('Над Белгородом сбиты 25 БПЛА', lang: 'ru'))!;
+      expect(r.es, contains('БПЛА'), reason: 'el glosario pone términos en español: no se usa');
+    });
+
+    test('el idioma elegido se guarda con las preferencias', () {
+      final p = TranslationPrefs.fromJson(const TranslationPrefs(target: 'nl').toJson());
+      expect(p.target, 'nl');
+      expect(TranslationPrefs.fromJson(const {'on': true}).target, 'es');
+    });
+  });
+
   group('libro de traducciones', () {
     TranslationBook book() {
       final c = TranslationCache()

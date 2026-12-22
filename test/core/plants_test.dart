@@ -198,7 +198,7 @@ void main() {
       await t.tap(find.text('Otras 2 especies de la misma ficha'));
       await t.pumpAndSettle();
       expect(find.textContaining('Al igual que D. gnidium'), findsOneWidget);
-      expect(find.text('MUY TÓXICA'), findsWidgets);
+      expect(find.text('Muy tóxica'), findsWidgets);
     });
   });
 
@@ -241,7 +241,7 @@ void main() {
         ),
       );
       await t.pumpAndSettle();
-      expect(find.text('SI ALGUIEN SE INTOXICA'), findsOneWidget);
+      expect(find.text('Si alguien se intoxica'), findsOneWidget);
       await t.tap(find.text('Toxicología 91 562 04 20'));
       expect(dialed, ['915620420']);
 
@@ -251,8 +251,8 @@ void main() {
       await t.tap(find.text('Cicuta'));
       await t.pumpAndSettle();
       expect(find.byType(PlantScreen), findsOneWidget);
-      await t.scrollUntilVisible(find.text('MUY TÓXICA'), 300, scrollable: find.byType(Scrollable).last);
-      expect(find.text('MUY TÓXICA'), findsWidgets);
+      await t.scrollUntilVisible(find.text('Muy tóxica'), 300, scrollable: find.byType(Scrollable).last);
+      expect(find.text('Muy tóxica'), findsWidgets);
       await t.scrollUntilVisible(find.textContaining('Fuente: IECTB'), 400, scrollable: find.byType(Scrollable).last);
       expect(find.textContaining('Fuente: IECTB'), findsOneWidget);
     });

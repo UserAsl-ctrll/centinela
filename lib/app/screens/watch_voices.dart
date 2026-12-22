@@ -96,14 +96,14 @@ class VoicesScreen extends StatelessWidget {
           _section('TEMAS'),
           if (board.topics.isEmpty) Text('Aún no hay temas de los que hablen varios bloques.', style: Txt.bodySoft),
           for (final t in board.topics) _TopicCard(topic: t, covered: covered, now: now),
-          _section('CUÁNTO PUBLICA CADA BLOQUE (48 H)'),
+          _section('Cuánto publica cada bloque (48 h)'),
           _Volume(volume: board.volume),
           const SizedBox(height: 6),
           Text(
             'Unos publican mucho más que otros. Por eso nadie ocupa más de ${VoiceTopic.perBloc} titulares por tema.',
             style: Txt.bodySoft.copyWith(fontSize: 11),
           ),
-          _section('A QUIÉN SE ESCUCHA'),
+          _section('A quién se escucha'),
           for (final s in board.sources)
             Padding(
               padding: const EdgeInsets.only(bottom: 4),

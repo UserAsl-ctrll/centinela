@@ -4,14 +4,14 @@ import 'package:material_ui/material_ui.dart';
 import '../core/family_plan.dart';
 import '../core/module_host.dart';
 import '../core/search.dart';
+import 'features.dart';
 import 'library/library.dart';
 import 'map/packs.dart';
+import 'screens/intel_screen.dart';
 import 'screens/family_plan_sheet.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/group_screen.dart';
 import 'screens/map_screen.dart';
-import 'screens/modules_screen.dart';
-import 'screens/radar_screen.dart';
 import 'screens/saber_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/world_screen.dart';
@@ -22,13 +22,24 @@ class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     required this.host,
-    this.initialTab = 0,
+    this.initialTab = HomeTab.intel,
     this.packs,
     this.books,
     this.now = DateTime.now,
+    this.radar = Features.radar,
+    this.group = Features.group,
+    this.map = Features.map,
   });
   final ModuleHost host;
-  final int initialTab;
+  final HomeTab initialTab;
+
+  /// Radar y Grupo, en pausa hasta la siguiente fase (ver `features.dart`). Los
+  /// tests y las capturas los encienden para seguir probándolos.
+  final bool radar;
+  final bool group;
+
+  /// Pestaña Mapa, quitada (ver `features.dart`); las capturas la encienden.
+  final bool map;
 
   /// Reloj de la interfaz (fijo en las capturas, para que salgan siempre igual).
   final DateTime Function() now;
@@ -39,31 +50,34 @@ class HomePage extends StatefulWidget {
   /// Libros de Saber (ZIM). Si no se da, se usa la carpeta de la app.
   final BookLibrary? books;
 
-  /// [0] = Mundo (vigía mundial, la pestaña principal); [saber], la biblioteca. El resto
-  /// son las secciones de Campo: todo lo de supervivencia sobre el terreno.
-  static const tabs = [
-    (icon: Icons.public_rounded, label: 'Mundo'),
-    (icon: Icons.space_dashboard_outlined, label: 'Panel'),
-    (icon: Icons.map_outlined, label: 'Mapa'),
-    (icon: Icons.radar_rounded, label: 'Radar'),
-    (icon: Icons.forum_outlined, label: 'Grupo'),
-    (icon: Icons.account_tree_outlined, label: 'Módulos'),
-    (icon: Icons.local_library_outlined, label: 'Saber'),
+  /// Pestañas visibles, una por pregunta: ¿qué pasa en el mundo?, ¿cómo estoy aquí?,
+  /// ¿dónde estoy?, (¿y los míos?, en pausa) y ¿cómo se hace? Los ajustes (módulos y
+  /// tema) se abren desde la cabecera del Panel; el radar, desde su tarjeta «Cerca».
+  List<HomeTab> get tabs => [
+    for (final t in HomeTab.values)
+      if ((t != HomeTab.group || group) && (t != HomeTab.map || map)) t,
   ];
-
-  /// Áreas propias, fuera de Campo: Mundo y Saber (plantas, primeros auxilios…).
-  static const areas = [0, saber];
-  static const saber = 6;
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
-class _HomePageState extends State<HomePage> {
-  late int _tab = widget.initialTab;
+/// Las pestañas de la barra, en su orden.
+enum HomeTab {
+  intel(Icons.radar_rounded, 'Intel'),
+  world(Icons.public_rounded, 'Mundo'),
+  panel(Icons.space_dashboard_outlined, 'Panel'),
+  map(Icons.map_outlined, 'Mapa'),
+  group(Icons.forum_outlined, 'Grupo'),
+  saber(Icons.local_library_outlined, 'Saber');
 
-  /// Última sección de Campo abierta: la píldora "Campo" vuelve a ella.
-  late int _field = HomePage.areas.contains(widget.initialTab) ? 1 : widget.initialTab;
+  const HomeTab(this.icon, this.label);
+  final IconData icon;
+  final String label;
+}
+
+class _HomePageState extends State<HomePage> {
+  late HomeTab _tab = widget.tabs.contains(widget.initialTab) ? widget.initialTab : HomeTab.intel;
   late final PackLibrary _packs = widget.packs ?? PackLibrary();
 
   /// Vive aquí y no en Saber: una descarga sigue aunque se cambie de pestaña.
@@ -117,13 +131,18 @@ class _HomePageState extends State<HomePage> {
               child: ListenableBuilder(
                 listenable: host.blackboard,
                 builder: (context, _) => switch (_tab) {
-                  0 => WorldScreen(board: host.blackboard, bus: host.bus, now: widget.now),
-                  1 => DashboardScreen(host: host, now: widget.now, packs: _packs),
-                  2 => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
-                  3 => RadarScreen(board: host.blackboard),
-                  4 => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),
-                  HomePage.saber => SaberScreen(library: _books, onSearch: _search),
-                  _ => ModulesScreen(host: host),
+                  HomeTab.intel => IntelScreen(board: host.blackboard, bus: host.bus, now: widget.now),
+                  HomeTab.world => WorldScreen(board: host.blackboard, bus: host.bus, now: widget.now),
+                  HomeTab.panel => DashboardScreen(
+                    host: host,
+                    now: widget.now,
+                    packs: _packs,
+                    radar: widget.radar,
+                    group: widget.group,
+                  ),
+                  HomeTab.map => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
+                  HomeTab.group => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),
+                  HomeTab.saber => SaberScreen(library: _books, onSearch: _search),
                 },
               ),
             ),
@@ -141,20 +160,12 @@ class _HomePageState extends State<HomePage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         HomeNavBar(
-                          items: HomePage.tabs,
-                          index: _tab,
-                          lastField: _field,
-                          areas: HomePage.areas,
-                          onSelect: (i) => setState(() {
-                            _tab = i;
-                            if (!HomePage.areas.contains(i)) _field = i;
-                          }),
+                          items: [for (final t in widget.tabs) (icon: t.icon, label: t.label)],
+                          index: widget.tabs.indexOf(_tab),
+                          onSelect: (i) => setState(() => _tab = widget.tabs[i]),
                         ),
-                        // En Mundo y Saber la barra es corta: cabe el buscador al lado.
-                        if (HomePage.areas.contains(_tab)) ...[
-                          const SizedBox(width: 8),
-                          _SearchButton(onTap: _search),
-                        ],
+                        const SizedBox(width: 8),
+                        _SearchButton(onTap: _search),
                       ],
                     ),
                   ),

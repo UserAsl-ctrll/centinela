@@ -267,7 +267,7 @@ void main() {
     );
     await tester.pump();
     expect(find.text('2 fallos explotados nuevos esta semana.'), findsOneWidget);
-    expect(find.text('ALERTA'), findsOneWidget);
+    expect(find.text('Alerta'), findsOneWidget);
     await tester.tap(find.text('2 fallos explotados nuevos esta semana.'));
     await tester.pumpAndSettle();
     expect(find.text('Dimensiones'), findsOneWidget);

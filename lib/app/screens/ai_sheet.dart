@@ -29,7 +29,7 @@ class AiCard extends StatelessWidget {
         children: [
           CardHeader(
             tag: const TagPill(icon: Icons.auto_awesome_outlined, label: 'IA local', tone: Tone.violet),
-            trailing: model == null ? null : 'SIN CONEXIÓN',
+            trailing: model == null ? null : 'Sin conexión',
           ),
           const SizedBox(height: 8),
           if (st != null && !st.supported)
@@ -140,7 +140,7 @@ class AiSheet extends StatelessWidget {
                   'Cifras que el modelo dijo y no están en los datos (no te fíes de ellas): ${b.unverified.join(', ')}.',
                   style: Txt.body.copyWith(fontSize: 12, color: Tone.amber.fg),
                 ),
-              _section('EN QUÉ SE BASA'),
+              _section('En qué se basa'),
               for (final e in b.evidence)
                 InkWell(
                   onTap: e.url == null ? null : () => openSource(e.url!),
@@ -180,7 +180,7 @@ class _ModelRow extends StatelessWidget {
     final supported = state?.supported ?? false;
     Widget action;
     if (!spec.available) {
-      action = Text('PRÓXIMAMENTE', style: Txt.caption);
+      action = Text('Próximamente', style: Txt.caption);
     } else {
       action = switch (s.status) {
         AiModelStatus.absent || AiModelStatus.error => TextButton(
@@ -188,7 +188,7 @@ class _ModelRow extends StatelessWidget {
           child: Text('Descargar (${spec.sizeLabel})'),
         ),
         AiModelStatus.downloading => Text('${s.progress} %', style: Txt.label),
-        AiModelStatus.working => Text('TRABAJANDO', style: Txt.caption),
+        AiModelStatus.working => Text('Trabajando', style: Txt.caption),
         AiModelStatus.ready => TextButton(
           onPressed: () => bus.publish(AiRemoveRequest(source: 'ui', at: now(), modelId: spec.id)),
           child: const Text('Quitar'),

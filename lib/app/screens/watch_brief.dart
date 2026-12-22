@@ -98,7 +98,7 @@ class BriefingScreen extends StatelessWidget {
             for (final s in BriefSection.values)
               if (b.of(s).isNotEmpty) _Section(section: s, items: b.of(s), prose: prose?.sections[s], briefing: b, now: now),
             const SizedBox(height: 20),
-            Text('SALUD DEL SISTEMA', style: Txt.caption),
+            Text('Salud del sistema', style: Txt.caption),
             const SizedBox(height: 6),
             Text(
               '${b.sourcesOk} de ${b.sourcesTotal} fuentes con datos de las últimas 24 h.'

@@ -11,10 +11,25 @@ import '../ui/tokens.dart';
 /// aproximada, no dirección. El ángulo de cada punto es fijo por dispositivo
 /// solo para poder distinguirlos.
 class RadarScreen extends StatelessWidget {
-  const RadarScreen({super.key, required this.board});
+  const RadarScreen({super.key, required this.board, this.onBack});
   final Blackboard board;
 
+  /// Con valor, la pantalla va encima de las pestañas y muestra «Volver».
+  final VoidCallback? onBack;
+
   static const maxRangeM = 100.0;
+
+  /// Se abre desde la tarjeta «Cerca» del Panel y se repinta con cada lectura.
+  static Future<void> open(BuildContext context, Blackboard board) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (ctx) => Scaffold(
+        body: ListenableBuilder(
+          listenable: board,
+          builder: (ctx, _) => RadarScreen(board: board, onBack: () => Navigator.of(ctx).maybePop()),
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +43,12 @@ class RadarScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, Ui.navClearance),
+        padding: EdgeInsets.fromLTRB(16, 8, 16, onBack == null ? Ui.navClearance : 32),
         children: [
+          if (onBack case final back?) ...[
+            Row(children: [RoundOutlineButton(icon: Icons.arrow_back_rounded, tooltip: 'Volver', onPressed: back)]),
+            const SizedBox(height: 14),
+          ],
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 4),
             child: Row(

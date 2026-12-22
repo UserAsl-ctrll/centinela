@@ -15,7 +15,7 @@ import 'package:centinela/modules/mesh/packet.dart';
 import 'package:centinela/modules/mesh/packet_store.dart';
 import 'package:centinela/modules/mesh/personal_keys.dart';
 import 'package:centinela/modules/mesh/router.dart';
-import 'package:centinela/modules/mesh/storage.dart';
+import 'package:centinela/core/key_value_store.dart';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';

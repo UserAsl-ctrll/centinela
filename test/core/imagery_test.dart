@@ -144,7 +144,7 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(find.text('Kiev desde el satélite'), findsOneWidget);
-    expect(find.textContaining('MOSAICO SIN NUBES'), findsOneWidget);
+    expect(find.textContaining('mosaico sin nubes'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Antes · 2/12/2026 · nubes aquí 0 %').last,
       300,

@@ -35,12 +35,25 @@ class KeepAliveService : Service() {
         return START_STICKY
     }
 
-    /** Android 14 rechaza un tipo cuyo permiso no esté concedido: solo se pide lo que hay. */
+    /**
+     * Android 14 rechaza un tipo cuyo permiso no esté concedido: solo se pide lo que hay.
+     * Con el radar y el grupo en pausa no se pide Bluetooth y basta con la ubicación.
+     */
     private fun serviceTypes(): Int {
-        var types = ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
+        var types = 0
+        val bt = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+            checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED ||
+            checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED
+        if (bt) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE
         val gps = checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
             checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (gps) types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION
+        // La vigilancia de noticias no depende de ningún permiso: en Android 14+
+        // va con «specialUse» (antes no hace falta tipo). Sin esto, quien no
+        // daba ubicación se quedaba sin segundo plano.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            types = types or ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
+        }
         return types
     }
 

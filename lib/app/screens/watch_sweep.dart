@@ -69,7 +69,7 @@ class GlobalSweepCard extends StatelessWidget {
           ],
           if (sweep.offRadar.firstOrNull case final o?) ...[
             const SizedBox(height: 6),
-            Text('LO QUE NO SALE EN TITULARES', style: Txt.caption.copyWith(fontSize: 10)),
+            Text('Lo que no sale en titulares', style: Txt.caption.copyWith(fontSize: 10)),
             const SizedBox(height: 4),
             TrText(o.title, style: Txt.body.copyWith(fontSize: 13), maxLines: 2, overflow: TextOverflow.ellipsis),
           ],
@@ -113,11 +113,11 @@ class GlobalSweepScreen extends StatelessWidget {
           '(mismo día de la semana, últimas 4 semanas).',
           style: Txt.bodySoft.copyWith(fontSize: 12),
         ),
-        _section('FUERA DE LO NORMAL'),
+        _section('Fuera de lo normal'),
         if (sweep.anomalies.isEmpty) Text('Ningún pico ahora mismo.', style: Txt.bodySoft),
         for (final a in sweep.anomalies.take(30)) ...[_AnomalyTile(a: a, now: now), const SizedBox(height: 10)],
         if (sweep.offRadar.isNotEmpty) ...[
-          _section('LO QUE NO SALE EN TITULARES'),
+          _section('Lo que no sale en titulares'),
           for (final o in sweep.offRadar) ...[
             SurfaceCard(
               onTap: o.url == null ? null : () => openSource(o.url!),
@@ -133,7 +133,7 @@ class GlobalSweepScreen extends StatelessWidget {
             const SizedBox(height: 10),
           ],
         ],
-        _section('CÓMO SE CALCULA'),
+        _section('Cómo se calcula'),
         Text(
           '• Fuente: GDELT 2.0, que codifica automáticamente noticias de todo el mundo (tipos CAMEO). Sirve para '
           'volúmenes y tendencias; una noticia suelta puede estar mal codificada (fiabilidad C3).\n'

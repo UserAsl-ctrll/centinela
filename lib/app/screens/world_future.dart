@@ -151,7 +151,7 @@ class _FutureHero extends StatelessWidget {
             children: [
               Icon(Icons.radar_rounded, size: 16, color: hot),
               const SizedBox(width: 6),
-              Text('LO QUE PUEDE VENIR', style: Txt.caption.copyWith(color: hot, letterSpacing: 1.2)),
+              Text('Lo que puede venir', style: Txt.caption.copyWith(color: hot)),
             ],
           ),
           const SizedBox(height: 12),
@@ -175,13 +175,13 @@ class _FutureHero extends StatelessWidget {
           _Chain(evidence: set.evidence, conclusion: h.mechanism, now: now, onItem: onItem, fg: fg, soft: soft, hot: hot),
           if (h.missing.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Text('LO CONFIRMARÍA', style: Txt.caption.copyWith(color: soft)),
+            Text('Lo confirmaría', style: Txt.caption.copyWith(color: soft)),
             const SizedBox(height: 4),
             Text(h.missing.first, style: Txt.body.copyWith(color: fg)),
           ],
           if (others.isNotEmpty) ...[
             const SizedBox(height: 14),
-            Text('OTRAS EXPLICACIONES', style: Txt.caption.copyWith(color: soft)),
+            Text('Otras explicaciones', style: Txt.caption.copyWith(color: soft)),
             const SizedBox(height: 6),
             Wrap(
               spacing: 6,
@@ -542,9 +542,9 @@ class HypothesisSheet extends StatelessWidget {
                     const SizedBox(height: 4),
                     Text(h.mechanism, style: Txt.bodySoft.copyWith(fontSize: 12)),
                     list('A FAVOR', Icons.add_circle_outline_rounded, Tone.green.fg, h.forIt),
-                    list('EN CONTRA', Icons.remove_circle_outline_rounded, Tone.red.fg, h.against),
-                    list('FALTA PARA CONFIRMARLO', Icons.help_outline_rounded, Ui.inkSoft, h.missing),
-                    list('LO DESCARTARÍA', Icons.block_rounded, Ui.inkSoft, h.refutedBy),
+                    list('En contra', Icons.remove_circle_outline_rounded, Tone.red.fg, h.against),
+                    list('Falta para confirmarlo', Icons.help_outline_rounded, Ui.inkSoft, h.missing),
+                    list('Lo descartaría', Icons.block_rounded, Ui.inkSoft, h.refutedBy),
                   ],
                 ),
               ),
@@ -561,7 +561,7 @@ class HypothesisSheet extends StatelessWidget {
             const SizedBox(height: 16),
           ],
           if (Precedents.forKinds(s.signals) case final ps when ps.isNotEmpty) ...[
-            Text('LA HISTORIA YA LO VIO', style: Txt.caption),
+            Text('La historia ya lo vio', style: Txt.caption),
             const SizedBox(height: 4),
             for (final p in ps)
               InkWell(

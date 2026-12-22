@@ -145,36 +145,53 @@ class WatchModule implements SurvivalModule {
     return last.add(wait > const Duration(hours: 24) ? const Duration(hours: 24) : wait);
   }
 
+  /// Tope de una vuelta. Si algo se cuelga (una llamada al sistema que no
+  /// vuelve), la vuelta se da por perdida y la siguiente puede empezar: una
+  /// sola vuelta colgada dejaba antes el vigía parado hasta reiniciar la app.
+  static const maxCycle = Duration(minutes: 8);
+
+  /// Vueltas cortadas por [maxCycle] desde que arrancó (para el diagnóstico).
+  int get stuckCycles => _stuck;
+  var _stuck = 0;
+
   /// Una vuelta: recoge lo que toque, analiza y guarda.
   Future<void> cycle({bool force = false, bool full = false}) async {
     if (_running) return;
     _running = true;
     try {
-      final now = _ctx.now();
-      final due = [
-        for (final c in collectors)
-          if ((force && (full || !c.heavy)) || !_due(c).isAfter(now))
-            if (!_saving || c.speed == Speed.fast || force) c,
-      ];
-      final k = due.isEmpty ? const <String, String>{} : await keys.read();
-      final fresh = <Observation>[];
-      for (var i = 0; i < due.length; i += parallel) {
-        final batch = due.sublist(i, min(i + parallel, due.length));
-        final got = await Future.wait([for (final c in batch) _collect(c, now, k)]);
-        for (final g in got) {
-          fresh.addAll(store.add(g));
-        }
-      }
-      final ready = translate == null ? fresh : await translate!.fresh(fresh);
-      await _analyze(ready, full: full);
-      store.prune(now);
-      _publishHealth();
-      translate?.afterCycle();
-      if (_saved == null || now.difference(_saved!) >= saveEvery) {
-        await save();
-      }
+      await _cycle(force: force, full: full).timeout(maxCycle);
+    } on TimeoutException {
+      _stuck++;
     } finally {
       _running = false;
+    }
+  }
+
+  Future<void> _cycle({required bool force, required bool full}) async {
+    final now = _ctx.now();
+    final due = [
+      for (final c in collectors)
+        if ((force && (full || !c.heavy)) || !_due(c).isAfter(now))
+          if (!_saving || c.speed == Speed.fast || force) c,
+    ];
+    final k = due.isEmpty ? const <String, String>{} : await keys.read();
+    final fresh = <Observation>[];
+    for (var i = 0; i < due.length; i += parallel) {
+      final batch = due.sublist(i, min(i + parallel, due.length));
+      final got = await Future.wait([for (final c in batch) _collect(c, now, k)]);
+      for (final g in got) {
+        fresh.addAll(store.add(g));
+      }
+      // Cómo van las fuentes, a medida que responden (no al final de todo).
+      _publishHealth();
+    }
+    final ready = translate == null ? fresh : await translate!.fresh(fresh);
+    await _analyze(ready, full: full);
+    store.prune(now);
+    _publishHealth();
+    translate?.afterCycle();
+    if (_saved == null || now.difference(_saved!) >= saveEvery) {
+      await save();
     }
   }
 

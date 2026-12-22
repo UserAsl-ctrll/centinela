@@ -604,8 +604,11 @@ void main() {
       final (host, m, snaps, _) = await boot();
       await m.sweep();
       await pumpEventQueue();
-      expect(snaps, hasLength(2));
+      // La primera vez, tres fotos: lo rápido (segundos), todo menos la prensa
+      // y con la prensa.
+      expect(snaps, hasLength(3));
       expect(snaps.first.headlines, isEmpty, reason: 'primera foto: aún sin prensa');
+      expect(snaps[1].headlines, isEmpty);
       expect(snaps.last.headlines, hasLength(2));
       expect(snaps.first.items.map((i) => i.id), containsAll(['gdacs:EQ:1', 'usgs:far']));
       await host.dispose();

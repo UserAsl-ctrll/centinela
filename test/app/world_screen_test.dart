@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/world_map.dart';
+import 'package:centinela/app/screens/intel_hub.dart';
 import 'package:centinela/app/screens/world_screen.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/blackboard.dart';
@@ -76,26 +77,24 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Tensión'), findsOneWidget); // 45 → banda
-    expect(find.text('SIN CONEXIÓN'), findsOneWidget);
+    expect(find.textContaining('Tensión. ', findRichText: true), findsOneWidget); // 45 → banda
+    expect(find.text('Sin conexión'), findsOneWidget);
     expect(find.textContaining('2 sucesos graves activos (1 en rojo)'), findsOneWidget);
     expect(find.textContaining('Empeora'), findsOneWidget);
-    expect(find.text('Cerca de ti: Terremoto · Italia a 180 km'), findsOneWidget);
     // El briefing y el centro de inteligencia van arriba: hay que bajar un poco.
-    await tester.scrollUntilVisible(find.text('CERCA DE TI'), 200);
-    expect(find.text('CERCA DE TI'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('LO NUEVO'), 200);
-    expect(find.text('Nuevo'), findsWidgets, reason: 'en Cerca de ti y en Lo nuevo');
-
-    await tester.scrollUntilVisible(find.text('No responde'), 200);
-    expect(find.text('9'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Cerca de ti'), 200);
+    expect(find.text('Cerca de ti'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Lo que pasa'), 200);
+    expect(find.text('Nuevo'), findsWidgets, reason: 'en Cerca de ti y en Lo que pasa');
+    expect(find.text('LO NUEVO'), findsNothing, reason: 'lo nuevo y lo activo van en una sola lista');
+    expect(find.text('No responde'), findsNothing, reason: 'las fuentes van en el centro de inteligencia');
 
     // La ficha de un suceso enseña el detalle y el enlace para comprobarlo.
     await tester.scrollUntilVisible(find.text('Terremoto · Italia').last, -200);
     await tester.tap(find.text('Terremoto · Italia').last);
     await tester.pumpAndSettle();
     expect(find.text('Alerta roja de la ONU.'), findsOneWidget);
-    expect(find.text('NIVEL CRÍTICO'), findsOneWidget);
+    expect(find.text('Nivel crítico'), findsOneWidget);
     expect(
       tester.widget<SelectableText>(find.byType(SelectableText)).data,
       'https://www.gdacs.org/report.aspx?eventid=1',
@@ -176,10 +175,9 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.text('Te afecta: Aviso de vientos de nivel amarillo'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('TE AFECTA (1)'), 200);
-    expect(find.text('TE AFECTA (1)'), findsOneWidget);
-    expect(find.text('Te afecta'), findsOneWidget, reason: 'la fila del aviso de tu zona');
+    await tester.scrollUntilVisible(find.text('Te afecta (1)'), 200);
+    expect(find.text('Te afecta (1)'), findsOneWidget);
+    expect(find.text('Te afecta'), findsWidgets, reason: 'la fila del aviso de tu zona');
     expect(find.textContaining('en tu zona'), findsOneWidget);
     expect(find.textContaining('desde el 19/12'), findsWidgets, reason: 'aviso previsto, aún no ha empezado');
     expect(find.text('Terremoto M2,7'), findsOneWidget);
@@ -188,7 +186,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.textContaining('en tu zona'));
     await tester.pumpAndSettle();
-    expect(find.text('TE AFECTA'), findsOneWidget);
+    expect(find.text('Te afecta'), findsWidgets);
     expect(find.textContaining('estás dentro de la zona del aviso'), findsOneWidget);
     expect(find.textContaining('KDE'), findsOneWidget);
     Navigator.of(tester.element(find.text('Rachas máximas: 70 km/h.'))).pop();
@@ -283,7 +281,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('LO QUE PUEDE VENIR'), findsOneWidget);
+    expect(find.text('Lo que puede venir'), findsOneWidget);
     expect(find.text('Bielorrusia · a 2780 km de ti'), findsOneWidget);
     expect(find.text('Escalada armada o de seguridad en las próximas semanas'), findsOneWidget);
     expect(find.text('POR QUÉ: SE CRUZAN 2 SEÑALES'), findsOneWidget);
@@ -295,19 +293,19 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ver el razonamiento completo'));
     await tester.pumpAndSettle();
-    expect(find.text('FALTA PARA CONFIRMARLO'), findsOneWidget);
+    expect(find.text('Falta para confirmarlo'), findsOneWidget);
     expect(find.textContaining('hechos y'), findsOneWidget);
     // La hoja es la última lista (va en una capa encima de la pantalla).
     final sheet = find.byType(ListView).last;
     await tester.dragUntilVisible(find.text('Yom Kipur (1973)'), sheet, const Offset(0, -200));
     await tester.pumpAndSettle();
     expect(find.text('Yom Kipur (1973)'), findsOneWidget);
-    await tester.dragUntilVisible(find.text('Las señales'.toUpperCase()), sheet, const Offset(0, -200));
-    Navigator.of(tester.element(find.text('Las señales'.toUpperCase()))).pop();
+    await tester.dragUntilVisible(find.text('Las señales'), sheet, const Offset(0, -200));
+    Navigator.of(tester.element(find.text('Las señales'))).pop();
     await tester.pumpAndSettle();
 
     await tester.scrollUntilVisible(find.text('Más ciberataques de lo normal').first, 200);
-    expect(find.text('SE VIGILA'), findsOneWidget);
+    expect(find.text('Se vigila'), findsOneWidget);
   });
 
   testWidgets('qué significa para tu país, con el camino causal y sus fuentes; y los patrones de la máquina', (tester) async {
@@ -369,17 +367,13 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: Scaffold(
-          body: ListenableBuilder(
-            listenable: board,
-            builder: (_, _) => WorldScreen(board: board, bus: bus, now: () => now),
-          ),
-        ),
+        // El análisis de tu país está en el centro de inteligencia, no apilado en Mundo.
+        home: IntelHubScreen(board: board, bus: bus, now: () => now),
       ),
     );
     await tester.pump();
-    await tester.scrollUntilVisible(find.text('IMPACTO EN BÉLGICA'), 200);
-    expect(find.text('IMPACTO EN BÉLGICA'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Impacto en Bélgica'), 200);
+    expect(find.text('Impacto en Bélgica'), findsOneWidget);
     expect(find.text('Seguridad'), findsOneWidget);
     expect(find.text('Medio'), findsOneWidget);
     expect(find.textContaining('Por: Crisis en Bielorrusia'), findsOneWidget);
@@ -390,7 +384,7 @@ void main() {
     await tester.tap(find.text('Seguridad'));
     await tester.pumpAndSettle();
     expect(find.text('Seguridad en Bélgica'), findsOneWidget);
-    expect(find.text('POR QUÉ TE PUEDE AFECTAR'), findsOneWidget);
+    expect(find.text('Por qué te puede afectar'), findsOneWidget);
     expect(find.text('Alerta en la OTAN'), findsOneWidget);
     expect(find.text('Retraso típico: días'), findsNWidgets(2));
     expect(find.text('Departamento de Estado de EE. UU.'), findsOneWidget);
@@ -401,7 +395,7 @@ void main() {
       'Cuando cambia «Cortes de internet en Bielorrusia», «Ciberataques nuevos (7 días)» suele moverse en el mismo sentido 3 días después.',
     );
     await tester.scrollUntilVisible(sentence, 300);
-    expect(find.text('PATRONES QUE HA VISTO LA MÁQUINA'), findsOneWidget);
+    expect(find.text('Patrones que ha visto la máquina'), findsOneWidget);
     expect(find.text('Confirmado · fuerza 52 % · 120 días · explicado'), findsOneWidget);
   });
 }

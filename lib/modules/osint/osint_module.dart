@@ -9,6 +9,7 @@ import '../../core/geo.dart';
 import '../../core/module.dart';
 import '../../core/personal.dart';
 import '../../core/tension.dart';
+import '../../core/translate.dart';
 import '../../core/warning.dart';
 import '../../core/track_record.dart';
 import 'anomaly.dart';
@@ -70,6 +71,7 @@ class OsintModule implements SurvivalModule {
     this.home = 'BE',
     this.worldEvery = Duration.zero,
     this.night,
+    this.translator,
   }) : _fetcher = fetcher ?? HttpJsonFetcher(),
        _store = store ?? PrefsWorldStore(),
        _history = history ?? FileIntelStore.app(),
@@ -78,6 +80,14 @@ class OsintModule implements SurvivalModule {
 
   /// Mide la luz de noche de una imagen de satélite (sin ella, no se mira).
   final NightProbe? night;
+
+  /// El traductor común (sin conexión): los avisos del Mundo salen en el
+  /// idioma que elige la persona, como los canales y el centro.
+  final Translator? translator;
+  int _bookVersion = 0;
+
+  /// Lo que se dedica a traducir tras cada vuelta.
+  static const translateBudget = Duration(seconds: 60);
 
   /// Tu perfil (lo que vigilas y de qué dependes) y el historial de aciertos.
   /// Solo en el móvil.
@@ -343,7 +353,7 @@ class OsintModule implements SurvivalModule {
     _ctx = ctx;
     _stopped = false;
     try {
-      _mem = WorldCodec.decode(await _store.read()) ?? const WorldMemory();
+      _mem = WorldCodec.decode(await _store.read().timeout(readPatience)) ?? const WorldMemory();
     } catch (_) {
       _mem = const WorldMemory();
     }
@@ -358,8 +368,8 @@ class OsintModule implements SurvivalModule {
         if (i.claim != Claim.fact) i,
     ];
     unawaited(_quietly(() => _history.prune(ctx.now().subtract(historyKeep))));
-    if (earlyWarning) await _loadEngine();
-    await _loadPersonal();
+    if (earlyWarning) await _quietly(() => _loadEngine().timeout(readPatience));
+    await _quietly(() => _loadPersonal().timeout(readPatience));
     _publishPersonal(ctx);
 
     _subs
@@ -428,6 +438,14 @@ class OsintModule implements SurvivalModule {
     _timer = Timer(d, () => unawaited(sweep()));
   }
 
+  /// Tope de una vuelta al mundo (en pruebas reales tarda menos de 2 min).
+  /// Sin él, una vuelta colgada dejaba el Mundo sin actualizar para siempre,
+  /// porque la siguiente solo se programa al acabar la anterior.
+  static const maxSweep = Duration(minutes: 6);
+
+  /// Lo que se espera a leer lo guardado al arrancar.
+  static const readPatience = Duration(seconds: 10);
+
   /// Una vuelta completa a todas las fuentes. Pública para tests y para el
   /// botón "Actualizar".
   Future<void> sweep() async {
@@ -436,7 +454,10 @@ class OsintModule implements SurvivalModule {
     _busy = true;
     _moveQueued = false;
     try {
-      await _sweep(ctx);
+      await _sweep(ctx).timeout(maxSweep);
+      await _translateWorld(ctx).timeout(translateBudget * 2);
+    } on TimeoutException {
+      // Colgada: se da por perdida y se programa la siguiente igualmente.
     } finally {
       _busy = false;
       if (autoSchedule && !_stopped) {
@@ -449,6 +470,28 @@ class OsintModule implements SurvivalModule {
         );
       }
       _again = false;
+    }
+  }
+
+  /// Traduce lo que enseña el Mundo al idioma elegido. Va a la caché común,
+  /// que cualquier pantalla pinta con TrText (y el original a un toque).
+  Future<void> _translateWorld(ModuleContext ctx) async {
+    final t = translator;
+    if (t == null || !t.prefs.enabled) return;
+    final texts = {
+      for (final i in _mem.items.take(80)) i.title,
+      for (final h in _mem.headlines) h.title,
+    };
+    final until = DateTime.now().add(translateBudget);
+    var any = false;
+    for (final s in texts) {
+      if (_stopped || DateTime.now().isAfter(until)) break;
+      try {
+        if (await t.toSpanish(s, want: true) != null) any = true;
+      } catch (_) {}
+    }
+    if (any && !_stopped) {
+      ctx.bus.publish(TranslationBook(source: id, at: ctx.now(), cache: t.cache, version: ++_bookVersion));
     }
   }
 
@@ -479,22 +522,30 @@ class OsintModule implements SurvivalModule {
     final gdelt = _gdelt();
     final here = ctx.blackboard.latest<LocationFix>()?.point ?? _mem.place;
 
+    final prevIndex = _mem.index;
+    // Primera vuelta propia aunque ya haya llegado algo por la malla: lo de
+    // las fuentes se toma como punto de partida, sin avisar de todo a la vez.
+    final firstRun = _mem.seen.keys.every(_relayed.containsKey);
+    final never = _mem.feeds.isEmpty;
+
     // Todas a la vez: una fuente lenta o caída no frena a las demás.
+    final slow = earlyWarning ? _earlyWarning(now, status, byFeed) : Future<void>.value();
     await Future.wait([
       run('gdacs', Feeds.gdacsUri(now), Feeds.parseGdacs, world: true),
       run('usgs', Feeds.usgsUri, Feeds.parseUsgs, world: true),
       run('eonet', Feeds.eonetUri, Feeds.parseEonet, retry: true, world: true),
       run('swpc', Feeds.swpcUri, (j) => Feeds.parseSwpc(j, now), world: true),
       if (here != null) _regional(here, now, status, byFeed, run),
-      if (earlyWarning) _earlyWarning(now, status, byFeed),
     ]);
     if (_stopped) return;
+    if (never && firstRun && status.values.any((f) => f.ok)) {
+      // Nunca hubo foto: la primera sale con lo rápido (segundos), sin esperar
+      // a las fuentes lentas. Antes el Mundo se quedaba minutos en «Buscando».
+      await _publish(ctx, now, here, {...byFeed}, [...status.values], const [], null, prevIndex: prevIndex, firstRun: true);
+    }
+    await slow;
+    if (_stopped) return;
     if (earlyWarning) await _engineStep(now, byFeed);
-
-    final prevIndex = _mem.index;
-    // Primera vuelta propia aunque ya haya llegado algo por la malla: lo de
-    // las fuentes se toma como punto de partida, sin avisar de todo a la vez.
-    final firstRun = _mem.seen.keys.every(_relayed.containsKey);
     var calmed = 0;
     final fast = [
       for (final id in feedNames.keys)
@@ -550,6 +601,20 @@ class OsintModule implements SurvivalModule {
     final errors = <String>[];
     try {
       headlines = Feeds.parseGdeltHeadlines(await _getRetry(Feeds.gdeltHeadlinesUri())).take(15).toList();
+    } on FeedError catch (e) {
+      // GDELT corta con 429 si el centro le ha preguntado hace nada (misma IP):
+      // un último intento con más pausa, para no quedarse con los titulares
+      // de la vuelta anterior.
+      if ('$e'.contains('429') && retryWait > Duration.zero && !_stopped) {
+        await Future<void>.delayed(retryWait * 4);
+        try {
+          headlines = Feeds.parseGdeltHeadlines(await _fetcher.get(Feeds.gdeltHeadlinesUri())).take(15).toList();
+        } catch (e2) {
+          errors.add(_errorText(e2));
+        }
+      } else {
+        errors.add(_errorText(e));
+      }
     } catch (e) {
       errors.add(_errorText(e));
     }

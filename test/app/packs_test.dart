@@ -5,7 +5,9 @@ import 'dart:convert';
 
 import 'package:centinela/app/map/catalog.dart';
 import 'package:centinela/app/map/map_view.dart';
+import 'package:centinela/app/map/offline_areas.dart';
 import 'package:centinela/app/map/packs.dart';
+import 'package:centinela/app/map/tile_cache.dart';
 import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/screens/map_screen.dart';
 import 'package:centinela/app/ui/tokens.dart';
@@ -180,6 +182,9 @@ void main() {
               board: host.blackboard,
               bus: host.bus,
               packs: lib,
+              // Sin red ni disco: el topográfico no llega y se ve el mapa propio.
+              areas: OfflineAreas(dir: () async => null),
+              tiles: TileCache(dir: () async => null, fetch: (url) async => throw const TileError('sin red')),
               pick: () async => fixture,
               download: (url, progress) async {
                 downloads.add(url);
@@ -196,7 +201,7 @@ void main() {
     host.bus.publish(LocationFix(source: 't', at: DateTime.now(), point: const GeoPoint(36.79, -2.09), accuracyM: 5));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Mapa: Natural Earth'), findsOneWidget);
+    expect(find.text('Mapa: MTN © IGN · © OpenStreetMap · Natural Earth'), findsOneWidget);
 
     // La instalación usa un isolate y el disco (tiempo real); cada paso que
     // sigue a eso corre en la zona del test, que avanza con pump().
@@ -209,23 +214,29 @@ void main() {
       await tester.pumpAndSettle();
     }
 
+    Future<void> openPacks() async {
+      await tester.tap(find.byTooltip('Capas'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(find.text('Paquetes de zona'), 200, scrollable: find.byType(Scrollable).last);
+      await tester.tap(find.text('Paquetes de zona'));
+      await tester.pumpAndSettle();
+    }
+
     // Sin paquetes, lo explica; importa desde archivo.
-    await tester.tap(find.byTooltip('Mapas de zona'));
-    await tester.pumpAndSettle();
+    await openPacks();
     expect(find.textContaining('Aún no tienes ninguno'), findsOneWidget);
     await tester.tap(find.text('Importar archivo'));
     await settleIo(() => lib.packs.isNotEmpty);
     expect(find.textContaining('Instalado: Cabo de Gata'), findsOneWidget);
-    expect(find.text('ESTÁS AQUÍ'), findsOneWidget);
+    expect(find.text('Estás aquí'), findsOneWidget);
 
     // Tocar la zona cierra la hoja y la muestra; aparece la atribución de OSM.
     await tester.tap(find.text('Cabo de Gata'));
     await tester.pumpAndSettle();
-    expect(find.text('Mapa: Natural Earth · © OpenStreetMap'), findsOneWidget);
+    expect(find.text('Mapa: MTN © IGN · © OpenStreetMap · Natural Earth · Copernicus'), findsOneWidget);
 
     // Borrar.
-    await tester.tap(find.byTooltip('Mapas de zona'));
-    await tester.pumpAndSettle();
+    await openPacks();
     await tester.tap(find.byTooltip('Borrar Cabo de Gata'));
     await settleIo(() => dir.listSync().isEmpty);
     expect(lib.packs, isEmpty);
@@ -250,7 +261,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(downloads.last, PackCatalog.defaultUrl);
     expect(find.text('Sierra de Guadarrama'), findsOneWidget);
-    expect(find.text('INSTALADO'), findsOneWidget);
+    expect(find.text('Instalado'), findsOneWidget);
     await tester.ensureVisible(find.byTooltip('Descargar Sierra de Guadarrama'));
     await tester.tap(find.byTooltip('Descargar Sierra de Guadarrama'));
     await settleIo(() => find.textContaining('Instalado: ').evaluate().isNotEmpty);

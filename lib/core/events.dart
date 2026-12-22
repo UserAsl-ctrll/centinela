@@ -5,6 +5,8 @@
 /// Un evento nuevo que vaya a consumir otro módulo se añade aquí.
 library;
 
+import 'dart:math';
+
 import 'emergency.dart';
 import 'geo.dart';
 import 'intel.dart';
@@ -500,6 +502,10 @@ enum WaypointKind { camp, water, vehicle, shelter, danger, other }
 
 class Waypoint {
   const Waypoint({required this.id, required this.kind, required this.name, required this.point, required this.at});
+
+  /// Id corto y único para un punto nuevo.
+  static String newId(DateTime now) =>
+      '${now.millisecondsSinceEpoch.toRadixString(36)}${Random().nextInt(1296).toRadixString(36)}';
   final String id;
   final WaypointKind kind;
   final String name;
@@ -526,12 +532,24 @@ class TrackChanged extends AppEvent {
   bool get keepHistory => false;
 }
 
-/// Orden: marcar un punto. Sin [point], en la posición actual.
+/// Orden: marcar un punto. Sin [point], en la posición actual. Con [id], el
+/// punto se guarda con ese id (para marcarlo y guiar hacia él a la vez).
 class MarkWaypoint extends AppEvent {
-  const MarkWaypoint({required super.source, required super.at, required this.kind, this.name, this.point});
+  const MarkWaypoint({required super.source, required super.at, required this.kind, this.name, this.point, this.id});
   final WaypointKind kind;
   final String? name;
   final GeoPoint? point;
+  final String? id;
+}
+
+/// Orden de la interfaz: guiar hacia este punto marcado. Null: hacia el
+/// campamento, si lo hay.
+class NavTargetChanged extends AppEvent {
+  const NavTargetChanged({required super.source, required super.at, this.waypointId});
+  final String? waypointId;
+
+  @override
+  bool get keepHistory => false;
 }
 
 /// Orden: borrar un punto marcado.

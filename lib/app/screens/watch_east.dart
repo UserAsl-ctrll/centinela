@@ -40,7 +40,7 @@ class EastFlankCard extends StatelessWidget {
         children: [
           CardHeader(
             tag: TagPill(icon: Icons.shield_outlined, label: 'Flanco Este', tone: eastTone(worst)),
-            trailing: worst.label.toUpperCase(),
+            trailing: worst.label,
           ),
           const SizedBox(height: 10),
           for (final i in board.indicators) ...[
@@ -99,13 +99,13 @@ class EastFlankScreen extends StatelessWidget {
         ),
         _section('SEMÁFORO'),
         for (final i in board.indicators) _IndicatorTile(indicator: i),
-        _section('CRONOLOGÍA (30 DÍAS)'),
+        _section('Cronología (30 días)'),
         if (board.incidents.isEmpty) Text('Sin incidentes registrados todavía.', style: Txt.bodySoft),
         for (final i in board.incidents.take(60)) _IncidentTile(incident: i, now: now),
-        _section('LO QUE NO PODEMOS VER'),
+        _section('Lo que no podemos ver'),
         for (final b in EastFlankBoard.blindSpots)
           Padding(padding: const EdgeInsets.only(bottom: 6), child: Text('• $b', style: Txt.body.copyWith(fontSize: 12))),
-        _section('FUENTES'),
+        _section('Fuentes'),
         Text(
           'Ministerios de Defensa (Alemania, Estonia, Lituania, Rumanía), TASS (posición rusa), interferencia GPS '
           'medida por Centinela con adsb.lol (ODbL), barcos sobre cables con AIS abierto de Digitraffic (Finlandia), '

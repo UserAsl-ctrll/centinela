@@ -1,8 +1,6 @@
 package com.centinela.centinela
 
-import android.Manifest
 import android.app.Application
-import android.content.pm.PackageManager
 import android.content.Intent
 import android.os.Build
 import io.flutter.embedding.engine.FlutterEngine
@@ -33,11 +31,8 @@ class CentinelaApplication : Application() {
             try {
                 when (call.method) {
                     "start" -> {
-                        if (!hasBluetoothPermission()) {
-                            // Android 14+ cerraría la app si arrancamos el servicio sin este permiso.
-                            result.error("permission", "Concede los permisos de Bluetooth para vigilar en segundo plano.", null)
-                            return@setMethodCallHandler
-                        }
+                        // Ya no hace falta Bluetooth ni ubicación: el servicio usa el tipo
+                        // «specialUse» (Android 14+) para la vigilancia de noticias.
                         val intent = Intent(this, KeepAliveService::class.java)
                             .putExtra(KeepAliveService.EXTRA_STATUS, call.argument<String>("status") ?: "")
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
@@ -67,12 +62,6 @@ class CentinelaApplication : Application() {
                 result.error("keepalive", e.message, null)
             }
         }
-    }
-
-    private fun hasBluetoothPermission(): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
-        return listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
-            .any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     }
 
     companion object {

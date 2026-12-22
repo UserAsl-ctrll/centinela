@@ -642,7 +642,16 @@ abstract class TranslationFallback {
 
 /// Preferencias (las guarda el centro).
 class TranslationPrefs {
-  const TranslationPrefs({this.enabled = true, this.wifiOnly = true, this.auto = true, this.maxAuto = 6});
+  const TranslationPrefs({
+    this.enabled = true,
+    this.wifiOnly = false,
+    this.auto = true,
+    this.maxAuto = 6,
+    this.target = Translator.defaultTarget,
+  });
+
+  /// El idioma al que se traduce todo (lo elige la persona).
+  final String target;
 
   /// Traducir al español lo que entra en otros idiomas.
   final bool enabled;
@@ -657,13 +666,26 @@ class TranslationPrefs {
   /// incluidos).
   final int maxAuto;
 
-  TranslationPrefs copyWith({bool? enabled, bool? wifiOnly, bool? auto}) =>
-      TranslationPrefs(enabled: enabled ?? this.enabled, wifiOnly: wifiOnly ?? this.wifiOnly, auto: auto ?? this.auto, maxAuto: maxAuto);
+  TranslationPrefs copyWith({bool? enabled, bool? wifiOnly, bool? auto, String? target}) => TranslationPrefs(
+    enabled: enabled ?? this.enabled,
+    wifiOnly: wifiOnly ?? this.wifiOnly,
+    auto: auto ?? this.auto,
+    maxAuto: maxAuto,
+    target: target ?? this.target,
+  );
 
-  Map<String, Object?> toJson() => {'on': enabled, 'wifi': wifiOnly, 'auto': auto};
+  /// v2: bajar idiomas con datos pasa a ser lo normal (la app tiene que
+  /// traducir sola); un «solo Wi-Fi» guardado antes era el valor por defecto,
+  /// no una elección, y no se respeta.
+  Map<String, Object?> toJson() => {'on': enabled, 'wifi': wifiOnly, 'auto': auto, 'to': target, 'v': 2};
 
   static TranslationPrefs fromJson(Object? j) => j is Map
-      ? TranslationPrefs(enabled: j['on'] != false, wifiOnly: j['wifi'] != false, auto: j['auto'] != false)
+      ? TranslationPrefs(
+          enabled: j['on'] != false,
+          wifiOnly: j['v'] == 2 && j['wifi'] == true,
+          auto: j['auto'] != false,
+          target: Langs.canon(j['to'] as String?) ?? Translator.defaultTarget,
+        )
       : const TranslationPrefs();
 }
 
@@ -702,9 +724,23 @@ class Translator {
   /// descargan solos, hasta [TranslationPrefs.maxAuto].
   Set<String> autoLangs = const {};
 
-  bool autoAllowed(String lang) => autoLangs.contains(lang);
+  /// Idiomas que piden otras fuentes que la persona lee (canales, el Mundo),
+  /// con cuántas veces se han pedido. También se bajan solos.
+  final wanted = <String, int>{};
 
-  static const target = 'es';
+  bool autoAllowed(String lang) => autoLangs.contains(lang) || wanted.containsKey(lang);
+
+  /// Pide [lang] para la descarga automática, sin pasar de
+  /// [TranslationPrefs.maxAuto] idiomas extra.
+  void want(String lang) {
+    if (!wanted.containsKey(lang) && wanted.length >= prefs.maxAuto) return;
+    wanted[lang] = (wanted[lang] ?? 0) + 1;
+  }
+
+  static const defaultTarget = 'es';
+
+  /// El idioma al que se traduce: el que elige la persona (español si no).
+  String get target => prefs.target;
   static const maxTitle = 400;
   static const maxSummary = 600;
 
@@ -712,7 +748,7 @@ class Translator {
   /// contradiga o se pida [detect]; si no, el detector; si no, la escritura.
   Future<String?> languageOf(String text, {String? declared, bool detect = false}) async {
     final s = Scripts.of(text);
-    if (s == Script.latin && Langs.looksSpanish(text)) return target;
+    if (s == Script.latin && Langs.looksSpanish(text)) return 'es';
     final d = Langs.canon(declared);
     final ds = d == null ? null : Scripts.ofLang(d);
     final contradicts = d != null && ds != null && s != Script.other && ds != s;
@@ -765,11 +801,14 @@ class Translator {
 
   /// Baja el modelo de [lang] sin esperar (con Wi-Fi si así está puesto).
   /// [onDone] avisa al terminar (para refrescar la pantalla).
-  void requestDownload(String lang, {bool? wifiOnly, void Function()? onDone}) {
+  /// Con [again], se vuelve a pedir aunque ya esté en marcha (al dejar de
+  /// esperar al Wi-Fi).
+  void requestDownload(String lang, {bool? wifiOnly, void Function()? onDone, bool again = false}) {
     final e = engine;
-    if (e == null || !e.supported.contains(lang) || downloading.contains(lang)) return;
+    if (e == null || !e.supported.contains(lang) || (downloading.contains(lang) && !again)) return;
     downloading.add(lang);
     failed.remove(lang);
+    onState?.call();
     unawaited(() async {
       try {
         final ok = await e.download(lang, wifiOnly: wifiOnly ?? prefs.wifiOnly).timeout(const Duration(hours: 6));
@@ -788,6 +827,18 @@ class Translator {
     }());
   }
 
+  /// Cambia el idioma al que se traduce: lo traducido al anterior ya no vale.
+  void retarget(String lang) {
+    if (lang == target) return;
+    prefs = prefs.copyWith(target: lang);
+    cache.clear();
+    _skip.clear();
+    missing.clear();
+  }
+
+  /// Llamado al empezar una descarga (para que la pantalla lo diga ya).
+  void Function()? onState;
+
   /// Llamado al terminar una descarga pedida sola (la pone el centro).
   void Function()? onModels;
 
@@ -805,7 +856,12 @@ class Translator {
 
   /// Traduce [raw] al español. Null si ya está en español, no se sabe el
   /// idioma, no hay con qué o la traducción no aporta nada.
-  Future<TranslationEntry?> toSpanish(String raw, {String? lang, bool detect = false, int max = maxTitle}) async {
+  ///
+  /// Traduce al idioma elegido ([target]); se llama así porque al principio
+  /// solo era al español. Con [want], la fuente pide el idioma para bajarlo
+  /// solo aunque el centro no lo use (lo que la persona lee en canales o en
+  /// el Mundo).
+  Future<TranslationEntry?> toSpanish(String raw, {String? lang, bool detect = false, int max = maxTitle, bool want = false}) async {
     if (!prefs.enabled) return null;
     final text = TextPrep.norm(raw);
     if (text.length < 3 || !RegExp(r'\p{L}', unicode: true).hasMatch(text)) return null;
@@ -842,6 +898,7 @@ class Translator {
     } else if (engine != null && engine!.supported.contains(engineLang)) {
       // Hay modelo para ese idioma pero no está descargado: se pide y se
       // reintenta en la próxima vuelta.
+      if (want) this.want(engineLang);
       if (prefs.auto && autoAllowed(engineLang)) {
         for (final l in [engineLang, target, if (engineLang != 'en') 'en']) {
           if (_ready[l]?.ok == false) requestDownload(l, onDone: onModels);
@@ -849,7 +906,7 @@ class Translator {
       }
       _skip[text] = now.add(const Duration(minutes: 30));
       return null;
-    } else if (fallback?.available ?? false) {
+    } else if (target == defaultTarget && (fallback?.available ?? false)) {
       try {
         final t = await fallback!.translate(body0, from);
         if (t != null) {
@@ -883,6 +940,12 @@ class Translator {
     final plain = TextPrep.unshout(body);
     Future<String> run(String t) => e.translate(t, from: lang, to: target);
 
+    // A otro idioma: sin el glosario (sus términos están en español).
+    if (target != defaultTarget) {
+      final out = Glossary.tidy(await run(plain));
+      final ok = Glossary.sameNumbers(body, out) && Glossary.sensibleLength(body, out, script);
+      return (text: out, doubtful: !ok);
+    }
     // 1) Con el glosario protegido.
     final p = Glossary.protect(plain, lang);
     String? out = p.restore.isEmpty ? await run(p.text) : Glossary.restore(await run(p.text), p);
@@ -1088,7 +1151,11 @@ class TranslationCommand extends AppEvent {
     this.remove,
     this.clear = false,
     this.refresh = false,
+    this.target,
   });
+
+  /// Cambiar el idioma al que se traduce (borra lo traducido al anterior).
+  final String? target;
   final bool? enabled;
   final bool? wifiOnly;
   final bool? auto;

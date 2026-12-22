@@ -134,21 +134,21 @@ class CaseScreen extends StatelessWidget {
             Text('Detectado por el vigía: revisa las afirmaciones.', style: Txt.caption.copyWith(fontSize: 11)),
           ],
           if (c.summary.isNotEmpty) ...[const SizedBox(height: 8), Text(c.summary, style: Txt.prose)],
-          _section('HIPÓTESIS (LENGUAJE DE PROBABILIDAD ICD 203)'),
+          _section('Hipótesis (lenguaje de probabilidad ICD 203)'),
           for (final h in sorted) _HypothesisTile(h: h, a: view.assessmentOf(h.id), leader: h.id == view.leaderId),
           if (view.devil.isNotEmpty) ...[
-            _section('ABOGADO DEL DIABLO'),
+            _section('Abogado del diablo'),
             Text(view.devil, style: Txt.body.copyWith(fontSize: 13)),
           ],
           if (view.missing.isNotEmpty) ...[
-            _section('LO QUE FALTA'),
+            _section('Lo que falta'),
             Text(view.missing, style: Txt.body.copyWith(fontSize: 13, color: Tone.amber.fg)),
           ],
           if (c.interests.isNotEmpty) ...[
-            _section('INTERESES: QUIÉN GANA (GENERA HIPÓTESIS, NO LAS CONFIRMA)'),
+            _section('Intereses: quién gana (genera hipótesis, no las confirma)'),
             for (final i in c.interests) _bullet(i),
           ],
-          _section('MATRIZ ACH'),
+          _section('Matriz ACH'),
           Text(
             'C: la apoya · I: la contradice · N: no dice nada. Gana la hipótesis con menos inconsistencias, no la de más apoyos.',
             style: Txt.bodySoft.copyWith(fontSize: 11),
@@ -167,7 +167,7 @@ class CaseScreen extends StatelessWidget {
             const SizedBox(height: 8),
             for (final p in proposals) ProposalTile(key: ValueKey(p.id), proposal: p, now: now, bus: bus),
           ],
-          _section('CÓMO SE CALCULA'),
+          _section('Cómo se calcula'),
           Text(
             'Cada afirmación pesa según su tipo de prueba (judicial > técnica > patrón > móvil > ninguna), la fiabilidad '
             'de la fuente (A–F), la credibilidad de la información (1–6, sube si otras fuentes independientes la '
@@ -405,15 +405,15 @@ class ActorCardScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
           Text('${a.name} · ${a.bloc.label}', style: Txt.headline.copyWith(fontSize: 22)),
-          ...block('QUÉ QUIERE', a.wants),
-          ...block('QUÉ TEME', a.fears),
-          ...block('QUÉ LE OBLIGA EN CASA', a.domestic),
-          ...block('QUÉ PUEDE HACER', a.capabilities),
-          ...block('DE QUÉ DEPENDE', a.dependencies),
-          ...block('EMOCIÓN Y ESTATUS EN JUEGO', a.emotion),
-          ...block('QUÉ CAMBIARÍA SU CÁLCULO', a.changers),
+          ...block('Qué quiere', a.wants),
+          ...block('Qué teme', a.fears),
+          ...block('Qué le obliga en casa', a.domestic),
+          ...block('Qué puede hacer', a.capabilities),
+          ...block('De qué depende', a.dependencies),
+          ...block('Emoción y estatus en juego', a.emotion),
+          ...block('Qué cambiaría su cálculo', a.changers),
           if (a.sources.isNotEmpty) ...[
-            _section('FUENTES'),
+            _section('Fuentes'),
             for (final s in a.sources)
               InkWell(
                 onTap: () => openSource(s.url),
@@ -457,7 +457,7 @@ class QualityScreen extends StatelessWidget {
             'Se compara con la tasa base («lo que suele pasar»): si no la mejora, el centro no aporta.',
             style: Txt.bodySoft.copyWith(fontSize: 12),
           ),
-          _section('PUNTUACIONES'),
+          _section('Puntuaciones'),
           Text('Pronósticos abiertos: ${b.open} · resueltos: ${b.resolvedCount}', style: Txt.body),
           Text('Brier (0 es perfecto): ${_n(b.brier)}', style: Txt.body),
           Text(
@@ -474,11 +474,11 @@ class QualityScreen extends StatelessWidget {
               style: Txt.body.copyWith(fontSize: 13, color: c.enough ? null : Ui.inkFaint),
             ),
           if (b.calibration.every((c) => c.n == 0)) Text('Aún no hay pronósticos resueltos.', style: Txt.bodySoft),
-          _section('POST-MORTEMS: LO QUE PEOR SALIÓ'),
+          _section('Post-mortems: lo que peor salió'),
           if (b.worst.isEmpty) Text('Nada resuelto todavía.', style: Txt.bodySoft),
           for (final f in b.worst)
             _bullet('${f.question} Dijimos ${(f.p * 100).round()} %; resultado: ${f.outcome! ? 'sí' : 'no'}.'),
-          _section('TUS VALORACIONES DE LAS ALERTAS (30 DÍAS)'),
+          _section('Tus valoraciones de las alertas (30 días)'),
           Text(
             'Útiles: ${b.useful} · ruido: ${b.noise} · tarde: ${b.late}'
             '${b.noiseShare == null ? '' : ' · ruido ${(b.noiseShare! * 100).round()} % (objetivo: menos del 30 %)'}',

@@ -216,7 +216,7 @@ void main() {
     );
     expect(find.text('Ucrania'), findsOneWidget);
     expect(find.textContaining('VIEWS 99 %'), findsOneWidget);
-    expect(find.text('CONVERGENCIA'), findsOneWidget);
+    expect(find.text('Convergencia'), findsOneWidget);
     await tester.tap(find.text('Ver las diez dimensiones'));
     await tester.pumpAndSettle();
     expect(find.textContaining('▲ Reservistas'), findsOneWidget);

@@ -44,7 +44,9 @@ class HttpWatchNet extends WatchNet {
   final Duration timeout;
   final int maxBytes;
 
-  static const userAgent = 'Centinela/1.0 (app personal de preparación ante crisis; github.com/UserAsl-ctrll/centinela)';
+  /// Solo ASCII: Dart rechaza una cabecera con acentos y la petición no sale
+  /// (así estuvo el vigía sin datos hasta la v0.59).
+  static const userAgent = 'Centinela/1.0 (app de preparacion ante crisis)';
 
   Future<Uint8List> _send(
     String method,

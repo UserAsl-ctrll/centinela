@@ -110,7 +110,7 @@ class _KeysScreenState extends State<KeysScreen> {
           for (final MapEntry(key: service, value: specs) in services.entries) ...[
             if (specs.first.id == UserKeySpecs.gemini) ...[
               const SizedBox(height: 28),
-              Text('SEGUNDA OPINIÓN CON IA (VIGÍA POR SATÉLITE)', style: Txt.label),
+              Text('Segunda opinión con IA (vigía por satélite)', style: Txt.label),
               const SizedBox(height: 4),
               Text(
                 'Opcional: la IA del móvil ya explica cada cambio sin conexión. Con una de estas claves puedes pedir, con '

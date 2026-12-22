@@ -66,6 +66,7 @@ class DimsPart implements WatchPart {
     KevCollector(),
     CertFeedCollector.certEu(),
     CertFeedCollector.ccb(),
+    ...CertFeedCollector.press(),
     RansomwareCollector(),
     CloudflareOutagesCollector(),
     LaunchCollector(),
@@ -739,6 +740,19 @@ class DimsPart implements WatchPart {
     final cyber = boards[Dimension.cyber];
     for (final i in cyber?.items.where((i) => i.label.startsWith('CCB · crítico')).take(1) ?? const <DimItem>[]) {
       out.add(BriefItem(section: BriefSection.belgium, text: 'Ciber: aviso crítico del CCB — ${i.title}.', at: i.at, weight: 0.75, basis: [i.id], url: i.url));
+    }
+    // Lo gordo del día en ciber (hackeos masivos, DDoS, filtraciones), aunque
+    // ningún CERT lo haya publicado todavía.
+    for (final s in CyberStories.of(_obs(run, tag: 'cyberpress', within: const Duration(hours: 24)), run.now).take(3)) {
+      out.add(
+        BriefItem(
+          section: s.near ? BriefSection.belgium : BriefSection.offRadar,
+          text: 'Ciber: ${s.title}${s.outlets > 1 ? ' (${s.outlets} medios)' : ''}.',
+          at: s.at,
+          weight: s.weight,
+          url: s.url,
+        ),
+      );
     }
     final ransom = cyber?.indicators.where((i) => i.id == 'ransom').firstOrNull;
     if (ransom?.value case final n? when n > 0) {

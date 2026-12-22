@@ -14,10 +14,10 @@ class SurfaceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return DecoratedBox(
+      // Plana: sin sombra, el fondo gris ya separa la tarjeta.
       decoration: BoxDecoration(
         color: Ui.card,
         borderRadius: const BorderRadius.all(Radius.circular(Ui.rCard)),
-        boxShadow: Ui.shadow,
       ),
       child: Material(
         type: MaterialType.transparency,
@@ -31,8 +31,9 @@ class SurfaceCard extends StatelessWidget {
   }
 }
 
-/// Cabecera de tarjeta: icono en el color del estado y texto en mayúsculas,
-/// gris ("BATERÍA", "LUZ"…). Para un dato a la derecha, usar [CardHeader].
+/// Cabecera de tarjeta: nombre corto en gris, sin mayúsculas ("Batería", "Luz").
+/// El icono va en gris; solo se colorea en rojo, cuando pide atención: así el color
+/// significa algo en vez de decorar. Para un dato a la derecha, usar [CardHeader].
 class TagPill extends StatelessWidget {
   const TagPill({super.key, required this.icon, required this.label, required this.tone});
   final IconData icon;
@@ -44,11 +45,11 @@ class TagPill extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: tone.fg),
+        Icon(icon, size: 14, color: tone == Tone.red ? tone.fg : Ui.inkFaint),
         const SizedBox(width: 6),
         Flexible(
           child: Text(
-            label.toUpperCase(),
+            label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Txt.caption.copyWith(color: Ui.inkSoft),
@@ -60,7 +61,7 @@ class TagPill extends StatelessWidget {
 }
 
 /// Cabecera de tarjeta completa: [tag] a la izquierda y un dato breve a la
-/// derecha en el color de acento ("ESPAÑA", "≈ 9 H 20 MIN").
+/// derecha, en gris salvo que se le dé color ("España", "Puesta 16:53").
 class CardHeader extends StatelessWidget {
   const CardHeader({super.key, required this.tag, this.trailing, this.trailingColor});
   final TagPill tag;
@@ -82,11 +83,11 @@ class CardHeader extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Text(
-                trailing!.toUpperCase(),
+                trailing!,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.right,
-                style: Txt.caption.copyWith(color: trailingColor ?? Ui.accent),
+                style: Txt.caption.copyWith(color: trailingColor ?? Ui.inkFaint),
               ),
             ),
           ],
@@ -351,13 +352,13 @@ class MiniBarChart extends StatelessWidget {
   }
 }
 
-/// Texto pequeño en mayúsculas para rotular bloques.
+/// Texto pequeño en gris para rotular bloques (sin mayúsculas: se lee mejor).
 class Caption extends StatelessWidget {
   const Caption(this.text, {super.key});
   final String text;
 
   @override
-  Widget build(BuildContext context) => Text(text.toUpperCase(), style: Txt.caption);
+  Widget build(BuildContext context) => Text(text, style: Txt.caption);
 }
 
 /// Cuadrado de icono sólido (nodos de módulos, filas).
@@ -602,95 +603,57 @@ class FloatingNavBar extends StatelessWidget {
   }
 }
 
-/// Navegación de la app en dos niveles, en una sola barra flotante:
-///   - **Mundo** (vigía mundial), la pestaña principal;
-///   - **Campo**, que agrupa todo lo de supervivencia sobre el terreno.
-/// En Mundo, Campo es una píldora con su nombre; en Campo se despliegan sus
-/// secciones ([items] desde el índice 1) y Mundo queda como un botón redondo.
-class HomeNavBar extends StatelessWidget {
-  const HomeNavBar({
+/// Acceso a otra pantalla en media anchura: icono, nombre y una línea de lo que hay.
+/// Dos, lado a lado, ocupan lo que antes ocupaba una tarjeta de entrada.
+class EntryTile extends StatelessWidget {
+  const EntryTile({
     super.key,
-    required this.items,
-    required this.index,
-    required this.lastField,
-    required this.onSelect,
-    this.areas = const [0],
+    required this.icon,
+    required this.title,
+    required this.detail,
+    required this.onTap,
+    this.tone = Tone.blue,
   });
+  final IconData icon;
+  final String title;
+  final String detail;
+  final VoidCallback onTap;
+  final Tone tone;
 
-  /// [0] = Mundo; el resto, las secciones de Campo, menos las de [areas].
-  final List<({IconData icon, String label})> items;
-  final int index;
-
-  /// Áreas propias, como Mundo, fuera de Campo (Mundo y Saber). Con una abierta, la barra
-  /// muestra esa área y Campo como píldoras con texto, y las demás áreas como iconos; en
-  /// Campo, los iconos de las áreas y luego sus secciones.
-  final List<int> areas;
-
-  /// Sección de Campo a la que vuelve la píldora "Campo".
-  final int lastField;
-  final ValueChanged<int> onSelect;
-
-  static const fieldLabel = 'Campo';
-
-  Widget _slot({
-    required String tooltip,
-    required bool active,
-    required VoidCallback onTap,
-    required Widget child,
-    double? width = 48,
-  }) => Tooltip(
-    message: tooltip,
-    child: Semantics(
-      selected: active,
-      button: true,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: AnimatedContainer(
-          // Flutter no anima de ancho libre (píldora con texto) a ancho fijo: al cambiar
-          // entre Mundo y Campo, el hueco se crea de nuevo en vez de animarse (antes, error).
-          key: ValueKey(width == null),
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-          width: width,
-          height: 44,
-          padding: width == null ? const EdgeInsets.symmetric(horizontal: 16) : null,
-          margin: const EdgeInsets.symmetric(horizontal: 2),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: active ? Ui.palette.navActive : Colors.transparent,
-            borderRadius: BorderRadius.circular(99),
-          ),
-          child: child,
+  @override
+  Widget build(BuildContext context) => SurfaceCard(
+    padding: const EdgeInsets.all(16),
+    onTap: onTap,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            IconSquare(icon: icon, color: tone.bg, iconColor: tone.fg, size: 34),
+            const Spacer(),
+            Icon(Icons.chevron_right_rounded, color: Ui.inkFaint),
+          ],
         ),
-      ),
+        const SizedBox(height: 14),
+        Text(title, style: Txt.label.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
+        const SizedBox(height: 4),
+        Text(detail, style: Txt.bodySoft.copyWith(fontSize: 12), maxLines: 3, overflow: TextOverflow.ellipsis),
+      ],
     ),
   );
+}
 
-  Widget _labelled(IconData icon, String label, bool active) {
-    final color = active ? Ui.palette.navOnActive : Ui.palette.navIcon;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 20, color: color),
-        const SizedBox(width: 7),
-        Text(
-          label,
-          style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: color),
-        ),
-      ],
-    );
-  }
+/// Barra inferior: la pestaña abierta es una píldora con su nombre; las demás,
+/// iconos. Cinco huecos caben de sobra en un móvil de 360 dp.
+class HomeNavBar extends StatelessWidget {
+  const HomeNavBar({super.key, required this.items, required this.index, required this.onSelect});
+
+  final List<({IconData icon, String label})> items;
+  final int index;
+  final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    final inArea = areas.contains(index);
-    final fieldSlots = [
-      for (var i = 0; i < items.length; i++)
-        if (!areas.contains(i)) i,
-    ];
-    // Con muchas secciones, los huecos se estrechan para que quepa en un móvil de 360 dp.
-    final slot = areas.length + fieldSlots.length > 6 ? 44.0 : 48.0;
     return Container(
       padding: const EdgeInsets.all(5),
       decoration: BoxDecoration(
@@ -701,52 +664,50 @@ class HomeNavBar extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (inArea) ...[
-            for (final (k, a) in areas.indexed) ...[
-              // Con texto solo el área abierta: tres píldoras con texto no caben en un móvil pequeño.
-              _slot(
-                tooltip: items[a].label,
-                active: a == index,
-                width: a == index ? null : 48,
-                onTap: () => onSelect(a),
-                child: a == index
-                    ? _labelled(items[a].icon, items[a].label, true)
-                    : Icon(items[a].icon, size: 21, color: Ui.palette.navIcon),
-              ),
-              if (k == 0)
-                _slot(
-                  tooltip: fieldLabel,
-                  active: false,
-                  width: null,
-                  onTap: () => onSelect(lastField),
-                  child: _labelled(Icons.explore_outlined, fieldLabel, false),
+          for (var i = 0; i < items.length; i++)
+            Tooltip(
+              message: items[i].label,
+              child: Semantics(
+                selected: i == index,
+                button: true,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => onSelect(i),
+                  child: AnimatedContainer(
+                    // Flutter no anima de ancho libre (píldora con texto) a ancho fijo.
+                    key: ValueKey(i == index),
+                    duration: const Duration(milliseconds: 200),
+                    curve: Curves.easeOut,
+                    width: i == index ? null : 48,
+                    height: 44,
+                    padding: i == index ? const EdgeInsets.symmetric(horizontal: 16) : null,
+                    margin: const EdgeInsets.symmetric(horizontal: 2),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: i == index ? Ui.palette.navActive : Colors.transparent,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: i == index
+                        ? Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(items[i].icon, size: 20, color: Ui.palette.navOnActive),
+                              const SizedBox(width: 7),
+                              Text(
+                                items[i].label,
+                                style: Txt.label.copyWith(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: Ui.palette.navOnActive,
+                                ),
+                              ),
+                            ],
+                          )
+                        : Icon(items[i].icon, size: 21, color: Ui.palette.navIcon),
+                  ),
                 ),
-            ],
-          ] else ...[
-            for (final a in areas)
-              _slot(
-                tooltip: items[a].label,
-                active: false,
-                width: slot,
-                onTap: () => onSelect(a),
-                child: Icon(items[a].icon, size: 21, color: Ui.palette.navIcon),
               ),
-            // Separador: lo que sigue es Campo.
-            Container(
-              width: 1,
-              height: 24,
-              margin: const EdgeInsets.symmetric(horizontal: 4),
-              color: Ui.palette.navIcon.withValues(alpha: 0.35),
             ),
-            for (final i in fieldSlots)
-              _slot(
-                tooltip: items[i].label,
-                active: i == index,
-                width: slot,
-                onTap: () => onSelect(i),
-                child: Icon(items[i].icon, size: 21, color: i == index ? Ui.palette.navOnActive : Ui.palette.navIcon),
-              ),
-          ],
         ],
       ),
     );

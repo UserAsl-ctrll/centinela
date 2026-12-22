@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:centinela/app/home_page.dart';
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/world_map.dart';
+import 'package:centinela/app/screens/modules_screen.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
 import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
@@ -18,41 +19,33 @@ void main() {
   setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
   _themeTests();
 
-  testWidgets('Mundo es la pestaña principal y Campo agrupa el resto', (tester) async {
+  testWidgets('cuatro pestañas a la vista, el centro de inteligencia primero y el buscador al lado; Radar y Grupo, en pausa', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
     final host = ModuleHost(modules: []);
     await tester.pumpWidget(MaterialApp(theme: buildTheme(), home: HomePage(host: host)));
-    expect(find.text('Vigía mundial'), findsOneWidget);
-    expect(find.byTooltip('Mapa'), findsNothing, reason: 'las secciones de Campo no salen en Mundo');
+    expect(find.text('Centro de inteligencia'), findsOneWidget, reason: 'la app abre en el centro de inteligencia');
+    for (final t in [HomeTab.intel, HomeTab.world, HomeTab.panel, HomeTab.saber]) {
+      expect(find.byTooltip(t.label), findsOneWidget, reason: '${t.label} siempre en la barra');
+    }
+    expect(find.byTooltip('Mapa'), findsNothing, reason: 'la pestaña Mapa está quitada');
+    expect(find.byTooltip('Grupo'), findsNothing, reason: 'el grupo por Bluetooth está en pausa');
     expect(find.byTooltip('Buscar en Centinela'), findsOneWidget, reason: 'el buscador va junto a la barra');
+    expect(find.byTooltip('Radar'), findsNothing, reason: 'el radar se abre desde el Panel');
+    expect(find.byTooltip('Módulos'), findsNothing, reason: 'los módulos están en Ajustes');
 
-    // Campo abre el Panel y despliega sus secciones.
-    await tester.tap(find.byTooltip('Campo'));
+    await tester.tap(find.byTooltip('Panel'));
     await tester.pump();
     expect(find.text('Centinela'), findsOneWidget);
-    await tester.tap(find.byTooltip('Radar'));
-    await tester.pump();
+    expect(find.text('Cerca'), findsNothing, reason: 'el radar Bluetooth está en pausa');
+    expect(find.textContaining('del grupo al alcance'), findsNothing);
 
-    // Volver a Mundo y a Campo recuerda la última sección.
-    await tester.tap(find.byTooltip('Mundo'));
-    await tester.pump();
-    expect(find.text('Vigía mundial'), findsOneWidget);
-    await tester.tap(find.byTooltip('Campo'));
-    await tester.pump();
-    expect(find.text('Vigía mundial'), findsNothing);
-    expect(find.byTooltip('Mapa'), findsOneWidget);
-
-    // Saber es un área aparte: se abre desde Campo y desde Mundo, y Campo sigue donde estaba.
     await tester.tap(find.byTooltip('Saber'));
     await tester.pumpAndSettle();
-    expect(find.text('SI ALGUIEN SE INTOXICA'), findsOneWidget);
-    expect(find.byTooltip('Mapa'), findsNothing);
-    await tester.tap(find.byTooltip('Campo'));
-    await tester.pump();
-    expect(find.byTooltip('Mapa'), findsOneWidget);
+    expect(find.text('Si alguien se intoxica'), findsOneWidget);
+    expect(find.byTooltip('Buscar en Centinela'), findsOneWidget);
 
     // El botón Actualizar pide una vuelta al módulo OSINT.
     final refresh = <WorldRefresh>[];
@@ -64,7 +57,7 @@ void main() {
     expect(refresh, hasLength(1));
   });
 
-  testWidgets('las cuatro pantallas pintan datos reales del bus', (tester) async {
+  testWidgets('las pantallas pintan datos reales del bus (con Radar, Grupo y Mapa encendidos)', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -73,7 +66,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: HomePage(host: host),
+        home: HomePage(host: host, radar: true, group: true, map: true),
       ),
     );
 
@@ -94,22 +87,16 @@ void main() {
         ),
       );
     await tester.pump();
-    await tester.tap(find.byTooltip('Campo'));
+    await tester.tap(find.byTooltip('Panel'));
     await tester.pump();
 
-    // Panel.
-    expect(find.text('1008 hPa'), findsOneWidget); // valor dentro de la frase
+    // Panel: el estado sale una vez, con su motivo; cada cifra, en su tarjeta.
+    expect(find.text('1008 hPa'), findsOneWidget);
     expect(find.text('64'), findsOneWidget); // cifra grande de batería
-    expect(find.text('Atento'), findsOneWidget); // un aviso: 10 − 2,5 = 7,5
-    await tester.scrollUntilVisible(find.text('ALERTAS'), 200);
-    expect(find.text('El tiempo va a empeorar'), findsNWidgets(2)); // motivo + lista de alertas
-    await tester.scrollUntilVisible(find.text('Ahorro'), -200);
-    await tester.ensureVisible(find.text('Ahorro'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('Ahorro'));
-    await tester.pump();
-    expect(host.energyMode.value, EnergyMode.saver);
+    expect(find.textContaining('Atento. El tiempo va a empeorar', findRichText: true), findsOneWidget);
+    expect(find.text('Calma 7,5/10'), findsOneWidget); // un aviso: 10 − 2,5 = 7,5
+    expect(find.text('El tiempo va a empeorar'), findsNothing, reason: 'el aviso no se repite en otra lista');
+    expect(find.text('ALERTAS'), findsNothing);
 
     // Mapa: sin GPS no deja marcar; con posición y campamento, guía la vuelta.
     final marks = <MarkWaypoint>[];
@@ -165,12 +152,16 @@ void main() {
     await facing(175, 90);
     expect(find.text('Brújula imprecisa: mueve el móvil en un 8'), findsOneWidget);
 
-    // Radar.
-    await tester.tap(find.byTooltip('Radar'));
+    // Radar: desde la tarjeta «Cerca» del Panel.
+    await tester.tap(find.byTooltip('Panel'));
     await tester.pump();
     expect(compass.last, isFalse, reason: 'fuera del mapa la brújula se apaga');
+    await tester.tap(find.text('Cerca'));
+    await tester.pumpAndSettle();
     expect(find.text('Dispositivo abcd1234'), findsOneWidget);
-    expect(find.text('1 SE ACERCA'), findsOneWidget);
+    expect(find.text('1 se acerca'), findsOneWidget);
+    await tester.tap(find.byTooltip('Volver'));
+    await tester.pumpAndSettle();
 
     // Grupo: sugerencia rápida → campo → envío al bus.
     final sent = <MeshSendText>[];
@@ -208,10 +199,19 @@ void main() {
     await tester.pump(); // repinta
     expect(find.text('Cifrado · A1B2-C3D4'), findsOneWidget);
 
-    // Módulos.
-    await tester.tap(find.byTooltip('Módulos'));
+    // Ajustes (tema y módulos), desde la cabecera del Panel.
+    await tester.tap(find.byTooltip('Panel'));
     await tester.pump();
-    expect(find.text('Módulos'), findsWidgets);
+    await tester.tap(find.byTooltip('Ajustes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ajustes'), findsOneWidget);
+
+    // Modo de energía.
+    await tester.tap(find.byTooltip('Volver'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ahorro'));
+    await tester.pump();
+    expect(host.energyMode.value, EnergyMode.saver);
   });
 }
 
@@ -230,13 +230,13 @@ void _themeTests() {
         appearance: appearance,
         builder: (_) => MaterialApp(
           theme: buildTheme(),
-          home: HomePage(host: host, initialTab: 5),
+          home: ModulesScreen(host: host),
         ),
       ),
     );
     await tester.pump();
-    Color scaffoldBg() => Theme.of(tester.element(find.text('Módulos'))).scaffoldBackgroundColor;
-    Color titleColor() => tester.widget<Text>(find.text('Módulos')).style!.color!;
+    Color scaffoldBg() => Theme.of(tester.element(find.text('Ajustes'))).scaffoldBackgroundColor;
+    Color titleColor() => tester.widget<Text>(find.text('Ajustes')).style!.color!;
 
     expect(Ui.isDark, isFalse);
     expect(scaffoldBg(), Palette.light.bg);
@@ -246,7 +246,7 @@ void _themeTests() {
     expect(Ui.isDark, isTrue);
     expect(scaffoldBg(), Palette.dark.bg);
     expect(titleColor(), Palette.dark.ink, reason: 'los textos se reconstruyen con la paleta nueva');
-    expect(find.text('Módulos'), findsOneWidget, reason: 'sigue en la misma pestaña');
+    expect(find.text('Ajustes'), findsOneWidget, reason: 'sigue en la misma pestaña');
     expect((await SharedPreferences.getInstance()).getString('ui.appearance'), 'dark');
 
     // Auto sigue al sistema.

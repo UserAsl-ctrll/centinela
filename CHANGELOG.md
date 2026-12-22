@@ -3,6 +3,193 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.62.0: fuera la cuenta de Telegram (22-12-2026)
+
+- Se quita «Tu cuenta de Telegram» (v0.60): el centro vuelve a leer solo canales públicos,
+  sin cuenta. Sale también la librería TDLib (el APK pesa ~17 MB menos).
+
+## v0.61.0: traduce solo, noticias frescas y ciberataques (22-12-2026)
+
+- **Traduce sin pedírselo:** los idiomas de los canales y del Mundo (ruso, ucraniano…)
+  se bajan solos también con datos móviles (unos 30 MB cada uno) y, en cuanto están,
+  se traduce de una vez todo lo pendiente. «Solo con Wi-Fi» sigue en Idiomas.
+- **Ciberataques y hackeos en el briefing:** cuatro medios especializados (The Record,
+  BleepingComputer, SecurityWeek, The Hacker News). Lo que cuentan varios a la vez, o
+  toca a Bélgica o Europa, entra en lo esencial.
+- **El briefing no se queda anclado:** un caso sin novedades en 48 h deja de
+  encabezarlo, y lo de hoy gana a lo de hace días.
+- **El Mundo sale en segundos** la primera vez, sin esperar a las fuentes lentas.
+- **Las fuentes al día se cuentan en vivo**, no al final de cada vuelta.
+- **Se recupera sola:** un módulo que falla al arrancar se reintenta cada 10 minutos.
+
+## v0.60.0: tu cuenta de Telegram, también grupos privados (22-12-2026)
+
+- **Intel → Canales → Tu cuenta de Telegram:** entras con tu cuenta (clave de aplicación
+  de my.telegram.org, número, código y, si la tienes, contraseña) y eliges qué grupos y
+  canales leer, **también privados**. Sus mensajes salen en el centro con los demás: en
+  el mapa si nombran un sitio, traducidos, y con el filtro «Mis grupos».
+- Solo lee: no escribe, no marca nada como leído y no te pone «en línea». Los chats con
+  personas no se tocan.
+- La sesión de Telegram y los mensajes del centro se guardan cifrados en el móvil.
+  «Cerrar sesión» borra la sesión y los mensajes de tus grupos.
+
+## v0.59.0: vuelven las noticias, sin bloqueos y traducido (22-12-2026)
+
+- **El centro de inteligencia vuelve a leer sus fuentes.** La firma que la app manda a
+  cada web llevaba una «ó» y el sistema rechazaba todas las peticiones: respondían 2 de
+  68 fuentes; en la prueba en vivo, ahora 52. Una prueba impide que vuelva a pasar.
+- **Ningún módulo frena a los demás.** Si uno tarda en arrancar (un permiso sin
+  contestar, el almacén cifrado), los siguientes arrancan igual: el Mundo, la IA y el
+  segundo plano ya no se quedan esperando.
+- **Nada se queda colgado.** Cada vuelta del centro, los canales y el Mundo tiene un
+  tiempo máximo, y la siguiente empieza aunque la anterior no termine. También tienen
+  tope las llamadas al traductor y al almacén seguro.
+- **Segundo plano sin permisos de ubicación ni Bluetooth** (Android 14+): sigue
+  actualizando con la app cerrada.
+- **Traducción en toda la app, sin conexión:** eliges el idioma en Idiomas → «Traducir
+  a» (español por defecto). Los canales y el Mundo bajan solos sus idiomas (ruso,
+  ucraniano…); Intel avisa de lo que falta. Quitando «solo con Wi-Fi», lo pendiente se
+  baja ya con datos.
+- **Titulares del Mundo:** si GDELT corta por exceso de peticiones, un intento más con
+  pausa.
+
+## v0.58.0: sin pestaña Mapa (22-12-2026)
+
+- **Fuera la pestaña Mapa.** Quedan cuatro: Intel, Mundo, Panel y Saber. El mapa de Intel
+  sigue igual.
+- El GPS sigue guardando tu posición y tu camino, y el aviso de batería para volver
+  sigue funcionando. El código del mapa se queda en el repositorio: vuelve con
+  `Features.map = true` en `lib/app/features.dart`.
+
+## v0.57.0: centro de inteligencia (22-12-2026)
+
+- **Nueva pantalla de inicio, «Intel»:** el mapa primero, con lo que cuentan ahora 26
+  canales OSINT públicos de Telegram de todas las partes (Ucrania, Rusia, Israel,
+  Palestina, Líbano y agregadores), cada uno con su etiqueta de lado.
+- **Cada mensaje, en su sitio:** por las coordenadas que escribe o por los lugares que
+  nombra (98 000 nombres de ciudades y pueblos en ucraniano, ruso, inglés, árabe, hebreo
+  y español, también declinados: «у Кременчуці» → Kremenchuk). Si el sitio sale del
+  nombre, la ficha lo dice.
+- **«Se habla más de lo normal de…»:** los sitios que de pronto nombran varios canales a la
+  vez, con cuántas veces más que de costumbre. Un toque y el mapa va allí.
+- **Añadir tu canal:** @nombre o enlace t.me. Quitar los que no quieras.
+- Traducción al español en el móvil, sin enviar el texto fuera; «Ver original» siempre.
+- Los mensajes se guardan 72 h para verlos sin conexión. Gasto: se leen 8 canales cada
+  15 min (3 por hora en ahorro), solo lo nuevo; unos 10-30 KB por canal.
+
+## v0.56.0: datos cifrados en el móvil (22-12-2026)
+
+- **Cifrado (AES-256-GCM)** del camino, los puntos, la identidad, contactos, mensajes y
+  clave de grupo de la malla, la foto del vigía con tus avisos cercanos, tu perfil y el
+  plan familiar. La clave vive en el almacén seguro del móvil (Keystore / Keychain).
+- Lo guardado por versiones anteriores se cifra solo al abrir la app; no hay que hacer nada.
+- Sin copia en la nube de Android: tus posiciones no se suben a Google Drive. Para pasar
+  los puntos a otro móvil, exporta GPX.
+
+## v0.55.0: avisos del vigía en el mapa y «¿Ha cambiado aquí?» (22-12-2026)
+
+- **Avisos en su sitio:** terremotos, fuegos, avisos oficiales y lo que citan los canales
+  que escucha el vigía, en el mapa, con el color de su gravedad. Se quitan en Capas.
+- Si el sitio sale de unas coordenadas escritas en un mensaje (decimales, grados o MGRS),
+  el punto va hueco y la ficha avisa de que no está comprobado.
+- **«¿Ha cambiado aquí?»:** antes y después por satélite desde el día del aviso, desde
+  cualquier sitio del mapa (pulsación larga) y desde cada punto guardado.
+- «Marcar» un aviso lo guarda como punto de peligro, para tenerlo sin conexión.
+
+## v0.54.0: mapa de todo el mundo, sin conexión (22-12-2026)
+
+- **Mapa mundial** de OpenStreetMap (OpenFreeMap): calles, senderos, pueblos, fuentes,
+  refugios, hospitales, cumbres y **zonas militares**, en cualquier país. Capa «Mapa».
+- **Descargar esta zona** funciona en todo el mundo (hasta ~80×80 km por zona).
+- Fuera de España, el topográfico y el satélite dejan ver el mapa mundial debajo.
+- Importar puntos de **GeoJSON** (datos tácticos de SIG y MapLibre), además de GPX y KML.
+
+## v0.53.0: mapas de verdad, con capas y sin conexión (22-12-2026)
+
+- **Capas como en Google Maps:** topográfico oficial del IGN (el 1:25.000, por defecto),
+  **satélite** (foto aérea PNOA, hasta 30 cm) o el mapa propio. Botón de capas.
+- **Cuadrícula militar (MGRS)** encima de cualquiera, con sus cifras para leer coordenadas.
+- **Descargar esta zona** para usarla sin cobertura, con el tamaño antes de empezar, la
+  lista de zonas guardadas y borrarlas. Con internet, el mapa se ve solo.
+- Al abrir sin GPS, España y no el mundo; ciudades del mundo en español.
+- Las peticiones de la app ya no llevan el nombre del repositorio en el User-Agent.
+
+## v0.52.0: relieve, perfil y GPX, como ATAK y OsmAnd (22-12-2026)
+
+Funciones de ATAK, OsmAnd, Organic Maps y CoMaps hechas en Centinela, sin copiar su
+código (GPL) y con datos abiertos.
+
+- **Relieve sombreado** bajo las curvas de nivel: las montañas se ven de un vistazo, en
+  claro y en oscuro. Los paquetes llevan ahora una rejilla de alturas (~70 KB más).
+- **Altitud, desnivel y perfil** al marcar un sitio y en la brújula, y **si se ve desde
+  donde estás** o qué lo tapa. El tiempo andando cuenta las cuestas.
+- **Coordenadas MGRS** al ver y al escribir.
+- **Exportar e importar GPX y KML** en Mis puntos, para compartir puntos y camino con
+  OsmAnd, Organic Maps, CoMaps, ATAK o Google Earth.
+
+## v0.51.0: un mapa de verdad para moverse sin red (22-12-2026)
+
+- **Mundo sin mapas:** fuera el mapa del mundo con sucesos y el acceso «Ver el mundo».
+  El mapa es uno: el de la pestaña Mapa.
+- **Mapa topográfico:** los paquetes de zona llevan ahora curvas de nivel cada 10 m con
+  su cota (relieve Copernicus de 30 m), vegetación (bosque, matorral, pasto, cultivo,
+  roca, humedal), edificios uno a uno y pueblos con nombre. Cabo de Gata pasa de 418 KB
+  a 1,8 MB. Los paquetes antiguos se siguen leyendo.
+- **Marcar cualquier sitio** manteniendo el dedo sobre el mapa, con sus coordenadas en
+  grados, GMS y UTM (copiables). Sin GPS, se marca el centro del mapa.
+- **Ir a unas coordenadas** escritas a mano, en grados, GMS o UTM.
+- **Ir a cualquier punto**, no solo al campamento: línea en el mapa, tarjeta «Hacia…» y
+  una **pantalla de brújula** con flecha grande, distancia, rumbo, tiempo andando y aviso
+  de llegada. **Mis puntos** los lista por cercanía.
+- Arreglado: en el Panel, «Todo el día» o «Noche» desbordaban la tarjeta de luz.
+
+## v0.50.0: radar y Grupo, en pausa (22-12-2026)
+
+El radar Bluetooth y la comunicación por Bluetooth (Grupo) quedan aparcados hasta la
+siguiente fase. No se borra nada: el código y sus tests siguen, y se vuelven a encender
+en `lib/app/features.dart`.
+
+- Fuera de la app: la pestaña **Grupo** (la barra queda en 4), la tarjeta **Cerca** del
+  Panel (la batería ocupa todo el ancho) y «N del grupo al alcance».
+- Sus módulos (`radar_ble` y `mesh`) no arrancan: no gastan batería ni piden permiso
+  de Bluetooth.
+- El servicio en segundo plano de Android ya no exige Bluetooth: arranca con el permiso
+  de ubicación, así sigue vigilando con la pantalla apagada.
+
+## v0.49.0: diseño minimalista (22-12-2026)
+
+Menos ruido visual en toda la app, cambiando las piezas comunes una vez.
+
+- **Sin mayúsculas:** cabeceras, rótulos y datos de la derecha en texto normal
+  («Cerca», «Puesta 16:53»), no «CERCA», «PUESTA 16:53». Los textos fijos en
+  mayúsculas de las pantallas, también.
+- **El color significa algo:** los iconos de las cabeceras van en gris y solo se
+  colorean en rojo; el dato de la derecha va en gris salvo que avise.
+- **Tarjetas planas**, sin sombra y algo menos redondeadas.
+- **Mundo:** el estado es una cifra grande («4,1 sobre 10») con su barra y la frase
+  en dos tonos. La franja roja «Te afecta» repetía la tarjeta de debajo: fuera, y
+  «Te afecta» sube justo bajo el estado.
+- **Panel:** los datos del bloque «Ahora» van en píldoras pequeñas.
+
+## v0.48.0: una app más simple, cada dato una vez (21-12-2026)
+
+Simplificación de la interfaz: lo mismo, en menos sitio y sin repetir nada.
+
+- **Barra de 7 a 5 pestañas** (Mundo, Panel, Mapa, Grupo, Saber), sin el doble nivel
+  «Campo»: todas siempre a la vista y el buscador siempre al lado.
+- **Radar** se abre tocando la tarjeta «Cerca» del Panel; **Módulos** pasa a
+  **Ajustes** (tema y módulos), en la cabecera del Panel.
+- **Panel:** el resumen en frase, la tarjeta de estado y la de alertas repetían las
+  mismas cifras; ahora es un solo bloque **Ahora** con el estado en dos tonos. El Panel
+  pasa de 1.760 a 1.280 px de alto.
+- **Mundo:** de unos 27 bloques a 9. Una capa con la respuesta (estado, briefing, lo
+  que puede venir, lo que te afecta, mapa y una sola lista «Lo que pasa») y el porqué
+  en el **Centro de inteligencia**. Fuera duplicados: el briefing y la tarjeta del
+  satélite salían dos veces, el Flanco Este también, «Por capas» repetía «Te afecta»,
+  «Lo nuevo» y «Activo ahora» eran dos listas de lo mismo, y las fuentes tenían su
+  tarjeta y su pantalla.
+- Tu familia solo sale en Mundo cuando hay algo que hacer (nivel 2 o más).
+
 ## v0.47.0: vigía por satélite (21-12-2026)
 
 Un programa dentro de Centinela que vigila solo, desde el móvil y sin cuentas,

@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.47.0+49
+version: 0.62.0+64
 
 environment:
   sdk: ^3.14.3
@@ -94,6 +94,8 @@ flutter:
   # Mapa del mundo cuantizado (Natural Earth, dominio público). Ver tool/worldmap.
   assets:
     - assets/map/world.cwm
+    # Muestras de cada tipo de mapa para el selector de capas.
+    - assets/map/capas/
     # Fronteras y números de emergencia (tool/emergency/build_emergency.py).
     - assets/emergency/paises.bin
     - assets/emergency/numeros.json

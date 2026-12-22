@@ -7,8 +7,10 @@ import '../core/translate.dart';
 import 'imint/network_kind.dart';
 import 'keys/user_keys.dart';
 import 'translate/mlkit_engine.dart';
+import 'features.dart';
 import 'night_probe.dart';
 import '../modules/background/background_module.dart';
+import '../modules/channels/channels_module.dart';
 import '../modules/compass/compass_module.dart';
 import '../modules/pdr/pdr_module.dart';
 import '../modules/emergency/emergency_module.dart';
@@ -36,7 +38,10 @@ import '../modules/radar_ble/radar_ble_module.dart';
 /// porque Android exige que los permisos de Bluetooth ya estén concedidos
 /// antes de arrancar el servicio.
 List<SurvivalModule> buildModules() {
-  final bleHub = UniversalBleScanHub(); // un solo escáner compartido
+  // Un solo escáner compartido; solo si algún módulo de Bluetooth está activo.
+  final bleHub = Features.radar || Features.group ? UniversalBleScanHub() : null;
+  // Un traductor para el vigía y los canales: comparten modelos y caché.
+  final translator = Translator(engine: MlKitEngine.maybe());
   return [
     IntelModule(),
     WatchModule(
@@ -54,17 +59,20 @@ List<SurvivalModule> buildModules() {
       keys: AppWatchKeys(),
       // Traducción al español en el móvil (ML Kit); fuera de Android/iOS,
       // solo la IA local si la hay.
-      translator: Translator(engine: MlKitEngine.maybe()),
+      translator: translator,
     ),
+    // Centro de inteligencia: canales OSINT de Telegram, situados en el mapa.
+    ChannelsModule(translator: translator),
     EnergyModule(),
     EnvironmentModule(),
-    RadarBleModule(hub: bleHub),
-    MeshModule(hub: bleHub),
+    // En pausa hasta la siguiente fase (ver features.dart).
+    if (Features.radar) RadarBleModule(hub: bleHub),
+    if (Features.group) MeshModule(hub: bleHub),
     NavigationModule(),
     EmergencyModule(),
     CompassModule(),
     PdrModule(),
-    OsintModule(worldEvery: const Duration(hours: 1), night: FlutterNightProbe()),
+    OsintModule(worldEvery: const Duration(hours: 1), night: FlutterNightProbe(), translator: translator),
     AiModule(runtime: EdgeAiRuntime(), vectors: FileVectorCache()),
     BackgroundModule(),
   ];
