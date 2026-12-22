@@ -36,8 +36,8 @@ void noTiles() {
 }
 
 void tall(WidgetTester tester, double height) {
-  tester.view.physicalSize = Size(390 * 3, height * 3);
-  tester.view.devicePixelRatio = 3;
+  tester.view.physicalSize = Size(390, height);
+  tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
 
@@ -544,7 +544,7 @@ void main() {
       final r = await rig(tester, imint: demoImint(report: vhrDemoReport(now)));
       await tester.pumpWidget(app(IntelHubScreen(board: r.board, bus: r.bus, now: () => now)));
       await tester.pump();
-      expect(find.text('INFORMES IMINT'), findsOneWidget);
+      expect(find.text('Informes IMINT'), findsOneWidget);
       expect(find.textContaining('Smuravyevo reúne más aviación'), findsOneWidget);
       expect(find.text('Zonas activas: Kamenka (Víborg), Smuravyevo.'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('imint-reports-card')));
