@@ -24,6 +24,14 @@
 ///   del móvil, lo valida y, si no hay IA, falla o tarda más de 10 minutos,
 ///   lo escribe por reglas. Guarda los 20 últimos y avisa (P2) en la vuelta
 ///   siguiente.
+/// - Recuentos a 10 m (count10m.dart): en los sitios con la señal «aviones
+///   grandes» o «barcos», cada pasada nueva de los últimos 60 días se cuenta
+///   dentro de su máscara de OpenStreetMap (masks.dart). Se guardan hasta 60
+///   recuentos por sitio y clase; un cambio duradero (al menos max(3, 50 %)
+///   frente a la mediana de la línea base, en 2 pasadas seguidas) es un
+///   SiteChange de tipo «aviones grandes» o «barcos» que pasa por la mesa de
+///   alertas como los demás. Con datos móviles solo se cuenta mientras quede
+///   la mitad del tope diario: la medida por celdas va antes.
 library;
 
 import 'dart:async';
@@ -46,10 +54,13 @@ import '../net.dart';
 import '../part.dart';
 import '../store.dart';
 import 'budget.dart';
+import 'count10m.dart';
 import 'images.dart';
+import 'masks.dart';
 import 'measure.dart';
 import 'report.dart';
 import 'scenes.dart';
+import 'tiles.dart';
 
 class ImintPart implements WatchPart, WatchListener {
   ImintPart({
@@ -62,6 +73,8 @@ class ImintPart implements WatchPart, WatchListener {
     this.wifiCap = defaultWifiCap,
     this.baselineTarget = 6,
     this.detectConfig = const ImintDetectConfig(),
+    this.countConfig = const Count10mConfig(),
+    this.countTiles = ImintCounter.defaultMaxTiles,
   }) : _load = load ?? rootBundle.loadString;
 
   /// 300 MB al día con una red sin medir (wifi o cable).
@@ -126,6 +139,33 @@ class ImintPart implements WatchPart, WatchListener {
   /// Dónde se guardan los informes.
   static const reportsPart = 'imint:informes';
 
+  /// Recuentos a 10 m: se cuentan las pasadas nuevas de los últimos
+  /// [countDays] días (la ventana de los reflectores fijos), se guardan
+  /// [keepCounts] por sitio y clase y van [chartCounts] en la serie del tablero.
+  static const countDays = 60;
+  static const keepCounts = 60;
+  static const chartCounts = 30;
+
+  /// Pasadas que esperan su recuento por sitio, como mucho.
+  static const maxCountQueue = 12;
+
+  /// Consultas a Overpass por lote y vuelta, como mucho (es un servicio
+  /// comunitario: se reparten).
+  static const maxOsmPerRound = 2;
+
+  /// Una máscara de OSM vacía (sin plataformas o sin agua) se vuelve a pedir
+  /// al cabo de tanto; la de reserva desde una pasada, como mucho tan a menudo.
+  static const emptyMaskRefresh = Duration(days: 30);
+  static const fallbackEvery = Duration(days: 7);
+
+  /// Con datos móviles se cuenta solo mientras quede esta fracción del tope.
+  static const countReserve = 0.5;
+
+  /// Dónde se guardan los recuentos y las máscaras de un sitio.
+  static String countsPart(String siteId) => 'imint:cuentas:$siteId';
+  static String maskPart(String siteId, MaskKind kind) => 'imint:mascara:$siteId:${kind.name}';
+  static String fallbackPart(String siteId) => 'imint:mascara:$siteId:agua-pasada';
+
   /// ¿Lo añadió el usuario?
   static bool isUserSite(String id) => id.startsWith('user-');
 
@@ -156,6 +196,10 @@ class ImintPart implements WatchPart, WatchListener {
   final int baselineTarget;
   final ImintDetectConfig detectConfig;
 
+  /// Ajustes del recuento a 10 m y teselas por pasada como mucho.
+  final Count10mConfig countConfig;
+  final int countTiles;
+
   @override
   String get id => 'imint';
 
@@ -182,6 +226,14 @@ class ImintPart implements WatchPart, WatchListener {
   final _asked = <String, DateTime>{};
   final _dirty = <String>{};
   int? _cap;
+
+  /// Recuentos a 10 m: sitios con recuentos nuevos por evaluar, los ya
+  /// leídos del almacén, si la red de esta vuelta es sin medir y cuántas
+  /// consultas a Overpass le quedan al lote.
+  final _countDirty = <String>{};
+  final _countCache = <String, List<ObjectCount>>{};
+  var _free = false;
+  var _osmLeft = 0;
 
   /// Sitios propios, zonas activas y última petición de alta resolución.
   final _user = <String, ImintSite>{};
@@ -290,6 +342,8 @@ class ImintPart implements WatchPart, WatchListener {
   void _clear() {
     _state.clear();
     _changes = [];
+    _countDirty.clear();
+    _countCache.clear();
     _explained.clear();
     _asked.clear();
     _dirty.clear();
@@ -331,6 +385,9 @@ class ImintPart implements WatchPart, WatchListener {
     for (final d in (j['dirty'] as List? ?? const [])) {
       if (_byId.containsKey('$d')) _dirty.add('$d');
     }
+    for (final d in (j['cdirty'] as List? ?? const [])) {
+      if (_byId.containsKey('$d')) _countDirty.add('$d');
+    }
     _cap = (j['cap'] as num?)?.toInt();
     for (final z in (j['active'] as List? ?? const [])) {
       if (ImintActiveZone.fromJson(z) case final x? when _byId.containsKey(x.siteId)) _active[x.siteId] = x;
@@ -357,6 +414,7 @@ class ImintPart implements WatchPart, WatchListener {
     },
     'asked': {for (final e in _asked.entries) e.key: e.value.toUtc().toIso8601String()},
     if (_dirty.isNotEmpty) 'dirty': _dirty.toList(),
+    if (_countDirty.isNotEmpty) 'cdirty': _countDirty.toList(),
     'cap': ?_cap,
     if (_user.isNotEmpty) 'user': [for (final s in _user.values) s.toJson()],
     if (_active.isNotEmpty) 'active': [for (final z in _active.values) z.toJson()],
@@ -447,6 +505,7 @@ class ImintPart implements WatchPart, WatchListener {
         free = await f();
       } catch (_) {}
     }
+    _free = free;
     return _cap = free ? wifiCap : mobileCap;
   }
 
@@ -463,6 +522,7 @@ class ImintPart implements WatchPart, WatchListener {
     }
     final net = budget.wrap(c.net);
     final clock = Stopwatch()..start();
+    _osmLeft = maxOsmPerRound;
     // Primero las zonas activas y luego los que llevan más tiempo sin
     // mirarse: si el lote no da para todos, la próxima vuelta empieza por
     // los que quedaron.
@@ -484,6 +544,7 @@ class ImintPart implements WatchPart, WatchListener {
       if (clock.elapsed >= workFor) break;
       try {
         await _collectSite(site, net, store, c.now, clock);
+        await _countSite(site, net, store, c.now, clock, budget);
         ok++;
       } on ImintBudgetExceeded catch (e) {
         _site(site.id).note = e.message;
@@ -547,6 +608,7 @@ class ImintPart implements WatchPart, WatchListener {
       } else {
         putMeasures(store, site, [m]);
         done++;
+        _queueCount(site, st, p, now);
       }
       _save(store);
     }
@@ -701,6 +763,222 @@ class ImintPart implements WatchPart, WatchListener {
     return out;
   }
 
+  // ───────────────────────────────────────────── Recuentos a 10 m ──
+
+  /// Apunta una pasada recién medida para contarla (si el sitio cuenta algo y
+  /// es de los últimos [countDays] días).
+  void _queueCount(ImintSite site, _SiteState st, ImintPass p, DateTime now) {
+    if (Count10m.classesFor(site).isEmpty || p.at.isBefore(now.subtract(const Duration(days: countDays)))) return;
+    st.countQueue
+      ..removeWhere((q) => q.id == p.id)
+      ..add(p);
+    if (st.countQueue.length > maxCountQueue) st.countQueue.removeRange(0, st.countQueue.length - maxCountQueue);
+  }
+
+  /// Cuenta las pasadas que esperan, lo más antiguo primero, mientras quede
+  /// tiempo y (con datos móviles) la mitad del tope diario.
+  Future<void> _countSite(
+    ImintSite site,
+    WatchNet net,
+    WatchStore store,
+    DateTime now,
+    Stopwatch clock,
+    ImintBudget budget,
+  ) async {
+    final classes = Count10m.classesFor(site);
+    final st = _state[site.id];
+    if (classes.isEmpty || st == null) return;
+    st.countQueue.removeWhere((p) => p.at.isBefore(now.subtract(const Duration(days: countDays))));
+    if (st.countQueue.isEmpty) return;
+    bool short() => !_free && budget.left < budget.cap * countReserve;
+    if (short()) {
+      st.countNote =
+          'Recuentos a 10 m en espera (${st.countQueue.length} pasadas): con datos móviles solo se cuenta mientras '
+          'quede la mitad del tope diario.';
+      return;
+    }
+    final counter = ImintCounter(net, cfg: countConfig, maxTiles: countTiles);
+    final masks = <VhrClass, SiteMask?>{};
+    final notes = <String>[];
+    try {
+      for (final cls in classes) {
+        masks[cls] = await _mask(site, Count10m.maskFor(cls), net, store, now, st, notes);
+      }
+      while (st.countQueue.isNotEmpty && clock.elapsed < workFor && !short()) {
+        final p = st.countQueue.first;
+        var any = false;
+        for (final cls in classes) {
+          var mask = masks[cls];
+          if (mask == null && cls == VhrClass.ship) {
+            mask = masks[cls] = await _fallback(site, counter, p, store, now, st);
+          }
+          if (mask == null) continue;
+          any = true;
+          final r = await counter.count(site, p, mask, cls);
+          final got = r.count;
+          if (got != null) {
+            putCount(store, site, got);
+          } else if (r.skip case final why?) {
+            notes.add('${p.label}: $why');
+          }
+        }
+        // Sin ninguna máscara, la pasada espera (hasta $countDays días).
+        if (!any) break;
+        st
+          ..countQueue.removeAt(0)
+          ..countFails = 0;
+        _save(store);
+      }
+    } on ImintBudgetExceeded {
+      rethrow;
+    } on WatchNetError catch (e) {
+      // La misma pasada falla tres vueltas seguidas: se deja.
+      if (++st.countFails >= 3 && st.countQueue.isNotEmpty) {
+        st
+          ..countQueue.removeAt(0)
+          ..countFails = 0;
+      }
+      notes.add('Fallo al contar ($e): se reintenta en la próxima vuelta.');
+    }
+    st.countNote = notes.isEmpty ? null : notes.last;
+    _save(store);
+  }
+
+  /// La máscara de OpenStreetMap de [kind] (la guardada si vale; si no, se
+  /// pide a Overpass) o, para el agua, la de reserva sacada de una pasada.
+  /// Null si no hay ninguna que sirva.
+  Future<SiteMask?> _mask(
+    ImintSite site,
+    MaskKind kind,
+    WatchNet net,
+    WatchStore store,
+    DateTime now,
+    _SiteState st,
+    List<String> notes,
+  ) async {
+    final grid = Count10m.gridOf(site);
+    var osm = _storedMask(store, maskPart(site.id, kind), site, grid);
+    final fresh = osm != null && now.difference(osm.at) < (osm.isEmpty ? emptyMaskRefresh : OsmMasks.refresh);
+    final tried = st.maskTried[kind.name];
+    if (!fresh && _osmLeft > 0 && (tried == null || now.difference(tried) >= OsmMasks.retry)) {
+      _osmLeft--;
+      st.maskTried[kind.name] = now;
+      try {
+        osm = await OsmMasks.fetch(net, site, kind, grid, now);
+        store.setPart(maskPart(site.id, kind), osm.toJson());
+      } on ImintBudgetExceeded {
+        rethrow;
+      } on WatchNetError catch (e) {
+        notes.add('OpenStreetMap (Overpass) no respondió ($e): se reintenta mañana.');
+      }
+    }
+    if (osm != null && !osm.isEmpty) return osm;
+    if (kind == MaskKind.water) {
+      final f = _storedMask(store, fallbackPart(site.id), site, grid);
+      if (f != null) return f;
+    }
+    if (osm != null) {
+      notes.add(
+        kind == MaskKind.airfield
+            ? 'OpenStreetMap no tiene plataformas, calles de rodaje ni pistas en el recuadro: no se cuentan aviones.'
+            : 'OpenStreetMap no tiene agua en el recuadro: se saca de una pasada.',
+      );
+    } else if (notes.isEmpty) {
+      notes.add('Sin máscara de ${kind.label} todavía: se pide a OpenStreetMap en la próxima vuelta.');
+    }
+    return null;
+  }
+
+  static SiteMask? _storedMask(WatchStore store, String key, ImintSite site, TileWindow grid) {
+    final m = SiteMask.fromJson(site.id, store.part(key));
+    return m != null && m.fits(grid) ? m : null;
+  }
+
+  /// Agua de reserva desde la pasada [p] (SCL o radar muy oscuro), como mucho
+  /// cada [fallbackEvery].
+  Future<SiteMask?> _fallback(
+    ImintSite site,
+    ImintCounter counter,
+    ImintPass p,
+    WatchStore store,
+    DateTime now,
+    _SiteState st,
+  ) async {
+    // Solo si OpenStreetMap ya se probó y no dio agua.
+    if (st.maskTried[MaskKind.water.name] == null) return null;
+    final tried = st.maskTried['pasada'];
+    if (tried != null && now.difference(tried) < fallbackEvery) return null;
+    st.maskTried['pasada'] = now;
+    final m = await counter.waterFrom(site, p, now);
+    if (m != null) store.setPart(fallbackPart(site.id), m.toJson());
+    return m;
+  }
+
+  /// Los recuentos guardados de un sitio, del más antiguo al más nuevo.
+  List<ObjectCount> countsOf(WatchStore store, String siteId) => _countCache[siteId] ??= [
+    for (final j in (store.part(countsPart(siteId)) as List? ?? const [])) ?CountCodec.decode(siteId, j),
+  ]..sort((a, b) => a.at.compareTo(b.at));
+
+  /// Guarda un recuento (la misma escena y clase sustituye a la anterior),
+  /// rehace los reflectores fijos de su serie, deja [keepCounts] por clase y
+  /// apunta el sitio para buscar cambios.
+  void putCount(WatchStore store, ImintSite site, ObjectCount c) {
+    final list = [
+      for (final x in countsOf(store, site.id))
+        if (x.sceneId != c.sceneId || x.cls != c.cls) x,
+      c,
+    ];
+    final marked = Count10m.markFixed(list, sideM: Count10m.sideM(site), cfg: countConfig);
+    final kept = <ObjectCount>[];
+    for (final cls in VhrClass.values) {
+      final of = [for (final x in marked) if (x.cls == cls) x]..sort((a, b) => a.at.compareTo(b.at));
+      kept.addAll(of.length > keepCounts ? of.sublist(of.length - keepCounts) : of);
+    }
+    kept.sort((a, b) => a.at.compareTo(b.at));
+    store.setPart(countsPart(site.id), [for (final x in kept) CountCodec.encode(x)]);
+    _countCache[site.id] = kept;
+    _countDirty.add(site.id);
+  }
+
+  /// Los recuentos de un sitio para la pantalla y el informe.
+  SiteCounts siteCounts(WatchStore store, ImintSite s, DateTime now) {
+    final all = countsOf(store, s.id);
+    final side = Count10m.sideM(s);
+    final latest = <VhrClass, ObjectCount>{};
+    final series = <VhrClass, List<ObjectCount>>{};
+    final base = <VhrClass, double>{};
+    for (final cls in Count10m.classesFor(s)) {
+      final l = Count10m.latest(all, cls, sideM: side, cfg: countConfig);
+      if (l == null) continue;
+      latest[cls] = l;
+      final of = [
+        for (final c in all)
+          if (c.cls == cls) c.copyWith(boxes: const []),
+      ];
+      series[cls] = of.length > chartCounts ? of.sublist(of.length - chartCounts) : of;
+      if (Count10m.status(all, cls, now: now, cfg: countConfig).median case final m?) base[cls] = m;
+    }
+    return SiteCounts(siteId: s.id, latest: latest, series: series, baseline: base, note: _state[s.id]?.countNote);
+  }
+
+  Map<String, SiteCounts> _countBoard(WatchStore store, DateTime now) => {
+    for (final s in sites)
+      if (Count10m.classesFor(s).isNotEmpty) s.id: siteCounts(store, s, now),
+  };
+
+  /// Las celdas de la máscara de un sitio (para los cambios sin recuadros).
+  List<int> _maskCells(WatchStore store, ImintSite s) {
+    final grid = Count10m.gridOf(s);
+    final cells = <int>{};
+    for (final cls in Count10m.classesFor(s)) {
+      final kind = Count10m.maskFor(cls);
+      final m = _storedMask(store, maskPart(s.id, kind), s, grid) ??
+          (kind == MaskKind.water ? _storedMask(store, fallbackPart(s.id), s, grid) : null);
+      if (m != null) cells.addAll(m.cells);
+    }
+    return cells.toList()..sort();
+  }
+
   // ──────────────────────────────────────────────────── Analizar ──
 
   @override
@@ -720,6 +998,20 @@ class ImintPart implements WatchPart, WatchListener {
       fresh.addAll(ImintDetector.detect(site, all, now: now, config: detectConfig));
     }
     _dirty.clear();
+    for (final id in _countDirty.toList()) {
+      final site = _byId[id];
+      if (site == null) continue;
+      fresh.addAll(
+        Count10m.changes(
+          site,
+          countsOf(run.store, id),
+          now: now,
+          fallbackCells: _maskCells(run.store, site),
+          cfg: countConfig,
+        ),
+      );
+    }
+    _countDirty.clear();
     _changes = [
       for (final c in ImintDetector.merge(_changes, fresh, now: now))
         if (_byId.containsKey(c.siteId)) c,
@@ -809,6 +1101,7 @@ class ImintPart implements WatchPart, WatchListener {
       budgetToday: cap,
       active: activeZones(now),
       lastReport: _reports.firstOrNull,
+      counts: _countBoard(store, now),
       note:
           _catalogNote ??
           _userNote ??
@@ -866,9 +1159,10 @@ class ImintPart implements WatchPart, WatchListener {
   }
 
   /// El motivo de la petición de alta resolución por un cambio importante.
-  static String cueReason(ImintSite s, SiteChange c) =>
-      'Cambio importante en ${s.name}: ${c.kind.label.toLowerCase()} desde el ${_day(c.since)}, unas ${_ha(c.areaHa)} ha '
-      '${ImintDetector.where(c.cells)} del recuadro (confianza ${(c.confidence * 100).round()} %).';
+  static String cueReason(ImintSite s, SiteChange c) => ImintDetector.isCount(c)
+      ? 'Cambio importante en ${s.name}. ${c.summary} Confianza ${(c.confidence * 100).round()} %.'
+      : 'Cambio importante en ${s.name}: ${c.kind.label.toLowerCase()} desde el ${_day(c.since)}, unas ${_ha(c.areaHa)} ha '
+            '${ImintDetector.where(c.cells)} del recuadro (confianza ${(c.confidence * 100).round()} %).';
 
   /// Las zonas activas del lado ruso o bielorruso piden alta resolución como
   /// mucho cada [cueEvery].
@@ -980,6 +1274,7 @@ class ImintPart implements WatchPart, WatchListener {
       usedToday: ImintBudget(store, cap: cap, clock: () => now).used(now),
       budgetToday: cap,
       period: reportEvery,
+      counts: _countBoard(store, now),
     );
   }
 
@@ -1033,6 +1328,7 @@ class ImintPart implements WatchPart, WatchListener {
     final passes = (c.measures['passes'] ?? 0).toInt();
     final baseline = (c.measures['baseline'] ?? 0).toInt();
     final track = c.track;
+    final count = ImintDetector.isCount(c);
     return IntelAlert(
       source: 'watch',
       at: now,
@@ -1045,14 +1341,20 @@ class ImintPart implements WatchPart, WatchListener {
           '${s.name} (${s.kind.label.toLowerCase()}; ${s.zone.label}, lado ${s.side.label}). ${c.summary} '
           'Última pasada que lo confirma: ${_day(c.at)}.',
       why: [
-        'Medido con ${c.sensor.label}${track == null ? '' : ' (órbita ${_trackName(track)})'}: '
-            '$passes pasadas recientes frente a $baseline de referencia, en ${c.cells.length} celdas de 64.',
+        if (count)
+          'Recuento automático a 10 m con ${c.sensor.label}: $passes pasadas seguidas fuera de lo normal frente a '
+              '$baseline de referencia (hace falta una diferencia de al menos ${_num(c.measures['umbral'] ?? 3)}).'
+        else
+          'Medido con ${c.sensor.label}${track == null ? '' : ' (órbita ${_trackName(track)})'}: '
+              '$passes pasadas recientes frente a $baseline de referencia, en ${c.cells.length} celdas de 64.',
         'Confianza de la medida: ${(c.confidence * 100).round()} %.',
         if (s.why.trim().isNotEmpty) 'Por qué se vigila: ${s.why.trim()}',
       ],
-      meaning:
-          '${c.kind.meaning} Con imágenes de 10 m no se puede saber cuántos vehículos hay ni de qué tipo, qué unidad '
-          'es ni con qué intención; también puede ser una obra civil, maniobras, la agricultura o el tiempo.',
+      meaning: count
+          ? '${c.kind.meaning} ${ImintReports.countLimitation} Tampoco se ve lo que está en hangares, ni de quién es, '
+                'ni para qué; un vehículo grande o una grúa nueva pueden dar el mismo eco.'
+          : '${c.kind.meaning} Con imágenes de 10 m no se puede saber cuántos vehículos hay ni de qué tipo, qué unidad '
+                'es ni con qué intención; también puede ser una obra civil, maniobras, la agricultura o el tiempo.',
       actions: const ['Abre el vigía por satélite para ver el antes y el después y la explicación.'],
       dimension: Dimension.imagery,
       basis: [c.id],
@@ -1073,10 +1375,12 @@ class ImintPart implements WatchPart, WatchListener {
       out.add(
         BriefItem(
           section: BriefSection.eastFlank,
-          text:
-              'Satélite, ${s.name} (${s.zone.label}, lado ${s.side.label}): ${c.kind.label.toLowerCase()} desde el '
-              '${_day(c.since)}, unas ${_ha(c.areaHa)} ha ${ImintDetector.where(c.cells)} del recuadro '
-              '(${c.level.label.toLowerCase()}; es lo medido, sin interpretar).',
+          text: ImintDetector.isCount(c)
+              ? 'Satélite, ${s.name} (${s.zone.label}, lado ${s.side.label}): ${c.summary} '
+                    '(${c.level.label.toLowerCase()}; recuento automático a 10 m, sin interpretar).'
+              : 'Satélite, ${s.name} (${s.zone.label}, lado ${s.side.label}): ${c.kind.label.toLowerCase()} desde el '
+                    '${_day(c.since)}, unas ${_ha(c.areaHa)} ha ${ImintDetector.where(c.cells)} del recuadro '
+                    '(${c.level.label.toLowerCase()}; es lo medido, sin interpretar).',
           at: c.at,
           weight: warning ? 0.65 + 0.25 * c.confidence : 0.35 + 0.2 * c.confidence,
           basis: [c.id],
@@ -1104,6 +1408,8 @@ class ImintPart implements WatchPart, WatchListener {
   }
 
   static String _ha(double ha) => ha >= 20 ? '${(ha / 10).round() * 10}' : '${math.max(1, ha.round())}';
+
+  static String _num(num x) => x == x.roundToDouble() ? '${x.round()}' : x.toStringAsFixed(1).replaceAll('.', ',');
 
   static String _trackName(String t) {
     final i = t.indexOf(':');
@@ -1331,9 +1637,17 @@ class ImintPart implements WatchPart, WatchListener {
 
   /// Olvida lo medido y lo detectado de un sitio (su serie incluida).
   void _forget(WatchStore store, String id) {
-    store.setPart(seriesPart(id), null);
+    store
+      ..setPart(seriesPart(id), null)
+      ..setPart(countsPart(id), null)
+      ..setPart(fallbackPart(id), null);
+    for (final k in MaskKind.values) {
+      store.setPart(maskPart(id, k), null);
+    }
     _state.remove(id);
     _dirty.remove(id);
+    _countDirty.remove(id);
+    _countCache.remove(id);
     final gone = {
       for (final c in _changes)
         if (c.siteId == id) c.id,
@@ -1468,7 +1782,14 @@ class _SiteState {
       ..queue = [for (final p in (j['queue'] as List? ?? const [])) ?ImintPass.fromJson(p)]
       ..loaded = j['ok'] == true
       ..planned = (j['plan'] as num?)?.toInt() ?? 0
-      ..fails = (j['fails'] as num?)?.toInt() ?? 0;
+      ..fails = (j['fails'] as num?)?.toInt() ?? 0
+      ..countQueue = [for (final p in (j['cq'] as List? ?? const [])) ?ImintPass.fromJson(p)]
+      ..countFails = (j['cfails'] as num?)?.toInt() ?? 0
+      ..countNote = j['cnote'] as String?
+      ..maskTried = {
+        for (final e in ((j['mtry'] as Map?) ?? const {}).entries)
+          if (at(e.value) case final t?) '${e.key}': t,
+      };
   }
 
   DateTime? lastS1;
@@ -1498,6 +1819,14 @@ class _SiteState {
   /// Errores del servidor seguidos con la primera pasada de la cola.
   int fails = 0;
 
+  /// Recuentos a 10 m: pasadas medidas que esperan su recuento, fallos
+  /// seguidos con la primera, por qué no se contó la última y cuándo se pidió
+  /// cada máscara (a Overpass, por tipo, y la de reserva desde una pasada).
+  List<ImintPass> countQueue = [];
+  int countFails = 0;
+  String? countNote;
+  Map<String, DateTime> maskTried = {};
+
   void skip(String id) {
     skipped
       ..remove(id)
@@ -1518,6 +1847,10 @@ class _SiteState {
     if (loaded) 'ok': true,
     if (planned > 0) 'plan': planned,
     if (fails > 0) 'fails': fails,
+    if (countQueue.isNotEmpty) 'cq': [for (final p in countQueue) p.toJson()],
+    if (countFails > 0) 'cfails': countFails,
+    'cnote': ?countNote,
+    if (maskTried.isNotEmpty) 'mtry': {for (final e in maskTried.entries) e.key: e.value.toUtc().toIso8601String()},
   };
 }
 

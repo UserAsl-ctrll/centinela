@@ -18,7 +18,13 @@
 ///    «alta.revisadas», «alta.sin_revisar», «alta.gasto_mes_usd»,
 ///    «alta.tope_mes_usd» y, por sitio y clase, «sitio.engels.aviones_grandes»
 ///    y «sitio.engels.aviones_grandes_delta» (frente a la imagen revisada
-///    anterior del mismo sitio).
+///    anterior del mismo sitio);
+///  - recuentos automáticos a 10 m (los más notables, como mucho
+///    [ImintReportDraft.maxCountSites] por informe): «sitio.olenya.aviones_grandes»
+///    y «sitio.olenya.barcos» (último recuento, con radar y óptico del mismo
+///    día juntos) y sus «_delta» (frente a la mediana de la línea base). Si un
+///    sitio ya tiene ese hecho de una imagen revisada de alta resolución, manda
+///    la revisada.
 ///
 /// Lo que recibe la IA (ImintReportTextRequest.factsJson) es un objeto con:
 ///  - «informe» (id) y «periodo» (desde, hasta, horas);
@@ -29,7 +35,8 @@
 ///    dónde), sus sitios «activas» (automática, hasta o, si la fijó el
 ///    usuario, su motivo) y su «alta_resolucion» (imagen, anterior, recuentos
 ///    y diferencia, solo de análisis revisados; las imágenes sin revisar van
-///    en «pendientes», sin recuentos);
+///    en «pendientes», sin recuentos) y sus «recuentos_10m» (sitio, clase,
+///    último, fecha, sensor, mediana de referencia y diferencia);
 ///  - «salud» (sitios vigilados y sin datos, datos de hoy, gasto del mes);
 ///  - «alternativas» propias de lo medido.
 /// Las alternativas y limitaciones fijas y los créditos los pone el informe,
@@ -45,6 +52,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import '../../../core/imint.dart';
+import '../../../core/imint_detect.dart';
 import '../../../core/imint_report.dart';
 import '../../../core/vhr.dart';
 
@@ -89,6 +97,7 @@ class ImintReportDraft {
   static const maxChanges = 10;
   static const maxActive = 12;
   static const maxVhrSites = 6;
+  static const maxCountSites = 8;
 
   /// Prefijo de los hechos de cada sitio («sitio.kamenka.cazas»): no van en
   /// los «hechos» que lee la IA sino dentro de la entrada de su sitio.
@@ -228,6 +237,7 @@ class ImintReportDraft {
     int usedToday = 0,
     int budgetToday = 0,
     Duration period = const Duration(hours: 48),
+    Map<String, SiteCounts> counts = const {},
   }) {
     final from = at.subtract(period);
     final byId = {for (final s in sites) s.site.id: s};
@@ -355,6 +365,35 @@ class ImintReportDraft {
       }
     }
 
+    // ── Recuentos automáticos a 10 m: los más notables ──
+    final changed = {
+      for (final c in current)
+        if (ImintDetector.isCount(c)) '${c.siteId}|${c.kind == ChangeKind.ships ? VhrClass.ship.name : VhrClass.largeAircraft.name}',
+    };
+    final tallies = <_Tally>[
+      for (final e in counts.entries)
+        if (byId[e.key]?.site case final s?)
+          for (final cls in const [VhrClass.largeAircraft, VhrClass.ship])
+            if (e.value.latest[cls] case final l? when at.difference(l.at).inDays <= staleDays && !l.at.isAfter(at))
+              _Tally(site: s, cls: cls, last: l, base: e.value.baseline[cls], changed: changed.contains('${s.id}|${cls.name}')),
+    ]..sort((a, b) {
+      if (a.changed != b.changed) return a.changed ? -1 : 1;
+      final x = activeBy.containsKey(a.site.id), y = activeBy.containsKey(b.site.id);
+      if (x != y) return x ? -1 : 1;
+      final r = b.weight.compareTo(a.weight);
+      if (r != 0) return r;
+      final i = a.site.id.compareTo(b.site.id);
+      return i != 0 ? i : a.cls.index.compareTo(b.cls.index);
+    });
+    if (tallies.length > maxCountSites) tallies.removeRange(maxCountSites, tallies.length);
+    for (final t in tallies) {
+      final k = '$sitePrefix${keys[t.site.id]}.${ImintReports.classKey(t.cls)}';
+      if (facts.containsKey(k)) continue; // manda la alta resolución revisada
+      facts[k] = t.last.count;
+      final d = t.delta;
+      if (d != null) facts['${k}_delta'] = _round1(d);
+    }
+
     // ── Imágenes y créditos: solo las que se citan con sus recuentos ──
     final images = <VhrImage>[
       for (final v in vhrSites) ...[?v.last, ?v.prev],
@@ -372,7 +411,8 @@ class ImintReportDraft {
       final cs = [for (final c in listed) if (byId[c.siteId]!.site.zone == z) c];
       final az = [for (final a in shownActive) if (byId[a.siteId]!.site.zone == z) a];
       final vz = [for (final v in vhrSites) if (v.site.zone == z) v];
-      if (cs.isEmpty && az.isEmpty && vz.isEmpty) continue;
+      final tz = [for (final t in tallies) if (t.site.zone == z) t];
+      if (cs.isEmpty && az.isEmpty && vz.isEmpty && tz.isEmpty) continue;
       zones.add({
         'zona': z.label,
         'clave': ImintReports.zoneKey(z),
@@ -425,6 +465,21 @@ class ImintReportDraft {
                 if (v.pending.isNotEmpty) 'pendientes': [for (final im in v.pending) _label(im)],
               },
           ],
+        if (tz.isNotEmpty)
+          'recuentos_10m': [
+            for (final t in tz)
+              {
+                'sitio': t.site.name,
+                'id': t.site.id,
+                'clase': t.cls == VhrClass.ship ? 'barcos' : 'aviones grandes (30 m o más)',
+                'ultimo': t.last.count,
+                'fecha': _day(t.last.at),
+                'sensor': t.sensor,
+                'mediana_referencia': ?(t.base == null ? null : _round1(t.base!)),
+                'diferencia': ?(t.delta == null ? null : _round1(t.delta!)),
+                'automatico': true,
+              },
+          ],
       });
     }
     final sortedFacts = {for (final k in (facts.keys.toList()..sort())) k: facts[k]!};
@@ -461,11 +516,13 @@ class ImintReportDraft {
       usedToday: usedToday,
       budgetToday: budgetToday,
       board: vhr,
+      tallies: tallies,
     );
     final included = <String>{
       for (final c in listed) c.siteId,
       ...activeBy.keys,
       for (final v in vhrSites) v.site.id,
+      for (final t in tallies) t.site.id,
     };
     return ImintReportDraft._(
       id: id,
@@ -578,6 +635,31 @@ class ImintReportDraft {
   }
 }
 
+/// Un recuento automático a 10 m que sale en el informe.
+class _Tally {
+  _Tally({required this.site, required this.cls, required this.last, required this.base, required this.changed});
+  final ImintSite site;
+  final VhrClass cls;
+
+  /// El último recuento (radar y óptico del mismo día, juntos).
+  final ObjectCount last;
+
+  /// Mediana de la línea base, si ya la hay.
+  final double? base;
+
+  /// Tiene un cambio duradero vigente.
+  final bool changed;
+
+  double? get delta => base == null ? null : last.count - base!;
+
+  /// Lo notable: la diferencia frente a la mediana, en proporción.
+  double get weight => base == null ? 0 : (last.count - base!).abs() / math.max(1, base!);
+
+  String get sensor => last.joinedScene != null
+      ? 'radar y óptico'
+      : (last.sensor == ImintSensor.s1 ? 'radar' : 'óptico');
+}
+
 /// La alta resolución de un sitio en el informe.
 class _Vhr {
   _Vhr({
@@ -625,6 +707,7 @@ class _Rules {
     required this.usedToday,
     required this.budgetToday,
     required this.board,
+    this.tallies = const [],
   });
   final Duration period;
   final int sites;
@@ -638,6 +721,7 @@ class _Rules {
   final int usedToday;
   final int budgetToday;
   final VhrBoard? board;
+  final List<_Tally> tallies;
 
   List<SiteChange> get _warnings => [for (final c in current) if (c.level == ChangeLevel.warning) c];
   List<SiteChange> get _watch => [for (final c in current) if (c.level == ChangeLevel.watch) c];
@@ -714,13 +798,15 @@ class _Rules {
       final cs = [for (final c in current) if (byId[c.siteId]!.zone == z) c];
       final az = [for (final a in active.values) if (byId[a.siteId]!.zone == z) a];
       final vz = [for (final v in vhr) if (v.site.zone == z) v];
-      if (cs.isEmpty && az.isEmpty && vz.isEmpty) continue;
+      final tz = [for (final t in tallies) if (t.site.zone == z) t];
+      if (cs.isEmpty && az.isEmpty && vz.isEmpty && tz.isEmpty) continue;
       final w = cs.where((c) => c.level == ChangeLevel.warning).length;
       final parts = [
         if (w > 0) _count(w, 'cambio importante', 'cambios importantes'),
         if (cs.length - w > 0) _count(cs.length - w, 'cambio para vigilar', 'cambios para vigilar'),
         if (az.isNotEmpty) _count(az.length, 'sitio en seguimiento activo', 'sitios en seguimiento activo'),
         if (vz.isNotEmpty) _count(vz.length, 'sitio con alta resolución', 'sitios con alta resolución'),
+        if (tz.isNotEmpty) _count(tz.length, 'recuento automático a 10 m', 'recuentos automáticos a 10 m'),
       ];
       final bullets = <String>[
         for (final c in cs)
@@ -731,12 +817,18 @@ class _Rules {
           '${byId[a.siteId]!.name}: en seguimiento activo${a.auto && a.until != null ? ' hasta el ${ImintReportDraft._day(a.until!)}' : ''}'
               '${_reason(a.reason).isEmpty ? '' : ' (${_reason(a.reason)})'}.',
         for (final v in vz) ..._vhrLines(v),
+        for (final t in tz) _tallyLine(t),
       ];
       out.add(
         ImintReportSection(
           title: z.label,
           text: '${_and(parts)}.',
-          siteIds: {for (final c in cs) c.siteId, for (final a in az) a.siteId, for (final v in vz) v.site.id}.toList(),
+          siteIds: {
+            for (final c in cs) c.siteId,
+            for (final a in az) a.siteId,
+            for (final v in vz) v.site.id,
+            for (final t in tz) t.site.id,
+          }.toList(),
           bullets: bullets,
         ),
       );
@@ -754,6 +846,18 @@ class _Rules {
         '${v.site.name}: imagen nueva del ${ImintReportDraft._day(im.capturedAt)} (${_who(im)}) pendiente de revisión; '
             'sus recuentos no cuentan todavía.',
     ];
+  }
+
+  /// «Olenya: 9 aviones grandes contados a 10 m el 20/12/2026 (radar);
+  /// mediana de referencia 4 (+5).»
+  String _tallyLine(_Tally t) {
+    final d = t.delta;
+    final ref = t.base == null
+        ? ''
+        : '; mediana de referencia ${_num(ImintReportDraft._round1(t.base!))} '
+              '(${d! >= 0 ? '+' : '-'}${_num(ImintReportDraft._round1(d.abs()))})';
+    return '${t.site.name}: ${_cls(t.cls, t.last.count)} contados a 10 m el ${ImintReportDraft._day(t.last.at)} '
+        '(${t.sensor}, automático)$ref.';
   }
 
   ImintReportSection health() {

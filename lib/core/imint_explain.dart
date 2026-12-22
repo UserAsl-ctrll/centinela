@@ -252,6 +252,15 @@ abstract final class ImintExplain {
           'Hielo o mar agitado que cambian la señal.',
         ],
       ),
+      ChangeKind.aircraft => (
+        'Aviones grandes (30 m o más) en las plataformas, en su número habitual.',
+        'Cambia el número de aviones grandes contados en las plataformas $where.',
+        [
+          'Llegan o se van aviones (rotación, maniobras, traslado a otra base).',
+          'Aviones en hangares o refugios cubiertos, que no se ven.',
+          'Vehículos o material grandes aparcados en la plataforma, que dan el mismo eco.',
+        ],
+      ),
       ChangeKind.flooding => (
         'Tierra seca $where.',
         'Agua $where donde antes no la había.',
