@@ -3,7 +3,7 @@ on:
   push:
     branches: [emu]
 permissions:
-  contents: read
+  contents: write
 jobs:
   emu:
     runs-on: ubuntu-latest
@@ -32,3 +32,10 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: emu, path: out }
+      - name: Dejar el resultado en la rama emu-out
+        if: always()
+        run: |
+          cp -r out /tmp/emu-out && cd /tmp/emu-out && rm -f log.txt
+          git init -q -b emu-out && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "Resultado de $GITHUB_SHA"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" emu-out
