@@ -76,6 +76,40 @@ abstract final class DimSources {
     country: 'US',
     license: 'Dominio público (EE. UU.)',
   );
+  // Prensa especializada en ciberseguridad: hackeos masivos, ransomware,
+  // filtraciones y DDoS el mismo día (los CERT tardan más y no lo cuentan todo).
+  static const theRecord = IntelSource(
+    id: 'dims:cyber-record',
+    name: 'The Record (Recorded Future News)',
+    bloc: Bloc.euNato,
+    kind: WatchSourceKind.media,
+    reliability: Reliability.b,
+    url: 'https://therecord.media',
+  );
+  static const bleeping = IntelSource(
+    id: 'dims:cyber-bleeping',
+    name: 'BleepingComputer',
+    bloc: Bloc.euNato,
+    kind: WatchSourceKind.media,
+    reliability: Reliability.b,
+    url: 'https://www.bleepingcomputer.com',
+  );
+  static const securityWeek = IntelSource(
+    id: 'dims:cyber-securityweek',
+    name: 'SecurityWeek',
+    bloc: Bloc.euNato,
+    kind: WatchSourceKind.media,
+    reliability: Reliability.b,
+    url: 'https://www.securityweek.com',
+  );
+  static const hackerNews = IntelSource(
+    id: 'dims:cyber-thn',
+    name: 'The Hacker News',
+    bloc: Bloc.euNato,
+    kind: WatchSourceKind.media,
+    reliability: Reliability.c,
+    url: 'https://thehackernews.com',
+  );
   static const certEu = IntelSource(
     id: 'dims:certeu',
     name: 'CERT-EU (avisos de seguridad)',

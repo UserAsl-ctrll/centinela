@@ -230,11 +230,17 @@ class _IntelScreenState extends State<IntelScreen> {
     final n = posts.where((p) => p.textEs == null && Scripts.of(p.text) != Script.latin).length;
     if (n == 0) return null;
     final langs = s.downloading.map(Langs.name).join(', ');
+    final missing = [
+      for (final l in s.needed.keys)
+        if (s.supported.contains(l) && !s.downloaded.contains(l) && !s.downloading.contains(l)) Langs.name(l),
+    ].join(', ');
     final text = !s.available
         ? '$n mensajes sin traducir: este móvil no tiene el traductor sin conexión.'
         : langs.isNotEmpty
-        ? '$n mensajes sin traducir: bajando $langs${s.prefs.wifiOnly ? ' (espera al Wi-Fi)' : ''}.'
-        : '$n mensajes sin traducir todavía: se traducen poco a poco.';
+        ? '$n mensajes sin traducir: bajando $langs${s.prefs.wifiOnly ? ' (espera al Wi-Fi)' : ''}. Se traducen solos al terminar.'
+        : missing.isNotEmpty && !s.prefs.auto
+        ? '$n mensajes sin traducir: falta $missing y la descarga automática está apagada.'
+        : '$n mensajes sin traducir todavía: se están traduciendo.';
     return SliverToBoxAdapter(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),

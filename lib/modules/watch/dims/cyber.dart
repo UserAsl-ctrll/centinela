@@ -95,6 +95,14 @@ class CertFeedCollector implements Collector {
   static CertFeedCollector ccb() =>
       CertFeedCollector(source: DimSources.ccb, feed: 'https://ccb.belgium.be/advisories.xml', tag: 'ccb', country: 'BE');
 
+  /// Prensa de ciberseguridad (titulares del día).
+  static List<CertFeedCollector> press() => [
+    CertFeedCollector(source: DimSources.theRecord, feed: 'https://therecord.media/feed', tag: 'cyberpress'),
+    CertFeedCollector(source: DimSources.bleeping, feed: 'https://www.bleepingcomputer.com/feed/', tag: 'cyberpress'),
+    CertFeedCollector(source: DimSources.securityWeek, feed: 'https://www.securityweek.com/feed/', tag: 'cyberpress'),
+    CertFeedCollector(source: DimSources.hackerNews, feed: 'https://feeds.feedburner.com/TheHackersNews', tag: 'cyberpress'),
+  ];
+
   /// Palabras que marcan un aviso grave en el título.
   static final critical = RegExp(
     r'critical|kritiek|critique|patch immediately|actively exploited|exploited in the wild|zero-day|0-day',
@@ -225,5 +233,77 @@ class CloudflareOutagesCollector implements Collector {
             tags: const {'outage'},
           ),
     ];
+  }
+}
+
+/// Historias de ciber del día: titulares de la prensa especializada agrupados
+/// por palabras en común. Cuantos más medios lo cuentan y más grave suena, más
+/// peso; si toca a Bélgica o Europa, más aún.
+abstract final class CyberStories {
+  static final incident = RegExp(
+    r'hack|breach|leak|ransomware|ddos|cyber ?attack|cyberattack|outage|wiper|zero-day|0-day|exploited|stolen|extortion|'
+    r'compromised|disrupt|takedown|botnet|espionage',
+    caseSensitive: false,
+  );
+  static final severe = RegExp(
+    r'\b(?:mass(?:ive)?|millions?|billions?|nationwide|country-wide|global|worldwide|government|ministry|parliament|'
+    r'hospitals?|airports?|airlines?|banks?|railways?|power|grid|telecoms?|critical infrastructure|outage|ddos|wiper)\b',
+    caseSensitive: false,
+  );
+  static final near = RegExp(
+    r'belgi|europe|\beu\b|nato|netherlands|dutch|france|french|german|luxembourg|britain|british|\buk\b|poland|polish|ukrain',
+    caseSensitive: false,
+  );
+  static const _stop = {
+    'with', 'from', 'that', 'this', 'have', 'after', 'over', 'into', 'their', 'says', 'said', 'what', 'about', 'more',
+    'than', 'were', 'will', 'your', 'they', 'been', 'hackers', 'attack', 'attacks', 'cyber', 'cyberattack', 'security',
+    'data', 'new', 'used', 'using', 'week', 'news', 'report', 'warns', 'flaw', 'flaws',
+  };
+
+  static Set<String> _words(String t) => {
+    for (final w in t.toLowerCase().split(RegExp('[^a-z0-9]+')))
+      if (w.length > 3 && !_stop.contains(w)) w,
+  };
+
+  static List<({String title, String? url, DateTime at, int outlets, double weight, bool near})> of(
+    Iterable<Observation> obs,
+    DateTime now,
+  ) {
+    final recent =
+        obs.where((o) => now.difference(o.at) <= const Duration(hours: 24) && incident.hasMatch(o.title)).toList()
+          ..sort((a, b) => b.at.compareTo(a.at));
+    final groups = <List<Observation>>[];
+    for (final o in recent) {
+      final w = _words(o.title);
+      List<Observation>? home;
+      for (final g in groups) {
+        final gw = _words(g.first.title);
+        final common = w.intersection(gw).length;
+        final smaller = w.length < gw.length ? w.length : gw.length;
+        if (common >= 3 || (common >= 2 && smaller > 0 && common / smaller >= 0.4)) {
+          home = g;
+          break;
+        }
+      }
+      if (home == null) {
+        groups.add([o]);
+      } else {
+        home.add(o);
+      }
+    }
+    final out = [
+      for (final g in groups)
+        () {
+          final outlets = {for (final o in g) o.sourceId}.length;
+          final text = g.map((o) => o.title).join(' ');
+          final isNear = near.hasMatch(text);
+          final weight = (0.45 + 0.15 * (outlets - 1) + (severe.hasMatch(text) ? 0.1 : 0) + (isNear ? 0.1 : 0))
+              .clamp(0.0, 0.95)
+              .toDouble();
+          final first = g.last; // el primero que lo contó
+          return (title: g.first.title, url: first.url, at: g.first.at, outlets: outlets, weight: weight, near: isNear);
+        }(),
+    ]..sort((a, b) => b.weight != a.weight ? b.weight.compareTo(a.weight) : b.at.compareTo(a.at));
+    return out;
   }
 }

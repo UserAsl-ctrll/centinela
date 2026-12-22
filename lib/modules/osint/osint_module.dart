@@ -522,22 +522,30 @@ class OsintModule implements SurvivalModule {
     final gdelt = _gdelt();
     final here = ctx.blackboard.latest<LocationFix>()?.point ?? _mem.place;
 
+    final prevIndex = _mem.index;
+    // Primera vuelta propia aunque ya haya llegado algo por la malla: lo de
+    // las fuentes se toma como punto de partida, sin avisar de todo a la vez.
+    final firstRun = _mem.seen.keys.every(_relayed.containsKey);
+    final never = _mem.feeds.isEmpty;
+
     // Todas a la vez: una fuente lenta o caída no frena a las demás.
+    final slow = earlyWarning ? _earlyWarning(now, status, byFeed) : Future<void>.value();
     await Future.wait([
       run('gdacs', Feeds.gdacsUri(now), Feeds.parseGdacs, world: true),
       run('usgs', Feeds.usgsUri, Feeds.parseUsgs, world: true),
       run('eonet', Feeds.eonetUri, Feeds.parseEonet, retry: true, world: true),
       run('swpc', Feeds.swpcUri, (j) => Feeds.parseSwpc(j, now), world: true),
       if (here != null) _regional(here, now, status, byFeed, run),
-      if (earlyWarning) _earlyWarning(now, status, byFeed),
     ]);
     if (_stopped) return;
+    if (never && firstRun && status.values.any((f) => f.ok)) {
+      // Nunca hubo foto: la primera sale con lo rápido (segundos), sin esperar
+      // a las fuentes lentas. Antes el Mundo se quedaba minutos en «Buscando».
+      await _publish(ctx, now, here, {...byFeed}, [...status.values], const [], null, prevIndex: prevIndex, firstRun: true);
+    }
+    await slow;
+    if (_stopped) return;
     if (earlyWarning) await _engineStep(now, byFeed);
-
-    final prevIndex = _mem.index;
-    // Primera vuelta propia aunque ya haya llegado algo por la malla: lo de
-    // las fuentes se toma como punto de partida, sin avisar de todo a la vez.
-    final firstRun = _mem.seen.keys.every(_relayed.containsKey);
     var calmed = 0;
     final fast = [
       for (final id in feedNames.keys)

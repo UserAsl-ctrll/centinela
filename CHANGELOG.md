@@ -3,6 +3,20 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.61.0: traduce solo, noticias frescas y ciberataques (22-12-2026)
+
+- **Traduce sin pedírselo:** los idiomas de los canales y del Mundo (ruso, ucraniano…)
+  se bajan solos también con datos móviles (unos 30 MB cada uno) y, en cuanto están,
+  se traduce de una vez todo lo pendiente. «Solo con Wi-Fi» sigue en Idiomas.
+- **Ciberataques y hackeos en el briefing:** cuatro medios especializados (The Record,
+  BleepingComputer, SecurityWeek, The Hacker News). Lo que cuentan varios a la vez, o
+  toca a Bélgica o Europa, entra en lo esencial.
+- **El briefing no se queda anclado:** un caso sin novedades en 48 h deja de
+  encabezarlo, y lo de hoy gana a lo de hace días.
+- **El Mundo sale en segundos** la primera vez, sin esperar a las fuentes lentas.
+- **Las fuentes al día se cuentan en vivo**, no al final de cada vuelta.
+- **Se recupera sola:** un módulo que falla al arrancar se reintenta cada 10 minutos.
+
 ## v0.60.0: tu cuenta de Telegram, también grupos privados (22-12-2026)
 
 - **Intel → Canales → Tu cuenta de Telegram:** entras con tu cuenta (clave de aplicación

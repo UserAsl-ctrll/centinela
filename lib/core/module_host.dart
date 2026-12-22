@@ -26,7 +26,10 @@ class ModuleHost {
   }) : bus = bus ?? EventBus(),
       _clock = clock ?? DateTime.now {
     blackboard = Blackboard(this.bus);
-    _autoSaverSub = this.bus.on<BatteryStatus>().listen(_applyEnergyPolicy);
+    _autoSaverSub = this.bus.on<BatteryStatus>().listen((b) {
+      _applyEnergyPolicy(b);
+      unawaited(retryFailed());
+    });
   }
 
   final List<SurvivalModule> modules;
@@ -81,6 +84,40 @@ class ModuleHost {
         /* un fallo al parar no debe bloquear al resto */
       }
       _set(m.id, const ModuleStatus(ModuleState.idle));
+    }
+  }
+
+  /// Cada cuánto, como mucho, se vuelve a intentar arrancar un módulo que
+  /// falló, y cuántas veces. Va con el latido de la batería (sin temporizador
+  /// propio): la app se recupera sola de un fallo pasajero sin reiniciarla.
+  static const retryEvery = Duration(minutes: 10);
+  static const maxRetries = 6;
+  DateTime? _lastRetry;
+  final _retries = <String, int>{};
+  bool _retrying = false;
+
+  Future<void> retryFailed() async {
+    final now = _clock();
+    if (_retrying || (_lastRetry != null && now.difference(_lastRetry!) < retryEvery)) return;
+    final failed = [
+      for (final m in modules)
+        if (status.value[m.id]?.state == ModuleState.error && (_retries[m.id] ?? 0) < maxRetries) m,
+    ];
+    if (failed.isEmpty) return;
+    _retrying = true;
+    _lastRetry = now;
+    try {
+      for (final m in failed) {
+        _retries[m.id] = (_retries[m.id] ?? 0) + 1;
+        try {
+          await m.stop();
+        } catch (_) {
+          /* lo que quedara a medias */
+        }
+        await _start(m).timeout(startPatience, onTimeout: () {});
+      }
+    } finally {
+      _retrying = false;
     }
   }
 
