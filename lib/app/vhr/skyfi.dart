@@ -1,25 +1,38 @@
 /// Cliente de la API de SkyFi (marketplace de imágenes de satélite) con la
-/// clave del usuario.
+/// clave del usuario, y la fuente de pago del centro de alta resolución.
 ///
-/// Especificación: https://app.skyfi.com/platform-api/openapi.json (leída el
-/// 22-12-2026). La clave va en la cabecera `X-Skyfi-Api-Key` y solo a
-/// app.skyfi.com: los enlaces firmados de descarga se piden sin ella.
+/// SkyFi es opcional y de pago: sin clave no se usa, y el centro solo pide
+/// una imagen de pago con un VhrBuy (la confirmación en pantalla) y dentro
+/// del tope mensual que pone el usuario.
+///
+/// Especificación: https://app.skyfi.com/platform-api/openapi.json
+/// (comprobada el 22-12-2026). La clave va en la cabecera `X-Skyfi-Api-Key`
+/// y solo a app.skyfi.com: los enlaces firmados de descarga se piden sin ella.
 ///
 /// Lo que se usa:
-///  - `POST /archives` (búsqueda; AOI en WKT) y `GET /archives?page=` (páginas);
+///  - `POST /archives` (búsqueda; AOI en WKT) y `GET /archives?page=`
+///    (páginas, con el `nextPage` de la respuesta);
 ///  - `GET /archives/{archive_id}` (detalle y precio al día);
-///  - `POST /order-archive/validate` (precio exacto sin pedir) y
-///    `POST /order-archive` (pedido, con `deliveryDriver` «NONE»: sin cubo S3 ni
-///    GS, se baja por la API);
+///  - `POST /order-archive/validate` (precio exacto en centavos sin pedir) y
+///    `POST /order-archive` (pedido, con `deliveryDriver` «NONE»: sin cubo S3
+///    ni GS, se baja por la API);
 ///  - `GET /orders/{order_id}` (estado e historial) y `GET /orders` (lista);
-///  - `GET /orders/{order_id}/{deliverable_type}` (redirige al enlace firmado).
+///  - `GET /orders/{order_id}/{deliverable_type}` con `view-ready`, `cog` o
+///    `image` (redirige al enlace firmado).
 library;
 
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
+import 'package:crypto/crypto.dart';
+
+import '../../core/imint.dart';
 import '../../core/vhr.dart';
+import '../keys/user_keys.dart';
+import 'geotiff.dart';
+import 'vhr_service.dart';
 
 /// Respuesta HTTP: estado, cuerpo (texto) y la cabecera Location si redirige.
 typedef SkyfiReply = ({int status, String body, String? location});
@@ -771,5 +784,199 @@ class IoSkyfiHttp implements SkyfiHttp {
     } finally {
       client.close(force: true);
     }
+  }
+}
+
+// ─────────────────────────────────────────────────────────── Fuente ──
+
+/// SkyFi como fuente del centro de alta resolución: solo activa con la
+/// clave del usuario. Busca en el archivo alrededor del sitio, da el precio
+/// exacto, hace el pedido (solo cuando el centro se lo pide tras un VhrBuy),
+/// lo sigue, lo baja y lo recorta al recuadro con el lector de GeoTIFF.
+class SkyfiSource extends VhrOrderSource {
+  SkyfiSource({
+    UserKeys? keys,
+    SkyfiHttp? http,
+    Uri? base,
+    Future<Directory?> Function()? dir,
+    DateTime Function()? clock,
+    Future<void> Function(Duration)? sleep,
+    this.isolate = true,
+    this.maxGsdM = 1.2,
+    this.maxCloud = 0.4,
+    this.searchKm = 1.0,
+    this.lookBack = const Duration(days: 365),
+  }) : keys = keys ?? UserKeys(),
+       _http = http,
+       _base = base,
+       _dirFn = dir ?? VhrService.defaultDir,
+       _now = clock ?? DateTime.now,
+       _sleep = sleep ?? Future<void>.delayed;
+
+  final UserKeys keys;
+  final SkyfiHttp? _http;
+  final Uri? _base;
+  final Future<Directory?> Function() _dirFn;
+  final DateTime Function() _now;
+  final Future<void> Function(Duration) _sleep;
+
+  /// Recortar en otro hilo (las pruebas lo hacen en el mismo).
+  final bool isolate;
+
+  /// Solo alta resolución: como mucho estos metros por píxel.
+  final double maxGsdM;
+
+  /// Ópticas con más nubes que esto (0–1) no se enseñan.
+  final double maxCloud;
+
+  /// Lado del recuadro de búsqueda alrededor del centro del sitio, en km.
+  final double searchKm;
+
+  /// Hasta cuándo atrás se busca.
+  final Duration lookBack;
+
+  @override
+  String get id => 'skyfi';
+
+  @override
+  String get name => 'SkyFi';
+
+  Future<String> _key() async => (await keys.get(UserKeySpecs.skyfi))?.trim() ?? '';
+
+  @override
+  Future<bool> ready() async => (await _key()).isNotEmpty;
+
+  Future<SkyfiClient> _client() async {
+    final k = await _key();
+    if (k.isEmpty) throw const SkyfiException(401, 'Falta la clave de SkyFi (Fuentes y claves).');
+    return SkyfiClient(key: k, http: _http, base: _base, sleep: _sleep);
+  }
+
+  /// Si una imagen del archivo vale para el catálogo.
+  bool keep(SkyfiArchive a) {
+    final g = a.gsdM;
+    if (g <= 0 || g > maxGsdM) return false;
+    final cl = a.cloudPercent;
+    return a.sar || cl == null || cl / 100 <= maxCloud;
+  }
+
+  @override
+  Future<List<VhrCandidate>> search(ImintSite site) async {
+    if (!await ready()) return const [];
+    final now = _now();
+    final found = await (await _client()).search(
+      SkyfiSearch(aoi: SkyfiClient.wkt(VhrAoi.around(site.lat, site.lon, searchKm)), from: now.subtract(lookBack), to: now),
+      maxPages: 2,
+    );
+    return [
+      for (final a in found)
+        if (keep(a)) a.toCandidate(),
+    ];
+  }
+
+  SkyfiOrderRequest _request(VhrCandidate c, VhrAoi aoi) => SkyfiOrderRequest(aoi: SkyfiClient.wkt(aoi), archiveId: c.id);
+
+  @override
+  Future<double?> quote(VhrCandidate candidate, VhrAoi aoi) async =>
+      (await (await _client()).validate(_request(candidate, aoi)))?.usd;
+
+  @override
+  Future<VhrOrderTicket> order(VhrCandidate candidate, VhrAoi aoi) async =>
+      ticket(await (await _client()).order(_request(candidate, aoi)));
+
+  @override
+  Future<VhrOrderTicket> check(String orderId) async => ticket(await (await _client()).status(orderId));
+
+  /// El pedido de SkyFi en el idioma del centro.
+  static VhrOrderTicket ticket(SkyfiOrder o) {
+    final cents = o.orderCostCents;
+    return VhrOrderTicket(
+      orderId: o.key,
+      status: statusOf(o.status),
+      costUsd: cents == null ? null : cents / 100,
+      note: o.lastMessage,
+      done: o.done,
+      failed: o.failed,
+    );
+  }
+
+  /// DeliveryStatus de SkyFi a los estados del contrato.
+  static String statusOf(String s) {
+    if (SkyfiOrder.failures.contains(s)) return VhrService.failed;
+    if (s.isEmpty || s == 'CREATED' || s == 'STARTED') return VhrService.ordered;
+    return VhrService.processing;
+  }
+
+  static String _safe(String s) {
+    final t = s.replaceAll(RegExp(r'[^A-Za-z0-9_-]'), '_');
+    return t.length > 60 ? t.substring(0, 60) : t;
+  }
+
+  /// Id estable del recorte de una imagen en un recuadro.
+  static String imageId(VhrCandidate c, VhrAoi aoi) =>
+      'skyfi-${_safe(c.id)}-${sha1.convert(utf8.encode(jsonEncode(aoi.toJson()))).toString().substring(0, 8)}';
+
+  @override
+  Future<VhrImage> collect(VhrOrderTicket ticket, VhrCandidate candidate, VhrAoi aoi) async {
+    final client = await _client();
+    final d = await _dirFn();
+    if (d == null) throw const SkyfiException(0, 'No hay carpeta privada donde guardar la imagen.');
+    final tmp = Directory('${d.path}/tmp');
+    final images = Directory('${d.path}/images');
+    await tmp.create(recursive: true);
+    await images.create(recursive: true);
+    final tif = File('${tmp.path}/skyfi-${_safe(ticket.orderId)}.tif');
+    final id = imageId(candidate, aoi);
+    final jpg = File('${images.path}/$id.jpg');
+    try {
+      await client.download(ticket.orderId, tif);
+      final r = isolate
+          ? await GeoTiff.cropFile(tif.path, aoi, jpg.path)
+          : GeoTiff.cropFileSync(tif.path, aoi, jpg.path);
+      return VhrImage(
+        id: id,
+        siteId: '',
+        candidateId: 'skyfi:${candidate.id}',
+        provider: candidate.provider,
+        sensor: candidate.sensor,
+        capturedAt: candidate.capturedAt,
+        gsdM: math.max(candidate.gsdM, r.metersPerPixel),
+        path: jpg.path,
+        width: r.width,
+        height: r.height,
+        aoi: aoi,
+        credit: SkyfiClient.creditFor(candidate),
+        license: candidate.license,
+        costUsd: ticket.costUsd ?? 0.0,
+        openData: candidate.openData,
+        sar: candidate.sar,
+      );
+    } finally {
+      // El original no se guarda (se puede volver a bajar desde SkyFi).
+      try {
+        if (await tif.exists()) await tif.delete();
+      } on FileSystemException {
+        // Se borrará con la carpeta temporal.
+      }
+    }
+  }
+
+  /// Solo datos abiertos (gratis): pide, espera y baja. Las imágenes de pago
+  /// van siempre por el centro, con VhrBuy y tope.
+  @override
+  Future<VhrImage> fetch(VhrCandidate candidate, VhrAoi aoi) async {
+    if (!candidate.openData) {
+      throw const SkyfiException(0, 'Las imágenes de pago de SkyFi solo se piden desde el centro, con confirmación y tope.');
+    }
+    final price = await quote(candidate, aoi);
+    if (price != null && price > 0.005) throw SkyfiException(0, 'SkyFi pide ${VhrService.money(price)}: no se pide.');
+    var t = await order(candidate, aoi);
+    for (var i = 0; !t.done; i++) {
+      if (t.failed) throw SkyfiException(0, t.note ?? 'El pedido falló en SkyFi.');
+      if (i >= 90) throw const SkyfiException(0, 'SkyFi tarda demasiado: el pedido sigue en tu cuenta.');
+      await _sleep(const Duration(seconds: 20));
+      t = await check(t.orderId);
+    }
+    return collect(t, candidate, aoi);
   }
 }
