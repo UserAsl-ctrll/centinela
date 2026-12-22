@@ -214,6 +214,11 @@ class _TodayScreenState extends State<TodayScreen> {
     ),
   );
 
+  void _filter(NewsTopic? topic, {bool home = false}) => setState(() {
+    _topic = topic;
+    _homeOnly = home;
+  });
+
   Widget _filters(List<NewsStory> all, String home) {
     final topics = [
       for (final t in NewsTopic.values)
@@ -238,9 +243,9 @@ class _TodayScreenState extends State<TodayScreen> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          chip('Todo', _topic == null && !_homeOnly, () => setState(() => (_topic, _homeOnly) = (null, false))),
-          chip(home, _homeOnly, () => setState(() => (_topic, _homeOnly) = (null, true))),
-          for (final t in topics) chip(t.label, _topic == t, () => setState(() => (_topic, _homeOnly) = (t, false))),
+          chip('Todo', _topic == null && !_homeOnly, () => _filter(null)),
+          chip(home, _homeOnly, () => _filter(null, home: true)),
+          for (final t in topics) chip(t.label, _topic == t, () => _filter(t)),
         ],
       ),
     );
