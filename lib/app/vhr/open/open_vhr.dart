@@ -33,7 +33,7 @@ import 'cog.dart';
 import 'open_index.dart';
 import 'source.dart';
 
-class OpenVhr implements VhrSource {
+class OpenVhr extends VhrSource {
   OpenVhr({
     WatchNet? net,
     OpenVhrIndex? index,
@@ -74,6 +74,9 @@ class OpenVhr implements VhrSource {
   String get id => 'open';
 
   @override
+  String get name => 'Datos abiertos (Umbra, Capella, Satellogic)';
+
+  /// Las fuentes abiertas no cobran.
   bool get paid => false;
 
   /// Solo sitios del lado ruso o bielorruso (regla del contrato de alta
