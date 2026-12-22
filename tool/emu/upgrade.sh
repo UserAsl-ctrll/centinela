@@ -23,5 +23,5 @@ for i in $(seq 1 12); do
   adb exec-out screencap -p > "out/a$(printf %02d "$i")-mundo.png"
   sleep 27
 done
-grep -E "flutter|AndroidRuntime|MlKit|mlkit|====|Plugin" out/log.txt | cut -c1-900 > out/short.txt
+grep -E "I/flutter|E/flutter|AndroidRuntime|mlkit|==== UP|Plugin" out/log.txt | cut -c1-900 > out/short.txt
 exit 0
