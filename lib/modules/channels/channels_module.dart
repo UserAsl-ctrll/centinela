@@ -14,7 +14,6 @@ import '../../core/key_value_store.dart';
 import '../../core/module.dart';
 import '../../core/sanctions.dart';
 import '../../core/sealed_prefs.dart';
-import '../../core/vault.dart';
 import '../../core/translate.dart';
 import 'catalog.dart';
 import 'telegram_page.dart';
@@ -25,33 +24,21 @@ abstract class ChannelDisk {
   Future<void> write(List<int> bytes);
 }
 
-/// En un archivo de la app, cifrado con la clave del móvil (lleva también
-/// los mensajes de tus grupos privados). Sin almacén seguro, en claro.
 class FileChannelDisk implements ChannelDisk {
-  FileChannelDisk({Future<Vault?> Function()? vault}) : _vault = vault ?? DeviceVault.get;
-  final Future<Vault?> Function() _vault;
-
   Future<File> _file() async => File('${(await getApplicationSupportDirectory()).path}/channels/posts.json.gz');
 
   @override
   Future<List<int>?> read() async {
     final f = await _file();
-    if (!await f.exists()) return null;
-    final bytes = await f.readAsBytes();
-    final head = bytes.length >= 4 ? String.fromCharCodes(bytes.take(4)) : '';
-    if (!Vault.isSealed(head)) return bytes; // de antes del cifrado
-    final plain = await (await _vault())?.open(utf8.decode(bytes));
-    return plain == null ? null : base64Decode(plain);
+    return await f.exists() ? f.readAsBytes() : null;
   }
 
   @override
   Future<void> write(List<int> bytes) async {
     final f = await _file();
     await f.parent.create(recursive: true);
-    final vault = await _vault();
-    final out = vault == null ? bytes : utf8.encode(await vault.seal(base64Encode(bytes)));
     final tmp = File('${f.path}.tmp');
-    await tmp.writeAsBytes(out, flush: true);
+    await tmp.writeAsBytes(bytes, flush: true);
     await tmp.rename(f.path);
   }
 }
@@ -142,8 +129,7 @@ class ChannelsModule implements SurvivalModule {
     _subs
       ..add(ctx.bus.on<ChannelsRefresh>().listen((_) => unawaited(cycle(all: true))))
       ..add(ctx.bus.on<ChannelsEdit>().listen((e) => unawaited(_edit(e))))
-      ..add(ctx.bus.on<TranslationState>().listen((s) => unawaited(_onTranslation(s))))
-      ..add(ctx.bus.on<ChannelPostsIn>().listen((e) => unawaited(_incoming(e))));
+      ..add(ctx.bus.on<TranslationState>().listen((s) => unawaited(_onTranslation(s))));
     _target = translator?.target;
     _gaz = await _loadGazetteer();
     if (autoStart) {
@@ -236,10 +222,7 @@ class ChannelsModule implements SurvivalModule {
     final now = _ctx.now();
     final gap = _saving ? const Duration(hours: 1) : every;
     final due =
-        _channels.keys
-            .where((c) => !c.startsWith('tg:')) // los de tu cuenta llegan por TDLib
-            .where((c) => all || _fetched[c] == null || now.difference(_fetched[c]!) >= gap)
-            .toList()
+        _channels.keys.where((c) => all || _fetched[c] == null || now.difference(_fetched[c]!) >= gap).toList()
           ..sort((a, b) => (_fetched[a] ?? DateTime(2000)).compareTo(_fetched[b] ?? DateTime(2000)));
     final batch = all ? due : due.take(_saving ? 3 : perCycle).toList();
     if (batch.isEmpty) return;
@@ -294,21 +277,17 @@ class ChannelsModule implements SurvivalModule {
 
   /// Dónde pasó: coordenadas escritas o un lugar nombrado. Un mensaje que
   /// nombra más de tres sitios es un resumen: no se pone en un punto.
-  ChannelPost _locate(String channel, RawPost r) => _place(
-    ChannelPost(id: r.id, channel: channel, text: r.text, at: r.at, photo: r.photo, video: r.video, views: r.views),
-  );
-
-  ChannelPost _place(ChannelPost p) {
+  ChannelPost _locate(String channel, RawPost r) {
     GeoPoint? point;
     String? place;
     PlaceHow? how;
-    final coords = GeoParse.find(p.text);
+    final coords = GeoParse.find(r.text);
     if (coords.isNotEmpty) {
       point = coords.first.point;
       place = coords.first.raw;
       how = PlaceHow.coords;
     } else if (_gaz case final g?) {
-      final hits = g.find(p.text);
+      final hits = g.find(r.text);
       if (hits.isNotEmpty && hits.length <= 3) {
         final h = hits.first;
         point = h.point;
@@ -316,41 +295,18 @@ class ChannelsModule implements SurvivalModule {
         how = h.region ? PlaceHow.region : PlaceHow.name;
       }
     }
-    return p.placed(point: point, place: place, how: how);
-  }
-
-  /// Lo que llega por tu cuenta de Telegram.
-  Future<void> _incoming(ChannelPostsIn e) async {
-    for (final id in e.drop) {
-      _channels.remove(id);
-      _posts.removeWhere((_, p) => p.channel == id);
-    }
-    final now = _ctx.now();
-    for (final c in e.channels) {
-      _channels[c.id] = c.copyWith(posts: _posts.values.where((p) => p.channel == c.id).length);
-    }
-    var added = false;
-    for (final p in e.posts) {
-      if (_posts.containsKey(p.id) || now.difference(p.at) > keep || !_channels.containsKey(p.channel)) continue;
-      _posts[p.id] = _place(p);
-      added = true;
-    }
-    if (added) {
-      for (final c in e.channels) {
-        final mine = _posts.values.where((p) => p.channel == c.id).toList();
-        _channels[c.id] = _channels[c.id]!.copyWith(
-          posts: mine.length,
-          lastPostAt: mine.isEmpty ? null : mine.map((p) => p.at).reduce((a, b) => a.isAfter(b) ? a : b),
-        );
-      }
-    }
-    _publish();
-    if (added) {
-      await _translate();
-      _prune(now);
-      _publish();
-    }
-    if (added || e.drop.isNotEmpty) await _save();
+    return ChannelPost(
+      id: r.id,
+      channel: channel,
+      text: r.text,
+      at: r.at,
+      photo: r.photo,
+      video: r.video,
+      views: r.views,
+      point: point,
+      place: place,
+      how: how,
+    );
   }
 
   /// Al español, en el móvil: los más nuevos primero, unos cuantos por vuelta.
@@ -471,17 +427,6 @@ class ChannelsModule implements SurvivalModule {
       final b = await _disk.read();
       if (b == null) return;
       final j = jsonDecode(utf8.decode(gzip.decode(b))) as Map<String, dynamic>;
-      // Los grupos de tu cuenta: se ven ya, antes de que conecte Telegram.
-      (j['info'] as Map<String, dynamic>).forEach((k, v) {
-        if (!k.startsWith('tg:')) return;
-        _channels[k] = ChannelInfo(
-          id: k,
-          title: (v as Map<String, dynamic>)['t'] as String? ?? 'Grupo de Telegram',
-          side: ChannelSide.account,
-          area: ChannelArea.world,
-          note: 'De tu cuenta',
-        );
-      });
       for (final p in (j['posts'] as List).cast<Map<String, dynamic>>()) {
         final post = ChannelPost.fromJson(p);
         if (_channels.containsKey(post.channel)) _posts[post.id] = post;
@@ -495,7 +440,7 @@ class ChannelsModule implements SurvivalModule {
         if (c == null) return;
         final m = v as Map<String, dynamic>;
         _channels[k] = c.copyWith(
-          title: c.side == ChannelSide.mine || c.side == ChannelSide.account ? m['t'] as String? : null,
+          title: c.side == ChannelSide.mine ? m['t'] as String? : null,
           subscribers: m['s'] as String?,
           ok: m['ok'] as bool?,
           error: m['e'] as String?,

@@ -3,6 +3,11 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.62.0: fuera la cuenta de Telegram (22-12-2026)
+
+- Se quita «Tu cuenta de Telegram» (v0.60): el centro vuelve a leer solo canales públicos,
+  sin cuenta. Sale también la librería TDLib (el APK pesa ~17 MB menos).
+
 ## v0.61.0: traduce solo, noticias frescas y ciberataques (22-12-2026)
 
 - **Traduce sin pedírselo:** los idiomas de los canales y del Mundo (ruso, ucraniano…)

@@ -84,39 +84,9 @@ nada sale del teléfono. «Ver original» muestra el texto tal cual.
 cada 15 min (en ahorro, 3 por vuelta y cada hora). Pide solo lo nuevo (`?after=N`): unos
 10-30 KB por canal. Los mensajes se guardan 72 h (máximo 1500) para verlos sin conexión.
 
-**Tu cuenta de Telegram (grupos privados, v0.60).** En **Canales → Tu cuenta de
-Telegram** se entra con la cuenta propia para leer también los grupos y canales privados
-en los que ya se está (`lib/modules/telegram/`). Va con TDLib, la librería oficial de
-Telegram para clientes:
-1. **Clave de aplicación:** Telegram pide que cada app tenga la suya. Se saca gratis en
-   [my.telegram.org](https://my.telegram.org/apps) → «API development tools» (api_id y
-   api_hash). Se escribe en la app, que la guarda cifrada; no va en el código.
-2. Número, código (llega a la app de Telegram o por SMS) y, si la hay, la contraseña de la
-   verificación en dos pasos.
-3. Se eligen los grupos y canales. Al elegir uno se traen sus últimos 40 mensajes; después,
-   los nuevos llegan al momento.
-
-**Solo lee:** nunca envía mensajes, no marca como leído (`viewMessages`) ni pone «en
-línea»; los chats con personas y los secretos no se leen. La base de datos de TDLib va
-cifrada con una clave aleatoria guardada en el almacén seguro, y el archivo de mensajes
-del centro también se cifra (AES-256-GCM). «Cerrar sesión» cierra la sesión en Telegram,
-TDLib borra su base de datos y el centro borra los mensajes de esos grupos.
-
-Las fotos de los grupos privados se ven como la miniatura borrosa que manda Telegram
-dentro del mensaje (unos 40 px); la foto entera, en Telegram. Los mensajes de un
-supergrupo o canal enlazan a `t.me/c/…`; los de un grupo básico no tienen enlace.
-
-Comprobado aquí: el módulo, con un TDLib simulado (inicio de sesión completo, errores,
-historia, mensajes nuevos, cerrar sesión), y TDLib real arrancando y aceptando sus
-parámetros hasta pedir el número. Lo que pasa después necesita los servidores de
-Telegram y se prueba en el móvil.
-
-![Cuenta: clave](tool/screenshots/goldens/00e_intel_cuenta_needsApi.png)
-![Cuenta: código](tool/screenshots/goldens/00e_intel_cuenta_needsCode.png)
-![Cuenta: grupos](tool/screenshots/goldens/00e_intel_cuenta_ready.png)
-
-**Lo que no hace.** Las fotos y vídeos de los canales públicos se ven en miniatura; el
-vídeo se abre en Telegram.
+**Lo que no hace.** Los **grupos y canales privados** necesitan una cuenta de Telegram:
+la vista pública no los enseña. Leerlos exigiría iniciar sesión con tu cuenta (TDLib), un
+paso aparte. Las fotos y vídeos se ven en miniatura; el vídeo se abre en Telegram.
 
 ![Centro de inteligencia](tool/screenshots/goldens/00_intel.png)
 ![Foco](tool/screenshots/goldens/00b_intel_foco.png)
@@ -907,13 +877,6 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   (datos de OpenStreetMap, ODbL) y Wikidata (CC0) para Palestina. Lectura de la página con `html` (BSD-3).
   La prueba usa una copia de la página pública de t.me/s/kpszsu (`test/fixtures/telegram_kpszsu.html.gz`) y
   las capturas, el texto de mensajes reales del 22-12-2026 (`tool/screenshots/intel_fixture.dart`).
-- Cuenta de Telegram: TDLib (Boost Software License 1.0) por el paquete `tdlib` (BSD-3). Su script de
-  compilación descarga `libtdjson.so` ya compilado (Android: FaiBah/TDLibAndroidPrebuilt, v1.8.71) y
-  comprueba su SHA-256 antes de meterlo en el APK (~17 MB en arm64). No es un binario de Telegram ni
-  lo hemos compilado nosotros: para no depender de él, se puede compilar TDLib desde su código y
-  ponerlo con `hooks: user_defines: tdlib: library_path:` en `pubspec.yaml`. `tdlib` pide
-  `hooks`/`code_assets` 1.x y `flutter_edge_ai` 2.x: se fuerza la 2.x (`dependency_overrides`),
-  comprobado al compilar.
 
 ## Historial de versiones
 

@@ -19,7 +19,6 @@ import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'map_guide.dart' show CoordsBlock;
 import 'satellite_sheet.dart';
-import 'tg_account_sheet.dart';
 import 'world_screen.dart' show fmtAgo;
 
 /// Centro de inteligencia: lo que cuentan ahora los canales OSINT de todas las
@@ -48,7 +47,7 @@ class IntelScreen extends StatefulWidget {
   State<IntelScreen> createState() => _IntelScreenState();
 }
 
-enum _Filter { all, ukraine, middleEast, world, mine, placed }
+enum _Filter { all, ukraine, middleEast, world, placed }
 
 class _IntelScreenState extends State<IntelScreen> {
   final _cam = MapController();
@@ -97,8 +96,7 @@ class _IntelScreenState extends State<IntelScreen> {
       _Filter.all => true,
       _Filter.ukraine => area == ChannelArea.ukraine,
       _Filter.middleEast => area == ChannelArea.middleEast,
-      _Filter.world => area == ChannelArea.world && !p.private,
-      _Filter.mine => p.private,
+      _Filter.world => area == ChannelArea.world,
       _Filter.placed => p.point != null,
     };
   }
@@ -318,7 +316,6 @@ class _IntelScreenState extends State<IntelScreen> {
       _Filter.ukraine => ChannelArea.ukraine.label,
       _Filter.middleEast => ChannelArea.middleEast.label,
       _Filter.world => ChannelArea.world.label,
-      _Filter.mine => 'Mis grupos',
       _Filter.placed => 'Con sitio',
     };
     return SizedBox(
@@ -340,20 +337,19 @@ class _IntelScreenState extends State<IntelScreen> {
               ),
             ),
           for (final x in _Filter.values)
-            if (x != _Filter.mine || f.channels.any((c) => c.side == ChannelSide.account))
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(label(x)),
-                  selected: _filter == x,
-                  onSelected: (_) => setState(() => _filter = x),
-                  selectedColor: Ui.ink,
-                  backgroundColor: Ui.card,
-                  labelStyle: Txt.label.copyWith(color: _filter == x ? Ui.onInk : Ui.ink),
-                  side: BorderSide.none,
-                  showCheckmark: false,
-                ),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(label(x)),
+                selected: _filter == x,
+                onSelected: (_) => setState(() => _filter = x),
+                selectedColor: Ui.ink,
+                backgroundColor: Ui.card,
+                labelStyle: Txt.label.copyWith(color: _filter == x ? Ui.onInk : Ui.ink),
+                side: BorderSide.none,
+                showCheckmark: false,
               ),
+            ),
         ],
       ),
     );
@@ -436,13 +432,12 @@ class _IntelScreenState extends State<IntelScreen> {
                         style: OutlinedButton.styleFrom(foregroundColor: Ui.ink),
                       ),
                     ],
-                    if (p.url case final url?)
-                      TextButton.icon(
-                        onPressed: () => launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
-                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                        label: const Text('Abrir en Telegram'),
-                        style: TextButton.styleFrom(foregroundColor: Ui.ink),
-                      ),
+                    TextButton.icon(
+                      onPressed: () => launchUrl(Uri.parse(p.url), mode: LaunchMode.externalApplication),
+                      icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                      label: const Text('Abrir en Telegram'),
+                      style: TextButton.styleFrom(foregroundColor: Ui.ink),
+                    ),
                   ],
                 ),
               ],
@@ -480,12 +475,6 @@ class _IntelScreenState extends State<IntelScreen> {
                   padding: const EdgeInsets.fromLTRB(22, 0, 22, 24),
                   children: [
                     Text('Canales', style: Txt.title),
-                    const SizedBox(height: 10),
-                    _AccountTile(
-                      state: widget.board.latest<TgState>(),
-                      onTap: () => TgAccountSheet.show(context, board: widget.board, bus: widget.bus, now: widget.now),
-                    ),
-                    const SizedBox(height: 14),
                     const SizedBox(height: 4),
                     Text(
                       'Canales públicos de Telegram de todas las partes. Se leen como en el navegador, sin cuenta. '
@@ -534,11 +523,7 @@ class _IntelScreenState extends State<IntelScreen> {
                       _ChannelRow(
                         c: c,
                         now: widget.now(),
-                        onRemove: () => widget.bus.publish(
-                          c.side == ChannelSide.account
-                              ? TgAction(source: 'ui', at: widget.now(), what: TgDo.unfollow, value: c.id.substring(3))
-                              : ChannelsEdit(source: 'ui', at: widget.now(), remove: c.id),
-                        ),
+                        onRemove: () => widget.bus.publish(ChannelsEdit(source: 'ui', at: widget.now(), remove: c.id)),
                       ),
                   ],
                 ),
@@ -848,9 +833,7 @@ class _Photo extends StatelessWidget {
         children: [
           ColoredBox(color: Ui.track),
           Image(
-            image: url.startsWith('data:')
-                ? MemoryImage(UriData.parse(url).contentAsBytes())
-                : provider?.call(url) ?? NetworkImage(url),
+            image: provider?.call(url) ?? NetworkImage(url),
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => Icon(Icons.image_not_supported_outlined, color: Ui.inkFaint),
           ),
@@ -987,54 +970,6 @@ class _ChannelRow extends StatelessWidget {
             icon: Icon(Icons.remove_circle_outline_rounded, color: Ui.inkFaint, size: 20),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// «Tu cuenta de Telegram»: el acceso a los grupos privados.
-class _AccountTile extends StatelessWidget {
-  const _AccountTile({required this.state, required this.onTap});
-  final TgState? state;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = state;
-    final following = s?.chats.where((c) => c.following).length ?? 0;
-    final sub = switch (s?.step) {
-      TgStep.ready => following == 0 ? 'Conectada. Elige qué grupos leer' : 'Conectada · $following grupos',
-      TgStep.needsPhone || TgStep.needsCode || TgStep.needsPassword => 'A medio conectar: termina de entrar',
-      TgStep.busy => 'Conectando…',
-      TgStep.blocked => 'Telegram pide algo más',
-      TgStep.unavailable => 'Aún no disponible en esta versión',
-      _ => 'Para leer también tus grupos privados',
-    };
-    return Material(
-      color: Ui.card,
-      borderRadius: BorderRadius.circular(Ui.rInner),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(Ui.rInner),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 10, 12),
-          child: Row(
-            children: [
-              IconSquare(icon: Icons.lock_outline_rounded, color: Ui.ink, iconColor: Ui.onInk),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Tu cuenta de Telegram', style: Txt.body.copyWith(fontWeight: FontWeight.w700)),
-                    Text(sub, style: Txt.bodySoft.copyWith(fontSize: 12)),
-                  ],
-                ),
-              ),
-              Icon(Icons.chevron_right_rounded, color: Ui.inkFaint),
-            ],
-          ),
-        ),
       ),
     );
   }
