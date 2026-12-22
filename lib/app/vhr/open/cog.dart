@@ -396,7 +396,6 @@ class GeoTiff {
     }
     if (ifds.isEmpty) throw const CogError('El GeoTIFF no tiene imágenes.');
 
-    final first = ifds.first;
     final levels = <TiffIfd>[];
     for (final raw in ifds) {
       final ifd = await raw.toIfd(r, little);
@@ -406,7 +405,7 @@ class GeoTiff {
     }
     if (levels.isEmpty) throw const CogError('El GeoTIFF no tiene una imagen legible.');
     levels.sort((a, b) => b.width.compareTo(a.width));
-    final (crs, tr) = await first.georef(r, little);
+    final (crs, tr) = await ifds.first.georef(r, little);
     return GeoTiff._(r, little, levels, crs, tr);
   }
 
@@ -423,30 +422,36 @@ class GeoTiff {
 
   VhrAoi _boundsOf(GeoTransform t, double c0, double r0, double c1, double r1) {
     var s = double.infinity, w = double.infinity, n = -double.infinity, ea = -double.infinity;
-    for (final (c, r) in [(c0, r0), (c1, r0), (c1, r1), (c0, r1), ((c0 + c1) / 2, r0), ((c0 + c1) / 2, r1), (c0, (r0 + r1) / 2), (c1, (r0 + r1) / 2)]) {
-      final (x, y) = t.apply(c, r);
-      final (lat, lon) = crs.unproject(x, y);
-      s = math.min(s, lat);
-      n = math.max(n, lat);
-      w = math.min(w, lon);
-      ea = math.max(ea, lon);
+    for (var i = 0; i <= 4; i++) {
+      final f = i / 4;
+      for (final (c, r) in [
+        (c0 + (c1 - c0) * f, r0),
+        (c0 + (c1 - c0) * f, r1),
+        (c0, r0 + (r1 - r0) * f),
+        (c1, r0 + (r1 - r0) * f),
+      ]) {
+        final (x, y) = t.apply(c, r);
+        final (lat, lon) = crs.unproject(x, y);
+        s = math.min(s, lat);
+        n = math.max(n, lat);
+        w = math.min(w, lon);
+        ea = math.max(ea, lon);
+      }
     }
     return VhrAoi(south: s, west: w, north: n, east: ea);
   }
 
-  /// La ventana del recuadro: el nivel cuyo recorte se acerca más a [target]
-  /// px de lado sin bajar de él (o la imagen completa si ni así llega) y,
-  /// si aun así pasa de 2 × [target], la parte central que cabe.
-  CogWindow window(VhrAoi aoi, {int target = 2048}) {
-    // Contorno del recuadro (5 puntos por lado) en píxeles de la imagen completa.
+  /// Píxeles (columna y fila mínimas y máximas) de la imagen completa que
+  /// cubren un recuadro en lat/lon.
+  (double, double, double, double) _pixelBox(VhrAoi box) {
     var c0 = double.infinity, r0 = double.infinity, c1 = -double.infinity, r1 = -double.infinity;
     for (var i = 0; i <= 4; i++) {
       final f = i / 4;
       for (final (lat, lon) in [
-        (aoi.south, aoi.west + (aoi.east - aoi.west) * f),
-        (aoi.north, aoi.west + (aoi.east - aoi.west) * f),
-        (aoi.south + (aoi.north - aoi.south) * f, aoi.west),
-        (aoi.south + (aoi.north - aoi.south) * f, aoi.east),
+        (box.south, box.west + (box.east - box.west) * f),
+        (box.north, box.west + (box.east - box.west) * f),
+        (box.south + (box.north - box.south) * f, box.west),
+        (box.south + (box.north - box.south) * f, box.east),
       ]) {
         final (x, y) = crs.project(lat, lon);
         final (c, r) = transform.invert(x, y);
@@ -457,154 +462,193 @@ class GeoTiff {
       }
     }
     final fw = full.width.toDouble(), fh = full.height.toDouble();
-    c0 = c0.clamp(0, fw);
-    c1 = c1.clamp(0, fw);
-    r0 = r0.clamp(0, fh);
-    r1 = r1.clamp(0, fh);
-    if (c1 - c0 < 1 || r1 - r0 < 1) throw const CogError('El recuadro cae fuera de la imagen.');
-
-    // Nivel: el más grueso cuyo recorte aún mide al menos target px.
-    var level = 0;
-    for (var i = 1; i < levels.length; i++) {
-      final l = levels[i];
-      final side = math.max((c1 - c0) * l.width / full.width, (r1 - r0) * l.height / full.height);
-      if (side >= target) level = i;
-    }
-    final l = levels[level];
-    final sx = l.width / full.width, sy = l.height / full.height;
-    var lc0 = (c0 * sx).floor(), lr0 = (r0 * sy).floor();
-    var lc1 = math.min(l.width, (c1 * sx).ceil()), lr1 = math.min(l.height, (r1 * sy).ceil());
-    // Sin un overview adecuado: la parte central que cabe en 2 × target.
-    final maxSide = target * 2;
-    if (lc1 - lc0 > maxSide) {
-      final mid = (lc0 + lc1) ~/ 2;
-      lc0 = mid - maxSide ~/ 2;
-      lc1 = lc0 + maxSide;
-    }
-    if (lr1 - lr0 > maxSide) {
-      final mid = (lr0 + lr1) ~/ 2;
-      lr0 = mid - maxSide ~/ 2;
-      lr1 = lr0 + maxSide;
-    }
-    final w = lc1 - lc0, h = lr1 - lr0;
-    final scale = math.min(1.0, target / math.max(w, h));
-    final ow = math.max(1, (w * scale).round()), oh = math.max(1, (h * scale).round());
-    final t = transformOf(l);
-    return CogWindow(
-      level: level,
-      col: lc0,
-      row: lr0,
-      width: w,
-      height: h,
-      outWidth: ow,
-      outHeight: oh,
-      aoi: _boundsOf(t, lc0.toDouble(), lr0.toDouble(), lc1.toDouble(), lr1.toDouble()),
-      metersPerPixel: _meters(t) * w / ow,
-    );
+    return (c0.clamp(0, fw), r0.clamp(0, fh), c1.clamp(0, fw), r1.clamp(0, fh));
   }
 
-  /// La imagen entera (por ejemplo, un chip de EarthView), del nivel que se
-  /// acerca a [target] px.
-  CogWindow whole({int target = 2048}) => window(bounds, target: target);
-
-  double _meters(GeoTransform t) {
-    final px = math.min(t.pixelX, t.pixelY);
-    if (crs.isUtm) return px;
+  /// Metros por píxel de una transformación.
+  double metersOf(GeoTransform t) {
+    if (crs.isUtm) return math.max(t.pixelX, t.pixelY);
     final (lat, _) = crs.unproject(t.c, t.f);
     final mx = t.pixelX * 111320 * math.max(0.05, math.cos(lat * math.pi / 180));
     final my = t.pixelY * 110574;
     return math.max(mx, my);
   }
 
-  /// Baja los trozos (teselas o tiras) que cubren la ventana. Las tiras sin
-  /// comprimir se leen fila a fila, solo las columnas de la ventana.
-  Future<CogChunks> fetch(CogWindow win, {int parallel = 6}) async {
+  /// La ventana del recuadro:
+  ///  - el nivel más grueso cuyo recorte aún mide unos [target] px de lado
+  ///    (o la imagen completa si ni así llega);
+  ///  - si no hay overview y el recorte pasa de 2 × [target], solo la parte
+  ///    central que cabe;
+  ///  - la salida, en una rejilla lat/lon (norte arriba) de [target] px como
+  ///    mucho, con píxeles cuadrados en metros.
+  CogWindow window(VhrAoi aoi, {int target = 2048}) {
+    final b = bounds;
+    var box = VhrAoi(
+      south: math.max(aoi.south, b.south),
+      west: math.max(aoi.west, b.west),
+      north: math.min(aoi.north, b.north),
+      east: math.min(aoi.east, b.east),
+    );
+    if (box.north <= box.south || box.east <= box.west) throw const CogError('El recuadro cae fuera de la imagen.');
+    final (c0, r0, c1, r1) = _pixelBox(box);
+    if (c1 - c0 < 0.5 || r1 - r0 < 0.5) throw const CogError('El recuadro cae fuera de la imagen.');
+
+    var level = 0;
+    for (var i = 1; i < levels.length; i++) {
+      final l = levels[i];
+      final side = math.max((c1 - c0) * l.width / full.width, (r1 - r0) * l.height / full.height);
+      if (side >= target * 0.75) level = i;
+    }
+    final l = levels[level];
+    final lt = transformOf(l);
+    final sx = l.width / full.width, sy = l.height / full.height;
+    var lc0 = (c0 * sx).floor().clamp(0, l.width - 1), lr0 = (r0 * sy).floor().clamp(0, l.height - 1);
+    var lc1 = (c1 * sx).ceil().clamp(lc0 + 1, l.width), lr1 = (r1 * sy).ceil().clamp(lr0 + 1, l.height);
+    final maxSide = target * 2;
+    if (lc1 - lc0 > maxSide || lr1 - lr0 > maxSide) {
+      if (lc1 - lc0 > maxSide) {
+        lc0 = (lc0 + lc1) ~/ 2 - maxSide ~/ 2;
+        lc1 = lc0 + maxSide;
+      }
+      if (lr1 - lr0 > maxSide) {
+        lr0 = (lr0 + lr1) ~/ 2 - maxSide ~/ 2;
+        lr1 = lr0 + maxSide;
+      }
+      final cut = _boundsOf(lt, lc0.toDouble(), lr0.toDouble(), lc1.toDouble(), lr1.toDouble());
+      box = VhrAoi(
+        south: math.max(box.south, cut.south),
+        west: math.max(box.west, cut.west),
+        north: math.min(box.north, cut.north),
+        east: math.min(box.east, cut.east),
+      );
+    }
+    final w = lc1 - lc0, h = lr1 - lr0;
+    final step = math.max(1, (math.max(w, h) / target).round());
+    final midLat = (box.south + box.north) / 2;
+    final wm = (box.east - box.west) * 111320 * math.max(0.05, math.cos(midLat * math.pi / 180));
+    final hm = (box.north - box.south) * 110574;
+    final res = metersOf(lt);
+    var ow = math.max(1, (wm / res).round()), oh = math.max(1, (hm / res).round());
+    final scale = math.min(1.0, target / math.max(ow, oh));
+    ow = math.max(1, (ow * scale).round());
+    oh = math.max(1, (oh * scale).round());
+    return CogWindow(
+      level: level,
+      col: lc0,
+      row: lr0,
+      width: w,
+      height: h,
+      step: step,
+      outWidth: ow,
+      outHeight: oh,
+      aoi: box,
+      metersPerPixel: math.max(math.max(wm / ow, hm / oh), res),
+      transform: lt,
+      crs: crs,
+    );
+  }
+
+  /// La imagen entera (por ejemplo, un chip de EarthView).
+  CogWindow whole({int target = 2048}) => window(bounds, target: target);
+
+  /// Bytes que pediría [fetch] (sin contar las tablas de teselas).
+  Future<int> estimate(CogWindow win) async => (await _requests(win)).fold<int>(0, (s, q) => s + q.length);
+
+  Future<List<_ChunkReq>> _requests(CogWindow win) async {
     final l = levels[win.level];
     if (!const {1, 5, 7, 8, 32773, 32946}.contains(l.compression)) {
       throw CogError('Compresión TIFF no admitida (${l.compression}).');
     }
     if (!const {8, 16, 32, 64}.contains(l.bits)) throw CogError('Muestras de ${l.bits} bits no admitidas.');
-    final planes = l.planar == 2 ? l.samples : 1;
-    final bands = _bandsFor(l);
+    if (l.compression == 7 && l.bits != 8) throw const CogError('JPEG de más de 8 bits no admitido.');
+    final planes = l.planar == 2 ? _bandsFor(l) : const [0];
     final reqs = <_ChunkReq>[];
-    final rowStep = _rowStep(win);
-
     if (!l.tiled && l.compression == 1) {
-      // Tiras sin comprimir: cada fila de la ventana por separado.
+      // Tiras sin comprimir: cada fila usada por separado, solo sus columnas.
       final bpp = l.bytesPerSample * l.chunkSamples;
-      final rows = [for (var y = 0; y < win.height; y += rowStep) win.row + y];
-      for (final p in planes == 1 ? const [0] : bands) {
-        final stripIdx = {for (final y in rows) y ~/ l.rowsPerStrip};
-        final sorted = stripIdx.toList()..sort();
-        final offs = <int, int>{};
-        // Las tiras seguidas se leen de una vez.
-        var i = 0;
-        while (i < sorted.length) {
-          var j = i;
-          while (j + 1 < sorted.length && sorted[j + 1] == sorted[j] + 1 && j - i < 4096) {
-            j++;
-          }
-          final got = await l.offsets.slice(reader, little, p * l.perPlane + sorted[i], j - i + 1);
-          for (var k = i; k <= j; k++) {
-            offs[sorted[k]] = got[k - i];
-          }
-          i = j + 1;
-        }
+      final rows = [for (var y = 0; y < win.height; y += win.step) win.row + y];
+      for (final p in planes) {
+        final strips = {for (final y in rows) y ~/ l.rowsPerStrip}.toList()..sort();
+        final offs = await _slices(l.offsets, p * l.perPlane, strips);
         for (final y in rows) {
           final s = y ~/ l.rowsPerStrip;
           final start = offs[s]! + ((y - s * l.rowsPerStrip) * l.width + win.col) * bpp;
           reqs.add(_ChunkReq(plane: p, index: y, offset: start, length: win.width * bpp, row: true));
         }
       }
-    } else {
-      final cw = l.chunkWidth, ch = l.chunkHeight;
-      final tx0 = win.col ~/ cw, tx1 = (win.col + win.width - 1) ~/ cw;
-      final ty0 = win.row ~/ ch, ty1 = (win.row + win.height - 1) ~/ ch;
-      // Con tiras comprimidas y salto de filas, solo las tiras con filas usadas.
-      final usedRows = <int>{};
-      if (!l.tiled && rowStep > 1) {
-        for (var y = 0; y < win.height; y += rowStep) {
-          usedRows.add((win.row + y) ~/ ch);
-        }
-      }
-      for (final p in planes == 1 ? const [0] : bands) {
-        for (var ty = ty0; ty <= ty1; ty++) {
-          if (usedRows.isNotEmpty && !usedRows.contains(ty)) continue;
-          final from = p * l.perPlane + ty * l.across + tx0;
-          final n = tx1 - tx0 + 1;
-          final offs = await l.offsets.slice(reader, little, from, n);
-          final cnts = await l.counts.slice(reader, little, from, n);
-          for (var k = 0; k < n; k++) {
-            reqs.add(_ChunkReq(plane: p, index: ty * l.across + tx0 + k, offset: offs[k], length: cnts[k]));
-          }
+      return reqs;
+    }
+    final cw = l.chunkWidth, ch = l.chunkHeight;
+    final tx0 = win.col ~/ cw, tx1 = (win.col + win.width - 1) ~/ cw;
+    final ty0 = win.row ~/ ch, ty1 = (win.row + win.height - 1) ~/ ch;
+    // Tiras comprimidas con salto de filas: solo las tiras con filas usadas.
+    final used = <int>{
+      for (var y = 0; y < win.height; y += win.step) (win.row + y) ~/ ch,
+    };
+    for (final p in planes) {
+      for (var ty = ty0; ty <= ty1; ty++) {
+        if (!l.tiled && !used.contains(ty)) continue;
+        final from = p * l.perPlane + ty * l.across + tx0;
+        final n = tx1 - tx0 + 1;
+        final offs = await l.offsets.slice(reader, little, from, n);
+        final cnts = await l.counts.slice(reader, little, from, n);
+        for (var k = 0; k < n; k++) {
+          reqs.add(_ChunkReq(plane: p, index: ty * l.across + tx0 + k, offset: offs[k], length: cnts[k]));
         }
       }
     }
+    return reqs;
+  }
 
+  /// Entradas sueltas de una tabla, leyendo de una vez las que van seguidas.
+  Future<Map<int, int>> _slices(_TiffArray a, int base, List<int> sorted) async {
+    final out = <int, int>{};
+    var i = 0;
+    while (i < sorted.length) {
+      var j = i;
+      while (j + 1 < sorted.length && sorted[j + 1] - sorted[i] < 4096) {
+        j++;
+      }
+      final got = await a.slice(reader, little, base + sorted[i], sorted[j] - sorted[i] + 1);
+      for (var k = i; k <= j; k++) {
+        out[sorted[k]] = got[sorted[k] - sorted[i]];
+      }
+      i = j + 1;
+    }
+    return out;
+  }
+
+  /// Baja los trozos (teselas o tiras) que cubren la ventana, uniendo los
+  /// rangos cercanos. Con [maxBytes] se niega antes de pedir de más.
+  Future<CogChunks> fetch(CogWindow win, {int parallel = 6, int? maxBytes}) async {
+    final l = levels[win.level];
+    final reqs = await _requests(win);
+    final total = reqs.fold<int>(0, (s, q) => s + q.length);
+    if (maxBytes != null && total > maxBytes) {
+      throw CogError('El recorte pide ${(total / 1048576).toStringAsFixed(1)} MB; el tope es ${(maxBytes / 1048576).toStringAsFixed(0)} MB.');
+    }
     // Une rangos cercanos (huecos de menos de 16 KB, hasta 8 MB por petición).
     final sorted = [...reqs.where((q) => q.length > 0)]..sort((a, b) => a.offset.compareTo(b.offset));
-    final groups = <List<_ChunkReq>>[];
+    final groups = <(int, int, List<_ChunkReq>)>[];
     for (final q in sorted) {
       if (groups.isNotEmpty) {
-        final g = groups.last;
-        final start = g.first.offset;
-        final end = g.map((x) => x.offset + x.length).reduce(math.max);
-        if (q.offset - end <= 16 * 1024 && q.offset + q.length - start <= 8 * 1024 * 1024) {
-          g.add(q);
+        final (start, end, list) = groups.last;
+        final qEnd = q.offset + q.length;
+        if (q.offset - end <= 16 * 1024 && math.max(end, qEnd) - start <= 8 * 1024 * 1024) {
+          list.add(q);
+          groups[groups.length - 1] = (start, math.max(end, qEnd), list);
           continue;
         }
       }
-      groups.add([q]);
+      groups.add((q.offset, q.offset + q.length, [q]));
     }
     final data = <_ChunkReq, Uint8List>{};
     var next = 0;
     Future<void> worker() async {
       while (next < groups.length) {
-        final g = groups[next++];
-        final start = g.first.offset;
-        final end = g.map((x) => x.offset + x.length).reduce(math.max);
+        final (start, end, list) = groups[next++];
         final b = await reader.fetch(start, end - start);
-        for (final q in g) {
+        for (final q in list) {
           final s = q.offset - start;
           if (s + q.length > b.length) throw const CogError('El GeoTIFF está cortado.');
           data[q] = Uint8List.sublistView(b, s, s + q.length);
@@ -616,20 +660,14 @@ class GeoTiff {
     return CogChunks(
       level: _LevelInfo.of(l, little),
       window: win,
-      bands: bands,
-      rowStep: rowStep,
-      chunks: [
-        for (final q in reqs)
-          (q.plane, q.index, q.row, data[q] ?? Uint8List(0)),
-      ],
+      bands: _bandsFor(l),
+      chunks: [for (final q in reqs) (q.plane, q.index, q.row, data[q] ?? Uint8List(0))],
     );
   }
 
-  /// Bandas que se pintan: RGB si las hay; si no, la primera.
+  /// Bandas que se pintan: las tres primeras (RGB) si hay tres o más; si
+  /// no, la primera.
   static List<int> _bandsFor(TiffIfd l) => l.samples >= 3 ? const [0, 1, 2] : const [0];
-
-  /// Salto de filas: con tiras y sin overview, solo una fila de cada tantas.
-  static int _rowStep(CogWindow win) => math.max(1, (win.height / win.outHeight).floor());
 }
 
 class _ChunkReq {
@@ -643,7 +681,7 @@ class _ChunkReq {
   final bool row;
 }
 
-/// La ventana que se lee: nivel, píxeles del nivel y tamaño de salida.
+/// La ventana que se lee y la rejilla de salida.
 class CogWindow {
   const CogWindow({
     required this.level,
@@ -651,20 +689,34 @@ class CogWindow {
     required this.row,
     required this.width,
     required this.height,
+    required this.step,
     required this.outWidth,
     required this.outHeight,
     required this.aoi,
     required this.metersPerPixel,
+    required this.transform,
+    required this.crs,
   });
+
+  /// Nivel (0 = imagen completa).
   final int level;
+
+  /// Píxeles del nivel que se leen.
   final int col, row, width, height;
+
+  /// Se promedia (o se salta, en tiras sin overview) de [step] en [step].
+  final int step;
+
+  /// Rejilla de salida en lat/lon, norte arriba.
   final int outWidth, outHeight;
 
-  /// Lo que cubre de verdad, en lat/lon.
+  /// Lo que cubre la salida.
   final VhrAoi aoi;
-
-  /// Metros por píxel de la salida.
   final double metersPerPixel;
+
+  /// Del nivel.
+  final GeoTransform transform;
+  final GeoCrs crs;
 }
 
 /// Lo que hace falta para descodificar un nivel en otro hilo (sin el lector).
@@ -715,120 +767,168 @@ class _LevelInfo {
   int get chunkSamples => planar == 2 ? 1 : samples;
 }
 
-/// Los trozos bajados de una ventana, listos para descodificar.
+/// Los trozos bajados de una ventana, listos para descodificar (se pueden
+/// mandar a otro hilo).
 class CogChunks {
-  CogChunks({required this.level, required this.window, required this.bands, required this.rowStep, required this.chunks});
+  CogChunks({required this.level, required this.window, required this.bands, required this.chunks});
   final _LevelInfo level;
   final CogWindow window;
   final List<int> bands;
-  final int rowStep;
 
   /// (plano, índice, es fila suelta, bytes).
   final List<(int, int, bool, Uint8List)> chunks;
 
-  /// Descodifica y promedia en la rejilla de salida. NaN donde no hay dato.
+  /// Descodifica, promedia de [CogWindow.step] en [CogWindow.step] y
+  /// remuestrea a la rejilla lat/lon de salida. NaN donde no hay dato.
   CogRaster decode() {
     final l = level;
     final win = window;
-    final ow = win.outWidth, oh = win.outHeight;
+    final st = win.step;
+    final bw = (win.width + st - 1) ~/ st, bh = (win.height + st - 1) ~/ st;
     final nb = bands.length;
-    final sums = [for (var b = 0; b < nb; b++) Float32List(ow * oh)];
-    final cnt = Uint16List(ow * oh);
-    final cw = l.chunkWidth, ch = l.chunkHeight;
-    final bps = l.bits ~/ 8;
+    final sums = [for (var b = 0; b < nb; b++) Float32List(bw * bh)];
+    final cnt = Uint16List(bw * bh);
     final nodata = l.nodata;
-    // Columna de salida de cada columna de la ventana.
-    final outCol = Int32List(win.width);
-    for (var x = 0; x < win.width; x++) {
-      outCol[x] = math.min(ow - 1, (x * ow) ~/ win.width);
-    }
-    int outRow(int y) => math.min(oh - 1, (y * oh) ~/ win.height);
-    final planeBand = l.planar == 2 ? {for (var b = 0; b < nb; b++) bands[b]: b} : const <int, int>{};
+    final spp = l.chunkSamples;
+    final bandOfPlane = {for (var b = 0; b < nb; b++) bands[b]: b};
 
-    void addPixel(int o, int band, double v) {
-      if (v.isNaN || v.isInfinite || (nodata != null && v == nodata)) return;
-      sums[band][o] += v;
+    bool valid(double v) => !v.isNaN && !v.isInfinite && (nodata == null || v != nodata);
+
+    // Suma una muestra (o un píxel entero) en la celda del búfer.
+    void add(int cell, _Samples view, int p, int plane) {
+      if (l.planar == 2) {
+        final b = bandOfPlane[plane];
+        if (b == null) return;
+        final v = view.at(p);
+        if (!valid(v)) return;
+        sums[b][cell] += v;
+        if (b == 0) cnt[cell]++;
+        return;
+      }
+      final v0 = view.at(p + bands[0]);
+      if (!valid(v0)) return;
+      sums[0][cell] += v0;
+      for (var b = 1; b < nb; b++) {
+        final v = view.at(p + bands[b]);
+        sums[b][cell] += v.isNaN ? 0 : v;
+      }
+      cnt[cell]++;
     }
 
-    // Recuento por píxel de salida: una vez por banda 0 (o plano de la banda 0).
     for (final (plane, index, isRow, bytes) in chunks) {
       if (bytes.isEmpty) continue;
-      final int band0 = l.planar == 2 ? (planeBand[plane] ?? -1) : -1;
-      if (l.planar == 2 && band0 < 0) continue;
-      final spp = l.chunkSamples;
       if (isRow) {
-        // Una fila de la ventana, desde la columna win.col.
         final y = index - win.row;
         if (y < 0 || y >= win.height) continue;
         final view = _Samples(bytes, l.bits, l.format, l.little);
-        final o0 = outRow(y) * ow;
+        final rowCell = (y ~/ st) * bw;
         for (var x = 0; x < win.width; x++) {
-          final o = o0 + outCol[x];
-          var any = false;
-          if (l.planar == 2) {
-            final v = view.at(x);
-            if (_valid(v, nodata)) {
-              sums[band0][o] += v;
-              any = true;
-            }
-            if (any && band0 == 0) cnt[o]++;
-          } else {
-            final v0 = view.at(x * spp + bands[0]);
-            if (!_valid(v0, nodata)) continue;
-            for (var b = 0; b < nb; b++) {
-              addPixel(o, b, view.at(x * spp + bands[b]));
-            }
-            cnt[o]++;
-          }
+          add(rowCell + x ~/ st, view, x * spp, plane);
         }
         continue;
       }
-      // Tesela o tira entera.
+      final cw = l.chunkWidth;
       final tx = l.tiled ? index % l.across : 0;
       final ty = l.tiled ? index ~/ l.across : index;
-      final rowsInChunk = l.tiled ? ch : math.min(ch, l.height - ty * ch);
-      final raw = _decompress(bytes, l, cw * rowsInChunk * spp * bps);
-      _unpredict(raw, l, cw, rowsInChunk, spp);
-      final view = _Samples(raw, l.bits, l.format, l.predictor == 3 ? false : l.little);
-      final gx0 = tx * cw, gy0 = ty * ch;
-      final y0 = math.max(win.row, gy0), y1 = math.min(win.row + win.height, gy0 + rowsInChunk);
+      final rows = l.tiled ? l.chunkHeight : math.min(l.chunkHeight, l.height - ty * l.chunkHeight);
+      final gx0 = tx * cw, gy0 = ty * l.chunkHeight;
+      final y0 = math.max(win.row, gy0), y1 = math.min(win.row + win.height, gy0 + rows);
       final x0 = math.max(win.col, gx0), x1 = math.min(win.col + win.width, gx0 + cw);
+      if (y1 <= y0 || x1 <= x0) continue;
+      final raw = _decompress(bytes, l, cw * rows * spp * (l.bits ~/ 8));
+      _unpredict(raw, l, cw, rows, spp);
+      final view = _Samples(raw, l.bits, l.compression == 7 ? 1 : l.format, l.predictor == 3 ? false : l.little);
       for (var gy = y0; gy < y1; gy++) {
-        final wy = gy - win.row;
-        if (!l.tiled && rowStep > 1 && wy % rowStep != 0) continue;
-        final o0 = outRow(wy) * ow;
+        final rowCell = ((gy - win.row) ~/ st) * bw;
         final base = (gy - gy0) * cw;
         for (var gx = x0; gx < x1; gx++) {
-          final o = o0 + outCol[gx - win.col];
-          final p = (base + gx - gx0) * spp;
-          if (l.planar == 2) {
-            final v = view.at(p);
-            if (_valid(v, nodata)) {
-              sums[band0][o] += v;
-              if (band0 == 0) cnt[o]++;
-            }
-          } else {
-            final v0 = view.at(p + bands[0]);
-            if (!_valid(v0, nodata)) continue;
-            for (var b = 0; b < nb; b++) {
-              addPixel(o, b, view.at(p + bands[b]));
-            }
-            cnt[o]++;
-          }
+          add(rowCell + (gx - win.col) ~/ st, view, (base + gx - gx0) * spp, plane);
         }
       }
     }
-    final out = [for (var b = 0; b < nb; b++) Float32List(ow * oh)];
-    for (var i = 0; i < ow * oh; i++) {
+    final buf = [for (var b = 0; b < nb; b++) Float32List(bw * bh)];
+    for (var i = 0; i < bw * bh; i++) {
       final c = cnt[i];
       for (var b = 0; b < nb; b++) {
-        out[b][i] = c == 0 ? double.nan : sums[b][i] / c;
+        buf[b][i] = c == 0 ? double.nan : sums[b][i] / c;
       }
     }
-    return CogRaster(width: ow, height: oh, bands: out, bits: l.bits, isFloat: l.format == 3);
+    return CogRaster(
+      width: win.outWidth,
+      height: win.outHeight,
+      bands: _resample(buf, bw, bh),
+      bits: l.compression == 7 ? 8 : l.bits,
+      isFloat: l.format == 3 && l.compression != 7,
+    );
   }
 
-  static bool _valid(double v, double? nodata) => !v.isNaN && !v.isInfinite && (nodata == null || v != nodata);
+  /// De la rejilla del archivo (el búfer) a la rejilla lat/lon de salida.
+  /// La correspondencia se calcula en nodos cada 16 px y se interpola entre
+  /// ellos; los valores, por bilineal (o el vecino válido más cercano en los
+  /// bordes del dato).
+  List<Float32List> _resample(List<Float32List> buf, int bw, int bh) {
+    final win = window;
+    final ow = win.outWidth, oh = win.outHeight;
+    const g = 16;
+    final ni = ow ~/ g + 2, nj = oh ~/ g + 2;
+    final nodeX = Float64List(ni * nj), nodeY = Float64List(ni * nj);
+    final a = win.aoi;
+    for (var j = 0; j < nj; j++) {
+      final py = math.min(j * g, oh).toDouble();
+      final lat = a.north - (a.north - a.south) * py / oh;
+      for (var i = 0; i < ni; i++) {
+        final px = math.min(i * g, ow).toDouble();
+        final lon = a.west + (a.east - a.west) * px / ow;
+        final (x, y) = win.crs.project(lat, lon);
+        final (c, r) = win.transform.invert(x, y);
+        nodeX[j * ni + i] = (c - win.col) / win.step;
+        nodeY[j * ni + i] = (r - win.row) / win.step;
+      }
+    }
+    final nb = buf.length;
+    final out = [for (var b = 0; b < nb; b++) Float32List(ow * oh)..fillRange(0, ow * oh, double.nan)];
+    for (var oy = 0; oy < oh; oy++) {
+      final py = oy + 0.5;
+      final j = math.min(nj - 2, py ~/ g);
+      final fy = (py - j * g) / (math.min((j + 1) * g, oh) - j * g);
+      for (var ox = 0; ox < ow; ox++) {
+        final px = ox + 0.5;
+        final i = math.min(ni - 2, px ~/ g);
+        final fx = (px - i * g) / (math.min((i + 1) * g, ow) - i * g);
+        final k = j * ni + i;
+        double lerp(Float64List n) {
+          final top = n[k] + (n[k + 1] - n[k]) * fx;
+          final bot = n[k + ni] + (n[k + ni + 1] - n[k + ni]) * fx;
+          return top + (bot - top) * fy;
+        }
+
+        // Centro del píxel del búfer: (x - 0,5, y - 0,5).
+        final sx = lerp(nodeX) - 0.5, sy = lerp(nodeY) - 0.5;
+        if (sx < -0.5 || sy < -0.5 || sx > bw - 0.5 || sy > bh - 0.5) continue;
+        final x0 = sx.floor(), y0 = sy.floor();
+        final tx = sx - x0, ty = sy - y0;
+        final o = oy * ow + ox;
+        for (var b = 0; b < nb; b++) {
+          out[b][o] = _bilinear(buf[b], bw, bh, x0, y0, tx, ty);
+        }
+      }
+    }
+    return out;
+  }
+
+  static double _bilinear(Float32List v, int w, int h, int x0, int y0, double tx, double ty) {
+    double at(int x, int y) => x < 0 || y < 0 || x >= w || y >= h ? double.nan : v[y * w + x];
+    final a = at(x0, y0), b = at(x0 + 1, y0), c = at(x0, y0 + 1), d = at(x0 + 1, y0 + 1);
+    if (!a.isNaN && !b.isNaN && !c.isNaN && !d.isNaN) {
+      final top = a + (b - a) * tx, bot = c + (d - c) * tx;
+      return top + (bot - top) * ty;
+    }
+    // En el borde del dato: el vecino válido más cercano.
+    final near = [(a, (1 - tx) * (1 - ty)), (b, tx * (1 - ty)), (c, (1 - tx) * ty), (d, tx * ty)].where((e) => !e.$1.isNaN).toList();
+    if (near.isEmpty) return double.nan;
+    near.sort((p, q) => q.$2.compareTo(p.$2));
+    return near.first.$1;
+  }
 }
 
 /// Muestras de un búfer como double.

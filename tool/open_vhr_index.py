@@ -6,18 +6,29 @@ permitido con atribución) y guarda las escenas a menos de 25 km de algún sitio
 de assets/imint/sites.json:
 
 - Umbra Open Data (SAR de 16 cm a 1 m): bucket público
-  umbra-open-data-catalog, árbol STAC estático en stac/AAAA/AAAA-MM/AAAA-MM-DD/
-  (un JSON por escena, sin API de búsqueda). Se listan las claves con la API
-  S3 y se lee cada escena.
-- Capella Open Data (SAR en COG): bucket público capella-open-data, STAC en
-  stac/capella-open-data-by-datetime/ (un JSON por producto). Solo se leen
-  los productos GEO (terreno corregido) y, si una toma no tiene GEO, el GEC.
+  umbra-open-data-catalog. Tiene un árbol STAC estático en
+  stac/AAAA/AAAA-MM/AAAA-MM-DD/<id>/<id>.json (sin API de búsqueda), pero solo
+  recoge 7561 de las ~17 800 tomas. Las tomas están en carpetas
+  sar-data/tasks/<tarea>/<uuid>/<fecha>_UMBRA-NN/, sar-data/task-data/<uuid>/…
+  y open-data/<uuid>/…, cada una con su _GEC.tif (GeoTIFF en teselas de 8
+  bits con overviews) y su metadato: <fecha>_UMBRA-NN.stac.v2.json (Item
+  STAC) o, en las antiguas, _METADATA.json (con footprintPolygonLla). Se
+  listan las carpetas con la API S3 y se lee el metadato de cada toma.
+- Capella Open Data (SAR en COG): bucket público capella-open-data, STAC
+  estático en stac/catalog.json con seis subcatálogos (por fecha, producto,
+  modo, uso, capital y el concurso IEEE); se usa
+  stac/capella-open-data-by-datetime/capella-open-data-AAAA/…-AAAA-MM/
+  …-AAAA-MM-DD/<producto>/<producto>.json (un Item por producto: CPHD, SLC,
+  SICD, SIDD, GEC y GEO). Solo se leen los GEO (terreno corregido, COG de 16
+  bits con Deflate y overviews en data/AAAA/M/D/…) y, si una toma no tiene
+  GEO, el GEC.
 - Satellogic EarthView (óptico de 1 m, julio–diciembre de 2022): bucket
   público satellogic-earthview con particiones Hive
-  data/json/zone=35N/region=ESTE_NORTE/date=AAAA-MM-DD/. Solo se listan las
-  particiones cercanas a cada sitio (la región es la esquina del chip en UTM,
-  en una rejilla de 384 m); los chips miden 384 m, así que solo se guardan los
-  que tocan el recuadro del sitio.
+  data/{json,tif,png}/zone=35N/region=ESTE_NORTE/date=AAAA-MM-DD/ y un Item
+  STAC por chip (<fecha>_<hora>_<satélite>_<zona>_<región>_metadata.json).
+  La región es la esquina noroeste del chip en UTM (rejilla de 384 m). Solo
+  se listan las franjas de 1 km de «este» que tocan cada sitio; como los
+  chips miden 384 m, solo se guardan los que tocan el recuadro del sitio.
 
 Solo la biblioteca estándar. La red la pone GitHub Actions
 (.github/workflows/open_vhr_index.yml), que publica open_vhr.json en la
@@ -457,69 +468,101 @@ def tiff_probe(url: str) -> dict:
 # ────────────────────────────────────────────────────────────── Umbra ──
 
 
-def umbra_items(limit=None):
-    src = SOURCES['umbra']
-    keys = []
-    for kind, key, _ in s3_list(src['bucket'], 'stac/'):
-        if kind == 'key' and key.endswith('.json') and not key.endswith('catalog.json') and not key.endswith('collection.json'):
-            keys.append(key)
-            if limit and len(keys) >= limit:
-                break
-    return keys
+UMBRA_ROOTS = ('sar-data/', 'open-data/')
 
 
-def umbra_scene(item, item_url, sites):
+def umbra_collects(limit=None):
+    """Las tomas del bucket: cada carpeta con un _GEC.tif y su metadato
+    (.stac.v2.json o, en las antiguas, _METADATA.json). El árbol stac/ solo
+    tiene una parte (7561 de unas 17 800), así que se recorren las carpetas.
+    Sin repetidas: la misma toma puede estar en tasks/ y en task-data/."""
     src = SOURCES['umbra']
-    props = item.get('properties') or {}
-    ring = ring_of(item.get('geometry'), item.get('bbox'))
-    if not ring:
+    folders = {}
+    for root in UMBRA_ROOTS:
+        for kind, key, size in s3_list(src['bucket'], root):
+            if kind != 'key':
+                continue
+            folder, _, name = key.rpartition('/')
+            f = folders.setdefault(folder, {})
+            if name.endswith('_GEC.tif'):
+                f['gec'] = key
+                f['size'] = size
+            elif name.endswith('.stac.v2.json'):
+                f['stac'] = key
+            elif name.endswith('_METADATA.json'):
+                f['meta'] = key
+            elif name.endswith('_SICD.nitf'):
+                f['sicd'] = key
+    out = {}
+    for folder, f in sorted(folders.items()):
+        if 'gec' not in f or ('stac' not in f and 'meta' not in f):
+            continue
+        name = f['gec'].rsplit('/', 1)[-1]
+        if name in out:
+            continue
+        out[name] = f
+        if limit and len(out) >= limit:
+            break
+    log(f'Umbra: {len(folders)} carpetas, {len(out)} tomas con GEC y metadatos')
+    return list(out.values())
+
+
+def umbra_ring_from_meta(meta):
+    """Contorno, fecha, resolución y sensor de un _METADATA.json antiguo."""
+    collects = meta.get('collects') or []
+    c = collects[0] if collects else {}
+    ring = ring_of(c.get('footprintPolygonLla'))
+    at = iso(c.get('startAtUTC'))
+    gsd = None
+    gec = ((meta.get('derivedProducts') or {}).get('GEC') or [{}])[0]
+    gr = gec.get('groundResolution') or c.get('maxGroundResolution') or {}
+    vals = [num(gr.get('azimuthMeters')), num(gr.get('rangeMeters'))]
+    vals = [v for v in vals if v]
+    if vals:
+        gsd = max(vals)
+    platform = str(meta.get('umbraSatelliteName') or 'Umbra')
+    mode = str(meta.get('imagingMode') or '')
+    pols = c.get('polarizations') or []
+    return ring, at, gsd, platform, mode, pols
+
+
+def umbra_scene(f, doc, sites):
+    src = SOURCES['umbra']
+    b = src['bucket']
+    if 'stac' in f:
+        props = doc.get('properties') or {}
+        ring = ring_of(doc.get('geometry'), doc.get('bbox'))
+        at = iso(props.get('datetime') or props.get('start_datetime'))
+        rr = num(props.get('sar:resolution_range'))
+        ra = num(props.get('sar:resolution_azimuth'))
+        gsd = num(props.get('gsd')) or max([v for v in (rr, ra) if v] or [0]) or None
+        platform = str(props.get('platform') or 'Umbra')
+        mode = str(props.get('sar:instrument_mode') or '')
+        pols = props.get('sar:polarizations') or []
+        sid = str(doc.get('id') or f['gec'])
+        item = https(b, f['stac'])
+    else:
+        ring, at, gsd, platform, mode, pols = umbra_ring_from_meta(doc)
+        sid = str(((doc.get('collects') or [{}])[0]).get('id') or f['gec'])
+        item = https(b, f['meta'])
+    if not ring or not at:
         return None
     near = near_sites(sites, ring)
     if not near:
         return None
-    assets = item.get('assets') or {}
-    main = ''
-    sicd = ''
-    for name, a in assets.items():
-        href = to_https(a.get('href', ''), src['bucket'], item_url)
-        low = (name + ' ' + href).lower()
-        if ('gec' in low) and (href.lower().endswith('.tif') or href.lower().endswith('.tiff')):
-            main = href
-        elif 'sicd' in low:
-            sicd = href
-    if not main:
-        for a in assets.values():
-            href = to_https(a.get('href', ''), src['bucket'], item_url)
-            if 'tiff' in str(a.get('type', '')) or href.lower().endswith('.tif'):
-                main = href
-                break
-    thumb = ''
-    for name, a in assets.items():
-        if 'thumb' in name.lower() or 'thumbnail' in (a.get('roles') or []):
-            thumb = to_https(a.get('href', ''), src['bucket'], item_url)
-    rr = num(props.get('sar:resolution_range'))
-    ra = num(props.get('sar:resolution_azimuth'))
-    gsd = num(props.get('gsd')) or max([v for v in (rr, ra) if v] or [0]) or None
-    platform = str(props.get('platform') or props.get('constellation') or 'Umbra')
-    mode = str(props.get('sar:instrument_mode') or props.get('umbra:collect_mode') or '')
-    pols = props.get('sar:polarizations') or []
-    at = iso(props.get('datetime') or props.get('start_datetime'))
-    if not at:
-        return None
     return {
-        'id': 'umbra:' + str(item.get('id')),
+        'id': 'umbra:' + sid,
         'source': 'umbra',
         'provider': src['provider'],
-        'sensor': ' '.join(x for x in [platform.upper(), mode.upper(), '/'.join(map(str, pols))] if x),
+        'sensor': ' '.join(x for x in [platform.upper().replace('_', '-'), mode.upper(), '/'.join(map(str, pols))] if x),
         'sar': True,
         'at': at,
         'gsd': round(gsd, 3) if gsd else None,
         'bbox': [r6(v) for v in ring_bbox(ring)],
         'fp': fp_of(ring),
-        'asset': main,
-        'sicd': sicd or None,
-        'thumb': thumb or None,
-        'item': item_url,
+        'asset': https(b, f['gec']),
+        'sicd': https(b, f['sicd']) if 'sicd' in f else None,
+        'item': item,
         'license': src['license'],
         'credit': src['credit'],
         'sites': near,
@@ -529,87 +572,41 @@ def umbra_scene(item, item_url, sites):
 def crawl_umbra(sites, limit=None, samples=None):
     t0 = time.time()
     src = SOURCES['umbra']
-    keys = umbra_items(limit)
-    log(f'Umbra: {len(keys)} escenas en el STAC ({time.time() - t0:.0f} s)')
+    collects = umbra_collects(limit)
+    log(f'Umbra: listado en {time.time() - t0:.0f} s')
 
-    def one(key):
-        url = https(src['bucket'], key)
-        item = get_json(url)
-        return umbra_scene(item, url, sites), item
+    def one(f):
+        doc = get_json(https(src['bucket'], f.get('stac') or f['meta']))
+        return umbra_scene(f, doc, sites), doc
 
     out, errors = [], 0
-    for key, res, err in pmap(one, keys):
+    for f, res, err in pmap(one, collects, workers=48):
         if err:
             errors += 1
             if errors <= 5:
-                log(f'  Umbra: error en {key}: {err}')
+                log(f'  Umbra: error en {f.get("stac") or f.get("meta")}: {err}')
             continue
         scene, raw = res
         if samples is not None and 'umbra' not in samples:
-            samples['umbra'] = {'key': key, 'item': raw}
+            samples['umbra'] = {'key': f.get('stac') or f.get('meta'), 'item': raw}
         if scene:
             out.append(scene)
     log(f'Umbra: {len(out)} escenas cerca de los sitios, {errors} errores ({time.time() - t0:.0f} s)')
-    return out, {'scanned': len(keys), 'errors': errors}
+    return out, {'scanned': len(collects), 'errors': errors}
 
 
 def explore_umbra():
     src = SOURCES['umbra']
-    b = src['bucket']
     log('── Umbra: stac/catalog.json (hijos)')
     try:
         log([l.get('href') for l in get_json(src['catalog']).get('links', [])])
     except Exception as e:  # noqa: BLE001
         log('   error', e)
-    for p in ('sar-data/tasks/MIL/', 'sar-data/tasks/ad hoc/', 'sar-data/task-data/'):
-        log(f'── Umbra: {p} (carpetas)')
-        for i, k in enumerate(s3_list(b, p, '/')):
-            if i < 25:
-                log('  ', k)
-        log(f'── Umbra: {p} (claves)')
-        for i, k in enumerate(s3_list(b, p, limit=25)):
-            if i < 25:
-                log('  ', k)
-    first = next((k[1] for k in s3_list(b, 'open-data/', '/') if k[0] == 'prefix'), None)
-    if first:
-        log(f'── Umbra: {first}')
-        for i, k in enumerate(s3_list(b, first, limit=30)):
+    for p in ('', 'sar-data/', 'sar-data/tasks/MIL/'):
+        log(f'── Umbra: {p or "raíz"}')
+        for i, k in enumerate(s3_list(src['bucket'], p, '/')):
             if i < 30:
                 log('  ', k)
-    # Recuento de lo que hay en sar-data/ y open-data/.
-    for root in ('sar-data/', 'open-data/'):
-        suffix = {}
-        folders = {}
-        n = 0
-        for kind, key, size in s3_list(b, root):
-            if kind != 'key':
-                continue
-            n += 1
-            folder, _, name = key.rpartition('/')
-            m = re.search(r'(\.stac\.v2\.json|_METADATA\.json|\.json|_GEC\.tif|_SICD\.nitf|_SIDD\.nitf|_CPHD\.cphd|\.tif|\.nitf)$', name)
-            suf = m.group(1) if m else name[-12:]
-            suffix[suf] = suffix.get(suf, 0) + 1
-            folders.setdefault(folder, set()).add(suf)
-        log(f'── Umbra: {root}: {n} claves, {len(folders)} carpetas; sufijos {suffix}')
-        combos = {}
-        for f, sufs in folders.items():
-            key = ','.join(sorted(sufs))
-            combos[key] = combos.get(key, 0) + 1
-        log('   combinaciones por carpeta:', json.dumps(combos, ensure_ascii=False)[:3000])
-        shown = set()
-        for f, sufs in folders.items():
-            for suf in ('.stac.v2.json', '_METADATA.json'):
-                if suf in sufs and suf not in shown:
-                    shown.add(suf)
-                    keyname = next(k for kind, k, _ in s3_list(b, f + '/') if kind == 'key' and k.endswith(suf))
-                    log(f'── Umbra: ejemplo {suf}: {keyname}')
-                    log(json.dumps(get_json(https(b, keyname)), indent=1)[:7000])
-        years = {}
-        for f in folders:
-            m = re.search(r'/(\d{4})-\d{2}-\d{2}-', f + '/')
-            y = m.group(1) if m else '?'
-            years[y] = years.get(y, 0) + 1
-        log('   carpetas por año:', years)
 
 
 # ──────────────────────────────────────────────────────────── Capella ──
