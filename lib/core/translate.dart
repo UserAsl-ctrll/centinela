@@ -644,7 +644,7 @@ abstract class TranslationFallback {
 class TranslationPrefs {
   const TranslationPrefs({
     this.enabled = true,
-    this.wifiOnly = true,
+    this.wifiOnly = false,
     this.auto = true,
     this.maxAuto = 6,
     this.target = Translator.defaultTarget,
@@ -674,12 +674,15 @@ class TranslationPrefs {
     target: target ?? this.target,
   );
 
-  Map<String, Object?> toJson() => {'on': enabled, 'wifi': wifiOnly, 'auto': auto, 'to': target};
+  /// v2: bajar idiomas con datos pasa a ser lo normal (la app tiene que
+  /// traducir sola); un «solo Wi-Fi» guardado antes era el valor por defecto,
+  /// no una elección, y no se respeta.
+  Map<String, Object?> toJson() => {'on': enabled, 'wifi': wifiOnly, 'auto': auto, 'to': target, 'v': 2};
 
   static TranslationPrefs fromJson(Object? j) => j is Map
       ? TranslationPrefs(
           enabled: j['on'] != false,
-          wifiOnly: j['wifi'] != false,
+          wifiOnly: j['v'] == 2 && j['wifi'] == true,
           auto: j['auto'] != false,
           target: Langs.canon(j['to'] as String?) ?? Translator.defaultTarget,
         )
@@ -805,6 +808,7 @@ class Translator {
     if (e == null || !e.supported.contains(lang) || (downloading.contains(lang) && !again)) return;
     downloading.add(lang);
     failed.remove(lang);
+    onState?.call();
     unawaited(() async {
       try {
         final ok = await e.download(lang, wifiOnly: wifiOnly ?? prefs.wifiOnly).timeout(const Duration(hours: 6));
@@ -831,6 +835,9 @@ class Translator {
     _skip.clear();
     missing.clear();
   }
+
+  /// Llamado al empezar una descarga (para que la pantalla lo diga ya).
+  void Function()? onState;
 
   /// Llamado al terminar una descarga pedida sola (la pone el centro).
   void Function()? onModels;

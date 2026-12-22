@@ -420,14 +420,19 @@ class CasesPart implements WatchPart {
     for (final (i, v) in active.indexed) {
       final a = v.assessmentOf(v.leaderId!)!;
       if (i == 0) {
+        // Un caso sin nada nuevo en 48 h no encabeza el briefing: deja sitio
+        // a lo que está pasando ahora (antes se quedaba arriba días y días).
+        final last = v.data.claims.map((c) => c.at).reduce((a, b) => a.isAfter(b) ? a : b);
+        final quiet = now.difference(last) > const Duration(hours: 48);
         out.add(
           BriefItem(
             section: BriefSection.topic,
             text:
+                '${quiet ? 'Sin novedades desde el ${last.day}/${last.month}. ' : ''}'
                 '${v.data.title}: la hipótesis más probable es «${v.leader!.label}» (${a.band.label.toLowerCase()}, '
                 '${a.band.range}; ${a.confidence.label.toLowerCase()}). ${v.missing}'.trim(),
-            at: now,
-            weight: 0.8,
+            at: quiet ? last : now,
+            weight: quiet ? 0.4 : 0.8,
             basis: [for (final c in v.data.claims) c.id],
             confidence: a.confidence,
             probability: a.probability,

@@ -136,11 +136,19 @@ abstract final class Briefing {
       for (final s in sources) ...?by[s],
       for (final i in all)
         if (i.section == BriefSection.essentials) i,
-    ]..sort((a, b) => b.weight.compareTo(a.weight));
+    ];
+    // Lo reciente primero: con el mismo peso, lo de hoy gana a lo de hace
+    // días, y lo de más de 3 días no entra en lo esencial.
+    final newest = candidates.fold<DateTime?>(null, (m, i) => m == null || i.at.isAfter(m) ? i.at : m);
+    double fresh(BriefItem i) {
+      final h = newest == null ? 0 : newest.difference(i.at).inHours;
+      return h <= 24 ? 1.0 : h <= 72 ? 0.8 : 0.0;
+    }
+    candidates.sort((a, b) => (b.weight * fresh(b)).compareTo(a.weight * fresh(a)));
     final seen = <String>{};
     final essentials = <BriefItem>[];
     for (final i in candidates) {
-      if (i.weight < 0.6 || !seen.add(_norm(i.text))) continue;
+      if (i.weight * fresh(i) < 0.6 || !seen.add(_norm(i.text))) continue;
       essentials.add(
         BriefItem(
           section: BriefSection.essentials,

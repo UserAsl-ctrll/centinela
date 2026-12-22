@@ -62,6 +62,7 @@ class TranslateStep {
     _store = store;
     translator.fallback ??= BusAiFallback(ctx, source: source);
     translator.onModels = () => unawaited(refreshModels());
+    translator.onState = publishState;
     restore();
     _subs.add(ctx.bus.on<TranslationCommand>().listen((c) => unawaited(command(c))));
     _needed = _languages();

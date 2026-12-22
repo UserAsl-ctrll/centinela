@@ -182,6 +182,8 @@ class WatchModule implements SurvivalModule {
       for (final g in got) {
         fresh.addAll(store.add(g));
       }
+      // Cómo van las fuentes, a medida que responden (no al final de todo).
+      _publishHealth();
     }
     final ready = translate == null ? fresh : await translate!.fresh(fresh);
     await _analyze(ready, full: full);

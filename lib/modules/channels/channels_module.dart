@@ -362,7 +362,7 @@ class ChannelsModule implements SurvivalModule {
 
   bool _translating = false;
 
-  Future<void> _translate() async {
+  Future<void> _translate({int max = 60, Duration budget = translateBudget}) async {
     final t = translator;
     if (t == null || _translating) return;
     _translating = true;
@@ -381,10 +381,10 @@ class ChannelsModule implements SurvivalModule {
       }
     }
     _target = t.target;
-    final until = DateTime.now().add(translateBudget);
+    final until = DateTime.now().add(budget);
     var n = 0;
     for (final p in _sorted()) {
-      if (n >= 60 || DateTime.now().isAfter(until)) break;
+      if (n >= max || DateTime.now().isAfter(until)) break;
       if (p.textEs != null) continue;
       n++;
       try {
@@ -405,7 +405,8 @@ class ChannelsModule implements SurvivalModule {
     if (!retarget && fresh.isEmpty) return;
     _running = true;
     try {
-      await _translate().timeout(maxCycle);
+      // Con el idioma recién bajado, todo lo pendiente de una vez.
+      await _translate(max: 1000, budget: const Duration(minutes: 4)).timeout(maxCycle);
       _publish();
       await _save();
     } catch (_) {
