@@ -44,7 +44,6 @@ import 'package:centinela/modules/watch/net.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../test/support/fake_tiles.dart';
 import '../../test/support/imint_demo.dart';
@@ -1046,7 +1045,6 @@ void main() {
     setUp(() {
       shared = TileCache.shared;
       TileCache.shared = TileCache(dir: () async => null, fetch: FakeTiles().call);
-      SharedPreferences.setMockInitialValues({});
     });
     tearDown(() => TileCache.shared = shared);
 
