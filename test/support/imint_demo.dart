@@ -183,6 +183,7 @@ ImintBoard imintDemoBoard(
   List<ImintSite> extraSites = const [],
   List<ImintActiveZone> active = const [],
   ImintReport? lastReport,
+  Map<String, SiteCounts> counts = const {},
 }) {
   DateTime ago({int d = 0, int h = 0}) => now.subtract(Duration(days: d, hours: h));
   return ImintBoard(
@@ -191,6 +192,7 @@ ImintBoard imintDemoBoard(
     sites: [..._sites, ...extraSites],
     active: active,
     lastReport: lastReport,
+    counts: counts,
     status: {
       for (final s in _sites)
         if (s.id != 'ru-korzunovo')

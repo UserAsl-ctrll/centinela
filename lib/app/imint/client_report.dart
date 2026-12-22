@@ -227,7 +227,7 @@ abstract final class ImintFacts {
     if (key.endsWith('_mb')) return '${vhrNum(v)}\u00A0MB';
     if (key.endsWith('.ha')) return '${vhrNum(v)}\u00A0ha';
     if (key.endsWith('.dias')) return v == 1 ? '1 día' : '${vhrNum(v)} días';
-    if (key.endsWith('_delta')) return vhrDelta(v.round());
+    if (key.endsWith('_delta')) return v > 0 ? '+${vhrNum(v)}' : (v < 0 ? '\u2212${vhrNum(-v)}' : '0');
     return vhrNum(v);
   }
 

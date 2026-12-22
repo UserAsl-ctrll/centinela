@@ -8,11 +8,15 @@ import '../../core/event_bus.dart';
 import '../../core/imagery.dart';
 import '../../core/imint.dart';
 import '../../core/imint_explain.dart';
+import '../../core/imint_report.dart';
+import '../../core/vhr.dart';
 import '../map/tile_map.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'imint_reports.dart';
 import 'imint_zones.dart';
+import 'vhr_image.dart' show VhrBoxesPainter;
+import 'vhr_shared.dart';
 import 'vhr_site.dart';
 import 'world_home.dart' show openSource;
 import 'world_map_screen.dart';
@@ -937,6 +941,10 @@ class _ImintSiteScreenState extends State<ImintSiteScreen> {
       ImintActiveCard(site: s, imint: b, bus: widget.bus, now: widget.now),
       _section('ÚLTIMAS PASADAS Y CAMBIOS (60 DÍAS)'),
       _passes(b.status[s.id], changes, t),
+      if (b.counts[s.id] case final sc? when sc.latest.isNotEmpty || sc.note != null) ...[
+        _section('RECUENTO A 10\u00A0M · GRATIS'),
+        _CountsCard(site: s, counts: sc, now: t),
+      ],
       _section('CAMBIOS'),
       if (changes.isEmpty)
         Text('Sin cambios duraderos en los últimos 60 días.', style: Txt.bodySoft.copyWith(fontSize: 13)),
@@ -1323,6 +1331,150 @@ class _ChangeCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Los recuentos automáticos a 10 m de un sitio (aviones grandes o barcos):
+/// la cifra, la serie, la mediana de referencia y la pasada con sus recuadros.
+class _CountsCard extends StatelessWidget {
+  const _CountsCard({required this.site, required this.counts, required this.now});
+  final ImintSite site;
+  final SiteCounts counts;
+  final DateTime now;
+
+  static String _word(VhrClass c, int n) => vhrCount(c, n).substring('$n '.length);
+
+  Widget _one(VhrClass cls, ObjectCount oc) {
+    final series = counts.series[cls] ?? const <ObjectCount>[];
+    final base = counts.baseline[cls];
+    final delta = base == null ? null : oc.count - base;
+    return Column(
+      key: ValueKey('imint-count:${cls.name}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text('${oc.count}', style: Txt.figure.copyWith(fontSize: 34)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_word(cls, oc.count), style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
+                    Text(
+                      '${_sensorShort(oc.sensor)}${oc.joinedScene == null ? '' : ' y óptico'} · ${_d(oc.at)} · ${_ago(oc.at, now)}',
+                      style: Txt.caption.copyWith(fontSize: 10.5, letterSpacing: 0),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (base != null && delta != null)
+              VhrPill(
+                text: 'mediana ${vhrNum(base)} (${delta > 0 ? '+' : (delta < 0 ? '\u2212' : '')}${vhrNum(delta.abs())})',
+                tone: delta.abs() >= 3 ? Tone.amber : Tone.neutral,
+              ),
+          ],
+        ),
+        if (series.length >= 2) ...[
+          const SizedBox(height: 10),
+          MiniBarChart(values: [for (final x in series) x.count.toDouble()], tone: Tone.violet, height: 38),
+        ],
+        const SizedBox(height: 10),
+        _CountScene(site: site, count: oc),
+        const SizedBox(height: 6),
+        Text(
+          [
+            'En blanco, lo contado',
+            if (oc.fixed > 0) 'a trazos, ${oc.fixed == 1 ? '1 reflector fijo quitado' : '${oc.fixed} reflectores fijos quitados'}',
+          ].join('; '),
+          style: Txt.caption.copyWith(fontSize: 10.5, letterSpacing: 0),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final latest = [
+      for (final c in VhrClass.values)
+        if (counts.latest[c] case final oc?) (c, oc),
+    ];
+    return SurfaceCard(
+      key: const ValueKey('imint-counts'),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (i, (c, oc)) in latest.indexed) ...[
+            if (i > 0) const SizedBox(height: 18),
+            _one(c, oc),
+          ],
+          if (counts.note case final n?) ...[
+            if (latest.isNotEmpty) const SizedBox(height: 10),
+            Text(n, style: Txt.body.copyWith(fontSize: 12.5, color: Ui.inkSoft)),
+          ],
+          const SizedBox(height: 8),
+          Text(ImintReports.countLimitation, style: Txt.bodySoft.copyWith(fontSize: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+/// La pasada del recuento sobre el recuadro del sitio, con sus recuadros.
+class _CountScene extends StatelessWidget {
+  const _CountScene({required this.site, required this.count});
+  final ImintSite site;
+  final ObjectCount count;
+
+  @override
+  Widget build(BuildContext context) {
+    final view = count.sensor == ImintSensor.s1 ? SatView.radar : SatView.trueColor;
+    final (s, w, n, e) = site.box;
+    final (x0, y0) = WebMercator.norm(n, w);
+    final (x1, y1) = WebMercator.norm(s, e);
+    final (lat, lon) = WebMercator.point((x0 + x1) / 2, (y0 + y1) / 2);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        final world = width / (x1 - x0);
+        final zoom = math.log(world / 256) / math.ln2;
+        final height = ((y1 - y0) * world).clamp(120.0, 600.0).toDouble();
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: TileMap(
+                    base: EoxCloudless.current,
+                    overlay: PlanetaryComputer.scene(count.sceneId, view: view),
+                    lat: lat,
+                    lon: lon,
+                    zoom: zoom,
+                    minZoom: 0,
+                    maxZoom: 18,
+                    interactive: false,
+                    showAttribution: false,
+                  ),
+                ),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(painter: VhrBoxesPainter(boxes: count.boxes, labels: false)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

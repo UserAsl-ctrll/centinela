@@ -366,6 +366,51 @@ List<ImintActiveZone> vhrDemoActive(DateTime now) => [
   ),
 ];
 
+/// Recuento a 10 m de ejemplo en Smuravyevo: 3 aviones grandes en la última
+/// pasada de radar (mediana de referencia 2) y un reflector fijo quitado.
+Map<String, SiteCounts> vhrDemoCounts(DateTime now) {
+  ObjectCount at(int daysAgo, int n, {List<VhrBox> boxes = const []}) => ObjectCount(
+    siteId: vhrDemoSite,
+    sceneId: 'S1D_IW_GRDH_COUNT_SMU_$daysAgo',
+    at: now.subtract(Duration(days: daysAgo, hours: 13)),
+    sensor: ImintSensor.s1,
+    cls: VhrClass.largeAircraft,
+    count: n,
+    boxes: boxes,
+    track: 'asc:131',
+  );
+  final last = at(
+    1,
+    3,
+    boxes: const [
+      VhrBox(id: 'r1', cls: VhrClass.largeAircraft, x: 0.36, y: 0.47, w: 0.05, h: 0.05, conf: 0.7, by: 'radar'),
+      VhrBox(id: 'r2', cls: VhrClass.largeAircraft, x: 0.48, y: 0.49, w: 0.05, h: 0.05, conf: 0.8, by: 'radar'),
+      VhrBox(id: 'r3', cls: VhrClass.largeAircraft, x: 0.6, y: 0.5, w: 0.05, h: 0.05, conf: 0.6, by: 'radar'),
+      VhrBox(
+        id: 'r4',
+        cls: VhrClass.largeAircraft,
+        x: 0.7,
+        y: 0.36,
+        w: 0.06,
+        h: 0.04,
+        by: 'radar',
+        status: VhrBoxStatus.rejected,
+        note: 'reflector fijo (hangar)',
+      ),
+    ],
+  );
+  return {
+    vhrDemoSite: SiteCounts(
+      siteId: vhrDemoSite,
+      latest: {VhrClass.largeAircraft: last},
+      series: {
+        VhrClass.largeAircraft: [at(31, 2), at(25, 2), at(19, 1), at(13, 2), at(7, 3), last],
+      },
+      baseline: const {VhrClass.largeAircraft: 2},
+    ),
+  };
+}
+
 /// Sitios propios de ejemplo.
 const vhrDemoUserSites = [
   ImintSite(

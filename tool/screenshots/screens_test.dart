@@ -1067,7 +1067,13 @@ void main() {
       addTearDown(board.dispose);
       bus
         ..publish(
-          imintDemoBoard(_now, extraSites: vhrDemoUserSites, active: vhrDemoActive(_now), lastReport: vhrDemoReport(_now)),
+          imintDemoBoard(
+            _now,
+            extraSites: vhrDemoUserSites,
+            active: vhrDemoActive(_now),
+            lastReport: vhrDemoReport(_now),
+            counts: vhrDemoCounts(_now),
+          ),
         )
         ..publish(hub ?? vhrDemoHub(_now, images));
       await t.pumpWidget(

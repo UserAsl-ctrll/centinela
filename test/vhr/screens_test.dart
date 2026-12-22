@@ -11,6 +11,7 @@ import 'package:centinela/app/screens/intel_hub.dart';
 import 'package:centinela/app/screens/vhr_image.dart';
 import 'package:centinela/app/screens/vhr_shared.dart';
 import 'package:centinela/app/screens/watch_imint.dart';
+import 'package:centinela/app/ui/components.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/blackboard.dart';
 import 'package:centinela/core/event_bus.dart';
@@ -59,8 +60,13 @@ class Rig {
 final images = vhrDemoImages(Directory('/nada'), write: false);
 VhrImage image(String id) => images.firstWhere((i) => i.id == id);
 
-ImintBoard demoImint({ImintReport? report}) =>
-    imintDemoBoard(now, extraSites: vhrDemoUserSites, active: vhrDemoActive(now), lastReport: report);
+ImintBoard demoImint({ImintReport? report}) => imintDemoBoard(
+  now,
+  extraSites: vhrDemoUserSites,
+  active: vhrDemoActive(now),
+  lastReport: report,
+  counts: vhrDemoCounts(now),
+);
 
 Future<Rig> rig(WidgetTester tester, {VhrBoard? hub, ImintBoard? imint, List<AppEvent> more = const []}) async {
   final r = Rig();
@@ -267,6 +273,13 @@ void main() {
       expect(find.text('Zona activa'), findsOneWidget);
       expect(find.text('Automática hasta el 27\u00A0dic'), findsOneWidget);
       expect(find.text('Obra nueva importante (12 ha)'), findsOneWidget);
+
+      // Recuento a 10 m: la cifra, la mediana y la pasada con sus recuadros.
+      expect(find.byKey(const ValueKey('imint-count:largeAircraft')), findsOneWidget);
+      expect(find.text('aviones grandes'), findsOneWidget);
+      expect(find.text('mediana 2 (+1)'), findsOneWidget);
+      expect(find.textContaining('1 reflector fijo quitado'), findsOneWidget);
+      expect(find.byType(MiniBarChart), findsOneWidget);
 
       // Catálogo: lo gratis primero, con su insignia; lo de pago, con el precio.
       expect(find.text('CATÁLOGO · 4 (2 gratis)'), findsOneWidget);
