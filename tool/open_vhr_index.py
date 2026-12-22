@@ -165,6 +165,7 @@ def s3_list(bucket: str, prefix: str, delimiter: str | None = None, limit: int |
     """ListObjectsV2 sin firma: tuplas ('key', clave, tamaño) o ('prefix', prefijo)."""
     token = None
     n = 0
+    pages = 0
     while True:
         q = {'list-type': '2', 'prefix': prefix}
         if delimiter:
@@ -172,7 +173,22 @@ def s3_list(bucket: str, prefix: str, delimiter: str | None = None, limit: int |
         if token:
             q['continuation-token'] = token
         url = f'https://{bucket}.s3.{REGION}.amazonaws.com/?' + urllib.parse.urlencode(q)
-        root = ET.fromstring(get(url))
+        root = None
+        for attempt in range(4):
+            body = get(url)
+            try:
+                root = ET.fromstring(body)
+            except ET.ParseError:
+                root = None
+            # Una página buena es un ListBucketResult con su IsTruncated.
+            if root is not None and root.tag == f'{S3NS}ListBucketResult' and root.find(f'{S3NS}IsTruncated') is not None:
+                break
+            log(f'  S3: página rara en {bucket}/{prefix} (intento {attempt + 1}): {body[:200]!r}')
+            time.sleep(2 * (attempt + 1))
+            root = None
+        if root is None:
+            raise RuntimeError(f'listado de {bucket}/{prefix} ilegible')
+        pages += 1
         for c in root.findall(f'{S3NS}Contents'):
             yield ('key', c.findtext(f'{S3NS}Key'), int(c.findtext(f'{S3NS}Size') or 0))
             n += 1
@@ -182,10 +198,12 @@ def s3_list(bucket: str, prefix: str, delimiter: str | None = None, limit: int |
         if limit is not None and n >= limit:
             return
         if (root.findtext(f'{S3NS}IsTruncated') or '').lower() != 'true':
+            if pages > 5:
+                log(f'  S3: {bucket}/{prefix}: {pages} páginas, {n} entradas')
             return
         token = root.findtext(f'{S3NS}NextContinuationToken')
         if not token:
-            return
+            raise RuntimeError(f'listado de {bucket}/{prefix} truncado sin token')
 
 
 def pmap(fn, items, workers=32):
@@ -618,8 +636,13 @@ def capella_items(limit=None):
     src = SOURCES['capella']
     geo, gec = {}, {}
     n = 0
-    for kind, key, _ in s3_list(src['bucket'], CAPELLA_PREFIX):
-        if kind != 'key' or not key.endswith('.json') or key.endswith('catalog.json') or key.endswith('collection.json'):
+    keys = set()
+    for _ in range(2):
+        before = len(keys)
+        keys |= {k for kind, k, _ in s3_list(src['bucket'], CAPELLA_PREFIX) if kind == 'key'}
+        log(f'Capella: listado con {len(keys)} claves (+{len(keys) - before})')
+    for key in sorted(keys):
+        if not key.endswith('.json') or key.endswith('catalog.json') or key.endswith('collection.json'):
             continue
         n += 1
         name = key.rsplit('/', 1)[-1][:-5]

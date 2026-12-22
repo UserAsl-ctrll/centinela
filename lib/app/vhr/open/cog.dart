@@ -13,10 +13,11 @@
 ///  - georreferencia en EPSG:4326 (o cualquier geográfica) y en UTM (WGS84
 ///    32601–32660 y 32701–32760, ETRS89 25828–25838, NAD83 26901–26923).
 ///
-/// Lo que sale es la ventana en la rejilla del propio archivo (sin
-/// reproyectar), promediada a unos 2048 px de lado como mucho. El radar se
-/// pasa a dB y se estira por percentiles; el óptico de 8 bits va tal cual y
-/// el de más bits se estira por percentiles.
+/// Lo que sale es el recuadro en una rejilla lat/lon con el norte arriba
+/// (aunque el archivo venga girado, como los GEC de Umbra), de unos 2048 px
+/// de lado como mucho y con píxeles cuadrados en metros. El radar se pasa a
+/// dB y se estira por percentiles; el óptico de 8 bits va tal cual y el de
+/// más bits se estira por percentiles.
 library;
 
 import 'dart:convert';
@@ -55,7 +56,7 @@ class RangeReader {
   final _blocks = <int, Uint8List>{};
   int? _eof;
 
-  /// Bytes [start, start + length) del archivo, tal como llegan (puede ser
+  /// Los bytes del archivo desde start (length como mucho: puede llegar
   /// menos al final del archivo).
   Future<Uint8List> fetch(int start, int length) async {
     if (length <= 0) return Uint8List(0);
@@ -73,8 +74,8 @@ class RangeReader {
     return b;
   }
 
-  /// Bytes [offset, offset + length) por bloques guardados (para la cabecera,
-  /// los IFD y las tablas de teselas).
+  /// length bytes desde offset, por bloques guardados (para la cabecera, los
+  /// IFD y las tablas de teselas).
   Future<ByteData> read(int offset, int length) async {
     final first = offset ~/ block, last = (offset + length - 1) ~/ block;
     var i = first;
@@ -255,9 +256,9 @@ class GeoTransform {
 
 /// Una tabla de enteros del TIFF (desplazamientos o tamaños de teselas): se
 /// lee por trozos, solo lo que hace falta.
-class _TiffArray {
-  _TiffArray.inline(this.values) : offset = 0, count = values!.length, type = 4;
-  _TiffArray.remote(this.offset, this.count, this.type) : values = null;
+class TiffArray {
+  TiffArray.inline(List<int> v) : values = v, offset = 0, count = v.length, type = 4;
+  TiffArray.remote(this.offset, this.count, this.type) : values = null;
 
   final List<int>? values;
   final int offset;
@@ -328,7 +329,7 @@ class TiffIfd {
   /// 0 si va en tiras.
   final int tileWidth, tileHeight;
   final int rowsPerStrip;
-  final _TiffArray offsets, counts;
+  final TiffArray offsets, counts;
   final double? nodata;
   final Uint8List? jpegTables;
 
@@ -462,7 +463,7 @@ class GeoTiff {
       }
     }
     final fw = full.width.toDouble(), fh = full.height.toDouble();
-    return (c0.clamp(0, fw), r0.clamp(0, fh), c1.clamp(0, fw), r1.clamp(0, fh));
+    return (c0.clamp(0.0, fw), r0.clamp(0.0, fh), c1.clamp(0.0, fw), r1.clamp(0.0, fh));
   }
 
   /// Metros por píxel de una transformación.
@@ -601,7 +602,7 @@ class GeoTiff {
   }
 
   /// Entradas sueltas de una tabla, leyendo de una vez las que van seguidas.
-  Future<Map<int, int>> _slices(_TiffArray a, int base, List<int> sorted) async {
+  Future<Map<int, int>> _slices(TiffArray a, int base, List<int> sorted) async {
     final out = <int, int>{};
     var i = 0;
     while (i < sorted.length) {
@@ -658,7 +659,7 @@ class GeoTiff {
 
     await Future.wait([for (var k = 0; k < math.max(1, parallel); k++) worker()]);
     return CogChunks(
-      level: _LevelInfo.of(l, little),
+      level: CogLevel.of(l, little),
       window: win,
       bands: _bandsFor(l),
       chunks: [for (final q in reqs) (q.plane, q.index, q.row, data[q] ?? Uint8List(0))],
@@ -720,8 +721,8 @@ class CogWindow {
 }
 
 /// Lo que hace falta para descodificar un nivel en otro hilo (sin el lector).
-class _LevelInfo {
-  const _LevelInfo({
+class CogLevel {
+  const CogLevel({
     required this.little,
     required this.width,
     required this.height,
@@ -739,7 +740,7 @@ class _LevelInfo {
     this.jpegTables,
   });
 
-  factory _LevelInfo.of(TiffIfd l, bool little) => _LevelInfo(
+  factory CogLevel.of(TiffIfd l, bool little) => CogLevel(
     little: little,
     width: l.width,
     height: l.height,
@@ -771,7 +772,7 @@ class _LevelInfo {
 /// mandar a otro hilo).
 class CogChunks {
   CogChunks({required this.level, required this.window, required this.bands, required this.chunks});
-  final _LevelInfo level;
+  final CogLevel level;
   final CogWindow window;
   final List<int> bands;
 
@@ -837,7 +838,7 @@ class CogChunks {
       if (y1 <= y0 || x1 <= x0) continue;
       final raw = _decompress(bytes, l, cw * rows * spp * (l.bits ~/ 8));
       _unpredict(raw, l, cw, rows, spp);
-      final view = _Samples(raw, l.bits, l.compression == 7 ? 1 : l.format, l.predictor == 3 ? false : l.little);
+      final view = _Samples(raw, l.bits, l.compression == 7 ? 1 : l.format, l.predictor != 3 && l.little);
       for (var gy = y0; gy < y1; gy++) {
         final rowCell = ((gy - win.row) ~/ st) * bw;
         final base = (gy - gy0) * cw;
@@ -963,7 +964,7 @@ class _Samples {
 
 // ──────────────────────────────────────────────────── Descompresión ──
 
-Uint8List _decompress(Uint8List src, _LevelInfo l, int expected) {
+Uint8List _decompress(Uint8List src, CogLevel l, int expected) {
   switch (l.compression) {
     case 1:
       return src;
@@ -986,7 +987,7 @@ Uint8List _decompress(Uint8List src, _LevelInfo l, int expected) {
 
 /// JPEG dentro del TIFF: tablas compartidas (JPEGTables) + datos de la
 /// tesela; se descodifica a muestras de 8 bits intercaladas.
-Uint8List _jpeg(Uint8List src, _LevelInfo l) {
+Uint8List _jpeg(Uint8List src, CogLevel l) {
   var data = src;
   final t = l.jpegTables;
   if (t != null && t.length > 4) {
@@ -1096,7 +1097,7 @@ Uint8List packBitsDecode(Uint8List src, int expected) {
 
 /// Deshace el predictor. Con el 3 (coma flotante) las muestras quedan en
 /// orden big-endian.
-void _unpredict(Uint8List raw, _LevelInfo l, int width, int rows, int spp) {
+void _unpredict(Uint8List raw, CogLevel l, int width, int rows, int spp) {
   if (l.predictor == 2) {
     final bps = l.bits ~/ 8;
     final bd = ByteData.sublistView(raw);
@@ -1313,12 +1314,12 @@ class _RawIfd {
     return latin1.decode(Uint8List.sublistView(bd)).replaceAll('\u0000', '').trim();
   }
 
-  _TiffArray? array(int tag, bool little) {
+  TiffArray? array(int tag, bool little) {
     final en = entries[tag];
     if (en == null) return null;
     if (en.inline) {
       final e = little ? Endian.little : Endian.big;
-      return _TiffArray.inline([
+      return TiffArray.inline([
         for (var i = 0; i < en.count; i++)
           switch (en.type) {
             3 => inlineData.getUint16(en.valueAt + i * 2, e),
@@ -1327,7 +1328,7 @@ class _RawIfd {
           },
       ]);
     }
-    return _TiffArray.remote(en.valueAt, en.count, en.type);
+    return TiffArray.remote(en.valueAt, en.count, en.type);
   }
 
   Future<TiffIfd?> toIfd(RangeReader r, bool little) async {

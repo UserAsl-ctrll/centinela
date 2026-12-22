@@ -39,7 +39,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
       - name: Estructura de los catálogos
-        if: github.event_name == 'push' || inputs.explore
+        if: inputs.explore
         continue-on-error: true
         run: python3 tool/open_vhr_index.py --explore
       - name: Rastrear las tres fuentes
