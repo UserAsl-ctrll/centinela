@@ -3,6 +3,23 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.63.0: Hoy, noticias en vivo y traductor de verdad (22-12-2026)
+
+- **El traductor funciona.** Al compilar, el optimizador de Android quitaba piezas de
+  Google ML Kit y el APK no podía traducir nada. Ahora la compilación lo comprueba.
+- **Pestaña Hoy:** 19 medios de Europa, EE. UU., mundo árabe, India y China, agrupados en
+  sucesos. Qué pasa, qué te toca, qué hacer, qué es nuevo desde tu última visita.
+- **Cada suceso por dentro:** cómo lo cuenta cada medio, y la IA del móvil compara
+  versiones y contesta preguntas (con un modelo descargado).
+- **Escuchar el parte** con la voz del móvil.
+- **Salud de Centinela:** qué funciona y qué falla, para copiar y pedir ayuda.
+- **Las noticias salen en segundos.** El centro enseña lo que llega en vez de esperar a
+  todas las fuentes, que con mala red no terminaban nunca.
+- **Mundo:** primera foto con lo que conteste en 8 segundos; si algo falla, lo dice.
+- **Satélite de alta resolución:** imágenes abiertas con recuadros, zonas activas,
+  recuento a 10 m, informe cada 48 h y PDF para el cliente con revisión.
+- **Clave de firma fija:** `tool/clave_firma.sh`, para actualizar sin desinstalar.
+
 ## v0.62.0: fuera la cuenta de Telegram (22-12-2026)
 
 - Se quita «Tu cuenta de Telegram» (v0.60): el centro vuelve a leer solo canales públicos,

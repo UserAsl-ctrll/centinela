@@ -83,6 +83,15 @@ void main() {
     expect(NewsDesk.topicOf('Condenados por el asesinato de Maradona'), isNot(NewsTopic.war));
   });
 
+  test('un juicio famoso no gana a un ataque aunque lo cuenten más medios', () {
+    final s = NewsDesk.stories([
+      for (final o in ['A', 'B', 'C', 'D', 'E', 'F']) ref(o, 'Court convicts doctors of Maradona over his death'),
+      for (final o in ['A', 'B', 'C']) ref(o, 'Drone attack kills militia commander in Baghdad'),
+    ], now);
+    expect(s.first.topic, NewsTopic.war);
+    expect(s.last.severe, isFalse);
+  });
+
   test('mapa de noticias de Google', () {
     final o = NewsFeedCollector(NewsFeed.all.firstWhere((f) => f.id == 'brussels-times')).parse(
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"><url><loc>https://x.be/1</loc><news:news>'

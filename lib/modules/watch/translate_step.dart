@@ -159,12 +159,20 @@ class TranslateStep {
         }
       }
       pending = wants.length - n;
+      _translatedSome = _dirty;
     } finally {
       _busy = false;
       publishBook();
       publishState();
+      // Lo recién traducido, al disco: al reabrir sale ya traducido.
+      if (_translatedSome) unawaited(onIdle?.call() ?? Future<void>.value());
+      _translatedSome = false;
     }
   }
+
+  /// Guarda el estado al acabar de traducir (lo pone el módulo).
+  Future<void> Function()? onIdle;
+  bool _translatedSome = false;
 
   Future<Observation?> _observation(Observation o, {required bool summary}) async {
     final e = o.titleEs != null ? null : await translator.toSpanish(o.title, lang: o.lang, detect: o.lang == 'en' || o.sourceId == 'gdelt');

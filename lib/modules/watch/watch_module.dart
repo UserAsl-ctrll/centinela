@@ -98,6 +98,7 @@ class WatchModule implements SurvivalModule {
       if (b != null) store = WatchStore.decode(b);
     } catch (_) {}
     translate?.start(ctx, () => store);
+    translate?.onIdle = save;
     _subs
       ..add(ctx.bus.on<WatchRefresh>().listen((e) => unawaited(cycle(force: true, full: e.full))))
       ..add(

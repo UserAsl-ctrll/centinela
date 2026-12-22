@@ -405,7 +405,8 @@ abstract final class NewsDesk {
           ? topicOf('$text ${g.map((r) => r.summary).join(' ')}')
           : (votes.entries.toList()..sort((a, b) => b.value != a.value ? b.value.compareTo(a.value) : a.key.index.compareTo(b.key.index))).first.key;
       final reach = reachOf(text, home);
-      final severe = severeOf(text);
+      final severe =
+          severeOf(text) && topic != NewsTopic.politics && topic != NewsTopic.tech && topic != NewsTopic.other;
       final age = now.difference(sorted.first.at).inMinutes / 60;
       final weight =
           1 +
@@ -413,8 +414,14 @@ abstract final class NewsDesk {
           0.3 * (blocs - 1) +
           (severe ? 0.6 : 0) +
           (switch (reach) { NewsReach.home => 1.0, NewsReach.europe => 0.5, NewsReach.world => 0.0 }) +
-          (topic == NewsTopic.other ? -0.4 : 0) +
-          (topic == NewsTopic.cyber || topic == NewsTopic.war ? 0.3 : 0);
+          // Centinela va de seguridad: un juicio famoso puede salir en todos
+          // los medios y no por eso encabeza.
+          (switch (topic) {
+            NewsTopic.war || NewsTopic.cyber || NewsTopic.disaster || NewsTopic.health => 0.9,
+            NewsTopic.economy => 0.2,
+            NewsTopic.politics || NewsTopic.tech => reach == NewsReach.world ? -1.0 : -0.2,
+            NewsTopic.other => -1.2,
+          });
       out.add(
         NewsStory(
           id: g.first.id,
@@ -424,7 +431,7 @@ abstract final class NewsDesk {
           reach: reach,
           refs: sorted,
           severe: severe,
-          score: weight * math.pow(0.5, math.max(age, 0) / 10).toDouble(),
+          score: math.max(weight, 0.1) * math.pow(0.5, math.max(age, 0) / 12).toDouble(),
         ),
       );
     }
