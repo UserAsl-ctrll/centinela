@@ -55,9 +55,16 @@ abstract final class Coords {
     return u == null ? null : (zone: u.zone, band: u.band, easting: u.x.round(), northing: u.y.round());
   }
 
-  static ({int zone, String band, double x, double y})? _utm(GeoPoint p) {
+  /// Este y norte en metros dentro de [zone], aunque el punto caiga en la de al
+  /// lado (para dibujar la cuadrícula de una zona hasta el borde de la vista).
+  static (double, double)? utmIn(GeoPoint p, int zone) {
+    final u = _utm(p, zone: zone);
+    return u == null ? null : (u.x, u.y);
+  }
+
+  static ({int zone, String band, double x, double y})? _utm(GeoPoint p, {int? zone}) {
     if (p.lat < -80 || p.lat > 84) return null;
-    final zone = zoneOf(p);
+    zone ??= zoneOf(p);
     final lon0 = _rad((zone - 1) * 6 - 180 + 3.0);
     final phi = _rad(p.lat);
     final n = _a / sqrt(1 - _e2 * pow(sin(phi), 2));

@@ -5,8 +5,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/geo.dart';
+import '../../core/imagery.dart';
 import '../../core/terrain.dart';
 import '../ui/tokens.dart';
+import 'mgrs_grid.dart';
+import 'raster_layer.dart';
 import 'relief.dart';
 import 'world_map.dart';
 
@@ -124,8 +127,17 @@ class WorldMapView extends StatefulWidget {
     this.packs = const [],
     this.track = const [],
     this.onLongPress,
+    this.raster,
+    this.grid = false,
   });
   final WorldMap map;
+
+  /// Capa en imagen encima del mapa propio (satélite, topográfico). Donde aún
+  /// no hay tesela se ve el mapa propio debajo.
+  final RasterTiles? raster;
+
+  /// Cuadrícula militar (UTM/MGRS) encima de todo.
+  final bool grid;
 
   /// Pulsación larga: el punto exacto bajo el dedo.
   final void Function(GeoPoint point)? onLongPress;
@@ -198,7 +210,17 @@ class _WorldMapViewState extends State<WorldMapView> {
           child: RepaintBoundary(
             child: CustomPaint(
               size: size,
-              painter: _MapPainter([widget.map, ...widget.packs], c, widget.track, _cache, _labels, _reliefFor()),
+              painter: _MapPainter(
+                [widget.map, ...widget.packs],
+                c,
+                widget.track,
+                _cache,
+                _labels,
+                _reliefFor(),
+                raster: widget.raster,
+                grid: widget.grid,
+                pixelRatio: MediaQuery.devicePixelRatioOf(context),
+              ),
             ),
           ),
         );
@@ -208,10 +230,26 @@ class _WorldMapViewState extends State<WorldMapView> {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.maps, this.cam, this.track, this.cache, this.labels, this.relief)
-    : palette = Ui.palette,
-      super(repaint: cam);
+  _MapPainter(
+    this.maps,
+    this.cam,
+    this.track,
+    this.cache,
+    this.labels,
+    this.relief, {
+    this.raster,
+    this.grid = false,
+    this.pixelRatio = 1,
+  }) : palette = Ui.palette,
+       super(repaint: raster == null ? cam : Listenable.merge([cam, raster]));
   final Palette palette;
+  final RasterTiles? raster;
+  final bool grid;
+  final double pixelRatio;
+
+  /// La foto aérea lleva los nombres del mapa propio encima (claros, con sombra
+  /// oscura); el topográfico ya trae los suyos.
+  bool get _satellite => raster != null && raster!.source.id == Ign.satellite.id;
   final List<ReliefImage> relief;
   final List<WorldMap> maps;
   final MapController cam;
@@ -249,7 +287,8 @@ class _MapPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    labels.palette = palette; // los textos cacheados llevan el color de la paleta
+    // Los textos cacheados llevan el color de la paleta (clara sobre la foto aérea).
+    labels.palette = _satellite ? Palette.dark : palette;
     canvas.drawRect(Offset.zero & size, Paint()..color = MapColors.ocean);
     final (left, top) = cam.toMercator(Offset.zero, size);
     final (right, bottom) = cam.toMercator(Offset(size.width, size.height), size);
@@ -291,8 +330,10 @@ class _MapPainter extends CustomPainter {
       }
     }
 
+    if (raster case final r?) paintRaster(canvas, size, cam, r, pixelRatio: pixelRatio);
     _paintTrack(canvas, size);
-    _paintLabels(canvas, size, left, top, right, bottom);
+    if (raster == null || _satellite) _paintLabels(canvas, size, left, top, right, bottom);
+    if (grid) MgrsGrid.paint(canvas, size, cam, onImage: _satellite);
   }
 
   void _paintRelief(Canvas canvas, Size size) {
@@ -458,7 +499,12 @@ class _MapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_MapPainter old) =>
-      old.track != track || old.palette != palette || !listEquals(old.maps, maps) || !listEquals(old.relief, relief);
+      old.track != track ||
+      old.palette != palette ||
+      old.raster != raster ||
+      old.grid != grid ||
+      !listEquals(old.maps, maps) ||
+      !listEquals(old.relief, relief);
 }
 
 /// Paths por tesela y tipo, construidos una vez y reutilizados (LRU).

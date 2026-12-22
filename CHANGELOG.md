@@ -3,6 +3,16 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.53.0: mapas de verdad, con capas y sin conexión (22-12-2026)
+
+- **Capas como en Google Maps:** topográfico oficial del IGN (el 1:25.000, por defecto),
+  **satélite** (foto aérea PNOA, hasta 30 cm) o el mapa propio. Botón de capas.
+- **Cuadrícula militar (MGRS)** encima de cualquiera, con sus cifras para leer coordenadas.
+- **Descargar esta zona** para usarla sin cobertura, con el tamaño antes de empezar, la
+  lista de zonas guardadas y borrarlas. Con internet, el mapa se ve solo.
+- Al abrir sin GPS, España y no el mundo; ciudades del mundo en español.
+- Las peticiones de la app ya no llevan el nombre del repositorio en el User-Agent.
+
 ## v0.52.0: relieve, perfil y GPX, como ATAK y OsmAnd (22-12-2026)
 
 Funciones de ATAK, OsmAnd, Organic Maps y CoMaps hechas en Centinela, sin copiar su

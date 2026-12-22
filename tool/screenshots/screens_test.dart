@@ -1,6 +1,7 @@
 // Capturas de las pantallas con datos de ejemplo y fuentes reales.
 // No forma parte de la batería normal de tests. Para regenerarlas:
 //   flutter test tool/screenshots --update-goldens
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -9,6 +10,7 @@ import 'package:centinela/app/keys/user_keys.dart';
 import 'package:centinela/app/library/library.dart';
 import 'package:centinela/app/library/plant_photos.dart';
 import 'package:centinela/app/map/map_view.dart';
+import 'package:centinela/app/map/offline_areas.dart';
 import 'package:centinela/app/map/relief.dart';
 import 'package:centinela/app/map/packs.dart';
 import 'package:centinela/app/map/tile_cache.dart';
@@ -16,6 +18,7 @@ import 'package:centinela/app/map/tile_map.dart';
 import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/sat/sat_service.dart';
 import 'package:centinela/app/screens/ask_screen.dart';
+import 'package:centinela/app/screens/map_layers.dart';
 import 'package:centinela/app/screens/intel_hub.dart';
 import 'package:centinela/app/screens/plant_screen.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
@@ -38,7 +41,9 @@ import 'package:centinela/modules/osint/engine/casebook.dart';
 import 'package:centinela/modules/osint/engine/impact.dart';
 import 'package:centinela/modules/osint/foresight.dart';
 import 'package:centinela/modules/watch/net.dart';
+import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -481,6 +486,17 @@ void _feedWorld(ModuleHost host) {
 
 final _frame = GlobalKey();
 
+/// Teselas reales del IGN guardadas en tool/screenshots/tiles (por el SHA-1 de la URL):
+/// las capturas no dependen de la red. Las que falten se apuntan en faltan.txt y
+/// tool/screenshots/get_tiles.py las descarga.
+Future<Uint8List> _ignTile(String url) async {
+  final name = sha1.convert(utf8.encode(url)).toString().substring(0, 16);
+  final f = File('tool/screenshots/tiles/$name.jpg');
+  if (f.existsSync()) return f.readAsBytesSync();
+  File('tool/screenshots/tiles/faltan.txt').writeAsStringSync('$name $url\n', mode: FileMode.append);
+  throw const TileError('tesela de captura sin guardar');
+}
+
 /// Deja terminar la E/S real (leer fotos del libro, decodificarlas), que el reloj falso de los
 /// tests no avanza.
 Future<void> _settleIo(WidgetTester t) async {
@@ -530,6 +546,8 @@ void main() {
       ..closeSync();
     books = BookLibrary(directory: () async => lib);
     await books.load();
+    TileCache.shared = TileCache(dir: () async => null, fetch: _ignTile);
+    OfflineAreas.shared = OfflineAreas(dir: () async => null);
   });
 
   Future<void> shot(
@@ -540,8 +558,16 @@ void main() {
     bool paused = false, // enciende Radar y Grupo, en pausa en la app
     bool messages = true,
     bool dark = false,
+    MapBase base = MapBase.topo,
+    bool grid = false,
     Future<void> Function(WidgetTester)? before,
   }) async {
+    // Caché y zonas nuevas en cada captura: los futuros de otra prueba se quedan en su
+    // reloj falso y no terminarían nunca.
+    TileCache.shared = TileCache(dir: () async => null, fetch: _ignTile);
+    OfflineAreas.shared = OfflineAreas(dir: () async => null);
+    // ignore: invalid_use_of_visible_for_testing_member
+    SharedPreferences.setMockInitialValues({'map.base': base.name, 'map.grid': grid});
     tester.view.physicalSize = Size(390 * 2, height * 2);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
@@ -575,6 +601,13 @@ void main() {
     _feedWorld(host);
     await tester.pumpAndSettle();
     if (before != null) await before(tester);
+    // Las teselas del mapa se decodifican fuera del reloj falso.
+    if (tab == HomeTab.map) {
+      for (var i = 0; i < 16; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
+        await tester.pump();
+      }
+    }
     debugDisableShadows = false; // sombras reales en las capturas
     await tester.pumpAndSettle();
     await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/$name.png'));
@@ -595,15 +628,38 @@ void main() {
   }
 
   testWidgets('mapa: camino de vuelta', (t) => shot(t, '5_mapa_ruta', HomeTab.map, before: (t) => zoomOut(t, 1)));
-  testWidgets('mapa: detalle de la zona', (t) => shot(t, '5d_mapa_detalle', HomeTab.map, before: (t) => zoomOut(t, -1)));
   testWidgets(
-    'mapa: paquetes de zona',
+    'mapa: detalle de la zona',
+    (t) => shot(t, '5d_mapa_detalle', HomeTab.map, base: MapBase.own, before: (t) => zoomOut(t, -1)),
+  );
+  testWidgets(
+    'mapa: capas',
     (t) => shot(
       t,
-      '5e_mapas_zona',
+      '5e_mapa_capas',
       HomeTab.map,
       before: (t) async {
-        await t.tap(find.byTooltip('Mapas de zona'));
+        await t.tap(find.byTooltip('Capas'));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
+  testWidgets(
+    'mapa: satélite con cuadrícula militar',
+    (t) => shot(t, '5j_mapa_satelite', HomeTab.map, base: MapBase.satellite, grid: true, before: (t) => zoomOut(t, -1)),
+  );
+  testWidgets(
+    'mapa: topográfico con cuadrícula militar',
+    (t) => shot(t, '5l_mapa_militar', HomeTab.map, grid: true),
+  );
+  testWidgets(
+    'mapa: descargar la zona',
+    (t) => shot(
+      t,
+      '5k_mapa_descargar',
+      HomeTab.map,
+      before: (t) async {
+        await t.tap(find.text('Descargar esta zona'));
         await t.pumpAndSettle();
       },
     ),

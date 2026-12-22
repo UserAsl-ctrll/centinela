@@ -202,6 +202,33 @@ evita que nodos ajenos reenvíen o cuenten vuestros paquetes.
 
 ## Mapa sin conexión y camino de vuelta
 
+**Capas, como en Google Maps (v0.53):** botón de capas → **Tipo de mapa**:
+- **Topográfico** (por defecto): el Mapa Topográfico Nacional del IGN. El 1:25.000 llega
+  nítido hasta el zoom 15 (curvas cada 10 m, caminos, fuentes, cortijos, cotas); de lejos,
+  los mapas provinciales y el del mundo del IGN, en español.
+- **Satélite**: la foto aérea del PNOA, hasta ~30 cm por píxel.
+- **Propio**: el mapa vectorial de los paquetes de zona, con relieve sombreado (también
+  fuera de España).
+- **Cuadrícula militar (MGRS)** encima de cualquiera: líneas UTM cada 1 km de cerca (10 km
+  y 100 km de lejos), con sus dos cifras en los bordes y el cuadrado de 100 km («30S WF»),
+  como los mapas del Ejército y ATAK. Se lee la coordenada a ojo: 30S WF 81 73.
+- **Descargar esta zona**: guarda lo que se ve en pantalla (topográfico hasta el zoom 15 y
+  satélite a 1 m o a 50 cm) para usarlo sin cobertura. Antes de empezar dice cuánto
+  ocupará: 10×10 km son ~3 MB de topográfico y ~25 MB de satélite normal. Máximo 80.000
+  teselas por zona. Se guardan aparte de la caché (que se recorta sola) y las zonas que
+  se solapan comparten teselas; al borrar una, se quedan las que usa otra.
+- **Con internet**, el mapa se ve solo y lo visto queda en la caché del móvil (200 MB).
+  En España, sin nada guardado donde miras, la app ofrece «Descargar esta zona».
+- Los mapas del IGN son **CC BY 4.0** (se pueden guardar y redistribuir citando la fuente)
+  y solo cubren España; fuera, el mapa propio y los paquetes de zona.
+- Mientras llega una tesela se ve la del zoom anterior ampliada, y en pantallas densas se
+  usa la del zoom siguiente a media escala: letras a su tamaño, como Google Maps.
+- Código: `lib/core/imagery.dart` (fuentes `Ign`), `lib/app/map/raster_layer.dart` (pintar),
+  `lib/app/map/offline_areas.dart` (zonas), `lib/app/map/mgrs_grid.dart` (cuadrícula),
+  `lib/app/screens/map_layers.dart` (hojas de capas y de descarga).
+- Al abrir sin GPS, el mapa empieza en España, no en el mundo entero, y las ciudades del
+  mapa del mundo van en español (Moscú, El Cairo, Pekín: `NAME_ES` de Natural Earth).
+
 **Mapa del mundo cuantizado:** `assets/map/world.cwm`, de **1,3 MB** (1,0 MB comprimido
 en el APK). Lo genera `tool/worldmap/build_world_map.py` a partir de Natural Earth v5.1.2,
 de dominio público.
@@ -619,9 +646,10 @@ una sola vez:
   presión de las últimas 3 h. Debajo, batería, luz y emergencia. En la cabecera,
   Patrulla/Ahorro y **Ajustes** (tema y módulos). Con el radar encendido, al lado de la
   batería va **Cerca**, que abre el radar.
-- **Mapa** (¿dónde estoy?): mapa topográfico con relieve sin conexión, marcar cualquier sitio
-  con el dedo, coordenadas (grados, UTM y MGRS), perfil y línea de visión, ir a cualquier
-  punto con la brújula, camino de vuelta y GPX/KML para otras apps.
+- **Mapa** (¿dónde estoy?): topográfico del IGN, satélite o mapa propio, cuadrícula militar,
+  zonas descargadas para usar sin conexión, marcar cualquier sitio con el dedo, coordenadas
+  (grados, UTM y MGRS), perfil y línea de visión, ir a cualquier punto con la brújula,
+  camino de vuelta y GPX/KML para otras apps.
 - **Grupo** (¿y los míos?, en pausa): chat de la malla con mensajes rápidos ("Estoy
   bien", "Necesito ayuda"…), privados, ✓✓, personas del grupo y botón SOS.
 - **Saber** (¿cómo se hace?): plantas, remedios, primeros auxilios y los libros.
@@ -679,6 +707,8 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - `cryptography` (Apache-2.0) para el cifrado del grupo.
 - `geolocator` (MIT) para el GPS.
 - Mapa: Natural Earth (dominio público). Generador con `shapely` (BSD-3), que solo se usa al construir.
+- Topográfico (MTN) y foto aérea (PNOA): © Instituto Geográfico Nacional de España, CC BY 4.0. Las
+  teselas de `tool/screenshots/tiles/` (para las capturas) son del IGN, con la misma licencia.
 - Relieve de los paquetes de zona: Copernicus GLO-30, © DLR e.V. 2010-2014 y © Airbus Defence and
   Space GmbH 2014-2018, distribuido por la ESA (uso libre con atribución). Vegetación: ESA WorldCover
   (CC BY 4.0). Curvas con `contourpy` (BSD-3) y lectura del GeoTIFF con `tifffile` (BSD-3) e `imagecodecs`

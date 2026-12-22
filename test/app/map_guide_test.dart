@@ -3,8 +3,10 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:centinela/app/map/map_view.dart';
+import 'package:centinela/app/map/offline_areas.dart';
 import 'package:centinela/app/map/packs.dart';
 import 'package:centinela/app/map/relief.dart';
+import 'package:centinela/app/map/tile_cache.dart';
 import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/screens/map_guide.dart';
 import 'package:centinela/app/screens/map_screen.dart';
@@ -25,6 +27,7 @@ void main() {
     bool pack = false,
     Uint8List? importFile,
     List<(String, String)>? saved,
+    OfflineAreas? areas,
   }) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
@@ -69,6 +72,9 @@ void main() {
               bus: host.bus,
               packs: packs,
               now: () => now,
+              // Sin red ni disco salvo que el test ponga los suyos.
+              areas: areas ?? OfflineAreas(dir: () async => null),
+              tiles: TileCache(dir: () async => null, fetch: (url) async => throw const TileError('sin red')),
               pickPoints: () async => importFile,
               savePoints: (name, bytes, mime) async {
                 saved?.add((name, utf8.decode(bytes)));
@@ -203,5 +209,55 @@ void main() {
     expect(saved.map((f) => f.$1), ['centinela_20261222.gpx', 'centinela_20261222.kml']);
     expect(saved[0].$2, contains('<name>Fuente del cerro</name>'));
     expect(saved[1].$2, contains('<coordinates>-2.1100000,36.8100000,0</coordinates>'));
+  });
+
+  testWidgets('capas: satélite, cuadrícula militar y descargar la zona para usarla sin conexión', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('zonas');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final asked = <String>[];
+    final areas = OfflineAreas(
+      dir: () async => dir,
+      fetch: (url) async {
+        asked.add(url);
+        return Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4]);
+      },
+    );
+    await pumpMap(tester, areas: areas);
+    expect(find.text('Mapa: MTN © IGN · Natural Earth'), findsOneWidget);
+    // En España y sin nada guardado aquí, lo ofrece.
+    expect(find.text('Descargar esta zona'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Capas'));
+    await tester.pumpAndSettle();
+    expect(find.text('Tipo de mapa'), findsOneWidget);
+    await tester.tap(find.text('Satélite'));
+    await tester.tap(find.text('Cuadrícula militar (MGRS)'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isTrue);
+    await tester.tapAt(const Offset(195, 40)); // cerrar la hoja
+    await tester.pumpAndSettle();
+    expect(find.text('Mapa: PNOA © IGN · Natural Earth'), findsOneWidget);
+
+    // Descargar: solo el topográfico, que es poco.
+    await tester.tap(find.text('Descargar esta zona'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'^Lo que ves en pantalla: [\d,]+ km × [\d,]+ km\.$')), findsOneWidget);
+    await tester.tap(find.text('No'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(RegExp(r'^Ocupará unos \d+ (KB|MB) \(\d+ teselas\)\.$')), findsOneWidget);
+    await tester.tap(find.text('Descargar'));
+    for (var i = 0; i < 200 && find.text('Listo').evaluate().isEmpty; i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(find.text('«Zona 1» guardada'), findsOneWidget);
+    expect(asked, isNotEmpty);
+    expect(asked.every((u) => u.contains('mapa-raster?layer=MTN')), isTrue);
+    expect(areas.areas.single.layers.keys, ['ign-mtn']);
+    await tester.tap(find.text('Listo'));
+    await tester.pumpAndSettle();
+    // Ya está guardada: deja de ofrecerla.
+    expect(find.text('Descargar esta zona'), findsNothing);
   });
 }

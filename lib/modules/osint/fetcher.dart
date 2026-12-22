@@ -45,7 +45,7 @@ class HttpJsonFetcher implements JsonFetcher {
   Future<String> _fetch(Uri uri, String accept) async {
     final client = HttpClient()
       ..connectionTimeout = timeout
-      ..userAgent = 'Centinela (app de supervivencia; github.com/UserAsl-ctrll/centinela)';
+      ..userAgent = 'Centinela/1.0 (app de supervivencia)';
     try {
       final req = await client.getUrl(uri).timeout(timeout);
       req.headers.set(HttpHeaders.acceptHeader, accept);

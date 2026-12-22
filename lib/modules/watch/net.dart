@@ -44,7 +44,7 @@ class HttpWatchNet extends WatchNet {
   final Duration timeout;
   final int maxBytes;
 
-  static const userAgent = 'Centinela/1.0 (app personal de preparación ante crisis; github.com/UserAsl-ctrll/centinela)';
+  static const userAgent = 'Centinela/1.0 (app de preparación ante crisis)';
 
   Future<Uint8List> _send(
     String method,

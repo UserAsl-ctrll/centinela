@@ -255,7 +255,7 @@ class TileCache {
     return _http = n;
   }
 
-  static const userAgent = 'Centinela/1.0 (app personal; github.com/UserAsl-ctrll/centinela)';
+  static const userAgent = 'Centinela/1.0 (mapas sin conexión)';
 
   static Future<Uint8List> httpFetch(String url) async {
     final req = await _client.getUrl(Uri.parse(url));

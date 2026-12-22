@@ -333,6 +333,49 @@ class TileSource {
   String cacheKey(int z, int x, int y) => '$id/$z/$x/$y';
 }
 
+/// Mapas oficiales de España del Instituto Geográfico Nacional, libres (CC BY 4.0):
+/// se pueden descargar y guardar para usarlos sin conexión.
+abstract final class Ign {
+  static const _wmts =
+      'style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0'
+      '&Format=image/jpeg&TileMatrix={z}&TileCol={x}&TileRow={y}';
+
+  /// Foto aérea del PNOA: hasta ~30 cm por píxel (zoom 19).
+  static const satellite = TileSource(
+    id: 'ign-pnoa',
+    label: 'Satélite',
+    template: 'https://www.ign.es/wmts/pnoa-ma?layer=OI.OrthoimageCoverage&$_wmts',
+    attribution: 'PNOA © Instituto Geográfico Nacional (CC BY 4.0)',
+    maxZoom: 19,
+    cacheFor: Duration(days: 365),
+    keepStale: true,
+  );
+
+  /// Mapa Topográfico Nacional: el 1:25.000 llega nítido hasta el zoom 15; más
+  /// cerca solo se amplía.
+  static const topo = TileSource(
+    id: 'ign-mtn',
+    label: 'Topográfico',
+    template: 'https://www.ign.es/wmts/mapa-raster?layer=MTN&$_wmts',
+    attribution: 'MTN © Instituto Geográfico Nacional (CC BY 4.0)',
+    maxZoom: 15,
+    cacheFor: Duration(days: 365),
+    keepStale: true,
+  );
+
+  static const all = [satellite, topo];
+
+  /// España (península, Baleares, Canarias, Ceuta y Melilla), en cajas
+  /// oeste, sur, este, norte.
+  static const _boxes = [
+    (-9.6, 35.8, 4.5, 43.9),
+    (-18.4, 27.5, -13.2, 29.5),
+  ];
+
+  static bool covers(double lat, double lon) =>
+      _boxes.any((b) => lon >= b.$1 && lon <= b.$3 && lat >= b.$2 && lat <= b.$4);
+}
+
 /// Mosaico sin nubes de Sentinel-2 de EOX (10 m, zoom 0–14 en Web Mercator).
 /// Gratis para uso no comercial, con atribución (CC BY-NC-SA 4.0).
 abstract final class EoxCloudless {

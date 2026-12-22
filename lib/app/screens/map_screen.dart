@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -12,14 +13,19 @@ import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../../core/geo_files.dart';
+import '../../core/imagery.dart';
 import '../../core/coords.dart';
 import '../../core/sun.dart';
 import '../../core/terrain.dart';
 import '../map/map_view.dart';
+import '../map/offline_areas.dart';
+import '../map/raster_layer.dart';
+import '../map/tile_cache.dart';
 import '../map/packs.dart';
 import '../map/world_map.dart';
 import '../ui/components.dart';
 import 'map_guide.dart';
+import 'map_layers.dart';
 import 'packs_sheet.dart';
 import '../ui/tokens.dart';
 import 'people_sheet.dart';
@@ -67,6 +73,8 @@ class MapScreen extends StatefulWidget {
     this.download,
     this.pickPoints,
     this.savePoints,
+    this.areas,
+    this.tiles,
     this.now = DateTime.now,
   });
   final DateTime Function() now;
@@ -77,6 +85,10 @@ class MapScreen extends StatefulWidget {
   /// Para tests: sustituyen al selector de archivos y a la descarga reales.
   final PickBytes? pick;
   final DownloadBytes? download;
+
+  /// Zonas descargadas y caché de teselas (las pruebas ponen las suyas).
+  final OfflineAreas? areas;
+  final TileCache? tiles;
 
   /// Para tests: importar y exportar puntos (GPX/KML) sin el diálogo real.
   final PickBytes? pickPoints;
@@ -93,6 +105,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   bool _centeredOnce = false;
   bool _wantsCompass = false;
 
+  late final OfflineAreas _areas = widget.areas ?? OfflineAreas.shared;
+  MapBase _base = MapBase.topo;
+  bool _grid = false;
+  RasterTiles? _raster;
+
   @override
   void initState() {
     super.initState();
@@ -100,7 +117,104 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     _compass(true);
     widget.packs.addListener(_packsChanged);
     widget.packs.load();
+    _areas.addListener(_packsChanged);
+    _areas.load();
+    // Sin GPS todavía: España, no el mundo entero.
+    _cam.moveTo(const GeoPoint(40.0, -3.7), zoom: 5.6);
+    _raster = RasterTiles(_base.source!, areas: _areas, cache: widget.tiles);
+    _loadPrefs();
   }
+
+  Future<void> _loadPrefs() async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final base = MapBase.values.where((b) => b.name == p.getString('map.base')).firstOrNull;
+      final grid = p.getBool('map.grid');
+      if (!mounted) return;
+      if (base != null) _setBase(base);
+      if (grid != null) setState(() => _grid = grid);
+    } on Object {
+      // Sin preferencias (pruebas): lo de por defecto.
+    }
+  }
+
+  void _savePref(void Function(SharedPreferences p) write) =>
+      SharedPreferences.getInstance().then(write, onError: (Object _) {});
+
+  void _setBase(MapBase b) {
+    if (_raster != null && _raster!.source == b.source) return;
+    final old = _raster;
+    final src = b.source;
+    setState(() {
+      _base = b;
+      _raster = src == null ? null : RasterTiles(src, areas: _areas, cache: widget.tiles);
+    });
+    // Tras el frame: el pintor viejo aún la tiene.
+    WidgetsBinding.instance.addPostFrameCallback((_) => old?.dispose());
+  }
+
+  /// Lo que se ve en pantalla, en grados: oeste, sur, este, norte.
+  (double, double, double, double) _visibleBox() {
+    final size = _size(context);
+    final (l, t) = _cam.toMercator(Offset.zero, size);
+    final (r, b) = _cam.toMercator(Offset(size.width, size.height), size);
+    final nw = Geo.fromMercator(l.clamp(0.0, 1.0), t.clamp(0.0, 1.0));
+    final se = Geo.fromMercator(r.clamp(0.0, 1.0), b.clamp(0.0, 1.0));
+    return (nw.lon, se.lat, se.lon, nw.lat);
+  }
+
+  void _layersSheet(LocationFix? fix) => showLayersSheet(
+    context,
+    base: _base,
+    grid: _grid,
+    areas: _areas,
+    onBase: (b) {
+      _setBase(b);
+      _savePref((p) => p.setString('map.base', b.name));
+    },
+    onGrid: (v) {
+      setState(() => _grid = v);
+      _savePref((p) => p.setBool('map.grid', v));
+    },
+    onDownload: _downloadSheet,
+    onPacks: () => _packsSheet(fix),
+    onShowArea: (a) {
+      _cam.following = false;
+      final size = _size(context);
+      // El zoom al que cabe la zona entera.
+      final (x0, y0) = Geo.toMercator(GeoPoint(a.north, a.west));
+      final (x1, y1) = Geo.toMercator(GeoPoint(a.south, a.east));
+      final z = log(min(size.width / ((x1 - x0) * 256), size.height / ((y1 - y0) * 256))) / ln2;
+      _cam.set((x0 + x1) / 2, (y0 + y1) / 2, z.clamp(6.0, 16.0));
+    },
+  );
+
+  void _downloadSheet() {
+    final (w, s, e, n) = _visibleBox();
+    showDownloadSheet(
+      context,
+      areas: _areas,
+      west: w,
+      south: s,
+      east: e,
+      north: n,
+      suggestedName: 'Zona ${_areas.areas.length + 1}',
+    );
+  }
+
+  /// Sin mapa guardado aquí (y en España): se ofrece descargarlo.
+  bool get _offerDownload {
+    if (_cam.zoom < 10 || _areas.job != null) return false;
+    final c = Geo.fromMercator(_cam.x, _cam.y);
+    return Ign.covers(c.lat, c.lon) && !_areas.areas.any((a) => a.contains(c.lat, c.lon));
+  }
+
+  String get _attribution => [
+    if (_base == MapBase.topo) 'MTN © IGN',
+    if (_base == MapBase.satellite) 'PNOA © IGN',
+    'Natural Earth',
+    if (widget.packs.packs.isNotEmpty) '© OpenStreetMap · Copernicus',
+  ].join(' · ');
 
   void _packsChanged() => setState(() {});
 
@@ -121,6 +235,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   void dispose() {
     _compass(false);
     widget.packs.removeListener(_packsChanged);
+    _areas.removeListener(_packsChanged);
+    _raster?.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _cam.dispose();
     super.dispose();
@@ -174,6 +290,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 packs: widget.packs.maps,
                 track: track?.points ?? const [],
                 onLongPress: (p) => _markSheet(fix, at: p),
+                raster: _raster,
+                grid: _grid,
               ),
             ),
             Positioned.fill(
@@ -236,7 +354,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     onTap: () => GuideScreen.open(context, widget.board, widget.bus, widget.now, terrain: _terrain),
                   ),
                   const SizedBox(height: 8),
-                  _MapButton(icon: Icons.layers_outlined, tooltip: 'Mapas de zona', onTap: () => _packsSheet(fix)),
+                  _MapButton(icon: Icons.layers_outlined, tooltip: 'Capas', onTap: () => _layersSheet(fix)),
                   const SizedBox(height: 8),
                   _MapButton(
                     icon: Icons.format_list_bulleted_rounded,
@@ -298,6 +416,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 builder: (context, _) => Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (_offerDownload) ...[
+                      SoftChip(
+                        icon: Icons.download_for_offline_outlined,
+                        label: 'Descargar esta zona',
+                        onTap: _downloadSheet,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
                     if (track != null && track.points.length > 1)
                       SoftChip(
                         icon: Icons.route_rounded,
@@ -309,7 +435,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     _ScaleBar(cam: _cam),
                     const SizedBox(height: 2),
                     Text(
-                      widget.packs.packs.isEmpty ? 'Mapa: Natural Earth' : 'Mapa: Natural Earth · © OpenStreetMap · Copernicus',
+                      'Mapa: $_attribution',
                       style: Txt.caption.copyWith(fontSize: 9, letterSpacing: 0),
                     ),
                   ],

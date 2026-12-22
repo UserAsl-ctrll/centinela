@@ -165,13 +165,17 @@ def build_tileset(tile_z, min_zoom, layers, cache):
         feats = load(name, cache)
         print(f'  z{tile_z} {name}: {len(feats)} elementos', file=sys.stderr)
         if kind == PLACE:
+            # Nombres en español: la versión completa de los lugares trae NAME_ES.
+            es = {f['properties']['NE_ID']: f['properties'].get('NAME_ES')
+                  for f in load('ne_10m_populated_places', cache)}
             for f in feats:
                 p = f['properties']
                 mx, my = mercator(f['geometry']['coordinates'][0], f['geometry']['coordinates'][1])
                 tx, ty = min(n - 1, int(mx * n)), min(n - 1, int(my * n))
                 layer = tiles.setdefault((tx, ty), {}).setdefault(kind, Layer(kind))
                 layer.add_place((mx * n - tx) * EXTENT, (my * n - ty) * EXTENT,
-                                p.get('min_zoom') or 10, p.get('name') or p.get('nameascii') or '')
+                                p.get('min_zoom') or 10,
+                                es.get(p.get('ne_id')) or p.get('name') or p.get('nameascii') or '')
             continue
         polygon = kind in POLYGON_KINDS
         tol = 0.6 / EXTENT / n  # simplifica a la resolución final antes de recortar

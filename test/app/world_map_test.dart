@@ -55,6 +55,8 @@ void main() {
       }
     }
     expect(names.length, greaterThan(7000));
-    expect(names, containsAll(['Madrid', 'Tokyo', 'São Paulo', 'Reykjavík']));
+    // En español (NAME_ES de Natural Earth).
+    expect(names, containsAll(['Madrid', 'Tokio', 'São Paulo', 'Reikiavik', 'Moscú', 'El Cairo', 'Pekín']));
+    expect(names, isNot(contains('Moscow')));
   });
 }
