@@ -9,6 +9,7 @@ import 'package:centinela/app/keys/user_keys.dart';
 import 'package:centinela/app/library/library.dart';
 import 'package:centinela/app/library/plant_photos.dart';
 import 'package:centinela/app/map/map_view.dart';
+import 'package:centinela/app/map/relief.dart';
 import 'package:centinela/app/map/packs.dart';
 import 'package:centinela/app/map/tile_cache.dart';
 import 'package:centinela/app/map/tile_map.dart';
@@ -503,6 +504,13 @@ void main() {
     File('test/fixtures/cabo_de_gata.cwp').copySync('${dir.path}/cabo_de_gata.cwp');
     packs = PackLibrary(directory: () async => dir);
     await packs.load();
+    // El relieve sombreado se calcula aparte: aquí, antes de las capturas.
+    for (final m in packs.maps) {
+      if (m.terrain case final g?) {
+        await ReliefImage.obtain(g, dark: false);
+        await ReliefImage.obtain(g, dark: true);
+      }
+    }
     plants = PlantBook.fromAssets(
       plants: File('assets/saber/plantas.json').readAsStringSync(),
       poisons: File('assets/saber/venenosas.json').readAsStringSync(),

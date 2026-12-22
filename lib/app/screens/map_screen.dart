@@ -1,4 +1,9 @@
+import 'dart:convert';
 import 'dart:math';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
+import 'package:file_picker/file_picker.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -6,8 +11,10 @@ import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
+import '../../core/geo_files.dart';
 import '../../core/coords.dart';
 import '../../core/sun.dart';
+import '../../core/terrain.dart';
 import '../map/map_view.dart';
 import '../map/packs.dart';
 import '../map/world_map.dart';
@@ -37,6 +44,18 @@ String fmtDistance(double m) => m < 1000
     ? '${fmt1(m / 1000)} km'
     : '${(m / 1000).round()} km';
 
+/// Guarda un archivo donde elija la persona; false si cancela.
+typedef SaveBytes = Future<bool> Function(String fileName, Uint8List bytes, String mimeType);
+
+Future<bool> saveWithDialog(String fileName, Uint8List bytes, String mimeType) async =>
+    await FilePicker.saveFile(fileName: fileName, bytes: bytes, mimeType: mimeType, dialogTitle: 'Guardar puntos') !=
+    null;
+
+Future<Uint8List?> pickPointsFile() async {
+  final f = await FilePicker.pickFile(dialogTitle: 'Elige un archivo GPX, KML o KMZ');
+  return f?.readAsBytes();
+}
+
 /// Mapa sin conexión: mundo cuantizado + GPS + puntos + camino de vuelta.
 class MapScreen extends StatefulWidget {
   const MapScreen({
@@ -46,6 +65,8 @@ class MapScreen extends StatefulWidget {
     required this.packs,
     this.pick,
     this.download,
+    this.pickPoints,
+    this.savePoints,
     this.now = DateTime.now,
   });
   final DateTime Function() now;
@@ -56,6 +77,10 @@ class MapScreen extends StatefulWidget {
   /// Para tests: sustituyen al selector de archivos y a la descarga reales.
   final PickBytes? pick;
   final DownloadBytes? download;
+
+  /// Para tests: importar y exportar puntos (GPX/KML) sin el diálogo real.
+  final PickBytes? pickPoints;
+  final SaveBytes? savePoints;
 
   @override
   State<MapScreen> createState() => _MapScreenState();
@@ -122,6 +147,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // La brújula publica al menos cada segundo: una lectura vieja ya no vale.
     final heading = freshHeading(b, widget.now());
     final target = navTarget(b);
+    final terrain = _terrain;
     // Mi gente: la última posición de cada uno en las últimas 24 h.
     final people = PeopleSheet.latestPositions(
       b.recent<PeerPosition>().where((p) => widget.now().difference(p.at) < const Duration(hours: 24)),
@@ -189,8 +215,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
                   child: GestureDetector(
-                    onTap: () => GuideScreen.open(context, widget.board, widget.bus, widget.now),
-                    child: _InfoCard(fix: fix, heading: heading, target: target),
+                    onTap: () => GuideScreen.open(context, widget.board, widget.bus, widget.now, terrain: _terrain),
+                    child: _InfoCard(
+                      fix: fix,
+                      heading: heading,
+                      target: target,
+                      profile: fix == null || target == null ? null : terrain.profile(fix.point, target.point),
+                    ),
                   ),
                 ),
               ),
@@ -202,7 +233,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 children: [
                   CompassButton(
                     heading: heading,
-                    onTap: () => GuideScreen.open(context, widget.board, widget.bus, widget.now),
+                    onTap: () => GuideScreen.open(context, widget.board, widget.bus, widget.now, terrain: _terrain),
                   ),
                   const SizedBox(height: 8),
                   _MapButton(icon: Icons.layers_outlined, tooltip: 'Mapas de zona', onTap: () => _packsSheet(fix)),
@@ -222,6 +253,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         _cam.moveTo(p, zoom: max(_cam.zoom, 14));
                         _markSheet(fix, at: p);
                       },
+                      onExport: _export,
+                      onImport: _import,
                     ),
                   ),
                   const SizedBox(height: 16),
@@ -305,6 +338,72 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     download: widget.download ?? downloadPack,
   );
 
+  void _say(String text) =>
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(text)));
+
+  /// Puntos y camino a GPX o KML, para abrirlos en OsmAnd, Organic Maps, ATAK…
+  Future<void> _export(String format) async {
+    final b = widget.board;
+    final points = b.latest<WaypointsChanged>()?.waypoints ?? const <Waypoint>[];
+    final track = b.latest<TrackChanged>()?.points ?? const <GeoPoint>[];
+    final text = format == 'kml'
+        ? GeoFiles.kml(points, track: track)
+        : GeoFiles.gpx(points, track: track, now: widget.now());
+    final t = widget.now();
+    final name =
+        'centinela_${t.year}${t.month.toString().padLeft(2, '0')}${t.day.toString().padLeft(2, '0')}.$format';
+    final mime = format == 'kml' ? 'application/vnd.google-earth.kml+xml' : 'application/gpx+xml';
+    try {
+      final saved = await (widget.savePoints ?? saveWithDialog)(name, Uint8List.fromList(utf8.encode(text)), mime);
+      if (saved && mounted) _say('Guardado $name: ${points.length} puntos${track.length > 1 ? ' y el camino' : ''}.');
+    } on Object {
+      if (mounted) _say('No se pudo guardar el archivo.');
+    }
+  }
+
+  /// Puntos de un GPX, KML o KMZ de otra app (o de otro Centinela).
+  Future<void> _import() async {
+    final Uint8List? bytes;
+    try {
+      bytes = await (widget.pickPoints ?? pickPointsFile)();
+    } on Object {
+      if (mounted) _say('No se pudo abrir el archivo.');
+      return;
+    }
+    if (bytes == null) return;
+    var data = bytes;
+    // KMZ = un KML dentro de un zip.
+    if (bytes.length > 4 && bytes[0] == 0x50 && bytes[1] == 0x4B) {
+      try {
+        final kml = ZipDecoder().decodeBytes(bytes).files.where((f) => f.name.toLowerCase().endsWith('.kml')).first;
+        data = kml.content;
+      } on Object {
+        if (mounted) _say('El KMZ no trae ningún KML dentro.');
+        return;
+      }
+    }
+    final List<({String name, GeoPoint point, WaypointKind kind})> found;
+    try {
+      found = GeoFiles.readPoints(utf8.decode(data, allowMalformed: true));
+    } on FormatException catch (e) {
+      if (mounted) _say(e.message);
+      return;
+    }
+    const most = 500;
+    for (final p in found.take(most)) {
+      widget.bus.publish(MarkWaypoint(source: 'ui', at: widget.now(), kind: p.kind, name: p.name, point: p.point));
+    }
+    if (!mounted) return;
+    _say(
+      found.isEmpty
+          ? 'El archivo no tiene puntos (las rutas y caminos no se importan).'
+          : 'Importados ${min(found.length, most)} puntos${found.length > most ? ' (de ${found.length})' : ''}.',
+    );
+  }
+
+  /// Las alturas de los paquetes instalados (vacío si no traen).
+  Terrain get _terrain => Terrain([for (final m in widget.packs.maps) ?m.terrain]);
+
   /// Guía hacia [w] (el mapa, la tarjeta de arriba y la pantalla de brújula).
   void _goTo(Waypoint w) => widget.bus.publish(NavTargetChanged(source: 'ui', at: widget.now(), waypointId: w.id));
 
@@ -317,6 +416,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final name = TextEditingController();
     var kind = here ? WaypointKind.camp : WaypointKind.other;
     final d = fix == null || here ? null : Geo.distanceM(fix.point, point);
+    final profile = fix == null || here ? null : _terrain.profile(fix.point, point);
+    final altitude = _terrain.at(point);
 
     void mark(BuildContext ctx, {required bool go}) {
       final id = Waypoint.newId(widget.now());
@@ -348,10 +449,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 Text(
                   d == null
                       ? 'Se guarda en el móvil. Funciona sin cobertura.'
+                            '${altitude == null ? '' : ' Altitud: ${altitude.round()} m.'}'
                       : '${fmtDistance(d)} en línea recta al ${Geo.compass(Geo.bearingDeg(fix!.point, point))} '
-                            '(${Geo.bearingDeg(fix.point, point).round()}°) · ≈ ${fmtDuration(Geo.walkMinutes(d))} andando.',
+                            '(${Geo.bearingDeg(fix.point, point).round()}°) · '
+                            '≈ ${fmtDuration(profile?.walkMinutes ?? Geo.walkMinutes(d))} andando.',
                   style: Txt.bodySoft,
                 ),
+                if (profile != null) ...[
+                  const SizedBox(height: 12),
+                  TerrainSummary(profile: profile),
+                ],
                 const SizedBox(height: 12),
                 CoordsBlock(point: point),
                 const SizedBox(height: 16),
@@ -528,7 +635,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   onPressed: () {
                     _goTo(w);
                     Navigator.pop(ctx);
-                    GuideScreen.open(context, widget.board, widget.bus, widget.now);
+                    GuideScreen.open(context, widget.board, widget.bus, widget.now, terrain: _terrain);
                   },
                   style: FilledButton.styleFrom(backgroundColor: Ui.ink),
                   child: const Text('Ir aquí'),
@@ -581,10 +688,13 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 }
 
 class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.fix, required this.heading, required this.target});
+  const _InfoCard({required this.fix, required this.heading, required this.target, this.profile});
   final LocationFix? fix;
   final HeadingChanged? heading;
   final Waypoint? target;
+
+  /// Con relieve, el tiempo tiene en cuenta las cuestas.
+  final Profile? profile;
 
   @override
   Widget build(BuildContext context) {
@@ -616,7 +726,8 @@ class _InfoCard extends StatelessWidget {
           ),
         ),
         camp.kind == WaypointKind.camp ? 'Vuelta a ${camp.name}' : 'Hacia ${camp.name}',
-        '${fmtDistance(d)} · ${Geo.compass(brg)} · ≈ ${fmtDuration(Geo.walkMinutes(d))} andando',
+        '${fmtDistance(d)} · ${Geo.compass(brg)} · ≈ ${fmtDuration(profile?.walkMinutes ?? Geo.walkMinutes(d))} andando'
+            '${profile == null || profile!.ascentM < 20 ? '' : ' · ↑${profile!.ascentM.round()} m'}',
         hint: h == null ? null : _turnHint(h, turn),
       );
     } else {

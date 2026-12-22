@@ -249,6 +249,7 @@ paquete de la zona a la que se va.
 
 | Zona de prueba | Superficie | Contenido | Tamaño |
 |---|---|---|---|
+| Cabo de Gata (Almería), v0.52 | ~1.000 km² | lo de v0.51 + rejilla de alturas de 90 m (480×300) | 1,8 MB |
 | Cabo de Gata (Almería), v0.51 | ~1.000 km² | 10.600 tramos, 23.600 edificios, 1.700 curvas, 988 cotas | 1,8 MB |
 | Cabo de Gata (Almería), antes | ~1.000 km² | 10.600 tramos | 418 KB |
 
@@ -268,6 +269,30 @@ paquete de la zona a la que se va.
   tiempo andando y «Gira 35° a la izquierda» o «De frente: sigue recto». Avisa cuando
   has llegado (a menos del error del GPS, mínimo 15 m). Sin destino es una brújula.
 - **Mis puntos:** todos, del más cercano al más lejano, con «Ir aquí» en cada uno.
+
+**Lo que se tomó de ATAK, OsmAnd, Organic Maps y CoMaps (v0.52):** sus funciones, no su
+código (ATAK y OsmAnd son GPL-3.0; Centinela es privada y no copia código GPL ni AGPL).
+Todo está escrito aquí y usa datos abiertos.
+- **Relieve sombreado** (como OsmAnd): los paquetes llevan al final una sección `DEM1`
+  con las alturas cada 3″ (~90 m, media de 3×3 celdas de Copernicus de 30 m), en enteros
+  comprimidos: unos 70 KB por paquete. La app la sombrea con luz del noroeste en un hilo
+  aparte (`lib/app/map/relief.dart`) y la pinta bajo las curvas desde zoom 8. Las apps
+  antiguas ignoran esa sección y los paquetes antiguos se siguen leyendo.
+- **Altitud, perfil y línea de visión** (como ATAK): al marcar un sitio o ir hacia él se
+  ve la altitud de los dos extremos, cuánto se sube y se baja, el perfil del terreno y si
+  el punto **se ve desde aquí** o qué lo tapa («No se ve: lo tapa el terreno a 90 m (52 m)»),
+  con ojos a 1,7 m, curvatura terrestre y refracción. El tiempo andando usa la regla de
+  Tobler con las cuestas reales; la tarjeta de arriba añade «↑112 m». Está en
+  `lib/core/terrain.dart`; las alturas se contrastaron con las cotas de los vértices del
+  paquete (más del 85 % a menos de 40 m, la rejilla promedia las cimas).
+- **MGRS** (la cuadrícula de ATAK y la OTAN) junto a grados, GMS y UTM, y también se
+  puede escribir para ir a ella («30S WF 78188 74408»). Comprobado con la librería `mgrs`.
+- **GPX y KML** (lo que leen OsmAnd, Organic Maps, CoMaps, ATAK y Google Earth): en
+  **Mis puntos**, **Exportar GPX** o **Exportar KML** guarda todos los puntos y tu camino;
+  **Importar GPX o KML** (o KMZ) añade los puntos de otra app, hasta 500, adivinando si es
+  agua, refugio, peligro o vehículo por el nombre o el símbolo. Las rutas no se importan.
+- No se integró: los mapas soviéticos de RMaps (licencia poco clara y en imagen, no
+  vector) ni World Monitor (AGPL, y la app ya tiene su vigía y no quiere mapas del mundo).
 
 **Cómo se instala:**
 - En la app: Mapa → botón de capas → **Mapas disponibles para descargar** (catálogo
@@ -594,8 +619,9 @@ una sola vez:
   presión de las últimas 3 h. Debajo, batería, luz y emergencia. En la cabecera,
   Patrulla/Ahorro y **Ajustes** (tema y módulos). Con el radar encendido, al lado de la
   batería va **Cerca**, que abre el radar.
-- **Mapa** (¿dónde estoy?): mapa topográfico sin conexión, marcar cualquier sitio con el
-  dedo, coordenadas (grados y UTM), ir a cualquier punto con la brújula y camino de vuelta.
+- **Mapa** (¿dónde estoy?): mapa topográfico con relieve sin conexión, marcar cualquier sitio
+  con el dedo, coordenadas (grados, UTM y MGRS), perfil y línea de visión, ir a cualquier
+  punto con la brújula, camino de vuelta y GPX/KML para otras apps.
 - **Grupo** (¿y los míos?, en pausa): chat de la malla con mensajes rápidos ("Estoy
   bien", "Necesito ayuda"…), privados, ✓✓, personas del grupo y botón SOS.
 - **Saber** (¿cómo se hace?): plantas, remedios, primeros auxilios y los libros.
@@ -655,7 +681,8 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - Mapa: Natural Earth (dominio público). Generador con `shapely` (BSD-3), que solo se usa al construir.
 - Relieve de los paquetes de zona: Copernicus GLO-30, © DLR e.V. 2010-2014 y © Airbus Defence and
   Space GmbH 2014-2018, distribuido por la ESA (uso libre con atribución). Vegetación: ESA WorldCover
-  (CC BY 4.0). Curvas con `contourpy` (BSD-3) y lectura del GeoTIFF con `tifffile` (BSD-3), solo al construir.
+  (CC BY 4.0). Curvas con `contourpy` (BSD-3) y lectura del GeoTIFF con `tifffile` (BSD-3) e `imagecodecs`
+  (BSD-3), solo al construir. Formatos GPX (dominio público, Topografix) y KML (OGC), sin librerías nuevas.
 - Paquetes de zona: datos © OpenStreetMap (ODbL) vía Overture Maps. Generador con `pyarrow` (Apache-2.0),
   `requests` (Apache-2.0) y `numpy` (BSD-3), que solo se usan al construir. En la app, `file_picker` (MIT) y
   `path_provider` (BSD-3).

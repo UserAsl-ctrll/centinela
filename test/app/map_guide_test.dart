@@ -1,7 +1,10 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/map/packs.dart';
+import 'package:centinela/app/map/relief.dart';
 import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/screens/map_guide.dart';
 import 'package:centinela/app/screens/map_screen.dart';
@@ -17,24 +20,44 @@ void main() {
 
   /// Mapa con un host sin módulos: el test hace de módulo de navegación
   /// (guarda los puntos que se marcan y los vuelve a publicar).
-  Future<(ModuleHost, List<AppEvent>)> pumpMap(WidgetTester tester) async {
+  Future<(ModuleHost, List<AppEvent>)> pumpMap(
+    WidgetTester tester, {
+    bool pack = false,
+    Uint8List? importFile,
+    List<(String, String)>? saved,
+  }) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync()));
     final dir = Directory.systemTemp.createTempSync('guia');
     addTearDown(() => dir.deleteSync(recursive: true));
+    if (pack) File('test/fixtures/cabo_de_gata.cwp').copySync('${dir.path}/cabo_de_gata.cwp');
+    final packs = PackLibrary(directory: () async => dir);
     final host = ModuleHost(modules: []);
     final sent = <AppEvent>[];
     final points = <Waypoint>[];
     host.bus.on<MarkWaypoint>().listen((m) {
       sent.add(m);
       points.add(
-        Waypoint(id: m.id!, kind: m.kind, name: m.name!.isEmpty ? 'Punto' : m.name!, point: m.point!, at: now),
+        Waypoint(
+          id: m.id ?? 'p${points.length}',
+          kind: m.kind,
+          name: m.name!.isEmpty ? 'Punto' : m.name!,
+          point: m.point!,
+          at: now,
+        ),
       );
       host.bus.publish(WaypointsChanged(source: 't', at: now, waypoints: List.of(points)));
     });
     host.bus.on<NavTargetChanged>().listen(sent.add);
+    await tester.runAsync(() async {
+      await packs.load();
+      // Paquetes y relieve, antes de pintar y fuera del reloj falso del test.
+      for (final m in packs.maps) {
+        if (m.terrain case final g?) await ReliefImage.obtain(g, dark: false);
+      }
+    });
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
@@ -44,8 +67,13 @@ void main() {
             builder: (_, _) => MapScreen(
               board: host.blackboard,
               bus: host.bus,
-              packs: PackLibrary(directory: () async => dir),
+              packs: packs,
               now: () => now,
+              pickPoints: () async => importFile,
+              savePoints: (name, bytes, mime) async {
+                saved?.add((name, utf8.decode(bytes)));
+                return true;
+              },
             ),
           ),
         ),
@@ -139,5 +167,41 @@ void main() {
     await tester.pump();
     await tester.pump();
     expect(host.blackboard.latest<NavTargetChanged>()!.waypointId, isNull);
+  });
+
+  testWidgets('con el paquete de zona: altitud, desnivel, si se ve y MGRS', (tester) async {
+    await pumpMap(tester, pack: true);
+    await tester.longPressAt(const Offset(195 + 120, 300));
+    await tester.pumpAndSettle();
+    expect(find.text('MGRS'), findsOneWidget);
+    expect(find.textContaining('30S WF '), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^De \d+ m a \d+ m · sube \d+ m, baja \d+ m$')), findsOneWidget);
+    expect(find.textContaining(RegExp(r'^(Se ve desde aquí|No se ve: lo tapa el terreno)')), findsOneWidget);
+  });
+
+  testWidgets('Mis puntos: importa un GPX de otra app y exporta GPX y KML', (tester) async {
+    const gpx = '''<?xml version="1.0"?><gpx version="1.1" xmlns="http://www.topografix.com/GPX/1/1">
+<wpt lat="36.80" lon="-2.10"><name>Fuente del cerro</name></wpt>
+<wpt lat="36.81" lon="-2.11"><name>Cueva</name><sym>Shelter</sym></wpt></gpx>''';
+    final saved = <(String, String)>[];
+    final (_, sent) = await pumpMap(tester, importFile: Uint8List.fromList(utf8.encode(gpx)), saved: saved);
+    await tester.tap(find.byTooltip('Mis puntos'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Importar GPX o KML'));
+    await tester.pumpAndSettle();
+    final marks = sent.whereType<MarkWaypoint>().toList();
+    expect(marks.map((m) => m.name), ['Fuente del cerro', 'Cueva']);
+    expect(marks.map((m) => m.kind), [WaypointKind.water, WaypointKind.shelter]);
+    expect(find.text('Importados 2 puntos.'), findsOneWidget);
+
+    for (final format in ['GPX', 'KML']) {
+      await tester.tap(find.byTooltip('Mis puntos'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Exportar $format'));
+      await tester.pumpAndSettle();
+    }
+    expect(saved.map((f) => f.$1), ['centinela_20261222.gpx', 'centinela_20261222.kml']);
+    expect(saved[0].$2, contains('<name>Fuente del cerro</name>'));
+    expect(saved[1].$2, contains('<coordinates>-2.1100000,36.8100000,0</coordinates>'));
   });
 }

@@ -381,9 +381,38 @@ def read_dem(bbox):
     return grid, x0, y1, step
 
 
-def contours(bbox):
+def dem_section(dem, bbox):
+    """Rejilla de alturas para la app (sombreado, altitud, perfil, línea de visión).
+
+    'DEM1' u16 columnas, u16 filas, 4×f64 oeste, sur, este, norte (bordes de la rejilla),
+    u32 bytes, y zlib de int16 LE en metros, por filas de norte a sur, cada valor como
+    diferencia con el de su izquierda (el primero de cada fila, con el primero de la
+    anterior): el terreno cambia poco de una celda a la siguiente y así comprime mucho.
+    Celdas de 3″ (~90 m): la media de 3×3 celdas de 1″ del modelo de 30 m.
+    """
+    import zlib
+    grid, x0, y1, step = dem
+    w, s, e, n = bbox
+    k = 3
+    c0, r0 = int((w - x0) / step), int((y1 - n) / step)
+    cols, rows = int((e - w) / step) // k, int((n - s) / step) // k
+    sub = grid[r0:r0 + rows * k, c0:c0 + cols * k]
+    rows, cols = sub.shape[0] // k, sub.shape[1] // k
+    sub = sub[:rows * k, :cols * k].reshape(rows, k, cols, k).mean(axis=(1, 3))
+    q = np.clip(np.round(sub), -500, 9000).astype(np.int32)
+    d = np.empty_like(q)
+    d[:, 1:] = q[:, 1:] - q[:, :-1]
+    d[1:, 0] = q[1:, 0] - q[:-1, 0]
+    d[0, 0] = q[0, 0]
+    raw = zlib.compress(d.astype('<i2').tobytes(), 9)
+    gw, gn = x0 + c0 * step, y1 - r0 * step
+    ge, gs = gw + cols * k * step, gn - rows * k * step
+    print(f'  alturas: {cols}×{rows} celdas de 3″, {len(raw) / 1024:.0f} KB', file=sys.stderr)
+    return b'DEM1' + struct.pack('<HH4dI', cols, rows, gw, gs, ge, gn, len(raw)) + raw
+
+
+def contours(dem):
     """Curvas de nivel cada 10 m (maestras cada 50 m) y cotas a lo largo de las maestras."""
-    dem = read_dem(bbox)
     lines = {CONTOUR: [], CONTOUR_MAJOR: []}
     labels = []
     if dem is None:
@@ -503,8 +532,9 @@ def main():
         sys.exit('Región demasiado grande (máx. 4 grados², p. ej. 2°×2°). Divídela en varias.')
     print(f'{args.name}: {bbox}', file=sys.stderr)
     lines, points = collect(bbox)
-    if not args.no_relief:
-        relief_lines, labels = contours(bbox)
+    dem = None if args.no_relief else read_dem(bbox)
+    if dem is not None:
+        relief_lines, labels = contours(dem)
         lines.update(relief_lines)
         points += labels
     detail_lines, places = land_detail(bbox)
@@ -520,6 +550,9 @@ def main():
         'format': 2,
     }, ensure_ascii=False).encode('utf-8')
     data = b'CWP1' + varint(len(meta)) + meta + body
+    if dem is not None:
+        # Al final: las versiones anteriores de la app leen las teselas y no miran lo que sigue.
+        data += dem_section(dem, bbox)
     out = args.out or re.sub(r'[^a-z0-9]+', '_', args.name.lower()).strip('_') + '.cwp'
     with open(out, 'wb') as f:
         f.write(data)

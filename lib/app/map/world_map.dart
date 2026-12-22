@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../../core/geo.dart';
+import '../../core/terrain.dart';
 
 /// Tipos de capa (mismos códigos que tool/worldmap y tool/trailpack).
 abstract final class MapKind {
@@ -180,9 +181,12 @@ class PackInfo {
 /// Mapa vectorial cuantizado: el del mundo (CWM1) o un paquete regional (CWP1,
 /// misma estructura con una cabecera [info]). Ver tool/worldmap y tool/trailpack.
 class WorldMap {
-  WorldMap(this.tilesets, [this.info]);
+  WorldMap(this.tilesets, [this.info, this.terrain]);
   final List<MapTileset> tilesets;
   final PackInfo? info;
+
+  /// Alturas del paquete (desde v0.52), o null en los anteriores.
+  final ElevationGrid? terrain;
 
   static WorldMap parse(Uint8List data) {
     if (data.length < 5) throw const FormatException('Archivo vacío o incompleto');
@@ -213,7 +217,12 @@ class WorldMap {
       }
       sets.add(MapTileset(tileZ, minZoom, extent, kinds, raw));
     }
-    return WorldMap(sets, info);
+    // Detrás de las teselas puede venir la rejilla de alturas.
+    ElevationGrid? terrain;
+    if (r.remaining >= 44 && String.fromCharCodes(Uint8List.sublistView(data, r.pos, r.pos + 4)) == 'DEM1') {
+      terrain = ElevationGrid.parse(Uint8List.sublistView(data, r.pos));
+    }
+    return WorldMap(sets, info, terrain);
   }
 
   /// Decodifica todas las teselas: si el archivo está dañado, falla aquí

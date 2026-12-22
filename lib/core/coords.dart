@@ -51,6 +51,11 @@ abstract final class Coords {
 
   /// UTM: zona, banda, este y norte en metros. Null fuera de 80° S–84° N.
   static ({int zone, String band, int easting, int northing})? utm(GeoPoint p) {
+    final u = _utm(p);
+    return u == null ? null : (zone: u.zone, band: u.band, easting: u.x.round(), northing: u.y.round());
+  }
+
+  static ({int zone, String band, double x, double y})? _utm(GeoPoint p) {
     if (p.lat < -80 || p.lat > 84) return null;
     final zone = zoneOf(p);
     final lon0 = _rad((zone - 1) * 6 - 180 + 3.0);
@@ -79,13 +84,58 @@ abstract final class Coords {
                     (61 - 58 * t + t * t + 600 * c - 330 * _ep2) * pow(a, 6) / 720));
     if (p.lat < 0) y += 10000000;
     final band = _bands[((p.lat + 80) / 8).floor().clamp(0, 20)];
-    return (zone: zone, band: band, easting: x.round(), northing: y.round());
+    return (zone: zone, band: band, x: x, y: y);
   }
 
   /// "30S 584123 4074456"
   static String utmText(GeoPoint p) {
     final u = utm(p);
     return u == null ? '—' : '${u.zone}${u.band} ${u.easting} ${u.northing}';
+  }
+
+  static const _mgrsRows = 'ABCDEFGHJKLMNPQRSTUV';
+  static const _mgrsCols = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'];
+
+  /// MGRS (el de la OTAN y ATAK), al metro: "30S WF 78188 74408". Las cifras se
+  /// truncan, no se redondean, como manda la norma: el punto queda dentro del
+  /// cuadrado de 1 m que nombran.
+  static String? mgrs(GeoPoint p) {
+    final u = _utm(p);
+    if (u == null) return null;
+    final set = (u.zone - 1) % 3; // columnas: se repiten cada 3 zonas
+    final e100 = (u.x / 100000).floor(), n100 = (u.y / 100000).floor();
+    if (e100 < 1 || e100 > 8) return null;
+    final col = _mgrsCols[set][e100 - 1];
+    final row = _mgrsRows[(n100 + (u.zone.isEven ? 5 : 0)) % 20];
+    String five(double v) => (v.floor() % 100000).toString().padLeft(5, '0');
+    return '${u.zone}${u.band} $col$row ${five(u.x)} ${five(u.y)}';
+  }
+
+  /// De MGRS a grados; null si no es válido. Admite de 1 a 5 cifras por eje.
+  static GeoPoint? fromMgrs(int zone, String band, String square, String digits) {
+    if (zone < 1 || zone > 60 || digits.length.isOdd || digits.length > 10) return null;
+    final col = _mgrsCols[(zone - 1) % 3].indexOf(square[0]);
+    var row = _mgrsRows.indexOf(square[1]);
+    if (col < 0 || row < 0) return null;
+    row = (row - (zone.isEven ? 5 : 0)) % 20;
+    final k = digits.length ~/ 2;
+    final scale = pow(10, 5 - k).toDouble();
+    final e = (col + 1) * 100000 + (k == 0 ? 0 : int.parse(digits.substring(0, k)) * scale);
+    var n = row * 100000 + (k == 0 ? 0 : int.parse(digits.substring(k)) * scale);
+    // La fila se repite cada 2.000 km: se sube hasta caer en la banda de latitud.
+    final bandIndex = _bands.indexOf(band);
+    if (bandIndex < 0) return null;
+    final north = band.compareTo('N') >= 0;
+    final bandSouth = -80.0 + bandIndex * 8;
+    final lon0 = (zone - 1) * 6 - 180 + 3.0;
+    final minN = _utm(GeoPoint(bandSouth, lon0))!.y;
+    while (n < minN - 100000) {
+      n += 2000000;
+    }
+    final p = fromUtm(zone, north, e.toDouble(), n.toDouble());
+    // Debe caer en su banda (con un margen: los cuadrados cruzan los bordes).
+    if (p.lat < bandSouth - 1 || p.lat > bandSouth + (band == 'X' ? 12 : 8) + 1) return null;
+    return _valid(p);
   }
 
   /// De UTM a grados. [north] = hemisferio norte.
@@ -127,6 +177,16 @@ abstract final class Coords {
   static GeoPoint? parse(String raw) {
     final s = raw.trim().toUpperCase().replaceAll('’', "'").replaceAll('′', "'").replaceAll('″', '"');
     if (s.isEmpty) return null;
+
+    // MGRS: zona + banda, cuadrado de 100 km y de 2 a 10 cifras ("30SWF7818874408").
+    final m = RegExp(r'^(\d{1,2})\s*([C-HJ-NP-X])\s*([A-HJ-NP-Z][A-HJ-NP-V])\s*(\d{1,5})?\s*(\d{1,5})?$').firstMatch(s);
+    if (m != null) {
+      final e = m[4] ?? '', n = m[5] ?? '';
+      // Juntas ("7818874408") o separadas ("78188 74408"): mismas cifras por eje.
+      final digits = n.isEmpty ? e : (e.length == n.length ? '$e$n' : null);
+      if (digits == null) return null;
+      return fromMgrs(int.parse(m[1]!), m[2]!, m[3]!, digits);
+    }
 
     // UTM: zona (1-60) + banda, este y norte.
     final u = RegExp(r'^(\d{1,2})\s*([C-HJ-NP-X])\s+(\d{5,7}(?:[.,]\d+)?)\s*[,;\s]\s*(\d{6,8}(?:[.,]\d+)?)$')

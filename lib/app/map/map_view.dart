@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/geo.dart';
+import '../../core/terrain.dart';
 import '../ui/tokens.dart';
+import 'relief.dart';
 import 'world_map.dart';
 
 /// Carga única del mapa base empaquetado en la app.
@@ -142,6 +144,27 @@ class _WorldMapViewState extends State<WorldMapView> {
   final _labels = _LabelCache();
   double _startZoom = 0;
   Offset _lastFocal = Offset.zero;
+
+  // Relieve sombreado por paquete y tema: se pide una vez y se repinta al llegar.
+  final _asked = <(ElevationGrid, bool)>{};
+
+  List<ReliefImage> _reliefFor() {
+    final dark = Ui.palette.brightness == Brightness.dark;
+    final out = <ReliefImage>[];
+    for (final m in widget.packs) {
+      final g = m.terrain;
+      if (g == null) continue;
+      final img = ReliefImage.cached(g, dark: dark);
+      if (img != null) {
+        out.add(img);
+      } else if (_asked.add((g, dark))) {
+        ReliefImage.obtain(g, dark: dark).then((_) {
+          if (mounted) setState(() {});
+        });
+      }
+    }
+    return out;
+  }
   Offset? _doubleTapAt;
 
   @override
@@ -175,7 +198,7 @@ class _WorldMapViewState extends State<WorldMapView> {
           child: RepaintBoundary(
             child: CustomPaint(
               size: size,
-              painter: _MapPainter([widget.map, ...widget.packs], c, widget.track, _cache, _labels),
+              painter: _MapPainter([widget.map, ...widget.packs], c, widget.track, _cache, _labels, _reliefFor()),
             ),
           ),
         );
@@ -185,8 +208,11 @@ class _WorldMapViewState extends State<WorldMapView> {
 }
 
 class _MapPainter extends CustomPainter {
-  _MapPainter(this.maps, this.cam, this.track, this.cache, this.labels) : palette = Ui.palette, super(repaint: cam);
+  _MapPainter(this.maps, this.cam, this.track, this.cache, this.labels, this.relief)
+    : palette = Ui.palette,
+      super(repaint: cam);
   final Palette palette;
+  final List<ReliefImage> relief;
   final List<WorldMap> maps;
   final MapController cam;
   final List<GeoPoint> track;
@@ -231,6 +257,7 @@ class _MapPainter extends CustomPainter {
     // Caminos más finos al alejarse: a zoom 11 un 45 %, a zoom 15 o más, completos.
     final shrink = ((cam.zoom - 9) / 6).clamp(0.45, 1.0);
     for (final style in _layers) {
+      if (style.kind == MapKind.lake && cam.zoom >= 8) _paintRelief(canvas, size);
       final paint = Paint()
         ..color = style.color
         ..isAntiAlias = true;
@@ -266,6 +293,19 @@ class _MapPainter extends CustomPainter {
 
     _paintTrack(canvas, size);
     _paintLabels(canvas, size, left, top, right, bottom);
+  }
+
+  void _paintRelief(Canvas canvas, Size size) {
+    final paint = Paint()..filterQuality = FilterQuality.medium;
+    for (final r in relief) {
+      final g = r.grid;
+      final (x0, y0) = Geo.toMercator(GeoPoint(g.north, g.west));
+      final (x1, y1) = Geo.toMercator(GeoPoint(g.south, g.east));
+      final dst = Rect.fromPoints(cam.toScreen(x0, y0, size), cam.toScreen(x1, y1, size));
+      if (!dst.overlaps(Offset.zero & size)) continue;
+      final img = r.image;
+      canvas.drawImageRect(img, Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()), dst, paint);
+    }
   }
 
   Iterable<MapTile> _visible(MapTileset set, double left, double top, double right, double bottom) sync* {
@@ -417,7 +457,8 @@ class _MapPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_MapPainter old) => old.track != track || old.palette != palette || !listEquals(old.maps, maps);
+  bool shouldRepaint(_MapPainter old) =>
+      old.track != track || old.palette != palette || !listEquals(old.maps, maps) || !listEquals(old.relief, relief);
 }
 
 /// Paths por tesela y tipo, construidos una vez y reutilizados (LRU).

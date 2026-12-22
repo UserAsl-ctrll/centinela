@@ -8,6 +8,7 @@ import '../../core/coords.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
+import '../../core/terrain.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'map_screen.dart' show WaypointLook, fmtDistance;
@@ -62,34 +63,163 @@ class CoordsBlock extends StatelessWidget {
           row('Grados', Coords.decimal(point)),
           row('GMS', Coords.dms(point)),
           row('UTM', Coords.utmText(point)),
+          if (Coords.mgrs(point) case final m?) row('MGRS', m),
         ],
       ),
     );
   }
 }
 
+/// Lo que dice el terreno entre tú y un punto: altitudes, desnivel, si se ve
+/// desde aquí y el perfil dibujado. Como el perfil de elevación y la línea de
+/// visión de ATAK, con las alturas del paquete de zona.
+class TerrainSummary extends StatelessWidget {
+  const TerrainSummary({super.key, required this.profile});
+  final Profile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = profile;
+    final sight = p.sight;
+    final from = p.points.first.$2, to = p.points.last.$2;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 56,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _ProfilePainter(
+              p,
+              fill: Ui.track,
+              line: Ui.inkSoft,
+              blocked: sight.visible ? null : sight.blockedAtM,
+              mark: Tone.red.fg,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'De ${from.round()} m a ${to.round()} m · sube ${p.ascentM.round()} m, baja ${p.descentM.round()} m',
+          style: Txt.bodySoft.copyWith(fontSize: 12.5),
+        ),
+        const SizedBox(height: 4),
+        Row(
+          children: [
+            Icon(
+              sight.visible ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+              size: 15,
+              color: sight.visible ? Tone.green.fg : Tone.amber.fg,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                sight.visible
+                    ? 'Se ve desde aquí (si nada lo tapa)'
+                    : 'No se ve: lo tapa el terreno a ${fmtDistance(sight.blockedAtM!)} '
+                          '(${sight.blockedHeightM!.round()} m)',
+                style: Txt.label.copyWith(
+                  fontSize: 12.5,
+                  color: sight.visible ? Tone.green.fg : Tone.amber.fg,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class _ProfilePainter extends CustomPainter {
+  _ProfilePainter(this.p, {required this.fill, required this.line, required this.blocked, required this.mark});
+  final Profile p;
+  final Color fill, line, mark;
+  final double? blocked;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // Margen de altura para que lo llano no parezca un muro.
+    final lo = p.minM, hi = max(p.maxM, p.minM + 30);
+    Offset at(double d, double h) =>
+        Offset(d / p.lengthM * size.width, size.height - 2 - (h - lo) / (hi - lo) * (size.height - 6));
+    final top = Path()..moveTo(0, at(0, p.points.first.$2).dy);
+    for (final (d, h) in p.points) {
+      top.lineTo(at(d, h).dx, at(d, h).dy);
+    }
+    final area = Path.from(top)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas
+      ..drawPath(area, Paint()..color = fill)
+      ..drawPath(
+        top,
+        Paint()
+          ..color = line
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 1.6,
+      );
+    // Tu vista (ojos a 1,7 m), hasta donde la corta el terreno.
+    final eye = at(0, p.points.first.$2 + Profile.eyeM), target = at(p.lengthM, p.points.last.$2 + Profile.eyeM);
+    final end = blocked == null ? target : Offset.lerp(eye, target, blocked! / p.lengthM)!;
+    canvas.drawLine(
+      eye,
+      end,
+      Paint()
+        ..color = blocked == null ? line.withValues(alpha: 0.5) : mark
+        ..strokeWidth = 1,
+    );
+    if (blocked != null) canvas.drawCircle(end, 3, Paint()..color = mark);
+  }
+
+  @override
+  bool shouldRepaint(_ProfilePainter old) => old.p != p || old.blocked != blocked || old.fill != fill;
+}
+
 /// Pantalla de guiado: una flecha grande que apunta al destino usando la
 /// brújula del móvil, la distancia y cuánto queda andando. Sin destino, es
 /// una brújula.
 class GuideScreen extends StatelessWidget {
-  const GuideScreen({super.key, required this.board, required this.bus, required this.now, this.onBack});
+  const GuideScreen({
+    super.key,
+    required this.board,
+    required this.bus,
+    required this.now,
+    this.terrain = const Terrain([]),
+    this.onBack,
+  });
   final Blackboard board;
+
+  /// Alturas de los paquetes instalados: perfil, desnivel y tiempo en cuesta.
+  final Terrain terrain;
   final EventBus bus;
   final DateTime Function() now;
   final VoidCallback? onBack;
 
-  static Future<void> open(BuildContext context, Blackboard board, EventBus bus, DateTime Function() now) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(
-          builder: (ctx) => Scaffold(
-            body: ListenableBuilder(
-              listenable: board,
-              builder: (ctx, _) =>
-                  GuideScreen(board: board, bus: bus, now: now, onBack: () => Navigator.of(ctx).maybePop()),
-            ),
+  static Future<void> open(
+    BuildContext context,
+    Blackboard board,
+    EventBus bus,
+    DateTime Function() now, {
+    Terrain terrain = const Terrain([]),
+  }) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (ctx) => Scaffold(
+        body: ListenableBuilder(
+          listenable: board,
+          builder: (ctx, _) => GuideScreen(
+            board: board,
+            bus: bus,
+            now: now,
+            terrain: terrain,
+            onBack: () => Navigator.of(ctx).maybePop(),
           ),
         ),
-      );
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -108,6 +238,8 @@ class GuideScreen extends StatelessWidget {
       bearing = null;
     }
     final arrived = distance != null && distance <= arrivedWithinM(fix!);
+    final profile = target == null || fix == null || arrived ? null : terrain.profile(fix.point, target.point);
+    final minutes = profile?.walkMinutes ?? (distance == null ? null : Geo.walkMinutes(distance));
     // Con brújula, la flecha es relativa al móvil (arriba = de frente).
     // Sin ella, apunta con el norte arriba y hay que orientarse con otra cosa.
     final turn = bearing != null && compassOk ? Geo.turnDeg(h.deg, bearing) : null;
@@ -126,8 +258,7 @@ class GuideScreen extends StatelessWidget {
       subtitle = 'Has llegado (a menos de ${fmtDistance(arrivedWithinM(fix))}).';
     } else {
       title = target.name;
-      subtitle =
-          'Rumbo ${bearing!.round()}° (${Geo.compass(bearing)}) · ≈ ${fmtDuration(Geo.walkMinutes(distance!))} andando';
+      subtitle = 'Rumbo ${bearing!.round()}° (${Geo.compass(bearing)}) · ≈ ${fmtDuration(minutes!)} andando';
     }
 
     final (icon, bg, fg, _) = target == null
@@ -191,6 +322,7 @@ class GuideScreen extends StatelessWidget {
                   Icon(Icons.flag_rounded, size: 48, color: Tone.green.fg),
                 const SizedBox(height: 10),
                 _hint(h, turn, arrived, bearing),
+                if (profile != null) ...[const SizedBox(height: 16), TerrainSummary(profile: profile)],
               ],
             ),
           ),
@@ -472,6 +604,8 @@ Future<void> showPointsSheet(
   required void Function(Waypoint w) onGo,
   required void Function(Waypoint w) onShow,
   required void Function(GeoPoint p) onCoords,
+  required void Function(String format) onExport,
+  required VoidCallback onImport,
 }) {
   final input = TextEditingController();
   String? error;
@@ -538,6 +672,41 @@ Future<void> showPointsSheet(
                 const SizedBox(height: 6),
                 Text(e, style: Txt.bodySoft.copyWith(color: Tone.red.fg, fontSize: 12)),
               ],
+              const SizedBox(height: 16),
+              Caption('Con otras apps de mapas (OsmAnd, Organic Maps, ATAK…)'),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  SoftChip(
+                    icon: Icons.file_download_outlined,
+                    label: 'Importar GPX o KML',
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      onImport();
+                    },
+                  ),
+                  if (sorted.isNotEmpty) ...[
+                    SoftChip(
+                      icon: Icons.ios_share_rounded,
+                      label: 'Exportar GPX',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onExport('gpx');
+                      },
+                    ),
+                    SoftChip(
+                      icon: Icons.ios_share_rounded,
+                      label: 'Exportar KML',
+                      onTap: () {
+                        Navigator.pop(ctx);
+                        onExport('kml');
+                      },
+                    ),
+                  ],
+                ],
+              ),
               const SizedBox(height: 18),
               if (sorted.isEmpty)
                 Text('Aún no has marcado ningún punto.', style: Txt.bodySoft)

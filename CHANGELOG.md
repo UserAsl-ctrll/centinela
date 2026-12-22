@@ -3,6 +3,19 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.52.0: relieve, perfil y GPX, como ATAK y OsmAnd (22-12-2026)
+
+Funciones de ATAK, OsmAnd, Organic Maps y CoMaps hechas en Centinela, sin copiar su
+código (GPL) y con datos abiertos.
+
+- **Relieve sombreado** bajo las curvas de nivel: las montañas se ven de un vistazo, en
+  claro y en oscuro. Los paquetes llevan ahora una rejilla de alturas (~70 KB más).
+- **Altitud, desnivel y perfil** al marcar un sitio y en la brújula, y **si se ve desde
+  donde estás** o qué lo tapa. El tiempo andando cuenta las cuestas.
+- **Coordenadas MGRS** al ver y al escribir.
+- **Exportar e importar GPX y KML** en Mis puntos, para compartir puntos y camino con
+  OsmAnd, Organic Maps, CoMaps, ATAK o Google Earth.
+
 ## v0.51.0: un mapa de verdad para moverse sin red (22-12-2026)
 
 - **Mundo sin mapas:** fuera el mapa del mundo con sucesos y el acceso «Ver el mundo».
