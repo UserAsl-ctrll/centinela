@@ -492,8 +492,7 @@ UMBRA_ROOTS = ('sar-data/', 'open-data/')
 def umbra_collects(limit=None):
     """Las tomas del bucket: cada carpeta con un _GEC.tif y su metadato
     (.stac.v2.json o, en las antiguas, _METADATA.json). El árbol stac/ solo
-    tiene una parte (7561 de unas 17 800), así que se recorren las carpetas.
-    Sin repetidas: la misma toma puede estar en tasks/ y en task-data/."""
+    tiene una parte (7561 de unas 17 800), así que se recorren las carpetas."""
     src = SOURCES['umbra']
     folders = {}
     for root in UMBRA_ROOTS:
@@ -511,18 +510,39 @@ def umbra_collects(limit=None):
                 f['meta'] = key
             elif name.endswith('_SICD.nitf'):
                 f['sicd'] = key
-    out = {}
+    # La misma toma reprocesada sale en tasks/<nombre>/<tarea>/ y en
+    # task-data/<tarea>/ con la hora de la carpeta cambiada en uno o dos
+    # segundos: se queda una por tarea, satélite y hora (±10 s), mejor la que
+    # trae .stac.v2.json.
+    groups = {}
     for folder, f in sorted(folders.items()):
         if 'gec' not in f or ('stac' not in f and 'meta' not in f):
             continue
-        name = f['gec'].rsplit('/', 1)[-1]
-        if name in out:
+        parts = folder.split('/')
+        m = re.match(r'(\d{4}-\d{2}-\d{2}-\d{2}-\d{2}-\d{2})_(UMBRA-\d+)', parts[-1])
+        if not m or len(parts) < 2:
+            groups.setdefault((folder,), []).append((0.0, f))
             continue
-        out[name] = f
-        if limit and len(out) >= limit:
-            break
-    log(f'Umbra: {len(folders)} carpetas, {len(out)} tomas con GEC y metadatos')
-    return list(out.values())
+        t = dt.datetime.strptime(m.group(1), '%Y-%m-%d-%H-%M-%S').replace(tzinfo=dt.timezone.utc).timestamp()
+        groups.setdefault((parts[-2], m.group(2)), []).append((t, f))
+    out = []
+    dupes = 0
+    for items in groups.values():
+        items.sort(key=lambda x: x[0])
+        kept = []
+        for t, f in items:
+            if kept and t - kept[-1][0] <= 10:
+                dupes += 1
+                if 'stac' in f and 'stac' not in kept[-1][1]:
+                    kept[-1] = (t, f)
+                continue
+            kept.append((t, f))
+        out += [f for _, f in kept]
+    out.sort(key=lambda f: f['gec'])
+    if limit:
+        out = out[:limit]
+    log(f'Umbra: {len(folders)} carpetas, {len(out)} tomas con GEC y metadatos ({dupes} repetidas)')
+    return out
 
 
 def umbra_ring_from_meta(meta):
