@@ -1,0 +1,8 @@
+SELECT ?p ?coord ?en ?ar ?he ?pop WHERE {
+  ?p wdt:P17 wd:Q219060; wdt:P625 ?coord; wdt:P31 ?c.
+  VALUES ?c { wd:Q515 wd:Q3957 wd:Q532 wd:Q486972 wd:Q1549591 wd:Q5084 wd:Q12813115 wd:Q1093829 wd:Q3348196 wd:Q123705 wd:Q15715406 wd:Q61509447}
+  OPTIONAL { ?p rdfs:label ?en FILTER(LANG(?en)="en") }
+  OPTIONAL { ?p rdfs:label ?ar FILTER(LANG(?ar)="ar") }
+  OPTIONAL { ?p rdfs:label ?he FILTER(LANG(?he)="he") }
+  OPTIONAL { ?p wdt:P1082 ?pop }
+}

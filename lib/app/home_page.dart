@@ -7,6 +7,7 @@ import '../core/search.dart';
 import 'features.dart';
 import 'library/library.dart';
 import 'map/packs.dart';
+import 'screens/intel_screen.dart';
 import 'screens/family_plan_sheet.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/group_screen.dart';
@@ -21,7 +22,7 @@ class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     required this.host,
-    this.initialTab = HomeTab.world,
+    this.initialTab = HomeTab.intel,
     this.packs,
     this.books,
     this.now = DateTime.now,
@@ -56,6 +57,7 @@ class HomePage extends StatefulWidget {
 
 /// Las pestañas de la barra, en su orden.
 enum HomeTab {
+  intel(Icons.radar_rounded, 'Intel'),
   world(Icons.public_rounded, 'Mundo'),
   panel(Icons.space_dashboard_outlined, 'Panel'),
   map(Icons.map_outlined, 'Mapa'),
@@ -68,7 +70,7 @@ enum HomeTab {
 }
 
 class _HomePageState extends State<HomePage> {
-  late HomeTab _tab = widget.tabs.contains(widget.initialTab) ? widget.initialTab : HomeTab.world;
+  late HomeTab _tab = widget.tabs.contains(widget.initialTab) ? widget.initialTab : HomeTab.intel;
   late final PackLibrary _packs = widget.packs ?? PackLibrary();
 
   /// Vive aquí y no en Saber: una descarga sigue aunque se cambie de pestaña.
@@ -122,6 +124,7 @@ class _HomePageState extends State<HomePage> {
               child: ListenableBuilder(
                 listenable: host.blackboard,
                 builder: (context, _) => switch (_tab) {
+                  HomeTab.intel => IntelScreen(board: host.blackboard, bus: host.bus, now: widget.now),
                   HomeTab.world => WorldScreen(board: host.blackboard, bus: host.bus, now: widget.now),
                   HomeTab.panel => DashboardScreen(
                     host: host,

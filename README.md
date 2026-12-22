@@ -13,6 +13,7 @@ las cruza para generar alertas.
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
+| `channels` | **Centro de inteligencia** (pestaña de inicio, «Intel»): lee canales OSINT públicos de Telegram de todas las partes, sitúa cada mensaje en el mapa por sus coordenadas o los lugares que nombra, lo traduce en el móvil y señala los sitios de los que de pronto se habla mucho | Conexión a internet (sin ella, lo guardado de las últimas 72 h) |
 | `intel` | Reglas que convierten eventos en alertas (tormenta, batería, acercamientos, **que no te pille la noche**) | — |
 | `energy` | Previsión de batería; el núcleo pasa a modo ahorro con < 20 % | Batería |
 | `environment` | Tendencia de presión a 3 h → aviso de tormenta (≥3 hPa/3 h) | Barómetro (si lo hay) |
@@ -35,9 +36,66 @@ Límites reales: el radar mide **distancia aproximada (±50 %), no dirección**,
 solo ve a quien lleve electrónica con Bluetooth. Un radar por ondas Wi-Fi no es
 posible: Android e iOS no dan acceso a esos datos de radio.
 
+## Centro de inteligencia (`channels`)
+
+Es la pestaña de inicio (**Intel**): un mapa con lo que se está contando ahora y, debajo,
+el flujo de mensajes con canal, lado, hora y traducción.
+
+**De dónde sale.** De la vista pública de cada canal de Telegram (`t.me/s/canal`), la misma
+página que ve cualquiera en el navegador: sin cuenta, sin clave y sin pasar por ningún
+servidor nuestro. Vienen de serie 26 canales activos, comprobados uno a uno el 22-12-2026
+(`lib/modules/channels/catalog.dart`), elegidos para tener **todas las partes**:
+
+| Zona | Canales |
+|---|---|
+| Ucrania y Rusia | DeepState, Fuerza Aérea de Ucrania (oficial), Operativo ZSU, Tsaplienko, Ukraine NOW, The Kyiv Independent, Ukrinform (oficial), Ministerio de Defensa ruso (oficial), Rybar, Dva Mayora, WarGonzo, Meduza, BBC Rusa, Military Summary, WarTranslated, Liveuamap |
+| Oriente Medio | IDF (oficial), Abu Ali Express, Quds News Network, Lebanon Update, Middle East Spectator |
+| Mundo | Intel Slava, Clash Report, Bellum Acta, OSINTdefender, DD Geopolitics |
+
+Cada canal lleva una etiqueta (Ucrania, Rusia, prorruso, ruso independiente, Israel,
+Palestina, Líbano, multipolar, agregador) según **se presenta él mismo**; no es un sello de
+fiabilidad. Se dejan fuera los medios con emisión prohibida en la UE y canales que viven de
+anuncios de casinos o se hacen pasar por otros. Con **Canales → Añadir** se sigue
+cualquier canal público (`@nombre` o enlace `t.me`); los de serie se pueden quitar.
+
+**En el mapa.** Cada mensaje se sitúa:
+1. por las **coordenadas** que escriba (decimales, grados o MGRS);
+2. si no, por los **lugares que nombra**, con un diccionario de 98 000 ciudades y pueblos
+   (`assets/intel/places.txt.gz`, 1,1 MB) en ucraniano, ruso, inglés, árabe, hebreo y
+   español, sacado de Overture Maps (divisiones administrativas, ODbL) y Wikidata
+   (Palestina, CC0). Entiende los nombres declinados del ucraniano y el ruso («у
+   Кременчуці», «по Белгороду»). Los pueblos pequeños solo se cuentan en las zonas de
+   guerra y detrás de «en», «cerca de», etc., para no confundir apellidos con aldeas.
+   Un mensaje que nombra más de tres sitios es un resumen y no se pone en un punto.
+   Lo genera `tool/gazetteer/build_gazetteer.py`.
+
+En 609 mensajes reales de estos canales se situaron 143 (el resto no nombra ningún sitio
+concreto: política, vídeos, anuncios). La ficha de cada mensaje dice si el sitio sale de
+coordenadas o de un nombre: **un nombre no garantiza que pasara allí**.
+
+**«Se habla más de lo normal de…».** Un sitio es foco cuando al menos 3 canales-hora lo
+nombran en las últimas 6 h (cada canal cuenta una vez por hora, para que un canal que
+repite no lo infle). Se compara con su media de las 48 h anteriores: «×8 lo normal».
+
+**Traducción.** Con los modelos del traductor del móvil (ML Kit), los mismos del vigía:
+nada sale del teléfono. «Ver original» muestra el texto tal cual.
+
+**Gasto.** Cada minuto mira a qué canales les toca: 8 por vuelta, cada canal como mucho
+cada 15 min (en ahorro, 3 por vuelta y cada hora). Pide solo lo nuevo (`?after=N`): unos
+10-30 KB por canal. Los mensajes se guardan 72 h (máximo 1500) para verlos sin conexión.
+
+**Lo que no hace.** Los **grupos y canales privados** necesitan una cuenta de Telegram:
+la vista pública no los enseña. Leerlos exigiría iniciar sesión con tu cuenta (TDLib), un
+paso aparte. Las fotos y vídeos se ven en miniatura; el vídeo se abre en Telegram.
+
+![Centro de inteligencia](tool/screenshots/goldens/00_intel.png)
+![Foco](tool/screenshots/goldens/00b_intel_foco.png)
+![Mensaje](tool/screenshots/goldens/00c_intel_mensaje.png)
+![Canales](tool/screenshots/goldens/00d_intel_canales.png)
+
 ## Vigía mundial (`osint`)
 
-Es la pestaña principal (**Mundo**). Revisa fuentes abiertas de todo el mundo cada
+Es la pestaña **Mundo**. Revisa fuentes abiertas de todo el mundo cada
 15 min (cada hora en modo Ahorro) y responde a la pregunta *¿está pasando algo que
 deba saber?* antes de que llegue a las noticias.
 
@@ -810,6 +868,11 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
   de cada servicio (AEMET y demás, reutilización citando la fuente) servidos por KDE. Descarga
   con `dart:io`; los avisos CAP se leen con `xml` (MIT).
   Ideas (no código) de Crucix y World Monitor (AGPL-3.0), reescritas en Dart.
+- Centro de inteligencia: los mensajes son de cada canal público de Telegram, que se enlaza en cada uno;
+  la app los lee como un navegador y no los redistribuye. Lugares: Overture Maps, tema `divisions`
+  (datos de OpenStreetMap, ODbL) y Wikidata (CC0) para Palestina. Lectura de la página con `html` (BSD-3).
+  La prueba usa una copia de la página pública de t.me/s/kpszsu (`test/fixtures/telegram_kpszsu.html.gz`) y
+  las capturas, el texto de mensajes reales del 22-12-2026 (`tool/screenshots/intel_fixture.dart`).
 
 ## Historial de versiones
 

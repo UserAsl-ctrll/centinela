@@ -10,6 +10,7 @@ import 'translate/mlkit_engine.dart';
 import 'features.dart';
 import 'night_probe.dart';
 import '../modules/background/background_module.dart';
+import '../modules/channels/channels_module.dart';
 import '../modules/compass/compass_module.dart';
 import '../modules/pdr/pdr_module.dart';
 import '../modules/emergency/emergency_module.dart';
@@ -39,6 +40,8 @@ import '../modules/radar_ble/radar_ble_module.dart';
 List<SurvivalModule> buildModules() {
   // Un solo escáner compartido; solo si algún módulo de Bluetooth está activo.
   final bleHub = Features.radar || Features.group ? UniversalBleScanHub() : null;
+  // Un traductor para el vigía y los canales: comparten modelos y caché.
+  final translator = Translator(engine: MlKitEngine.maybe());
   return [
     IntelModule(),
     WatchModule(
@@ -56,8 +59,10 @@ List<SurvivalModule> buildModules() {
       keys: AppWatchKeys(),
       // Traducción al español en el móvil (ML Kit); fuera de Android/iOS,
       // solo la IA local si la hay.
-      translator: Translator(engine: MlKitEngine.maybe()),
+      translator: translator,
     ),
+    // Centro de inteligencia: canales OSINT de Telegram, situados en el mapa.
+    ChannelsModule(translator: translator),
     EnergyModule(),
     EnvironmentModule(),
     // En pausa hasta la siguiente fase (ver features.dart).

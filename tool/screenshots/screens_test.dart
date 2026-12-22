@@ -49,6 +49,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'intel_fixture.dart';
 import '../../test/support/fake_tiles.dart';
 import '../../test/support/imint_demo.dart';
 
@@ -607,7 +608,7 @@ void main() {
     await tester.pumpAndSettle();
     if (before != null) await before(tester);
     // Las teselas del mapa se decodifican fuera del reloj falso.
-    if (tab == HomeTab.map) {
+    if (tab == HomeTab.map || tab == HomeTab.intel) {
       for (var i = 0; i < 16; i++) {
         await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
         await tester.pump();
@@ -619,6 +620,50 @@ void main() {
     debugDisableShadows = true; // flutter_test exige dejarlo como estaba
   }
 
+  // Centro de inteligencia: mensajes reales de canales OSINT del 22-12-2026.
+  void intel(ModuleHost h) => h.bus.publish(intelFeed(_now));
+  testWidgets('intel', (t) => shot(t, '00_intel', HomeTab.intel, feed: intel));
+  testWidgets(
+    'intel: foco',
+    (t) => shot(
+      t,
+      '00b_intel_foco',
+      HomeTab.intel,
+      feed: intel,
+      before: (t) async {
+        await t.tap(find.text('Kremenchuk').first);
+        await t.pumpAndSettle();
+      },
+    ),
+  );
+  testWidgets(
+    'intel: mensaje',
+    (t) => shot(
+      t,
+      '00c_intel_mensaje',
+      HomeTab.intel,
+      feed: intel,
+      before: (t) async {
+        await t.tap(find.text('Kremenchuk').first);
+        await t.pumpAndSettle();
+        await t.tap(find.text('3')); // el punto del mapa con los 3 mensajes
+        await t.pumpAndSettle();
+      },
+    ),
+  );
+  testWidgets(
+    'intel: canales',
+    (t) => shot(
+      t,
+      '00d_intel_canales',
+      HomeTab.intel,
+      feed: intel,
+      before: (t) async {
+        await t.tap(find.byTooltip('Canales'));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
   testWidgets('mundo', (t) => shot(t, '0_mundo', HomeTab.world));
   testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', HomeTab.world, height: 4200));
   testWidgets('panel', (t) => shot(t, '1_panel', HomeTab.panel, before: _settleIo));

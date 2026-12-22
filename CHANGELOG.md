@@ -3,6 +3,22 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.57.0: centro de inteligencia (22-12-2026)
+
+- **Nueva pantalla de inicio, «Intel»:** el mapa primero, con lo que cuentan ahora 26
+  canales OSINT públicos de Telegram de todas las partes (Ucrania, Rusia, Israel,
+  Palestina, Líbano y agregadores), cada uno con su etiqueta de lado.
+- **Cada mensaje, en su sitio:** por las coordenadas que escribe o por los lugares que
+  nombra (98 000 nombres de ciudades y pueblos en ucraniano, ruso, inglés, árabe, hebreo
+  y español, también declinados: «у Кременчуці» → Kremenchuk). Si el sitio sale del
+  nombre, la ficha lo dice.
+- **«Se habla más de lo normal de…»:** los sitios que de pronto nombran varios canales a la
+  vez, con cuántas veces más que de costumbre. Un toque y el mapa va allí.
+- **Añadir tu canal:** @nombre o enlace t.me. Quitar los que no quieras.
+- Traducción al español en el móvil, sin enviar el texto fuera; «Ver original» siempre.
+- Los mensajes se guardan 72 h para verlos sin conexión. Gasto: se leen 8 canales cada
+  15 min (3 por hora en ahorro), solo lo nuevo; unos 10-30 KB por canal.
+
 ## v0.56.0: datos cifrados en el móvil (22-12-2026)
 
 - **Cifrado (AES-256-GCM)** del camino, los puntos, la identidad, contactos, mensajes y

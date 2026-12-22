@@ -19,15 +19,15 @@ void main() {
   setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
   _themeTests();
 
-  testWidgets('cuatro pestañas a la vista y el buscador al lado; Radar y Grupo, en pausa', (tester) async {
+  testWidgets('cinco pestañas a la vista, el centro de inteligencia primero y el buscador al lado; Radar y Grupo, en pausa', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
     final host = ModuleHost(modules: []);
     await tester.pumpWidget(MaterialApp(theme: buildTheme(), home: HomePage(host: host)));
-    expect(find.text('Vigía mundial'), findsOneWidget);
-    for (final t in [HomeTab.world, HomeTab.panel, HomeTab.map, HomeTab.saber]) {
+    expect(find.text('Centro de inteligencia'), findsOneWidget, reason: 'la app abre en el centro de inteligencia');
+    for (final t in [HomeTab.intel, HomeTab.world, HomeTab.panel, HomeTab.map, HomeTab.saber]) {
       expect(find.byTooltip(t.label), findsOneWidget, reason: '${t.label} siempre en la barra');
     }
     expect(find.byTooltip('Grupo'), findsNothing, reason: 'el grupo por Bluetooth está en pausa');
