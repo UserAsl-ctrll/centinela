@@ -33,6 +33,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures as cf
 import datetime as dt
+import gzip
 import json
 import math
 import os
@@ -89,6 +90,7 @@ SOURCES = {
 }
 
 EXPLORE = False
+BUCKETS = {v['bucket'] for v in SOURCES.values()}
 
 
 def log(*a):
@@ -125,7 +127,7 @@ def get_json(url: str):
 
 
 def https(bucket: str, key: str) -> str:
-    return f'https://{bucket}.s3.{REGION}.amazonaws.com/' + urllib.parse.quote(key)
+    return f'https://{bucket}.s3.{REGION}.amazonaws.com/' + urllib.parse.quote(key, safe='/=')
 
 
 def to_https(href: str, bucket: str, base: str | None = None) -> str:
@@ -134,14 +136,14 @@ def to_https(href: str, bucket: str, base: str | None = None) -> str:
         return ''
     if href.startswith('s3://'):
         b, _, k = href[5:].partition('/')
-        return https(b, k)
+        return https(b, urllib.parse.unquote(k))
     if href.startswith('http://') or href.startswith('https://'):
         m = re.match(r'https?://([a-z0-9.-]+)\.s3(?:[.-]([a-z0-9-]+))?\.amazonaws\.com/(.*)$', href)
-        if m and m.group(1) == bucket:
-            return f'https://{bucket}.s3.{REGION}.amazonaws.com/{m.group(3)}'
+        if m and m.group(1) in BUCKETS:
+            return https(m.group(1), urllib.parse.unquote(m.group(3)))
         m = re.match(r'https?://s3(?:[.-]([a-z0-9-]+))?\.amazonaws\.com/([^/]+)/(.*)$', href)
-        if m:
-            return f'https://{m.group(2)}.s3.{REGION}.amazonaws.com/{m.group(3)}'
+        if m and m.group(2) in BUCKETS:
+            return https(m.group(2), urllib.parse.unquote(m.group(3)))
         return href
     if base:
         return urllib.parse.urljoin(base, href)
@@ -348,6 +350,14 @@ def near_sites(sites, ring, radius=RADIUS_KM):
     return out
 
 
+def fp_of(ring, max_points=64):
+    pts = ring[:-1] if len(ring) > 1 and ring[0] == ring[-1] else ring
+    if len(pts) > max_points:
+        step = math.ceil(len(pts) / max_points)
+        pts = pts[::step]
+    return [[r6(a), r6(b)] for a, b in pts]
+
+
 def r6(v):
     return round(float(v), 6)
 
@@ -505,7 +515,7 @@ def umbra_scene(item, item_url, sites):
         'at': at,
         'gsd': round(gsd, 3) if gsd else None,
         'bbox': [r6(v) for v in ring_bbox(ring)],
-        'fp': [[r6(a), r6(b)] for a, b in ring[:64]],
+        'fp': fp_of(ring),
         'asset': main,
         'sicd': sicd or None,
         'thumb': thumb or None,
@@ -545,36 +555,61 @@ def crawl_umbra(sites, limit=None, samples=None):
 
 def explore_umbra():
     src = SOURCES['umbra']
-    log('── Umbra: raíz del bucket')
-    for k in s3_list(src['bucket'], '', '/'):
-        log('  ', k)
-    for p in ('stac/', 'sar-data/', 'open-data/'):
-        log(f'── Umbra: {p}')
-        for i, k in enumerate(s3_list(src['bucket'], p, '/')):
-            if i < 40:
-                log('  ', k)
-    log('── Umbra: sar-data/tasks/ (primeras 300)')
-    tasks = []
-    for i, k in enumerate(s3_list(src['bucket'], 'sar-data/tasks/', '/')):
-        tasks.append(k[1])
-    log(f'   {len(tasks)} tareas')
-    for t in tasks[:300]:
-        log('  ', t)
+    b = src['bucket']
+    log('── Umbra: stac/catalog.json (hijos)')
     try:
-        log('── Umbra: stac/catalog.json')
-        log(json.dumps(get_json(src['catalog']), indent=1)[:3000])
+        log([l.get('href') for l in get_json(src['catalog']).get('links', [])])
     except Exception as e:  # noqa: BLE001
         log('   error', e)
-    keys = umbra_items(limit=3)
-    for k in keys[:1]:
-        log('── Umbra: ejemplo de escena', k)
-        log(json.dumps(get_json(https(src['bucket'], k)), indent=1)[:8000])
-    if tasks:
-        t = tasks[0]
-        log('── Umbra: contenido de una tarea', t)
-        for i, k in enumerate(s3_list(src['bucket'], t)):
+    for p in ('sar-data/tasks/MIL/', 'sar-data/tasks/ad hoc/', 'sar-data/task-data/'):
+        log(f'── Umbra: {p} (carpetas)')
+        for i, k in enumerate(s3_list(b, p, '/')):
+            if i < 25:
+                log('  ', k)
+        log(f'── Umbra: {p} (claves)')
+        for i, k in enumerate(s3_list(b, p, limit=25)):
+            if i < 25:
+                log('  ', k)
+    first = next((k[1] for k in s3_list(b, 'open-data/', '/') if k[0] == 'prefix'), None)
+    if first:
+        log(f'── Umbra: {first}')
+        for i, k in enumerate(s3_list(b, first, limit=30)):
             if i < 30:
                 log('  ', k)
+    # Recuento de lo que hay en sar-data/ y open-data/.
+    for root in ('sar-data/', 'open-data/'):
+        suffix = {}
+        folders = {}
+        n = 0
+        for kind, key, size in s3_list(b, root):
+            if kind != 'key':
+                continue
+            n += 1
+            folder, _, name = key.rpartition('/')
+            m = re.search(r'(\.stac\.v2\.json|_METADATA\.json|\.json|_GEC\.tif|_SICD\.nitf|_SIDD\.nitf|_CPHD\.cphd|\.tif|\.nitf)$', name)
+            suf = m.group(1) if m else name[-12:]
+            suffix[suf] = suffix.get(suf, 0) + 1
+            folders.setdefault(folder, set()).add(suf)
+        log(f'── Umbra: {root}: {n} claves, {len(folders)} carpetas; sufijos {suffix}')
+        combos = {}
+        for f, sufs in folders.items():
+            key = ','.join(sorted(sufs))
+            combos[key] = combos.get(key, 0) + 1
+        log('   combinaciones por carpeta:', json.dumps(combos, ensure_ascii=False)[:3000])
+        shown = set()
+        for f, sufs in folders.items():
+            for suf in ('.stac.v2.json', '_METADATA.json'):
+                if suf in sufs and suf not in shown:
+                    shown.add(suf)
+                    keyname = next(k for kind, k, _ in s3_list(b, f + '/') if kind == 'key' and k.endswith(suf))
+                    log(f'── Umbra: ejemplo {suf}: {keyname}')
+                    log(json.dumps(get_json(https(b, keyname)), indent=1)[:7000])
+        years = {}
+        for f in folders:
+            m = re.search(r'/(\d{4})-\d{2}-\d{2}-', f + '/')
+            y = m.group(1) if m else '?'
+            years[y] = years.get(y, 0) + 1
+        log('   carpetas por año:', years)
 
 
 # ──────────────────────────────────────────────────────────── Capella ──
@@ -651,7 +686,7 @@ def capella_scene(item, item_url, sites):
         'at': at,
         'gsd': round(gsd, 3) if gsd else None,
         'bbox': [r6(v) for v in ring_bbox(ring)],
-        'fp': [[r6(a), r6(b)] for a, b in ring[:64]],
+        'fp': fp_of(ring),
         'asset': main,
         'preview': preview or None,
         'thumb': thumb or None,
@@ -690,22 +725,16 @@ def crawl_capella(sites, limit=None, samples=None):
 
 def explore_capella():
     src = SOURCES['capella']
-    log('── Capella: stac/catalog.json')
-    try:
-        log(json.dumps(get_json(src['catalog']), indent=1)[:3000])
-    except Exception as e:  # noqa: BLE001
-        log('   error', e)
-    for i, k in enumerate(s3_list(src['bucket'], CAPELLA_PREFIX, '/')):
-        if i < 20:
-            log('  ', k)
-    n = 0
+    n, years, last = 0, {}, []
     for kind, key, size in s3_list(src['bucket'], CAPELLA_PREFIX):
-        if kind == 'key' and '_GEO_' in key:
-            log('── Capella: ejemplo de escena', key)
-            log(json.dumps(get_json(https(src['bucket'], key)), indent=1)[:8000])
-            n += 1
-            if n >= 1:
-                break
+        if kind != 'key':
+            continue
+        n += 1
+        m = re.search(r'capella-open-data-(\d{4})/', key)
+        y = m.group(1) if m else '?'
+        years[y] = years.get(y, 0) + 1
+        last = (last + [key])[-3:]
+    log(f'── Capella: {n} claves en {CAPELLA_PREFIX}; por año {years}; últimas {last}')
 
 
 # ────────────────────────────────────────────────────────── EarthView ──
@@ -750,23 +779,27 @@ EV_KEY = re.compile(
 
 
 def ev_chip_ring(zone, south, ex, ny, meta=None):
-    """Contorno del chip. Con metadatos, de la transformación; sin ellos, la
-    región es la esquina suroeste (se comprueba con los metadatos)."""
+    """Contorno del chip (lat, lon). Con metadatos (un Item STAC), su
+    geometría o su proj:transform; sin ellos, la región es la esquina
+    noroeste del chip en UTM (así lo dice proj:transform) y mide 384 m."""
     size = EV_GRID
+    props = (meta or {}).get('properties') or {}
     if meta:
-        tr = meta.get('transform') or meta.get('geotransform') or meta.get('transformation')
-        shape = meta.get('shape') or meta.get('image_size') or [size, size]
+        ring = ring_of(meta.get('geometry'), meta.get('bbox'))
+        if ring and len(ring) >= 4:
+            return ring if ring[0] == ring[-1] else ring + [ring[0]]
+        tr = props.get('proj:transform')
+        shape = props.get('proj:shape') or [size, size]
         try:
             if isinstance(tr, list) and len(tr) >= 6:
-                # rasterio Affine: a, b, c, d, e, f (c, f = esquina superior izquierda)
                 a_, b_, c_, d_, e_, f_ = [float(v) for v in tr[:6]]
-                h, w = int(shape[0]), int(shape[1]) if len(shape) > 1 else int(shape[0])
+                h, w = int(shape[0]), int(shape[-1])
                 corners = [(c_, f_), (c_ + a_ * w, f_ + d_ * w), (c_ + a_ * w + b_ * h, f_ + d_ * w + e_ * h), (c_ + b_ * h, f_ + e_ * h)]
                 ring = [utm_inverse(x, y, zone, south) for x, y in corners]
                 return ring + [ring[0]]
         except (TypeError, ValueError, IndexError):
             pass
-    corners = [(ex, ny), (ex + size, ny), (ex + size, ny + size), (ex, ny + size)]
+    corners = [(ex, ny), (ex + size, ny), (ex + size, ny - size), (ex, ny - size)]
     ring = [utm_inverse(x, y, zone, south) for x, y in corners]
     return ring + [ring[0]]
 
@@ -804,7 +837,7 @@ def crawl_earthview(sites, samples=None, max_meta=20000):
                 continue
             ex, ny = int(m.group(3)), int(m.group(4))
             for s, (x0, y0, x1, y1) in want.get((zone, south), []):
-                if x0 <= ex <= x1 and y0 <= ny <= y1:
+                if x0 <= ex <= x1 and y0 <= ny - EV_GRID <= y1:
                     chips[k] = (zone, south, ex, ny, m.group(5), m.group(6))
                     break
     log(f'EarthView: {listed} chips listados, {len(chips)} cerca de algún sitio ({time.time() - t0:.0f} s)')
@@ -834,9 +867,10 @@ def crawl_earthview(sites, samples=None, max_meta=20000):
         gsd = None
         platform = ''
         if meta:
-            at = iso(meta.get('timestamp') or meta.get('datetime') or meta.get('time') or meta.get('acquisition_time'))
-            gsd = num(meta.get('gsd'))
-            platform = str(meta.get('platform') or meta.get('satellite_name') or '')
+            props = meta.get('properties') or {}
+            at = iso(props.get('datetime'))
+            gsd = num(props.get('gsd'))
+            platform = str(props.get('platform') or '')
         if not at:
             m = re.match(r'(\d{8})_(\d{6})', stem)
             if m:
@@ -855,9 +889,8 @@ def crawl_earthview(sites, samples=None, max_meta=20000):
             'at': at,
             'gsd': round(gsd, 3) if gsd else 1.0,
             'bbox': [r6(v) for v in ring_bbox(ring)],
-            'fp': [[r6(a), r6(b)] for a, b in ring],
+            'fp': fp_of(ring),
             'asset': https(src['bucket'], base + '_VISUAL.tif'),
-            'toa': https(src['bucket'], base + '_TOA.tif'),
             'thumb': https(src['bucket'], png + '_preview.png'),
             'item': https(src['bucket'], key),
             'license': src['license'],
@@ -981,9 +1014,14 @@ def main():
         'sources': {k: {kk: vv for kk, vv in v.items() if kk != 'bucket'} | {'stats': stats.get(k, {})} for k, v in SOURCES.items()},
         'scenes': scenes,
     }
-    with open(args.out, 'w', encoding='utf-8') as f:
-        json.dump(doc, f, ensure_ascii=False, separators=(',', ':'))
-    log(f'{len(scenes)} escenas en {args.out} ({os.path.getsize(args.out) / 1024:.0f} KB)')
+    raw = json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    with open(args.out, 'wb') as f:
+        f.write(raw)
+    # La misma copia comprimida (la app baja esta: ocupa unas 10 veces menos).
+    with open(args.out + '.gz', 'wb') as f:
+        f.write(gzip.compress(raw, 9, mtime=0))
+    log(f'{len(scenes)} escenas en {args.out} ({len(raw) / 1024:.0f} KB; '
+        f'{os.path.getsize(args.out + ".gz") / 1024:.0f} KB comprimido)')
     for sid, d in sorted(per_site.items()):
         log(f'  {sid}: {d}')
     if args.samples:

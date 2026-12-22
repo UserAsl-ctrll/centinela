@@ -1,8 +1,8 @@
 # Índice semanal de escenas abiertas de alta resolución (Umbra, Capella y
 # Satellogic EarthView, todas CC BY 4.0) que tocan los sitios del Vigía por
 # satélite. Lo rastrea tool/open_vhr_index.py (solo Python estándar) y lo
-# publica como open_vhr.json en la Release «indices», de donde lo baja la app
-# una vez por semana:
+# publica como open_vhr.json (y open_vhr.json.gz, el mismo comprimido) en la
+# Release «indices», de donde lo baja la app una vez por semana:
 # https://github.com/UserAsl-ctrll/centinela/releases/download/indices/open_vhr.json
 #
 # También se lanza a mano (Actions → open_vhr_index → Run workflow) y cuando
@@ -60,10 +60,11 @@ jobs:
           name: open-vhr-index
           path: |
             open_vhr.json
+            open_vhr.json.gz
             samples.json
       - name: Publicar en la Release «indices»
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view indices >/dev/null 2>&1 || gh release create indices --prerelease --title "Índices de datos" --notes "Índices que genera la CI (por ejemplo open_vhr.json: escenas abiertas de alta resolución cerca de los sitios del Vigía, tool/open_vhr_index.py)."
-          gh release upload indices open_vhr.json --clobber
+          gh release upload indices open_vhr.json open_vhr.json.gz --clobber
