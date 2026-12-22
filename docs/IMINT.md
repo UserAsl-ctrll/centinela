@@ -173,3 +173,91 @@ Sin comprobar todavía contra el servidor real (se verá en la primera vuelta en
 el móvil): PNG gris con alfa al reescalar, clases SCL exactas y la respuesta
 del servidor fuera de la escena. Pendiente: «Probar con casos conocidos»
 (Yelnya 2021, Novaya Vilga, Kamenka, Smuravyevo) y la fase 2.
+
+## 11. Alta resolución, zonas activas e informe cada 2 días (fase en curso)
+
+Basado en la investigación del 21-12-2026. Contrato: `lib/core/vhr.dart`.
+
+- **Imágenes submétricas** (30–70 cm) compradas por el usuario con su cuenta
+  de SkyFi (API con clave `X-Skyfi-Api-Key`; especificación en
+  `https://app.skyfi.com/platform-api/openapi.json`). Archivo desde 1 km²
+  (Vantor a ~19 $/km² a 30 cm; Satellogic ~4 $/km² a 70 cm) y datos abiertos
+  gratis (Umbra, Capella; CC BY 4.0).
+- **Tip and cue**: el vigía a 10 m detecta el cambio → busca en el catálogo
+  (gratis) del sitio → el usuario compra con el precio a la vista (o compra
+  automática con tope mensual, apagada por defecto) → recorte en el móvil.
+- **Solo en sitios del lado ruso o bielorruso.** OTAN y sitios propios: solo 10 m.
+- **Recuadros**: la segunda opinión en la nube (Gemini, OpenAI o Anthropic con
+  la clave del usuario) propone recuadros por clase; el analista confirma,
+  corrige o descarta. Solo lo revisado cuenta para el cliente. Fase siguiente:
+  detector propio en el móvil (MMRotate/Detectron2, Apache-2.0, entrenado con
+  RarePlanes, CC BY-SA 4.0); nada de YOLO AGPL ni pesos DOTA/xView (académicos).
+- **Zonas activas**: fijadas por el usuario o automáticas 14 días tras un
+  cambio importante; más vueltas, búsqueda de alta resolución cada 12 h y sitio
+  fijo en cada informe.
+- **Informe cada 2 días**: BLUF, secciones por zona, recuentos y diferencias,
+  cambios medidos, confianza, alternativas (señuelos, exhibiciones), créditos y
+  limitaciones. Texto de la IA local atado a los hechos, con respaldo por reglas.
+  Exportación en PDF para el cliente con retraso mínimo configurable (72 h por
+  defecto), revisión obligatoria y sin capas con licencia no comercial
+  (EOxCloudless 2018–2025 es CC BY-NC-SA).
+- **Recuento gratis a 10 m** (`lib/modules/watch/imint/count10m.dart` y
+  `masks.dart`): ver la sección 12.
+- **Legal**: desde el 25-11-2025 el Reglamento (UE) 833/2014, art. 5n, prohíbe dar
+  estos servicios al Gobierno ruso o a entidades establecidas en Rusia: filtrar
+  clientes. Google Earth no tiene licencia comercial: no se usa.
+
+## 12. Recuento gratis a 10 m: aviones grandes y barcos
+
+Sin comprar imágenes: en cada pasada nueva (de los últimos 60 días) de los
+sitios con la señal `aircraft` o `ships` se cuentan los objetos grandes y se
+guardan sus recuadros (`ObjectCount`, coordenadas 0–1 del recuadro del sitio).
+
+- **Qué se cuenta**: aviones de 30 m o más (bombarderos, transportes, aviones
+  radar) en plataformas, calles de rodaje y pistas; barcos en el agua de los
+  puertos. **Los cazas (~20 m, 2 píxeles) no se cuentan: a 10 m no se ven.**
+- **Máscaras** (`masks.dart`): OpenStreetMap por Overpass, una consulta por
+  sitio y año con User-Agent propio (la instancia pública pide no pasar de
+  ~10.000 consultas y 1 GB al día; aquí son unas 40 al año), como mucho 2 por
+  lote y vuelta. Aeródromos: `aeroway=apron|taxiway|runway` (pistas de 45 m y
+  calles de 23 m si OSM no da la anchura). Puertos: `natural=water`, la costa
+  (`natural=coastline`, tierra a la izquierda) y `landuse=harbour` (sus
+  teselas van primero). Si Overpass falla o no trae agua: la clase agua del
+  SCL o el radar muy oscuro (Otsu). Se rasteriza a la rejilla del recuadro al
+  zoom 14 (13 por encima de 65° N) y se guarda en tramos (5–20 KB por sitio).
+- **Radar VV** (sirve siempre): píxel brillante si pasa en 10 dB la mediana
+  local de la máscara (bloques de 250 m con sus vecinos) y una amplitud mínima
+  (DN 90). Los píxeles a menos de 15 m son un objeto. Área plausible en
+  píxeles de 10 m: aviones 1–25, barcos 2–300.
+- **Óptico** (solo si la máscara tiene datos en el 80 % y está despejada en
+  el 90 % según el SCL): manchas claras u oscuras del rojo B04 con |z| > 3
+  (mediana y MAD locales), de 3 a 40 píxeles y alargamiento ≤ 3 (las líneas
+  pintadas no cuentan). Los barcos, solo en radar.
+- **Reflectores fijos**: lo que sale en más del 80 % de las pasadas de los
+  últimos 60 días (al menos 5, misma órbita) se marca «descartado» y no cuenta.
+  Se rehace en toda la serie con cada pasada nueva.
+- **Radar y óptico del mismo día** se juntan (lo que ven los dos, a menos de
+  50 m, cuenta una vez y con confianza 0,9).
+- **Cambio duradero**: la serie de radar (la óptica si no hay radar bastante)
+  difiere de la mediana de la línea base (120–14 días antes, al menos 4
+  pasadas) en al menos max(3, 50 %) durante 2 pasadas seguidas → `SiteChange`
+  de tipo `aircraft` o `ships` con `base`, `ahora`, `delta`, `passes`,
+  `baseline` y `umbral`; pasa por la mesa de alertas con el mismo nivel que el
+  resto. Confianza: 0,45 + 0,1 por pasada (hasta 4) + hasta 0,1 por magnitud
+  + 0,05 con 8 de referencia + 0,1 si el otro sensor coincide.
+- **Datos**: teselas de zoom 14 solo de la máscara, como mucho 16 por pasada
+  (0,5–1,2 MB en radar; en óptico, SCL de ~10 KB por tesela y B04 solo si está
+  despejado). Con datos móviles solo se cuenta mientras quede la mitad del tope
+  diario: la medida por celdas va antes.
+- **Informe**: `sitio.<clave>.aviones_grandes` y `sitio.<clave>.barcos` (último
+  recuento) y sus `_delta` (frente a la mediana de referencia), de los 8 más
+  notables; si hay recuento revisado de alta resolución del mismo sitio, manda
+  ese. Limitación fija: «A 10 m solo se cuentan aviones de 30 m o más y barcos;
+  los cazas no se ven».
+
+Límites honestos: un vehículo grande o un grupo de ellos en la plataforma da
+el mismo eco que un avión; un avión aparcado en el mismo puesto en más del
+80 % de las pasadas se toma por reflector fijo; lo que está en hangares no se
+ve; en aeródromos mixtos cuentan también los aviones civiles grandes; con hielo
+o mar muy agitado el radar del agua da falsos barcos; nada de esto se ha
+comprobado todavía contra pasadas reales.

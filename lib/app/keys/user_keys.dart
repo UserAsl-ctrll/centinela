@@ -42,6 +42,9 @@ abstract final class UserKeySpecs {
   /// recolectores del vigía.
   static const ai = {gemini, geminiModel, openai, openaiModel, anthropic, anthropicModel};
 
+  /// SkyFi (opcional, de pago): solo la usa el centro de alta resolución.
+  static const skyfi = 'skyfi';
+
   static const _aiHelp =
       'Solo se usa cuando pides una segunda opinión en el vigía por satélite. Se manda el antes y el después del '
       'sitio (imágenes públicas Sentinel), sus datos públicos y lo medido; nada tuyo. Puede tener coste según tu '
@@ -173,6 +176,18 @@ abstract final class UserKeySpecs {
       url: 'https://platform.claude.com',
       help: 'El modelo de Claude que mira las imágenes.',
     ),
+    KeySpec(
+      id: skyfi,
+      service: 'SkyFi (opcional, de pago)',
+      label: 'API key',
+      url: 'https://app.skyfi.com',
+      help:
+          'Opcional y de pago: Centinela no lo necesita, porque usa primero lo gratuito (Esri Wayback y datos '
+          'abiertos de Umbra, Capella y Satellogic). Con tu clave se ve también el catálogo de SkyFi (Vantor, '
+          'Airbus, Planet…, desde unos 4 USD/km²). Ver el catálogo es gratis; comprar, no: cada compra se confirma '
+          'en pantalla con el precio a la vista, se paga con tu cuenta de SkyFi y nunca pasa del tope mensual que '
+          'pongas (0 USD por defecto: no se compra nada). La clave está en tu cuenta de SkyFi y solo va a SkyFi.',
+    ),
   ];
 }
 
@@ -233,9 +248,10 @@ class UserKeys {
 
   Future<void> set(String id, String? value) => store.write(id, value?.trim());
 
-  /// Todas las que hay para los recolectores (sin las de la IA en la nube).
+  /// Todas las que hay para los recolectores (sin las de la IA en la nube ni
+  /// la de SkyFi).
   Future<Map<String, String>> all() async => {
-    for (final s in UserKeySpecs.all.where((s) => !UserKeySpecs.ai.contains(s.id)))
+    for (final s in UserKeySpecs.all.where((s) => !UserKeySpecs.ai.contains(s.id) && s.id != UserKeySpecs.skyfi))
       if ((await store.read(s.id)) case final v? when v.isNotEmpty) s.id: v,
   };
 

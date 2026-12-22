@@ -103,8 +103,8 @@ class _KeysScreenState extends State<KeysScreen> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Text(
-            'Todas son opcionales y gratuitas: Centinela funciona sin ellas. Se guardan cifradas en este móvil y solo '
-            'se envían a su propio servicio. No las escribas nunca en un chat.',
+            'Todas son opcionales y, salvo SkyFi, gratuitas: Centinela funciona sin ellas. Se guardan cifradas en este '
+            'móvil y solo se envían a su propio servicio. No las escribas nunca en un chat.',
             style: Txt.bodySoft.copyWith(fontSize: 12),
           ),
           for (final MapEntry(key: service, value: specs) in services.entries) ...[
@@ -118,6 +118,17 @@ class _KeysScreenState extends State<KeysScreen> {
                 'datos públicos del sitio y lo medido), nunca nada tuyo. La clave se guarda cifrada en este móvil y solo va '
                 'a su servicio. Se usa la primera que haya: Gemini, OpenAI o Anthropic. Modelos por defecto: '
                 '${[for (final p in CloudVisionProvider.values) '${p.label} ${p.defaultModel}'].join(', ')}.',
+                style: Txt.bodySoft.copyWith(fontSize: 12),
+              ),
+            ],
+            if (specs.first.id == UserKeySpecs.skyfi) ...[
+              const SizedBox(height: 28),
+              Text('ALTA RESOLUCIÓN DE PAGO (OPCIONAL)', style: Txt.label),
+              const SizedBox(height: 4),
+              Text(
+                'No hace falta: la alta resolución gratuita (Wayback y datos abiertos) funciona sin nada. SkyFi es un '
+                'mercado de imágenes de pago; con su clave, Centinela enseña su catálogo, pero nunca compra sin que lo '
+                'confirmes con el precio a la vista ni por encima del tope mensual (0 USD por defecto).',
                 style: Txt.bodySoft.copyWith(fontSize: 12),
               ),
             ],
