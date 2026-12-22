@@ -213,16 +213,43 @@ abstract final class ImintDetector {
   }
 
   /// La frase del cambio, rehecha a partir de sus campos y medidas.
-  static String summarize(SiteChange c) => _sentence(
-    c.kind,
-    c.sensor,
-    c.since,
-    c.at,
-    c.cells,
-    c.areaHa,
-    (c.measures['passes'] ?? 0).toInt(),
-    up: (c.measures['z'] ?? 1) >= 0,
-  );
+  static String summarize(SiteChange c) => isCount(c)
+      ? countSentence(c.kind, c.sensor, c.since, c.at, c.measures)
+      : _sentence(
+          c.kind,
+          c.sensor,
+          c.since,
+          c.at,
+          c.cells,
+          c.areaHa,
+          (c.measures['passes'] ?? 0).toInt(),
+          up: (c.measures['z'] ?? 1) >= 0,
+        );
+
+  /// ¿Sale de un recuento a 10 m (aviones grandes o barcos) y no de las celdas?
+  static bool isCount(SiteChange c) => c.kind == ChangeKind.aircraft || c.measures.containsKey('ahora');
+
+  /// La frase de un cambio de recuento a 10 m, con sus medidas: «base»
+  /// (mediana de la línea base), «ahora» (última pasada), «delta» y «passes»
+  /// (pasadas seguidas que lo confirman).
+  static String countSentence(ChangeKind kind, ImintSensor sensor, DateTime since, DateTime at, Map<String, num> m) {
+    final d = since.toUtc();
+    final date = d.year == at.toUtc().year ? '${d.day}/${d.month}' : '${d.day}/${d.month}/${d.year}';
+    final now = (m['ahora'] ?? 0).toInt();
+    final base = m['base'] ?? 0;
+    final delta = m['delta'] ?? now - base;
+    final passes = (m['passes'] ?? 0).toInt();
+    final what = kind == ChangeKind.ships ? 'barcos en el agua del puerto' : 'aviones grandes (30 m o más) en las plataformas';
+    final by = switch ((sensor == ImintSensor.s1, passes == 1)) {
+      (true, true) => 'pasada de radar lo confirma',
+      (true, false) => 'pasadas de radar lo confirman',
+      (false, true) => 'pasada óptica lo confirma',
+      (false, false) => 'pasadas ópticas lo confirman',
+    };
+    final b = base == base.roundToDouble() ? '${base.round()}' : base.toStringAsFixed(1).replaceAll('.', ',');
+    return 'Desde el $date hay ${delta >= 0 ? 'más' : 'menos'} $what, contados a 10 m: $now en la última pasada '
+        'frente a una mediana de $b en las de referencia ($passes $by).';
+  }
 
   static String _sentence(
     ChangeKind kind,
@@ -243,6 +270,7 @@ abstract final class ImintDetector {
       ChangeKind.construction => radar ? 'sube la señal de radar de estructuras' : 'aparece suelo construido o removido',
       ChangeKind.clearing => 'desaparece la vegetación',
       ChangeKind.ships => up ? 'aumentan los ecos de barcos en el agua' : 'disminuyen los ecos de barcos en el agua',
+      ChangeKind.aircraft => up ? 'hay más aviones grandes en las plataformas' : 'hay menos aviones grandes en las plataformas',
       ChangeKind.flooding => 'aparece agua',
       ChangeKind.burn => 'aparece una zona quemada',
       ChangeKind.other => 'cambia la señal',
@@ -330,7 +358,9 @@ abstract final class ImintDetector {
       areaHa: f.areaHa,
       magnitude: f.magnitude,
       confidence: f.confidence,
-      summary: _sentence(f.kind, f.sensor, old.since, at, f.cells, f.areaHa, passes, up: (f.measures['z'] ?? 1) >= 0),
+      summary: isCount(f)
+          ? countSentence(f.kind, f.sensor, old.since, at, {...f.measures, 'passes': passes})
+          : _sentence(f.kind, f.sensor, old.since, at, f.cells, f.areaHa, passes, up: (f.measures['z'] ?? 1) >= 0),
       beforeScene: old.beforeScene ?? f.beforeScene,
       afterScene: f.afterScene,
       beforeAt: old.beforeAt ?? f.beforeAt,

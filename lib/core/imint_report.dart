@@ -5,8 +5,9 @@
 /// La IA solo redacta: los números salen del vigía. Antes de enseñar su texto
 /// se le quita:
 ///  - toda cifra que no esté en los hechos ni en los datos que recibió;
-///  - los recuentos de aviones, vehículos o barcos que no salgan de una imagen
-///    submétrica revisada por un analista (los únicos que están en los hechos);
+///  - los recuentos de aviones, vehículos o barcos que no estén en los hechos:
+///    los de una imagen submétrica revisada por un analista y los automáticos
+///    a 10 m de aviones grandes (30 m o más) y barcos;
 ///  - las afirmaciones de intención (atacar, invadir, preparar una ofensiva);
 /// y su confianza nunca supera la que permiten los hechos. Lo quitado queda
 /// apuntado en [ImintReportText.problems].
@@ -89,6 +90,7 @@ abstract final class ImintReports {
     ChangeKind.construction => 'obras',
     ChangeKind.clearing => 'desbroce',
     ChangeKind.ships => 'barcos_puerto',
+    ChangeKind.aircraft => 'aviones_cambio',
     ChangeKind.flooding => 'agua',
     ChangeKind.burn => 'quemado',
     ChangeKind.other => 'otro_cambio',
@@ -99,11 +101,15 @@ abstract final class ImintReports {
 
   // ─────────────────────────────────────────────────── Textos fijos ──
 
+  /// La limitación fija de los recuentos automáticos a 10 m.
+  static const countLimitation = 'A 10 m solo se cuentan aviones de 30 m o más y barcos; los cazas no se ven.';
+
   /// Lo que el informe no puede decir, siempre al final.
   static const limitations = [
     'A 10 m por píxel (Sentinel-1 y Sentinel-2) se ven parques que se llenan o se vacían, obras y desbroces, pero no '
-        'vehículos sueltos, ni su tipo, ni cuántos hay. Solo las imágenes submétricas (30–70 cm) permiten contar, y '
-        'aquí solo cuentan las que ha revisado un analista.',
+        'vehículos sueltos, ni su tipo, ni cuántos hay. Solo las imágenes submétricas (30–70 cm) permiten contar '
+        'vehículos, y aquí solo cuentan las que ha revisado un analista.',
+    countLimitation,
     'La intención no se ve desde el satélite: una concentración puede ser defensa, maniobras, rotación o preparación, '
         'y la imagen no lo distingue.',
     'Señuelos (hinchables, de madera o pintados) y exhibiciones hechas a propósito pueden parecer material real: lo '
@@ -126,6 +132,9 @@ abstract final class ImintReports {
     ChangeKind.construction => 'Las obras pueden ser civiles (naves, carreteras) o de mantenimiento.',
     ChangeKind.clearing => 'Un desbroce puede ser una corta forestal o labores agrícolas.',
     ChangeKind.ships => 'Los barcos cambian con las rotaciones, el mantenimiento y el hielo.',
+    ChangeKind.aircraft =>
+      'Los aviones grandes van y vienen con las rotaciones y el mantenimiento; los que están en hangares no se ven, y '
+          'un vehículo grande en la plataforma puede dar el mismo eco.',
     ChangeKind.flooding => 'El agua puede ser lluvia, deshielo o una balsa nueva.',
     ChangeKind.burn => 'Lo quemado puede ser una quema agrícola o un incendio forestal.',
     ChangeKind.other => 'Un cambio sin clasificar puede ser un efecto del tiempo que no se ha filtrado del todo.',
