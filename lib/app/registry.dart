@@ -1,3 +1,5 @@
+import 'package:path_provider/path_provider.dart';
+
 import '../core/ble_scan_hub.dart';
 import '../core/module.dart';
 import '../modules/ai/ai_module.dart';
@@ -11,6 +13,7 @@ import 'features.dart';
 import 'night_probe.dart';
 import '../modules/background/background_module.dart';
 import '../modules/channels/channels_module.dart';
+import '../modules/telegram/telegram_module.dart';
 import '../modules/compass/compass_module.dart';
 import '../modules/pdr/pdr_module.dart';
 import '../modules/emergency/emergency_module.dart';
@@ -63,6 +66,9 @@ List<SurvivalModule> buildModules() {
     ),
     // Centro de inteligencia: canales OSINT de Telegram, situados en el mapa.
     ChannelsModule(translator: translator),
+    // Tu cuenta de Telegram (grupos privados). Sin TDLib en esta versión: la
+    // pantalla lo dice y no se abre nada. Ver README, «Tu cuenta de Telegram».
+    TelegramModule(dir: () async => '${(await getApplicationSupportDirectory()).path}/telegram'),
     EnergyModule(),
     EnvironmentModule(),
     // En pausa hasta la siguiente fase (ver features.dart).

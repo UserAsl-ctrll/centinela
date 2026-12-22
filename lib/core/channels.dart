@@ -12,7 +12,10 @@ enum ChannelSide {
   lebanon('Líbano'),
   multipolar('«Multipolar»'),
   aggregator('Agregador'),
-  mine('Añadido por ti');
+  mine('Añadido por ti'),
+
+  /// Un grupo o canal de tu propia cuenta de Telegram (también privados).
+  account('Tu Telegram');
 
   const ChannelSide(this.label);
   final String label;
@@ -115,9 +118,10 @@ class ChannelPost {
     this.place,
     this.how,
     this.textEs,
+    this.link,
   });
 
-  /// «canal/1234», como en t.me.
+  /// «canal/1234», como en t.me; los de tu cuenta, «tg:CHAT/MENSAJE».
   final String id;
   final String channel;
   final String text;
@@ -138,7 +142,11 @@ class ChannelPost {
   /// falta el modelo). Se llama «Es» porque al principio era solo español.
   final String? textEs;
 
-  String get url => 'https://t.me/$id';
+  /// Enlace al mensaje en Telegram, si lo tiene (un grupo privado básico no).
+  final String? link;
+
+  bool get private => id.startsWith('tg:');
+  String? get url => link ?? (private ? null : 'https://t.me/$id');
   String get shown => textEs ?? text;
 
   ChannelPost withSpanish(String? es) => ChannelPost(
@@ -153,6 +161,23 @@ class ChannelPost {
     place: place,
     how: how,
     textEs: es,
+    link: link,
+  );
+
+  /// El mismo mensaje situado en el mapa.
+  ChannelPost placed({GeoPoint? point, String? place, PlaceHow? how}) => ChannelPost(
+    id: id,
+    channel: channel,
+    text: text,
+    at: at,
+    photo: photo,
+    video: video,
+    views: views,
+    point: point,
+    place: place,
+    how: how,
+    textEs: textEs,
+    link: link,
   );
 
   Map<String, Object?> toJson() => {
@@ -168,6 +193,7 @@ class ChannelPost {
     if (place != null) 'pl': place,
     if (how != null) 'how': how!.index,
     if (textEs != null) 'es': textEs,
+    if (link != null) 'l': link,
   };
 
   static ChannelPost fromJson(Map<String, dynamic> j) => ChannelPost(
@@ -182,6 +208,7 @@ class ChannelPost {
     place: j['pl'] as String?,
     how: j['how'] == null ? null : PlaceHow.values[j['how'] as int],
     textEs: j['es'] as String?,
+    link: j['l'] as String?,
   );
 }
 
@@ -300,4 +327,95 @@ class ChannelsEdit extends AppEvent {
 /// Leer ya todos los canales.
 class ChannelsRefresh extends AppEvent {
   const ChannelsRefresh({required super.source, required super.at});
+}
+
+/// Mensajes que llegan por tu cuenta de Telegram (grupos y canales, también
+/// privados): el centro los sitúa, los traduce y los guarda con los demás.
+class ChannelPostsIn extends AppEvent {
+  const ChannelPostsIn({
+    required super.source,
+    required super.at,
+    this.posts = const [],
+    this.channels = const [],
+    this.drop = const [],
+  });
+  final List<ChannelPost> posts;
+
+  /// Los grupos que sigues por tu cuenta (para su nombre y su estado).
+  final List<ChannelInfo> channels;
+
+  /// Grupos que has dejado de seguir: se borran sus mensajes.
+  final List<String> drop;
+}
+
+/// En qué paso está tu cuenta de Telegram.
+enum TgStep {
+  /// TDLib no está en esta versión de la app.
+  unavailable,
+
+  /// Falta la clave de aplicación (api_id y api_hash de my.telegram.org).
+  needsApi,
+
+  /// Arrancando o esperando a Telegram.
+  busy,
+  needsPhone,
+  needsCode,
+  needsPassword,
+
+  /// Dentro: se leen los grupos que elijas.
+  ready,
+
+  /// Telegram pide algo que se hace en su app (registro, correo…).
+  blocked,
+}
+
+/// Un grupo o canal de tu cuenta.
+class TgChat {
+  const TgChat({required this.id, required this.title, required this.kind, this.following = false, this.lastAt});
+  final int id;
+  final String title;
+
+  /// «Grupo», «Supergrupo» o «Canal».
+  final String kind;
+  final bool following;
+  final DateTime? lastAt;
+
+  String get channelId => 'tg:$id';
+}
+
+/// Estado de tu cuenta de Telegram, para la pantalla.
+class TgState extends AppEvent {
+  const TgState({
+    required super.source,
+    required super.at,
+    required this.step,
+    this.error,
+    this.hint,
+    this.me,
+    this.chats = const [],
+  });
+  final TgStep step;
+
+  /// El último error de Telegram, en palabras («Código incorrecto»).
+  final String? error;
+
+  /// Pista del paso: a dónde llegó el código, la pista de la contraseña.
+  final String? hint;
+
+  /// Tu nombre, una vez dentro.
+  final String? me;
+  final List<TgChat> chats;
+
+  @override
+  bool get keepHistory => false;
+}
+
+enum TgDo { setApi, phone, code, password, follow, unfollow, logout, forgetApi }
+
+/// Lo que pide la pantalla a la cuenta de Telegram.
+class TgAction extends AppEvent {
+  const TgAction({required super.source, required super.at, required this.what, this.value, this.value2});
+  final TgDo what;
+  final String? value;
+  final String? value2;
 }
