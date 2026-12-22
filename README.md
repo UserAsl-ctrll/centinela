@@ -260,6 +260,10 @@ evita que nodos ajenos reenvíen o cuenten vuestros paquetes.
 
 ## Mapa sin conexión y camino de vuelta
 
+> **Pestaña quitada (v0.58).** Esta sección describe la pestaña Mapa, que ya no sale en la
+> app; su código y sus pruebas siguen aquí y vuelve con `Features.map = true`
+> (`lib/app/features.dart`). El GPS sigue guardando posición y camino.
+
 **Capas, como en Google Maps (v0.53–0.54):** botón de capas → **Tipo de mapa**:
 - **Mapa** (todo el mundo, v0.54): OpenStreetMap en teselas vectoriales de
   [OpenFreeMap](https://openfreemap.org) (gratis, sin clave, se permite guardar zonas).

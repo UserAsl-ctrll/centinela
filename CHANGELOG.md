@@ -3,6 +3,14 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.58.0: sin pestaña Mapa (22-12-2026)
+
+- **Fuera la pestaña Mapa.** Quedan cuatro: Intel, Mundo, Panel y Saber. El mapa de Intel
+  sigue igual.
+- El GPS sigue guardando tu posición y tu camino, y el aviso de batería para volver
+  sigue funcionando. El código del mapa se queda en el repositorio: vuelve con
+  `Features.map = true` en `lib/app/features.dart`.
+
 ## v0.57.0: centro de inteligencia (22-12-2026)
 
 - **Nueva pantalla de inicio, «Intel»:** el mapa primero, con lo que cuentan ahora 26

@@ -596,6 +596,7 @@ void main() {
               now: () => _now,
               radar: paused,
               group: paused,
+              map: true, // la pestaña está quitada, pero su código se sigue probando
             ),
           ),
         ),

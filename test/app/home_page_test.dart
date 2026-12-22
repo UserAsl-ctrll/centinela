@@ -19,7 +19,7 @@ void main() {
   setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
   _themeTests();
 
-  testWidgets('cinco pestañas a la vista, el centro de inteligencia primero y el buscador al lado; Radar y Grupo, en pausa', (tester) async {
+  testWidgets('cuatro pestañas a la vista, el centro de inteligencia primero y el buscador al lado; Radar y Grupo, en pausa', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -27,9 +27,10 @@ void main() {
     final host = ModuleHost(modules: []);
     await tester.pumpWidget(MaterialApp(theme: buildTheme(), home: HomePage(host: host)));
     expect(find.text('Centro de inteligencia'), findsOneWidget, reason: 'la app abre en el centro de inteligencia');
-    for (final t in [HomeTab.intel, HomeTab.world, HomeTab.panel, HomeTab.map, HomeTab.saber]) {
+    for (final t in [HomeTab.intel, HomeTab.world, HomeTab.panel, HomeTab.saber]) {
       expect(find.byTooltip(t.label), findsOneWidget, reason: '${t.label} siempre en la barra');
     }
+    expect(find.byTooltip('Mapa'), findsNothing, reason: 'la pestaña Mapa está quitada');
     expect(find.byTooltip('Grupo'), findsNothing, reason: 'el grupo por Bluetooth está en pausa');
     expect(find.byTooltip('Buscar en Centinela'), findsOneWidget, reason: 'el buscador va junto a la barra');
     expect(find.byTooltip('Radar'), findsNothing, reason: 'el radar se abre desde el Panel');
@@ -56,7 +57,7 @@ void main() {
     expect(refresh, hasLength(1));
   });
 
-  testWidgets('las pantallas pintan datos reales del bus (con Radar y Grupo encendidos)', (tester) async {
+  testWidgets('las pantallas pintan datos reales del bus (con Radar, Grupo y Mapa encendidos)', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -65,7 +66,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: HomePage(host: host, radar: true, group: true),
+        home: HomePage(host: host, radar: true, group: true, map: true),
       ),
     );
 

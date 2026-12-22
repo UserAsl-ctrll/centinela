@@ -28,6 +28,7 @@ class HomePage extends StatefulWidget {
     this.now = DateTime.now,
     this.radar = Features.radar,
     this.group = Features.group,
+    this.map = Features.map,
   });
   final ModuleHost host;
   final HomeTab initialTab;
@@ -36,6 +37,9 @@ class HomePage extends StatefulWidget {
   /// tests y las capturas los encienden para seguir probándolos.
   final bool radar;
   final bool group;
+
+  /// Pestaña Mapa, quitada (ver `features.dart`); las capturas la encienden.
+  final bool map;
 
   /// Reloj de la interfaz (fijo en las capturas, para que salgan siempre igual).
   final DateTime Function() now;
@@ -49,7 +53,10 @@ class HomePage extends StatefulWidget {
   /// Pestañas visibles, una por pregunta: ¿qué pasa en el mundo?, ¿cómo estoy aquí?,
   /// ¿dónde estoy?, (¿y los míos?, en pausa) y ¿cómo se hace? Los ajustes (módulos y
   /// tema) se abren desde la cabecera del Panel; el radar, desde su tarjeta «Cerca».
-  List<HomeTab> get tabs => [for (final t in HomeTab.values) if (t != HomeTab.group || group) t];
+  List<HomeTab> get tabs => [
+    for (final t in HomeTab.values)
+      if ((t != HomeTab.group || group) && (t != HomeTab.map || map)) t,
+  ];
 
   @override
   State<HomePage> createState() => _HomePageState();
