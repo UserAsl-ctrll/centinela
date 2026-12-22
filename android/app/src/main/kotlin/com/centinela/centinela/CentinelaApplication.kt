@@ -33,9 +33,10 @@ class CentinelaApplication : Application() {
             try {
                 when (call.method) {
                     "start" -> {
-                        if (!hasBluetoothPermission()) {
-                            // Android 14+ cerraría la app si arrancamos el servicio sin este permiso.
-                            result.error("permission", "Concede los permisos de Bluetooth para vigilar en segundo plano.", null)
+                        // Android 14+ cerraría la app si el servicio arranca sin el permiso de su tipo:
+                        // hace falta Bluetooth (tipo connectedDevice) o ubicación (tipo location).
+                        if (!hasBluetoothPermission() && !hasLocationPermission()) {
+                            result.error("permission", "Concede la ubicación para vigilar en segundo plano.", null)
                             return@setMethodCallHandler
                         }
                         val intent = Intent(this, KeepAliveService::class.java)
@@ -74,6 +75,10 @@ class CentinelaApplication : Application() {
         return listOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
             .any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     }
+
+    private fun hasLocationPermission(): Boolean =
+        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            .any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
 
     companion object {
         const val ENGINE_ID = "centinela"

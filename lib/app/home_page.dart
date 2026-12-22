@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../core/family_plan.dart';
 import '../core/module_host.dart';
 import '../core/search.dart';
+import 'features.dart';
 import 'library/library.dart';
 import 'map/packs.dart';
 import 'screens/family_plan_sheet.dart';
@@ -20,13 +21,20 @@ class HomePage extends StatefulWidget {
   const HomePage({
     super.key,
     required this.host,
-    this.initialTab = 0,
+    this.initialTab = HomeTab.world,
     this.packs,
     this.books,
     this.now = DateTime.now,
+    this.radar = Features.radar,
+    this.group = Features.group,
   });
   final ModuleHost host;
-  final int initialTab;
+  final HomeTab initialTab;
+
+  /// Radar y Grupo, en pausa hasta la siguiente fase (ver `features.dart`). Los
+  /// tests y las capturas los encienden para seguir probándolos.
+  final bool radar;
+  final bool group;
 
   /// Reloj de la interfaz (fijo en las capturas, para que salgan siempre igual).
   final DateTime Function() now;
@@ -37,26 +45,30 @@ class HomePage extends StatefulWidget {
   /// Libros de Saber (ZIM). Si no se da, se usa la carpeta de la app.
   final BookLibrary? books;
 
-  /// Cinco pestañas, una por pregunta: ¿qué pasa en el mundo?, ¿cómo estoy aquí?,
-  /// ¿dónde estoy?, ¿y los míos?, ¿cómo se hace? El radar se abre desde el Panel
-  /// (tarjeta «Cerca») y los ajustes (módulos y tema), desde su cabecera.
-  static const tabs = [
-    (icon: Icons.public_rounded, label: 'Mundo'),
-    (icon: Icons.space_dashboard_outlined, label: 'Panel'),
-    (icon: Icons.map_outlined, label: 'Mapa'),
-    (icon: Icons.forum_outlined, label: 'Grupo'),
-    (icon: Icons.local_library_outlined, label: 'Saber'),
-  ];
-
-  static const panel = 1;
-  static const saber = 4;
+  /// Pestañas visibles, una por pregunta: ¿qué pasa en el mundo?, ¿cómo estoy aquí?,
+  /// ¿dónde estoy?, (¿y los míos?, en pausa) y ¿cómo se hace? Los ajustes (módulos y
+  /// tema) se abren desde la cabecera del Panel; el radar, desde su tarjeta «Cerca».
+  List<HomeTab> get tabs => [for (final t in HomeTab.values) if (t != HomeTab.group || group) t];
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
+/// Las pestañas de la barra, en su orden.
+enum HomeTab {
+  world(Icons.public_rounded, 'Mundo'),
+  panel(Icons.space_dashboard_outlined, 'Panel'),
+  map(Icons.map_outlined, 'Mapa'),
+  group(Icons.forum_outlined, 'Grupo'),
+  saber(Icons.local_library_outlined, 'Saber');
+
+  const HomeTab(this.icon, this.label);
+  final IconData icon;
+  final String label;
+}
+
 class _HomePageState extends State<HomePage> {
-  late int _tab = widget.initialTab;
+  late HomeTab _tab = widget.tabs.contains(widget.initialTab) ? widget.initialTab : HomeTab.world;
   late final PackLibrary _packs = widget.packs ?? PackLibrary();
 
   /// Vive aquí y no en Saber: una descarga sigue aunque se cambie de pestaña.
@@ -110,11 +122,17 @@ class _HomePageState extends State<HomePage> {
               child: ListenableBuilder(
                 listenable: host.blackboard,
                 builder: (context, _) => switch (_tab) {
-                  0 => WorldScreen(board: host.blackboard, bus: host.bus, now: widget.now),
-                  1 => DashboardScreen(host: host, now: widget.now, packs: _packs),
-                  2 => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
-                  3 => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),
-                  _ => SaberScreen(library: _books, onSearch: _search),
+                  HomeTab.world => WorldScreen(board: host.blackboard, bus: host.bus, now: widget.now),
+                  HomeTab.panel => DashboardScreen(
+                    host: host,
+                    now: widget.now,
+                    packs: _packs,
+                    radar: widget.radar,
+                    group: widget.group,
+                  ),
+                  HomeTab.map => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
+                  HomeTab.group => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),
+                  HomeTab.saber => SaberScreen(library: _books, onSearch: _search),
                 },
               ),
             ),
@@ -132,9 +150,9 @@ class _HomePageState extends State<HomePage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         HomeNavBar(
-                          items: HomePage.tabs,
-                          index: _tab,
-                          onSelect: (i) => setState(() => _tab = i),
+                          items: [for (final t in widget.tabs) (icon: t.icon, label: t.label)],
+                          index: widget.tabs.indexOf(_tab),
+                          onSelect: (i) => setState(() => _tab = widget.tabs[i]),
                         ),
                         const SizedBox(width: 8),
                         _SearchButton(onTap: _search),

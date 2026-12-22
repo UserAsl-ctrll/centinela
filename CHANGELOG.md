@@ -3,6 +3,19 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.50.0: radar y Grupo, en pausa (22-12-2026)
+
+El radar Bluetooth y la comunicación por Bluetooth (Grupo) quedan aparcados hasta la
+siguiente fase. No se borra nada: el código y sus tests siguen, y se vuelven a encender
+en `lib/app/features.dart`.
+
+- Fuera de la app: la pestaña **Grupo** (la barra queda en 4), la tarjeta **Cerca** del
+  Panel (la batería ocupa todo el ancho) y «N del grupo al alcance».
+- Sus módulos (`radar_ble` y `mesh`) no arrancan: no gastan batería ni piden permiso
+  de Bluetooth.
+- El servicio en segundo plano de Android ya no exige Bluetooth: arranca con el permiso
+  de ubicación, así sigue vigilando con la pantalla apagada.
+
 ## v0.49.0: diseño minimalista (22-12-2026)
 
 Menos ruido visual en toda la app, cambiando las piezas comunes una vez.

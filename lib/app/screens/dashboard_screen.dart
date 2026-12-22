@@ -5,6 +5,7 @@ import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../../core/module_host.dart';
 import '../map/nearby_help.dart';
+import '../features.dart';
 import '../map/packs.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
@@ -17,9 +18,20 @@ import 'radar_screen.dart';
 /// Cada dato sale una sola vez: el estado y sus avisos arriba; batería, cerca,
 /// luz y emergencia en su propia tarjeta.
 class DashboardScreen extends StatelessWidget {
-  const DashboardScreen({super.key, required this.host, this.now = DateTime.now, this.packs});
+  const DashboardScreen({
+    super.key,
+    required this.host,
+    this.now = DateTime.now,
+    this.packs,
+    this.radar = Features.radar,
+    this.group = Features.group,
+  });
   final ModuleHost host;
   final DateTime Function() now;
+
+  /// Tarjeta «Cerca» (radar Bluetooth) y grupo al alcance: en pausa (ver `features.dart`).
+  final bool radar;
+  final bool group;
 
   /// Paquetes de zona: de ahí salen el hospital, la farmacia… más cercanos.
   final PackLibrary? packs;
@@ -45,21 +57,24 @@ class DashboardScreen extends StatelessWidget {
         children: [
           _Header(host: host),
           const SizedBox(height: 16),
-          _NowCard(m),
+          _NowCard(m, group: group),
           if (danger) ...[const SizedBox(height: Ui.gap), emergency],
           const SizedBox(height: Ui.gap),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: _BatteryCard(m)),
-                const SizedBox(width: Ui.gap),
-                Expanded(
-                  child: _NearbyCard(m, onOpen: () => RadarScreen.open(context, host.blackboard)),
-                ),
-              ],
-            ),
-          ),
+          if (radar)
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _BatteryCard(m)),
+                  const SizedBox(width: Ui.gap),
+                  Expanded(
+                    child: _NearbyCard(m, onOpen: () => RadarScreen.open(context, host.blackboard)),
+                  ),
+                ],
+              ),
+            )
+          else
+            IntrinsicHeight(child: _BatteryCard(m)), // su Spacer necesita una altura acotada
           if (m.daylight case final d?) ...[const SizedBox(height: Ui.gap), _DaylightCard(d)],
           if (!danger) ...[const SizedBox(height: Ui.gap), emergency],
         ],
@@ -276,8 +291,11 @@ Tone _toneOf(SituationLevel l) => switch (l) {
 /// (presión, grupo, avisos) y la presión de las últimas 3 h. Sustituye al
 /// resumen en frase, a la tarjeta de estado y a la de alertas, que repetían lo mismo.
 class _NowCard extends StatelessWidget {
-  const _NowCard(this.m);
+  const _NowCard(this.m, {required this.group});
   final DashboardModel m;
+
+  /// Con el grupo en pausa no se enseña cuántos hay al alcance.
+  final bool group;
 
   @override
   Widget build(BuildContext context) {
@@ -341,10 +359,11 @@ class _NowCard extends StatelessWidget {
                 ),
               ] else
                 const SoftChip(icon: Icons.compress_rounded, label: 'Midiendo la presión'),
-              SoftChip(
-                icon: Icons.groups_rounded,
-                label: m.groupPeers == 1 ? '1 del grupo al alcance' : '${m.groupPeers} del grupo al alcance',
-              ),
+              if (group)
+                SoftChip(
+                  icon: Icons.groups_rounded,
+                  label: m.groupPeers == 1 ? '1 del grupo al alcance' : '${m.groupPeers} del grupo al alcance',
+                ),
             ],
           ),
           for (final a in rest) _AlertRow(a),

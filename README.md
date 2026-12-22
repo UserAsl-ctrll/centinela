@@ -6,6 +6,11 @@ las cruza para generar alertas.
 
 ## Módulos incluidos
 
+> **En pausa hasta la siguiente fase:** `radar_ble` (radar Bluetooth) y `mesh` (Grupo:
+> mensajes, SOS, pase de lista y plan familiar por Bluetooth y LoRa). Su código y sus
+> tests siguen aquí, pero no salen en la app ni arrancan. Se encienden en
+> `lib/app/features.dart` (`Features.radar`, `Features.group`).
+
 | Módulo | Qué hace | Hardware |
 |---|---|---|
 | `intel` | Reglas que convierten eventos en alertas (tormenta, batería, acercamientos, **que no te pille la noche**) | — |
@@ -538,15 +543,16 @@ a la derecha, el dato que importa ahora (Puesta 16:53), en gris salvo que avise 
 El color solo significa algo: rojo, ámbar y verde son estados, nunca adorno, y los iconos
 de las cabeceras van en gris salvo los rojos. Lo principal va en una cifra grande de trazo
 fino («4,1 sobre 10», «73 %») y el estado en dos tonos: negro lo que es, gris el porqué
-(«Atento. La presión cae rápido»). Abajo, una barra flotante de cinco pestañas con la
+(«Atento. La presión cae rápido»). Abajo, una barra flotante de cuatro pestañas con la
 activa en negro. Tema claro u oscuro. Capturas en `tool/screenshots/goldens/` (las `6_*`
 son del tema oscuro).
 
 La cabecera es `CardHeader` y la etiqueta `TagPill` (en `lib/app/ui/components.dart`);
 los tamaños y colores, en `lib/app/ui/tokens.dart`.
 
-La barra tiene cinco pestañas, siempre a la vista, y el buscador al lado. Cada una
-responde a una pregunta y cada dato sale una sola vez:
+La barra tiene cuatro pestañas, siempre a la vista, y el buscador al lado (Grupo vuelve
+como quinta cuando acabe su pausa). Cada una responde a una pregunta y cada dato sale
+una sola vez:
 
 - **Mundo** (¿qué pasa?): el estado del mundo en una cifra y si te afecta, el briefing del
   día, lo que puede venir y por qué, lo que te afecta cerca, el mapa y una sola lista
@@ -555,13 +561,13 @@ responde a una pregunta y cada dato sale una sola vez:
   ciclos, tendencias, pulso de la prensa y las fuentes), y **Ver el mundo** desde el
   satélite. Tu familia solo sale cuando hay algo que hacer (nivel 2 o más).
 - **Panel** (¿cómo estoy aquí?): el bloque **Ahora** dice el estado en dos tonos
-  («Atento. La presión cae rápido»), su detalle, la presión, el grupo al alcance, los
-  demás avisos y la presión de las últimas 3 h. Debajo, batería, **Cerca** (al tocarla
-  abre el radar Bluetooth), luz y emergencia. En la cabecera, Patrulla/Ahorro y
-  **Ajustes** (tema y módulos).
+  («Atento. La presión cae rápido»), su detalle, la presión, los demás avisos y la
+  presión de las últimas 3 h. Debajo, batería, luz y emergencia. En la cabecera,
+  Patrulla/Ahorro y **Ajustes** (tema y módulos). Con el radar encendido, al lado de la
+  batería va **Cerca**, que abre el radar.
 - **Mapa** (¿dónde estoy?): mapas sin conexión, camino de vuelta y brújula.
-- **Grupo** (¿y los míos?): chat de la malla con mensajes rápidos ("Estoy bien",
-  "Necesito ayuda"…), privados, ✓✓, personas del grupo y botón SOS.
+- **Grupo** (¿y los míos?, en pausa): chat de la malla con mensajes rápidos ("Estoy
+  bien", "Necesito ayuda"…), privados, ✓✓, personas del grupo y botón SOS.
 - **Saber** (¿cómo se hace?): plantas, remedios, primeros auxilios y los libros.
 
 La **nota de calma** parte de 10 y resta por cada alerta distinta de la última

@@ -19,7 +19,7 @@ void main() {
   setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
   _themeTests();
 
-  testWidgets('cinco pestañas siempre a la vista, con el buscador al lado', (tester) async {
+  testWidgets('cuatro pestañas a la vista y el buscador al lado; Radar y Grupo, en pausa', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -27,9 +27,10 @@ void main() {
     final host = ModuleHost(modules: []);
     await tester.pumpWidget(MaterialApp(theme: buildTheme(), home: HomePage(host: host)));
     expect(find.text('Vigía mundial'), findsOneWidget);
-    for (final t in HomePage.tabs) {
+    for (final t in [HomeTab.world, HomeTab.panel, HomeTab.map, HomeTab.saber]) {
       expect(find.byTooltip(t.label), findsOneWidget, reason: '${t.label} siempre en la barra');
     }
+    expect(find.byTooltip('Grupo'), findsNothing, reason: 'el grupo por Bluetooth está en pausa');
     expect(find.byTooltip('Buscar en Centinela'), findsOneWidget, reason: 'el buscador va junto a la barra');
     expect(find.byTooltip('Radar'), findsNothing, reason: 'el radar se abre desde el Panel');
     expect(find.byTooltip('Módulos'), findsNothing, reason: 'los módulos están en Ajustes');
@@ -37,6 +38,8 @@ void main() {
     await tester.tap(find.byTooltip('Panel'));
     await tester.pump();
     expect(find.text('Centinela'), findsOneWidget);
+    expect(find.text('Cerca'), findsNothing, reason: 'el radar Bluetooth está en pausa');
+    expect(find.textContaining('del grupo al alcance'), findsNothing);
 
     await tester.tap(find.byTooltip('Saber'));
     await tester.pumpAndSettle();
@@ -53,7 +56,7 @@ void main() {
     expect(refresh, hasLength(1));
   });
 
-  testWidgets('las cuatro pantallas pintan datos reales del bus', (tester) async {
+  testWidgets('las pantallas pintan datos reales del bus (con Radar y Grupo encendidos)', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
@@ -62,7 +65,7 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: HomePage(host: host),
+        home: HomePage(host: host, radar: true, group: true),
       ),
     );
 

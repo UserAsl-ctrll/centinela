@@ -527,8 +527,9 @@ void main() {
   Future<void> shot(
     WidgetTester tester,
     String name,
-    int tab, {
+    HomeTab tab, {
     double height = 844,
+    bool paused = false, // enciende Radar y Grupo, en pausa en la app
     bool messages = true,
     bool dark = false,
     Future<void> Function(WidgetTester)? before,
@@ -548,7 +549,15 @@ void main() {
           builder: (_) => MaterialApp(
             debugShowCheckedModeBanner: false,
             theme: buildTheme(),
-            home: HomePage(host: host, initialTab: tab, packs: packs, books: books, now: () => _now),
+            home: HomePage(
+              host: host,
+              initialTab: tab,
+              packs: packs,
+              books: books,
+              now: () => _now,
+              radar: paused,
+              group: paused,
+            ),
           ),
         ),
       ),
@@ -564,10 +573,10 @@ void main() {
     debugDisableShadows = true; // flutter_test exige dejarlo como estaba
   }
 
-  testWidgets('mundo', (t) => shot(t, '0_mundo', 0));
-  testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', 0, height: 4200));
-  testWidgets('panel', (t) => shot(t, '1_panel', 1, before: _settleIo));
-  testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', 1, height: 1760, before: _settleIo));
+  testWidgets('mundo', (t) => shot(t, '0_mundo', HomeTab.world));
+  testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', HomeTab.world, height: 4200));
+  testWidgets('panel', (t) => shot(t, '1_panel', HomeTab.panel, before: _settleIo));
+  testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', HomeTab.panel, height: 1760, before: _settleIo));
 
   /// Negativo = acercar.
   Future<void> zoomOut(WidgetTester t, int times) async {
@@ -577,22 +586,22 @@ void main() {
     }
   }
 
-  testWidgets('mapa: camino de vuelta', (t) => shot(t, '5_mapa_ruta', 2, before: (t) => zoomOut(t, 1)));
-  testWidgets('mapa: detalle de la zona', (t) => shot(t, '5d_mapa_detalle', 2, before: (t) => zoomOut(t, -1)));
+  testWidgets('mapa: camino de vuelta', (t) => shot(t, '5_mapa_ruta', HomeTab.map, before: (t) => zoomOut(t, 1)));
+  testWidgets('mapa: detalle de la zona', (t) => shot(t, '5d_mapa_detalle', HomeTab.map, before: (t) => zoomOut(t, -1)));
   testWidgets(
     'mapa: paquetes de zona',
     (t) => shot(
       t,
       '5e_mapas_zona',
-      2,
+      HomeTab.map,
       before: (t) async {
         await t.tap(find.byTooltip('Mapas de zona'));
         await t.pumpAndSettle();
       },
     ),
   );
-  testWidgets('mapa: región', (t) => shot(t, '5b_mapa_region', 2, before: (t) => zoomOut(t, 8)));
-  testWidgets('mapa: mundo', (t) => shot(t, '5c_mapa_mundo', 2, before: (t) => zoomOut(t, 12)));
+  testWidgets('mapa: región', (t) => shot(t, '5b_mapa_region', HomeTab.map, before: (t) => zoomOut(t, 8)));
+  testWidgets('mapa: mundo', (t) => shot(t, '5c_mapa_mundo', HomeTab.map, before: (t) => zoomOut(t, 12)));
   testWidgets('mapa: hospital y farmacias', (t) async {
     // Campohermoso (Níjar): hospital, policlínica y farmacias del paquete de zona.
     t.view.physicalSize = const Size(390 * 2, 520 * 2);
@@ -618,21 +627,23 @@ void main() {
     (t) => shot(
       t,
       '2_radar',
-      HomePage.panel,
+      HomeTab.panel,
+      paused: true,
       before: (t) async {
         await t.tap(find.text('Cerca'));
         await t.pumpAndSettle();
       },
     ),
   );
-  testWidgets('grupo vacío', (t) => shot(t, '3_grupo', 3, messages: false));
-  testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', 3));
+  testWidgets('grupo vacío', (t) => shot(t, '3_grupo', HomeTab.group, messages: false, paused: true));
+  testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', HomeTab.group, paused: true));
   testWidgets(
     'ajustes del grupo',
     (t) => shot(
       t,
       '3c_grupo_clave',
-      3,
+      HomeTab.group,
+      paused: true,
       before: (t) async {
         await t.tap(find.byTooltip('Ajustes del grupo'));
         await t.pumpAndSettle();
@@ -645,7 +656,7 @@ void main() {
     (t) => shot(
       t,
       '4_modulos',
-      HomePage.panel,
+      HomeTab.panel,
       height: 1240,
       before: (t) async {
         await t.tap(find.byTooltip('Ajustes'));
@@ -657,14 +668,14 @@ void main() {
     // Las fotos de la lista, leídas antes (E/S real) para que la pantalla las tome de la caché.
     final photos = PlantPhotos.of(books);
     await t.runAsync(() => Future.wait(plants.plants.take(8).map((p) => photos.photo(p.photoKey))));
-    await shot(t, '7_saber', HomePage.saber, before: _settleIo);
+    await shot(t, '7_saber', HomeTab.saber, before: _settleIo);
   });
   testWidgets(
     'saber: biblioteca',
     (t) => shot(
       t,
       '7c_biblioteca',
-      HomePage.saber,
+      HomeTab.saber,
       height: 2400,
       before: (t) async {
         await t.tap(find.text('Abrir biblioteca'));
@@ -801,16 +812,16 @@ void main() {
   });
 
   // Tema oscuro.
-  testWidgets('oscuro: mundo', (t) => shot(t, '6e_oscuro_mundo', 0, dark: true));
-  testWidgets('oscuro: panel', (t) => shot(t, '6_oscuro_panel', 1, dark: true, before: _settleIo));
-  testWidgets('oscuro: mapa', (t) => shot(t, '6b_oscuro_mapa', 2, dark: true, before: (t) => zoomOut(t, 1)));
-  testWidgets('oscuro: grupo', (t) => shot(t, '6c_oscuro_grupo', 3, dark: true));
+  testWidgets('oscuro: mundo', (t) => shot(t, '6e_oscuro_mundo', HomeTab.world, dark: true));
+  testWidgets('oscuro: panel', (t) => shot(t, '6_oscuro_panel', HomeTab.panel, dark: true, before: _settleIo));
+  testWidgets('oscuro: mapa', (t) => shot(t, '6b_oscuro_mapa', HomeTab.map, dark: true, before: (t) => zoomOut(t, 1)));
+  testWidgets('oscuro: grupo', (t) => shot(t, '6c_oscuro_grupo', HomeTab.group, dark: true, paused: true));
   testWidgets(
     'oscuro: ajustes',
     (t) => shot(
       t,
       '6d_oscuro_modulos',
-      HomePage.panel,
+      HomeTab.panel,
       height: 1240,
       dark: true,
       before: (t) async {
@@ -819,7 +830,7 @@ void main() {
       },
     ),
   );
-  testWidgets('oscuro: saber', (t) => shot(t, '6f_oscuro_saber', HomePage.saber, dark: true, before: _settleIo));
+  testWidgets('oscuro: saber', (t) => shot(t, '6f_oscuro_saber', HomeTab.saber, dark: true, before: _settleIo));
 
   // Satélite sin cuenta, con teselas falsas (paisaje con una quemada en las
   // escenas «después»): para revisar el diseño sin red.

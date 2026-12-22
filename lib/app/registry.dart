@@ -7,6 +7,7 @@ import '../core/translate.dart';
 import 'imint/network_kind.dart';
 import 'keys/user_keys.dart';
 import 'translate/mlkit_engine.dart';
+import 'features.dart';
 import 'night_probe.dart';
 import '../modules/background/background_module.dart';
 import '../modules/compass/compass_module.dart';
@@ -36,7 +37,8 @@ import '../modules/radar_ble/radar_ble_module.dart';
 /// porque Android exige que los permisos de Bluetooth ya estén concedidos
 /// antes de arrancar el servicio.
 List<SurvivalModule> buildModules() {
-  final bleHub = UniversalBleScanHub(); // un solo escáner compartido
+  // Un solo escáner compartido; solo si algún módulo de Bluetooth está activo.
+  final bleHub = Features.radar || Features.group ? UniversalBleScanHub() : null;
   return [
     IntelModule(),
     WatchModule(
@@ -58,8 +60,9 @@ List<SurvivalModule> buildModules() {
     ),
     EnergyModule(),
     EnvironmentModule(),
-    RadarBleModule(hub: bleHub),
-    MeshModule(hub: bleHub),
+    // En pausa hasta la siguiente fase (ver features.dart).
+    if (Features.radar) RadarBleModule(hub: bleHub),
+    if (Features.group) MeshModule(hub: bleHub),
     NavigationModule(),
     EmergencyModule(),
     CompassModule(),
