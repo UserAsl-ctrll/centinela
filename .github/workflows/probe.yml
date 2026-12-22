@@ -17,15 +17,9 @@ jobs:
               try:
                   s=ImageStat.Stat(Image.open(io.BytesIO(b)).convert('L')); return f'{st} img mean={s.mean[0]:.1f} sd={s.stddev[0]:.1f} max={s.extrema[0][1]}'
               except Exception: return f'{st} '+re.sub(r'\s+',' ',b.decode('utf8','replace'))[-230:]
-          T='MODIS_Terra_CorrectedReflectance_TrueColor'
-          for d in ('2026-12-22','2026-12-21','2026-12-20'):
-              print('PX',d,'color',get(T,d))
-              for f in ('SNPP','NOAA20','NOAA21'): print('PX',d,f,get(f'{T},VIIRS_{f}_Thermal_Anomalies_375m_All',d))
-          for l in ('VIIRS_SNPP_GapFilled_BRDF_Corrected_DayNightBand_Radiance','VIIRS_NOAA20_GapFilled_BRDF_Corrected_DayNightBand_Radiance','VIIRS_SNPP_DayNightBand_ENCC','VIIRS_SNPP_DayNightBand_At_Sensor_Radiance','VIIRS_NOAA20_DayNightBand','VIIRS_SNPP_DayNightBand'):
-              for d in ('2026-12-21','2026-12-19','2026-12-16','2026-12-12','2026-12-08','2026-11-20'): print('PX',l,d,get(l,d))
-          c=urllib.request.urlopen('https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/WMTSCapabilities.xml',timeout=60).read().decode()
-          for m in re.finditer(r'<Layer>.*?</Layer>',c,re.S):
-              i=re.search(r'<ows:Identifier>(.*?)<',m[0])[1]
-              if re.search(r'DayNightBand|VIIRS.*Thermal_Anomalies_375m_All',i): print('PX CAP',i,re.findall(r'<Value>(.*?)<',m[0])[-1:])
+          for l in ('VIIRS_NOAA20_CorrectedReflectance_TrueColor','VIIRS_NOAA21_CorrectedReflectance_TrueColor','MODIS_Aqua_CorrectedReflectance_TrueColor','VIIRS_NOAA21_CorrectedReflectance_TrueColor,VIIRS_NOAA21_Thermal_Anomalies_375m_All','VIIRS_NOAA20_CorrectedReflectance_TrueColor,VIIRS_NOAA20_Thermal_Anomalies_375m_All'):
+              for d in ('2026-12-22','2026-12-21','2026-12-20'): print('PX',l,d,get(l,d),'| BEL',get(l,d,'50.0,2.9,51.8,5.7'))
+          for l in ('VIIRS_NOAA21_GapFilled_BRDF_Corrected_DayNightBand_Radiance','VIIRS_NOAA20_GapFilled_BRDF_Corrected_DayNightBand_Radiance'):
+              for d in range(5,22): print('PX',l[6:12],d,'kyiv',get(l,f'2026-12-{d:02d}','50.18,30.1,50.72,30.95',120),'| bxl',get(l,f'2026-12-{d:02d}','50.58,3.93,51.12,4.78',120))
           P
           python3 p.py
