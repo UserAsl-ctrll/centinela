@@ -1,6 +1,7 @@
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/news.dart';
+import 'package:centinela/core/translate.dart';
 import 'package:centinela/core/watch.dart';
 import 'package:centinela/core/watch_brief.dart';
 import 'package:centinela/modules/watch/brief/brief_part.dart';
@@ -69,6 +70,33 @@ void main() {
     expect(host.blackboard.latest<DailyBriefing>()!.of(BriefSection.essentials).first.text, contains('Chile'));
     expect(alerts, isEmpty);
     await host.dispose();
+  });
+
+  test('un nombre propio une dos titulares que lo cuentan distinto', () {
+    final s = NewsDesk.stories([
+      ref('BBC', 'Doctors of Maradona convicted over his death'),
+      ref('NYT', 'Medical team of Maradona guilty of contributing to death'),
+      ref('C', 'Death of a famous actor in London'),
+    ], now);
+    expect(s, hasLength(2));
+    expect(s.first.outlets, {'BBC', 'NYT'});
+    expect(NewsDesk.topicOf('Condenados por el asesinato de Maradona'), isNot(NewsTopic.war));
+  });
+
+  test('mapa de noticias de Google', () {
+    final o = NewsFeedCollector(NewsFeed.all.firstWhere((f) => f.id == 'brussels-times')).parse(
+      '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"><url><loc>https://x.be/1</loc><news:news>'
+      '<news:publication_date>2026-12-22T17:00:00+00:00</news:publication_date><news:title>Strike hits Brussels airport</news:title></news:news></url></urlset>',
+      now,
+    );
+    expect(o.single.title, 'Strike hits Brussels airport');
+    expect(o.single.at, DateTime.utc(2026, 12, 22, 17));
+  });
+
+  test('el inglés de titular se aclara antes de traducir', () {
+    expect(TextPrep.plainEnglish('Iran blames U.S. for a rare drone strike in Iraq'), 'Iran blames United States for a rare drone attack in Iraq');
+    expect(TextPrep.plainEnglish('Teachers strike in France'), 'Teachers strike in France');
+    expect(TextPrep.plainEnglish('He told us the truth'), 'He told us the truth');
   });
 
   test('ningún medio de la lista está sancionado y todos van por https', () {

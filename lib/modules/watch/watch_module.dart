@@ -124,7 +124,7 @@ class WatchModule implements SurvivalModule {
     _publishHealth();
     if (autoStart) {
       _timer = Timer.periodic(tick, (_) => unawaited(cycle()));
-      unawaited(Future<void>.delayed(const Duration(seconds: 15), cycle));
+      unawaited(Future<void>.delayed(const Duration(seconds: 2), cycle));
     }
   }
 
@@ -152,6 +152,9 @@ class WatchModule implements SurvivalModule {
 
   /// Cada cuánto se analiza lo llegado mientras la vuelta sigue.
   static const partialEvery = Duration(seconds: 20);
+
+  /// Y lo primero, casi al momento.
+  static const firstPartial = Duration(seconds: 3);
 
   /// Vueltas cortadas por [maxCycle] desde que arrancó (para el diagnóstico).
   int get stuckCycles => _stuck;
@@ -188,6 +191,7 @@ class WatchModule implements SurvivalModule {
     final k = due.isEmpty ? const <String, String>{} : await keys.read();
     final fresh = <Observation>[];
     final sw = Stopwatch()..start();
+    var shown = false;
     for (var i = 0; i < due.length; i += parallel) {
       final batch = due.sublist(i, min(i + parallel, due.length));
       final got = await Future.wait([for (final c in batch) _collect(c, now, k)]);
@@ -199,11 +203,16 @@ class WatchModule implements SurvivalModule {
       // Lo que ya ha llegado se analiza y se enseña cada poco: con mala red la
       // vuelta entera tarda minutos, y antes no salía nada hasta el final (o
       // nunca, si pasaba de [maxCycle]).
-      if (fresh.isNotEmpty && sw.elapsed >= partialEvery && i + parallel < due.length) {
+      final patience = shown ? partialEvery : firstPartial;
+      if (fresh.isNotEmpty && sw.elapsed >= patience && i + parallel < due.length) {
+        shown = true;
         sw.reset();
         final part = [...fresh];
         fresh.clear();
-        await _analyze(translate == null ? part : await translate!.fresh(part), full: false);
+        // Se enseña tal cual y se traduce por detrás: la traducción entra en
+        // la pantalla en cuanto está, sin retrasar la noticia.
+        await _analyze(part, full: false);
+        translate?.afterCycle();
         await save();
       }
     }

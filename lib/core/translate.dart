@@ -291,6 +291,28 @@ abstract final class TextPrep {
 
   /// Titulares EN MAYÚSCULAS: a minúsculas (salvo siglas del glosario),
   /// porque la máquina los traduce mal y protegería cada palabra.
+  static final _military = RegExp(
+    r'missile|drone|air ?strike|troop|military|army|bomb|ballistic|artillery|killed|navy|warplane|rocket|target',
+    caseSensitive: false,
+  );
+
+  /// Inglés de titular que el traductor del móvil entiende mal: «U.S.» salía
+  /// «nosotros» y «strike» (ataque), «huelga».
+  static String plainEnglish(String s) {
+    var t = s
+        .replaceAll(RegExp(r'\bU\.S\.A?\.?(?=\W|$)'), 'United States')
+        .replaceAll(RegExp(r'\bUSA?\b'), 'United States')
+        .replaceAll(RegExp(r'\bU\.K\.|\bUK\b'), 'United Kingdom')
+        .replaceAll(RegExp(r'\bE\.U\.|\bEU\b'), 'European Union')
+        .replaceAll(RegExp(r'\b[Dd]eath toll\b'), 'Number of deaths');
+    if (_military.hasMatch(t)) {
+      t = t
+          .replaceAll(RegExp(r'\b[Ss]trikes\b(?= (?:on|in|against|kill|hit|near)|[,.;]|$)'), 'attacks')
+          .replaceAll(RegExp(r'\bstrike\b'), 'attack');
+    }
+    return t;
+  }
+
   static String unshout(String s) {
     final letters = s.runes.where((r) => String.fromCharCode(r).toLowerCase() != String.fromCharCode(r).toUpperCase());
     if (letters.length < 12) return s;
@@ -937,7 +959,7 @@ class Translator {
 
   Future<({String text, bool doubtful})> _onDevice(String body, String lang, Script script) async {
     final e = engine!;
-    final plain = TextPrep.unshout(body);
+    final plain = lang == 'en' ? TextPrep.plainEnglish(TextPrep.unshout(body)) : TextPrep.unshout(body);
     Future<String> run(String t) => e.translate(t, from: lang, to: target);
 
     // A otro idioma: sin el glosario (sus términos están en español).

@@ -51,6 +51,21 @@ abstract final class FeedReader {
     return out;
   }
 
+  /// Mapa del sitio para Google News: titular, enlace y fecha.
+  static List<FeedEntry> newsSitemap(String text) {
+    final XmlDocument doc;
+    try {
+      doc = XmlDocument.parse(text);
+    } on XmlException {
+      return const [];
+    }
+    return [
+      for (final u in doc.findAllElements('url'))
+        if (u.findElements('news:news').firstOrNull case final n? when _text(n, 'news:title').isNotEmpty)
+          FeedEntry(title: _text(n, 'news:title'), link: _text(u, 'loc'), at: date(_text(n, 'news:publication_date'))),
+    ];
+  }
+
   static String _text(XmlElement e, String name) =>
       e.findElements(name).firstOrNull?.innerText.replaceAll(RegExp(r'\s+'), ' ').trim() ?? '';
 

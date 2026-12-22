@@ -223,7 +223,7 @@ abstract final class NewsDesk {
   static const _weak = {
     'russia', 'ukraine', 'israel', 'gaza', 'iran', 'germany', 'france', 'spain', 'belgium', 'china', 'united', 'kingdom',
     'europe', 'president', 'minister', 'government', 'attack', 'killed', 'injured', 'war', 'police', 'trump', 'putin',
-    'states', 'estados', 'etats', 'world', 'mundo', 'monde', 'army', 'court', 'fire', 'election', 'peace',
+    'zelensky', 'netanyahu', 'macron', 'starmer', 'merz', 'states', 'estados', 'etats', 'world', 'mundo', 'monde', 'army', 'court', 'fire', 'election', 'peace',
   };
 
   static Set<String> words(String title) {
@@ -245,6 +245,22 @@ abstract final class NewsDesk {
     return out;
   }
 
+  /// Nombres propios: palabras con mayúscula en mitad de un titular (sin
+  /// contar los que ponen mayúscula a todo). Unen más que las demás.
+  static Set<String> _names(List<NewsRef> refs) {
+    final out = <String>{};
+    for (final r in refs) {
+      final ws = r.title.split(RegExp(r'\s+')).where((w) => w.length > 3).toList();
+      if (ws.length < 4) continue;
+      bool cap(String w) => w[0] != w[0].toLowerCase();
+      if (ws.where(cap).length > ws.length * 0.6) continue;
+      for (final w in ws.skip(1).where(cap)) {
+        out.addAll(words(w));
+      }
+    }
+    return out;
+  }
+
   // ── Agrupar ──────────────────────────────────────────────────────────
 
   /// Junta los titulares que cuentan lo mismo. Las palabras raras (nombres,
@@ -261,11 +277,19 @@ abstract final class NewsDesk {
       }
     }
     final n = math.max(list.length, 20);
-    double idf(String w) => math.log(1 + n / (1 + (df[w] ?? 0))) * (_weak.contains(w) ? 0.45 : 1);
+    final names = _names(list);
+    double idf(String w) =>
+        math.log(1 + n / (1 + (df[w] ?? 0))) *
+        (_weak.contains(w)
+            ? 0.45
+            : names.contains(w)
+            ? 1.8
+            : 1);
     double like(Set<String> a, Set<String> b) {
       final common = a.intersection(b);
       final strong = common.where((w) => !_weak.contains(w)).length;
-      if (common.length < 2 || strong == 0 || (common.length == 2 && strong < 2)) return 0;
+      if (common.length < 2 || strong == 0) return 0;
+      if (common.length == 2 && strong < 2 && !common.any((w) => names.contains(w) && !_weak.contains(w))) return 0;
       double sum(Iterable<String> x) => x.fold(0, (s, w) => s + idf(w));
       final m = math.min(sum(a), sum(b));
       return m == 0 ? 0 : sum(common) / m;
@@ -302,7 +326,7 @@ abstract final class NewsDesk {
     NewsTopic.cyber: RegExp(r'cyber|ciber|hack|ransomware|ddos|malware|data breach|filtraci|phishing|botnet|zero-day'),
     NewsTopic.war: RegExp(
       r'\bwar\b|guerra|guerre|missil|misil|drone|\bdron|airstrike|bombard|troop|tropas|ejercito|\barmy\b|military|militar|'
-      r'nato|\botan\b|ceasefire|tregua|rehen|hostage|terroris|sabota|invasi|soldado|soldier|frontline|houthi|hezbol|hamas',
+      r'\bnato\b|\botan\b|ceasefire|tregua|rehen|hostage|terroris|sabota|invasi|soldado|soldier|frontline|houthi|hezbol|hamas',
     ),
     NewsTopic.disaster: RegExp(
       r'earthquake|terremoto|sismo|seisme|flood|inundaci|wildfire|incendio|tsunami|volcan|hurricane|huracan|typhoon|tifon|'

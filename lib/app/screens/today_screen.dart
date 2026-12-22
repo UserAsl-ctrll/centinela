@@ -128,7 +128,7 @@ class _TodayScreenState extends State<TodayScreen> {
             _header(b, t),
             const SizedBox(height: 14),
             if (all.isEmpty)
-              _waiting(b)
+              _waiting()
             else ...[
               if (visit != null && !filtered) ...[
                 Text(
@@ -173,7 +173,7 @@ class _TodayScreenState extends State<TodayScreen> {
           children: [
             Text('Hoy', style: Txt.headline),
             Text(
-              b == null ? 'Leyendo los medios…' : '${b.outletsOk} de ${b.outletsTotal} medios · ${newsAgo(b.at, t)}',
+              b == null || b.stories.isEmpty ? 'Primera vuelta en marcha' : '${b.outletsOk} de ${b.outletsTotal} medios · ${newsAgo(b.at, t)}',
               style: Txt.bodySoft.copyWith(fontSize: 12),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -200,11 +200,11 @@ class _TodayScreenState extends State<TodayScreen> {
     ],
   );
 
-  Widget _waiting(NewsBoard? b) => SurfaceCard(
+  Widget _waiting() => SurfaceCard(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(b == null ? 'Leyendo los medios' : 'Aún no ha contestado ningún medio', style: Txt.title),
+        Text('Leyendo los medios', style: Txt.title),
         const SizedBox(height: 6),
         Text(
           'Lo primero sale en menos de un minuto. Si no llega nada, mira en Salud de Centinela qué está fallando.',

@@ -35,11 +35,11 @@ class NewsFeed {
     NewsFeed('f24-es', 'France 24 Español', 'https://www.france24.com/es/rss', 'https://www.france24.com/es', 'es', Bloc.euNato, Reliability.b),
     NewsFeed('euronews-es', 'Euronews Español', 'https://es.euronews.com/rss', 'https://es.euronews.com', 'es', Bloc.euNato, Reliability.b),
     NewsFeed('elpais', 'El País', 'https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada', 'https://elpais.com', 'es', Bloc.euNato, Reliability.b),
-    NewsFeed('rtve', 'RTVE', 'https://api2.rtve.es/rss/temas_mundo.xml', 'https://www.rtve.es', 'es', Bloc.euNato, Reliability.b),
+    NewsFeed('abc', 'ABC', 'https://www.abc.es/rss/2.0/internacional/', 'https://www.abc.es', 'es', Bloc.euNato, Reliability.b),
     NewsFeed('onu', 'Noticias ONU', 'https://news.un.org/feed/subscribe/es/news/all/rss.xml', 'https://news.un.org/es', 'es', Bloc.intl, Reliability.b),
     // Bélgica.
-    NewsFeed('brussels-times', 'The Brussels Times', 'https://www.brusselstimes.com/feed', 'https://www.brusselstimes.com', 'en', Bloc.euNato, Reliability.b, country: 'BE'),
-    NewsFeed('vrt', 'VRT NWS', 'https://www.vrt.be/vrtnws/en.rss.articles.xml', 'https://www.vrt.be/vrtnws/en', 'en', Bloc.euNato, Reliability.b, country: 'BE'),
+    NewsFeed('brussels-times', 'The Brussels Times', 'https://www.brusselstimes.com/google-news-sitemap.xml', 'https://www.brusselstimes.com', 'en', Bloc.euNato, Reliability.b, country: 'BE'),
+    NewsFeed('vrt', 'VRT NWS', 'https://www.vrt.be/vrtnws/nl.rss.headlines.xml', 'https://www.vrt.be/vrtnws/nl', 'nl', Bloc.euNato, Reliability.b, country: 'BE'),
     NewsFeed('rtbf', 'RTBF', 'https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml', 'https://www.rtbf.be', 'fr', Bloc.euNato, Reliability.b, country: 'BE'),
     // Mundo.
     NewsFeed('bbc', 'BBC News', 'https://feeds.bbci.co.uk/news/world/rss.xml', 'https://www.bbc.com/news', 'en', Bloc.euNato, Reliability.b),
@@ -76,7 +76,7 @@ class NewsFeedCollector implements Collector {
   }
 
   List<Observation> parse(String xml, DateTime now) => [
-    for (final e in FeedReader.parse(xml).take(40))
+    for (final e in (xml.contains('<urlset') ? FeedReader.newsSitemap(xml) : FeedReader.parse(xml)).take(40))
       if (e.at case final at? when now.difference(at) <= NewsDesk.window && e.title.length >= 12)
         Observation(
           id: stableId('n:${feed.id}', e.link.isEmpty ? e.title : e.link),
