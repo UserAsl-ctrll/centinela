@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -8,6 +9,7 @@ import 'package:centinela/core/events.dart';
 import 'package:centinela/core/gazetteer.dart';
 import 'package:centinela/core/key_value_store.dart';
 import 'package:centinela/core/module.dart';
+import 'package:centinela/core/translate.dart';
 import 'package:centinela/modules/channels/catalog.dart';
 import 'package:centinela/modules/channels/channels_module.dart';
 import 'package:centinela/modules/channels/telegram_page.dart';
@@ -96,6 +98,7 @@ void main() {
       MemoryStore? prefs,
       MemoryChannelDisk? disk,
       Future<String> Function(Uri)? fetch,
+      Translator? translator,
     }) async {
       bus = EventBus();
       board = Blackboard(bus);
@@ -112,6 +115,7 @@ void main() {
         prefs: prefs ?? MemoryStore(),
         gazetteer: () async => gaz,
         autoStart: false,
+        translator: translator,
       );
       await m.start(
         ModuleContext(bus: bus, blackboard: board, energyMode: ValueNotifier(EnergyMode.patrol), clock: () => now),
@@ -136,6 +140,25 @@ void main() {
       final placed = f.posts.where((p) => p.point != null).toList();
       expect(placed, isNotEmpty);
       expect(placed.every((p) => p.place != null && p.how != null), isTrue);
+    });
+
+    test('los idiomas que terminan de bajar con el módulo ocupado se usan en cuanto acaba', () async {
+      final e = _LateEngine();
+      final disk = _SlowDisk();
+      final t = Translator(engine: e);
+      final m = await start(disk: disk, translator: t);
+      final cycle = m.cycle(all: true);
+      await disk.writing.future; // la vuelta sigue en marcha, guardando
+      expect(board.latest<ChannelFeed>()!.posts.any((p) => p.textEs != null), isFalse);
+
+      e.gate.complete(); // llegan los idiomas justo ahora
+      await pumpEventQueue();
+      bus.publish(TranslationState(source: 't', at: now, available: true, prefs: t.prefs, downloaded: const {'es', 'en', 'uk'}));
+      await pumpEventQueue();
+      disk.gate.complete();
+      await cycle;
+      await pumpEventQueue(times: 200);
+      expect(board.latest<ChannelFeed>()!.posts.where((p) => p.textEs != null), isNotEmpty);
     });
 
     test('la segunda vuelta pide solo lo nuevo (?after=)', () async {
@@ -174,4 +197,40 @@ void main() {
       expect(f.channel('kpszsu')!.subscribers, '932K');
     });
   });
+}
+
+/// Sin idiomas hasta que se abre [gate].
+class _LateEngine implements TranslationEngine {
+  final gate = Completer<void>();
+  final _have = <String>{};
+  @override
+  Set<String> get supported => {'es', 'en', 'uk', 'ru'};
+  @override
+  Future<String?> identify(String text) async => 'uk';
+  @override
+  Future<bool> hasModel(String lang) async => _have.contains(lang);
+  @override
+  Future<bool> download(String lang, {bool wifiOnly = true}) async {
+    await gate.future;
+    _have.add(lang);
+    return true;
+  }
+
+  @override
+  Future<bool> remove(String lang) async => _have.remove(lang);
+  @override
+  Future<String> translate(String text, {required String from, required String to}) async => 'traducido $text';
+  @override
+  Future<void> close() async {}
+}
+
+class _SlowDisk extends MemoryChannelDisk {
+  final writing = Completer<void>();
+  final gate = Completer<void>();
+  @override
+  Future<void> write(List<int> bytes) async {
+    if (!writing.isCompleted) writing.complete();
+    await gate.future;
+    await super.write(bytes);
+  }
 }
