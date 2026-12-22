@@ -37,6 +37,8 @@ import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
 import 'package:centinela/core/remedies.dart';
 import 'package:centinela/core/safety.dart';
+import 'package:centinela/core/watch.dart';
+import 'package:centinela/core/watch_voices.dart';
 import 'package:centinela/modules/osint/engine/casebook.dart';
 import 'package:centinela/modules/osint/engine/impact.dart';
 import 'package:centinela/modules/osint/foresight.dart';
@@ -561,6 +563,7 @@ void main() {
     bool dark = false,
     MapBase base = MapBase.topo,
     bool grid = false,
+    void Function(ModuleHost host)? feed,
     Future<void> Function(WidgetTester)? before,
   }) async {
     // Caché y zonas nuevas en cada captura: los futuros de otra prueba se quedan en su
@@ -600,6 +603,7 @@ void main() {
     await tester.pump(); // arranque de módulos
     _feed(host, messages: messages);
     _feedWorld(host);
+    feed?.call(host);
     await tester.pumpAndSettle();
     if (before != null) await before(tester);
     // Las teselas del mapa se decodifican fuera del reloj falso.
@@ -659,6 +663,66 @@ void main() {
       HomeTab.map,
       base: MapBase.own,
       before: (t) => goTo(t, const GeoPoint(45.90, 6.92), 11.2),
+    ),
+  );
+  /// Un canal público que cita unas coordenadas (lo que sale en el mapa como indicio).
+  void channelPost(ModuleHost host) => host.bus.publish(
+    VoicesBoard(
+      source: 'watch',
+      at: _now,
+      volume: const {},
+      sources: const [],
+      topics: [
+        VoiceTopic(
+          id: 'humo',
+          label: 'España',
+          headline: 'Columna de humo',
+          firstAt: _now,
+          lastAt: _now,
+          slots: [
+            VoiceSlot(
+              bloc: Bloc.values.first,
+              items: [
+                VoiceItem(
+                  sourceId: 'canal',
+                  sourceName: 'Canal de ejemplo',
+                  bloc: Bloc.values.first,
+                  kind: WatchSourceKind.values.first,
+                  reliability: Reliability.values.first,
+                  title: 'Columna de humo negro junto a la autovía en 40.2185, -3.5912',
+                  url: 'https://t.me/s/ejemplo/1',
+                  at: _now.subtract(const Duration(minutes: 40)),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  testWidgets(
+    'mapa: avisos del vigía en su sitio',
+    (t) => shot(
+      t,
+      '5o_mapa_avisos',
+      HomeTab.map,
+      feed: channelPost,
+      before: (t) => goTo(t, const GeoPoint(40.42, -3.62), 8.7),
+    ),
+  );
+  testWidgets(
+    'mapa: ficha de un aviso sacado de un canal',
+    (t) => shot(
+      t,
+      '5p_mapa_aviso',
+      HomeTab.map,
+      feed: channelPost,
+      before: (t) async {
+        await goTo(t, const GeoPoint(40.42, -3.62), 8.7);
+        await t.tap(find.byTooltip('Columna de humo negro junto a la autovía en 40.2185, -3.5912'));
+        await t.pumpAndSettle();
+      },
     ),
   );
   testWidgets(

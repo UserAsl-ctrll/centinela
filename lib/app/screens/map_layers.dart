@@ -48,6 +48,9 @@ Future<void> showLayersSheet(
   required bool grid,
   required ValueChanged<MapBase> onBase,
   required ValueChanged<bool> onGrid,
+  bool signals = false,
+  int signalCount = 0,
+  ValueChanged<bool>? onSignals,
   required OfflineAreas areas,
   required VoidCallback onDownload,
   required VoidCallback onPacks,
@@ -108,6 +111,25 @@ Future<void> showLayersSheet(
                     style: Txt.bodySoft.copyWith(fontSize: 12.5),
                   ),
                 ),
+                if (onSignals != null)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: signals,
+                    activeThumbColor: Ui.onInk,
+                    activeTrackColor: Ui.ink,
+                    onChanged: (v) {
+                      setSheet(() => signals = v);
+                      onSignals(v);
+                    },
+                    secondary: Icon(Icons.crisis_alert_rounded, color: Ui.ink),
+                    title: Text('Avisos del vigía', style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                      signalCount == 0
+                          ? 'Terremotos, fuegos, avisos y lo que citan los canales, en su sitio. Ahora no hay ninguno.'
+                          : '$signalCount con sitio: terremotos, fuegos, avisos y coordenadas que citan los canales',
+                      style: Txt.bodySoft.copyWith(fontSize: 12.5),
+                    ),
+                  ),
                 const SizedBox(height: 14),
                 Caption('Sin conexión'),
                 const SizedBox(height: 10),

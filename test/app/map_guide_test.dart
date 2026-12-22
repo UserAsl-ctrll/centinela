@@ -110,6 +110,67 @@ void main() {
     expect(navTarget(host.blackboard)!.id, mark.id);
   });
 
+  testWidgets('avisos del vigía en el mapa: ficha con fuente, aviso si el sitio sale del texto, marcar', (
+    tester,
+  ) async {
+    final (host, sent) = await pumpMap(tester);
+    host.bus.publish(
+      WorldSnapshot(
+        source: 'osint',
+        at: now,
+        index: 10,
+        trend: WorldTrend.steady,
+        checkedAt: now,
+        feeds: const [WorldFeedStatus(id: 'firms', name: 'NASA FIRMS · fuegos cerca', ok: true)],
+        items: [
+          WorldItem(
+            id: 'firms:1',
+            feed: 'firms',
+            hazard: WorldHazard.wildfire,
+            level: WorldLevel.high,
+            title: 'Fuego activo visto por satélite',
+            at: now.subtract(const Duration(hours: 2)),
+            point: const GeoPoint(36.792, -2.086),
+          ),
+          WorldItem(
+            id: 'cap:1',
+            feed: 'firms',
+            hazard: WorldHazard.other,
+            level: WorldLevel.elevated,
+            title: 'Corte de carretera',
+            detail: 'Cortada la pista en 36.7885, -2.0935.',
+            at: now.subtract(const Duration(hours: 1)),
+          ),
+        ],
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.byTooltip('Fuego activo visto por satélite'), findsOneWidget);
+    expect(find.byTooltip('Corte de carretera'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Corte de carretera'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('NASA FIRMS · fuegos cerca · hace 1 h'), findsOneWidget);
+    expect(find.textContaining('Sitio sacado del texto («36.7885, -2.0935»)'), findsOneWidget);
+    expect(find.text('¿Ha cambiado aquí?'), findsOneWidget);
+    await tester.tap(find.text('Marcar'));
+    await tester.pumpAndSettle();
+    final mark = sent.whereType<MarkWaypoint>().single;
+    expect(mark.kind, WaypointKind.danger);
+    expect(mark.point!.lat, closeTo(36.7885, 1e-9));
+
+    // Se pueden quitar desde Capas.
+    await tester.tap(find.byTooltip('Capas'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('2 con sitio'), findsOneWidget);
+    await tester.tap(find.text('Avisos del vigía'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(195, 40));
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Fuego activo visto por satélite'), findsNothing);
+  });
+
   testWidgets('Mis puntos: escribir coordenadas UTM lleva a ese sitio', (tester) async {
     await pumpMap(tester);
     await tester.tap(find.byTooltip('Mis puntos'));
@@ -235,7 +296,7 @@ void main() {
     await tester.tap(find.text('Satélite'));
     await tester.tap(find.text('Cuadrícula militar (MGRS)'));
     await tester.pumpAndSettle();
-    expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isTrue);
+    expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile).first).value, isTrue);
     await tester.tapAt(const Offset(195, 40)); // cerrar la hoja
     await tester.pumpAndSettle();
     expect(find.text('Mapa: PNOA © IGN · © OpenStreetMap · Natural Earth'), findsOneWidget);

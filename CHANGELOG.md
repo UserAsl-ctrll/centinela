@@ -3,6 +3,16 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.55.0: avisos del vigía en el mapa y «¿Ha cambiado aquí?» (22-12-2026)
+
+- **Avisos en su sitio:** terremotos, fuegos, avisos oficiales y lo que citan los canales
+  que escucha el vigía, en el mapa, con el color de su gravedad. Se quitan en Capas.
+- Si el sitio sale de unas coordenadas escritas en un mensaje (decimales, grados o MGRS),
+  el punto va hueco y la ficha avisa de que no está comprobado.
+- **«¿Ha cambiado aquí?»:** antes y después por satélite desde el día del aviso, desde
+  cualquier sitio del mapa (pulsación larga) y desde cada punto guardado.
+- «Marcar» un aviso lo guarda como punto de peligro, para tenerlo sin conexión.
+
 ## v0.54.0: mapa de todo el mundo, sin conexión (22-12-2026)
 
 - **Mapa mundial** de OpenStreetMap (OpenFreeMap): calles, senderos, pueblos, fuentes,

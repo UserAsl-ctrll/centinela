@@ -246,6 +246,25 @@ evita que nodos ajenos reenvíen o cuenten vuestros paquetes.
 - Al abrir sin GPS, el mapa empieza en España, no en el mundo entero, y las ciudades del
   mapa del mundo van en español (Moscú, El Cairo, Pekín: `NAME_ES` de Natural Earth).
 
+**Avisos del vigía en el mapa (v0.55):** lo que vigila Centinela aparece en su sitio, con
+el color de su gravedad (verde, ámbar, rojo) y el icono del peligro. Se quitan y se ponen en
+Capas → «Avisos del vigía».
+- **Con sitio de la fuente** (círculo relleno): terremotos (USGS, EMSC), fuegos (NASA
+  FIRMS), avisos oficiales CAP (AEMET y los de cada país), GDACS, NASA EONET…
+- **Con sitio escrito en el texto** (círculo hueco): avisos sin punto y mensajes de los
+  canales públicos que escucha el vigía (Telegram y demás) que citan unas coordenadas.
+  `lib/core/geoparse.dart` las busca en el texto: grados decimales con al menos tres
+  decimales, grados-minutos-segundos con hemisferio y MGRS completo en mayúsculas. No se
+  adivinan sitios por nombres de pueblos (sin diccionario de lugares serían puntos falsos)
+  y la ficha avisa: «Sitio sacado del texto, sin comprobar: puede ser un error o un engaño».
+- **Ficha del aviso:** fuente, hace cuánto, nivel, distancia y rumbo desde ti, coordenadas
+  (también MGRS), «Ver la fuente», «Marcar» (queda como punto de peligro, sin conexión) y
+  **«¿Ha cambiado aquí?»**: antes y después por satélite Sentinel-2 desde el día del aviso.
+- «¿Ha cambiado aquí?» también al mantener pulsado cualquier sitio del mapa y en cada punto
+  guardado (lo último frente a unos meses antes).
+- Solo lo de la última semana y, en pantalla, los 80 más graves. Código:
+  `lib/app/map/signals.dart` (juntar), `lib/core/geoparse.dart` (leer coordenadas).
+
 **Mapa del mundo cuantizado:** `assets/map/world.cwm`, de **1,3 MB** (1,0 MB comprimido
 en el APK). Lo genera `tool/worldmap/build_world_map.py` a partir de Natural Earth v5.1.2,
 de dominio público.

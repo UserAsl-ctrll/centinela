@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -16,10 +17,12 @@ import '../../core/geo_files.dart';
 import '../../core/coords.dart';
 import '../../core/sun.dart';
 import '../../core/terrain.dart';
+import '../../core/watch_voices.dart';
 import '../map/map_view.dart';
 import '../map/offline_areas.dart';
 import '../map/osm_tiles.dart';
 import '../map/raster_layer.dart';
+import '../map/signals.dart';
 import '../map/tile_cache.dart';
 import '../map/packs.dart';
 import '../map/world_map.dart';
@@ -29,6 +32,8 @@ import 'map_layers.dart';
 import 'packs_sheet.dart';
 import '../ui/tokens.dart';
 import 'people_sheet.dart';
+import 'satellite_sheet.dart';
+import 'world_screen.dart' show fmtAgo, hazardIcon, levelName, toneOf;
 
 /// Aspecto de cada tipo de punto marcado.
 abstract final class WaypointLook {
@@ -108,7 +113,20 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   late final OfflineAreas _areas = widget.areas ?? OfflineAreas.shared;
   MapBase _base = MapBase.topo;
   bool _grid = false;
+  bool _signalsOn = true;
   RasterTiles? _raster;
+
+  // Señales del vigía en el mapa: se recalculan solo si cambia lo que llega.
+  (WorldSnapshot?, VoicesBoard?)? _signalsFrom;
+  List<MapSignal> _signals = const [];
+
+  List<MapSignal> _signalsNow() {
+    if (!_signalsOn) return const [];
+    final from = (widget.board.latest<WorldSnapshot>(), widget.board.latest<VoicesBoard>());
+    if (_signalsFrom case (final w, final v) when identical(w, from.$1) && identical(v, from.$2)) return _signals;
+    _signalsFrom = from;
+    return _signals = MapSignals.collect(world: from.$1, voices: from.$2, now: widget.now());
+  }
   late final OsmTiles _osm = OsmTiles(areas: _areas, cache: widget.tiles);
 
   @override
@@ -132,9 +150,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
       final p = await SharedPreferences.getInstance();
       final base = MapBase.values.where((b) => b.name == p.getString('map.base')).firstOrNull;
       final grid = p.getBool('map.grid');
+      final signals = p.getBool('map.signals');
       if (!mounted) return;
       if (base != null) _setBase(base);
       if (grid != null) setState(() => _grid = grid);
+      if (signals != null) setState(() => _signalsOn = signals);
     } on Object {
       // Sin preferencias (pruebas): lo de por defecto.
     }
@@ -177,6 +197,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     onGrid: (v) {
       setState(() => _grid = v);
       _savePref((p) => p.setBool('map.grid', v));
+    },
+    signals: _signalsOn,
+    signalCount: MapSignals.collect(
+      world: widget.board.latest<WorldSnapshot>(),
+      voices: widget.board.latest<VoicesBoard>(),
+      now: widget.now(),
+    ).length,
+    onSignals: (v) {
+      setState(() => _signalsOn = v);
+      _savePref((p) => p.setBool('map.signals', v));
     },
     onDownload: _downloadSheet,
     onPacks: () => _packsSheet(fix),
@@ -268,6 +298,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final heading = freshHeading(b, widget.now());
     final target = navTarget(b);
     final terrain = _terrain;
+    final signals = _signalsNow();
     // Mi gente: la última posición de cada uno en las últimas 24 h.
     final people = PeopleSheet.latestPositions(
       b.recent<PeerPosition>().where((p) => widget.now().difference(p.at) < const Duration(hours: 24)),
@@ -311,6 +342,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                           from: _cam.geoToScreen(fix.point, box.biggest),
                           to: _cam.geoToScreen(target.point, box.biggest),
                         ),
+                      for (final s in _onScreen(signals, box.biggest))
+                        _SignalMarker(s: s, at: _cam.geoToScreen(s.point, box.biggest), onTap: () => _signalSheet(s, fix)),
                       if (fix != null) _MeMarker(fix: fix, heading: heading, cam: _cam, size: box.biggest),
                       for (final w in waypoints)
                         _WaypointMarker(
@@ -536,6 +569,120 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   Terrain get _terrain => Terrain([for (final m in widget.packs.maps) ?m.terrain]);
 
   /// Guía hacia [w] (el mapa, la tarjeta de arriba y la pantalla de brújula).
+  /// Las señales que caen en pantalla, como mucho 80 (lo más grave primero).
+  Iterable<MapSignal> _onScreen(List<MapSignal> all, Size size) sync* {
+    var n = 0;
+    for (final s in all) {
+      final o = _cam.geoToScreen(s.point, size);
+      if (o.dx < -20 || o.dy < -20 || o.dx > size.width + 20 || o.dy > size.height + 20) continue;
+      yield s;
+      if (++n >= 80) return;
+    }
+  }
+
+  /// Antes y después por satélite (Sentinel-2) en este punto. Con [event], desde
+  /// ese día; sin él, lo último frente a unos meses antes.
+  void _changeHere(String name, GeoPoint p, {DateTime? event}) =>
+      SatelliteSheet.show(context, name: name, lat: p.lat, lon: p.lon, event: event ?? widget.now(), now: widget.now());
+
+  void _signalSheet(MapSignal s, LocationFix? fix) {
+    final tone = toneOf(s.level);
+    final d = fix == null ? null : Geo.distanceM(fix.point, s.point);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  IconSquare(icon: hazardIcon(s.hazard), color: tone.bg, iconColor: tone.fg, size: 44),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(s.title, style: Txt.title, maxLines: 3, overflow: TextOverflow.ellipsis),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${s.source} · ${fmtAgo(s.at, widget.now())} · nivel ${levelName(s.level).toLowerCase()}',
+                          style: Txt.bodySoft.copyWith(fontSize: 12.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (s.written case final w?) ...[
+                const SizedBox(height: 12),
+                Text(
+                  'Sitio sacado del texto («$w»), no de la fuente. Sin comprobar: puede ser un error o un engaño.',
+                  style: Txt.bodySoft.copyWith(fontSize: 12.5, color: Tone.amber.fg),
+                ),
+              ],
+              if (s.detail.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(s.detail, style: Txt.body, maxLines: 5, overflow: TextOverflow.ellipsis),
+              ],
+              const SizedBox(height: 12),
+              Text(
+                d == null
+                    ? 'Sin posición GPS todavía.'
+                    : '${fmtDistance(d)} en línea recta, rumbo ${Geo.compass(Geo.bearingDeg(fix!.point, s.point))}.',
+                style: Txt.body,
+              ),
+              const SizedBox(height: 10),
+              CoordsBlock(point: s.point),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _changeHere(s.title, s.point, event: s.at);
+                    },
+                    icon: const Icon(Icons.satellite_alt_rounded, size: 18),
+                    label: const Text('¿Ha cambiado aquí?'),
+                    style: FilledButton.styleFrom(backgroundColor: Ui.ink),
+                  ),
+                  OutlinedButton(
+                    onPressed: () {
+                      widget.bus.publish(
+                        MarkWaypoint(
+                          source: 'ui',
+                          at: widget.now(),
+                          kind: WaypointKind.danger,
+                          name: s.title.length > 32 ? '${s.title.substring(0, 31)}…' : s.title,
+                          point: s.point,
+                        ),
+                      );
+                      Navigator.pop(ctx);
+                    },
+                    style: OutlinedButton.styleFrom(foregroundColor: Ui.ink),
+                    child: const Text('Marcar'),
+                  ),
+                  if (s.url case final u?)
+                    TextButton(
+                      onPressed: () => launchUrl(Uri.parse(u), mode: LaunchMode.externalApplication),
+                      style: TextButton.styleFrom(foregroundColor: Ui.ink),
+                      child: const Text('Ver la fuente'),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _goTo(Waypoint w) => widget.bus.publish(NavTargetChanged(source: 'ui', at: widget.now(), waypointId: w.id));
 
   /// Marcar un sitio: [at] (pulsación larga o coordenadas escritas), o donde
@@ -592,6 +739,16 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 ],
                 const SizedBox(height: 12),
                 CoordsBlock(point: point),
+                if (!here)
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(ctx);
+                      _changeHere('Punto del mapa', point);
+                    },
+                    icon: const Icon(Icons.satellite_alt_rounded, size: 18),
+                    label: const Text('¿Ha cambiado aquí?'),
+                    style: TextButton.styleFrom(foregroundColor: Ui.ink, padding: EdgeInsets.zero),
+                  ),
                 const SizedBox(height: 16),
                 Wrap(
                   spacing: 8,
@@ -740,7 +897,17 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
             ),
             const SizedBox(height: 12),
             CoordsBlock(point: w.point),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                _changeHere(w.name, w.point);
+              },
+              icon: const Icon(Icons.satellite_alt_rounded, size: 18),
+              label: const Text('¿Ha cambiado aquí?'),
+              style: TextButton.styleFrom(foregroundColor: Ui.ink, padding: EdgeInsets.zero),
+            ),
+            const SizedBox(height: 8),
             Row(
               children: [
                 TextButton(
@@ -1059,6 +1226,42 @@ class _PeerMarker extends StatelessWidget {
                     p.fromName.characters.first.toUpperCase(),
                     style: Txt.label.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
                   ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Un aviso del vigía: círculo del color de su gravedad. Si el sitio sale del
+/// texto (sin comprobar), hueco: borde de color sobre blanco.
+class _SignalMarker extends StatelessWidget {
+  const _SignalMarker({required this.s, required this.at, required this.onTap});
+  final MapSignal s;
+  final Offset at;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tone = toneOf(s.level);
+    const size = 26.0;
+    return Positioned(
+      left: at.dx - size / 2,
+      top: at.dy - size / 2,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Tooltip(
+          message: s.title,
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              color: s.fromText ? Colors.white : tone.fg,
+              shape: BoxShape.circle,
+              border: Border.all(color: s.fromText ? tone.fg : Colors.white, width: 2.2),
+              boxShadow: Ui.shadow,
+            ),
+            child: Icon(hazardIcon(s.hazard), size: 14, color: s.fromText ? tone.fg : Colors.white),
           ),
         ),
       ),
