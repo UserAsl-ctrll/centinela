@@ -906,7 +906,8 @@ class ImintPart implements WatchPart, WatchListener {
         // Tras reiniciar, la petición se perdió con la IA: se vuelve a pedir.
         _request(store, publish, now, id: p.id, demand: p.demand);
       } else if (now.difference(p.at) >= reportWait) {
-        _finish(store, publish, now); // la IA no respondió a tiempo: reglas
+        // La IA no respondió a tiempo: reglas.
+        _finish(store, publish, now, why: 'la IA del móvil no respondió en ${reportWait.inMinutes} minutos.');
       }
       return;
     }
@@ -921,7 +922,8 @@ class ImintPart implements WatchPart, WatchListener {
     final draft = _draft(store, id ?? _reportId(now), now);
     _awaiting = _Pending(draft.id, now, demand: demand, draft: draft);
     if (_ai?.supported == false) {
-      _finish(store, publish, now); // este móvil no puede con la IA: reglas al momento
+      // Este móvil no puede con la IA: reglas al momento.
+      _finish(store, publish, now, why: 'este móvil no puede ejecutar la IA local.');
       return;
     }
     _save(store);
@@ -930,13 +932,24 @@ class ImintPart implements WatchPart, WatchListener {
 
   /// Monta el informe con el texto de la IA (validado) o con las reglas, lo
   /// guarda y lo publica. El aviso sale en la vuelta siguiente.
-  void _finish(WatchStore store, void Function(AppEvent e) publish, DateTime now, {String? text, String? by}) {
+  void _finish(
+    WatchStore store,
+    void Function(AppEvent e) publish,
+    DateTime now, {
+    String? text,
+    String? by,
+    String? why,
+  }) {
     final p = _awaiting;
     if (p == null) return;
     _awaiting = null;
     final draft = p.draft ?? _draft(store, p.id, now);
     final valid = text == null || text.trim().isEmpty ? null : draft.validate(text);
-    final report = draft.build(text: valid, by: by);
+    final report = draft.build(
+      text: valid,
+      by: by,
+      why: why ?? (valid == null && text != null ? 'la IA no devolvió el JSON pedido.' : null),
+    );
     _reports = [
       report,
       for (final r in _reports)
@@ -1340,8 +1353,10 @@ class ImintPart implements WatchPart, WatchListener {
   /// «Analizar ahora»: un informe fuera de calendario (uno a la vez).
   Future<void> _reportNow(WatchListenContext ctx) async {
     await load(ctx.store);
-    if (_awaiting != null) return;
-    _request(ctx.store, ctx.bus.publish, ctx.now(), demand: true);
+    final p = _awaiting;
+    if (p != null && p.draft != null) return; // ya hay uno esperando a la IA
+    // El que se perdió al reiniciar se pide ya, con su id.
+    _request(ctx.store, ctx.bus.publish, ctx.now(), id: p?.id, demand: true);
   }
 
   /// El texto de la IA para el informe que espera.
@@ -1349,7 +1364,21 @@ class ImintPart implements WatchPart, WatchListener {
     await load(ctx.store);
     final p = _awaiting;
     if (p == null || p.id != r.id) return;
-    _finish(ctx.store, ctx.bus.publish, ctx.now(), text: r.text, by: r.by);
+    final failed = r.failed?.trim();
+    if (failed != null && failed.isNotEmpty) {
+      _finish(ctx.store, ctx.bus.publish, ctx.now(), why: _sentence(failed));
+    } else {
+      _finish(ctx.store, ctx.bus.publish, ctx.now(), text: r.text ?? '', by: r.by);
+    }
+  }
+
+  /// [s] con minúscula inicial y punto final, para seguir a «por reglas:».
+  static String _sentence(String s) {
+    final t = s.trim();
+    if (t.isEmpty) return t;
+    final first = t.length > 1 && t[1] == t[1].toUpperCase() ? t[0] : t[0].toLowerCase();
+    final body = '$first${t.substring(1)}';
+    return RegExp(r'[.!?…]$').hasMatch(body) ? body : '$body.';
   }
 }
 

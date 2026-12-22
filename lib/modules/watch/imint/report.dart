@@ -3,23 +3,42 @@
 /// validado (o con las reglas si no hay IA, falla o tarda), monta el
 /// ImintReport para el cliente.
 ///
-/// Los hechos que recibe la IA (ImintReportTextRequest.factsJson) son un
-/// objeto con:
+/// Los hechos del informe (ImintReport.facts) son un mapa plano de números
+/// con claves legibles, los únicos que el texto puede citar:
+///  - generales: «periodo.horas», «sitios.vigilados», «sitios.propios»,
+///    «sitios.sin_datos», «zonas.activas», «cambios.vigentes»,
+///    «cambios.importantes», «cambios.vigilar», «cambios.nuevos»,
+///    «cambios.para_saber», «cambios.confianza_max», «datos.hoy_mb»,
+///    «datos.tope_mb»;
+///  - por zona: «zona.leningrad.importantes», «.vigilar», «.nuevos»,
+///    «.activas»;
+///  - por cambio: «sitio.kamenka.material_sube.ha», «.confianza», «.dias»,
+///    «.pasadas»;
+///  - alta resolución (solo de análisis revisados): «alta.imagenes_nuevas»,
+///    «alta.revisadas», «alta.sin_revisar», «alta.gasto_mes_usd»,
+///    «alta.tope_mes_usd» y, por sitio y clase, «sitio.engels.aviones_grandes»
+///    y «sitio.engels.aviones_grandes_delta» (frente a la imagen revisada
+///    anterior del mismo sitio).
+///
+/// Lo que recibe la IA (ImintReportTextRequest.factsJson) es un objeto con:
 ///  - «informe» (id) y «periodo» (desde, hasta, horas);
-///  - «hechos»: mapa plano de números con claves legibles, los únicos que el
-///    texto puede citar («cambios.importantes», «kamenka.obras.ha»,
-///    «kamenka.cazas», «kamenka.cazas_delta»…);
-///  - «zonas»: por zona, sus «cambios» (clave, sitio, lado, tipo, nivel,
-///    nuevo, ha, confianza en %, desde, sensor, dónde y lo medido), sus sitios
-///    «activas» (motivo, automática, hasta) y su «alta_resolucion» (imagen,
-///    anterior, recuentos y diferencia, solo de análisis revisados; las
-///    imágenes sin revisar van en «pendientes», sin recuentos);
+///  - «hechos»: los generales y los de zona (los de cada sitio van dentro de
+///    su entrada, para que el modelo pequeño no tenga que cruzar claves);
+///  - «zonas»: por zona (nombre y clave), sus «cambios» (sitio, id, lado,
+///    tipo, nivel, nuevo, ha, confianza en %, desde, pasadas, sensor y
+///    dónde), sus sitios «activas» (automática, hasta o, si la fijó el
+///    usuario, su motivo) y su «alta_resolucion» (imagen, anterior, recuentos
+///    y diferencia, solo de análisis revisados; las imágenes sin revisar van
+///    en «pendientes», sin recuentos);
 ///  - «salud» (sitios vigilados y sin datos, datos de hoy, gasto del mes);
-///  - «limitaciones», «alternativas» y «creditos».
+///  - «alternativas» propias de lo medido.
+/// Las alternativas y limitaciones fijas y los créditos los pone el informe,
+/// no la IA. Con muchos cambios, solo van con detalle los más importantes.
 ///
 /// La respuesta que se espera (ImintReportTextResult.text) es un JSON con
 /// «bluf» (dos o tres frases), «secciones» (lista de objetos con «titulo»,
-/// «texto», «sitios» y «puntos») y «confianza» (baja, media o alta).
+/// «texto», «sitios» y «puntos»), «confianza» (baja, media o alta),
+/// «alternativas» y «limitaciones».
 library;
 
 import 'dart:convert';
@@ -64,9 +83,19 @@ class ImintReportDraft {
   /// Un sitio está «sin datos» si su última pasada es más vieja.
   static const staleDays = 14;
 
-  /// Cambios y sitios de alta resolución que entran como mucho.
-  static const maxChanges = 16;
-  static const maxVhrSites = 8;
+  /// Cambios, zonas activas y sitios de alta resolución que entran como
+  /// mucho con su detalle (el resto cuenta en los totales): así los hechos
+  /// caben en el modelo del móvil.
+  static const maxChanges = 10;
+  static const maxActive = 12;
+  static const maxVhrSites = 6;
+
+  /// Prefijo de los hechos de cada sitio («sitio.kamenka.cazas»): no van en
+  /// los «hechos» que lee la IA sino dentro de la entrada de su sitio.
+  static const sitePrefix = 'sitio.';
+
+  /// Tope del motivo de una zona activa en lo que lee la IA.
+  static const maxReason = 120;
 
   /// Títulos fijos de las dos últimas secciones.
   static const healthTitle = 'Estado del vigía';
@@ -112,8 +141,10 @@ class ImintReportDraft {
   );
 
   /// El informe: con el texto validado de la IA si dejó algo, si no, con
-  /// las reglas. La salud y las alternativas van siempre.
-  ImintReport build({ImintReportText? text, String? by}) {
+  /// las reglas ([why] dice por qué no hubo texto de la IA). La salud, las
+  /// alternativas y las limitaciones fijas van siempre; las que añade la IA,
+  /// detrás.
+  ImintReport build({ImintReportText? text, String? by, String? why}) {
     final t = text != null && (text.bluf.isNotEmpty || text.sections.isNotEmpty) ? text : null;
     final who = by?.trim() ?? '';
     final fixed = {_fold(healthTitle), _fold(alternativesTitle)};
@@ -121,19 +152,59 @@ class ImintReportDraft {
       for (final s in t?.sections ?? const <ImintReportSection>[])
         if (!fixed.contains(_fold(s.title))) s,
     ];
+    final reason = why?.trim() ?? '';
+    final removed = [
+      for (final p in text?.problems ?? const <String>[])
+        if (!p.startsWith(ImintReports.loweredPrefix)) p,
+    ].length;
+    final notes = [
+      if (t == null && reason.isNotEmpty)
+        'Texto escrito por reglas: $reason'
+      else if (t == null && text != null)
+        'Texto escrito por reglas: la validación no dejó nada del texto de la IA.',
+      if (t != null && removed > 0)
+        'La validación quitó ${removed == 1 ? '1 frase' : '$removed frases'} del texto de la IA (cifras fuera de los '
+            'hechos, recuentos sin revisar o intenciones).',
+    ];
+    final healthNow = notes.isEmpty
+        ? health
+        : ImintReportSection(
+            title: health.title,
+            text: health.text,
+            siteIds: health.siteIds,
+            bullets: [...health.bullets, ...notes],
+          );
+    List<String> merge(List<String> base, List<String> more) {
+      final seen = {for (final x in base) _fold(x)};
+      return [
+        ...base,
+        for (final x in more)
+          if (seen.add(_fold(x))) x,
+      ];
+    }
+
     return ImintReport(
       id: id,
       at: at,
       from: from,
       to: to,
       bluf: t != null && t.bluf.isNotEmpty ? t.bluf : rulesBluf,
-      sections: [...(aiSections.isNotEmpty ? aiSections : zoneSections), health, alternatives],
+      sections: [
+        ...(aiSections.isNotEmpty ? aiSections : zoneSections),
+        healthNow,
+        ImintReportSection(
+          title: alternatives.title,
+          text: alternatives.text,
+          siteIds: alternatives.siteIds,
+          bullets: merge(alternatives.bullets, t?.alternatives ?? const []),
+        ),
+      ],
       confidence: t?.confidence ?? cap,
       by: t == null ? ImintReports.rulesBy : (who.isEmpty ? 'IA del móvil' : who),
       changeIds: changeIds,
       imageIds: imageIds,
       credits: credits,
-      limitations: ImintReports.limitations,
+      limitations: merge(ImintReports.limitations, t?.limitations ?? const []),
       facts: facts,
     );
   }
@@ -184,18 +255,22 @@ class ImintReportDraft {
         if (s.scenes == 0 || s.lastPass == null || at.difference(s.lastPass!).inDays > staleDays) s.site,
     ];
 
-    // Alta resolución: solo cuentan los análisis revisados.
+    // Alta resolución: solo cuentan los análisis revisados, y solo de los
+    // sitios donde se permite (lado ruso o bielorruso, nunca los propios).
     final vhrSites = <_Vhr>[];
     if (vhr != null) {
       final board = vhr;
       final groups = <String, List<VhrImage>>{};
       for (final im in board.images) {
-        if (byId.containsKey(im.siteId)) (groups[im.siteId] ??= []).add(im);
+        final s = byId[im.siteId]?.site;
+        if (s != null && _vhrSide(s)) (groups[im.siteId] ??= []).add(im);
       }
       bool reviewed(VhrImage im) => board.analyses[im.id]?.reviewed ?? false;
       for (final e in groups.entries) {
         final list = e.value..sort((a, b) => a.capturedAt.compareTo(b.capturedAt));
         final done = [for (final im in list) if (reviewed(im)) im];
+        // Nuevas: las que no se citaron con sus recuentos en un informe
+        // anterior (las pendientes siguen siendo nuevas hasta que se revisan).
         final fresh = [for (final im in list) if (!reportedImages.contains(im.id)) im];
         final pending = [for (final im in fresh) if (!reviewed(im)) im];
         // La última revisada se cita si es nueva o si el sitio está activo.
@@ -250,18 +325,17 @@ class ImintReportDraft {
       if (n > 0) facts['$zk.nuevos'] = n;
       if (a > 0) facts['$zk.activas'] = a;
     }
-    final changeKeys = <String, String>{};
     final taken = <String>{};
     for (final c in listed) {
-      final base = '${keys[c.siteId]}.${ImintReports.kindKey(c.kind)}';
+      final base = '$sitePrefix${keys[c.siteId]}.${ImintReports.kindKey(c.kind)}';
       var k = base;
       for (var i = 2; !taken.add(k); i++) {
         k = '${base}_$i';
       }
-      changeKeys[c.id] = k;
       facts['$k.ha'] = _round1(c.areaHa);
       facts['$k.confianza'] = _pct(c.confidence);
-      facts['$k.dias'] = math.max(0, at.difference(c.since).inDays);
+      facts['$k.dias'] = _days(at, c.since);
+      facts['$k.pasadas'] = _passes(c);
     }
     if (vhr != null) {
       facts['alta.imagenes_nuevas'] = vhrSites.fold(0, (n, v) => n + v.fresh);
@@ -271,7 +345,7 @@ class ImintReportDraft {
       if (vhr.capMonthUsd > 0) facts['alta.tope_mes_usd'] = _round2(vhr.capMonthUsd);
       for (final v in vhrSites) {
         if (v.last == null) continue;
-        final sk = keys[v.site.id]!;
+        final sk = '$sitePrefix${keys[v.site.id]}';
         for (final c in v.classes) {
           final n = v.lastCounts[c] ?? 0;
           facts['$sk.${ImintReports.classKey(c)}'] = n;
@@ -281,9 +355,9 @@ class ImintReportDraft {
       }
     }
 
-    // ── Imágenes y créditos ──
+    // ── Imágenes y créditos: solo las que se citan con sus recuentos ──
     final images = <VhrImage>[
-      for (final v in vhrSites) ...[?v.last, ?v.prev, ...v.pending],
+      for (final v in vhrSites) ...[?v.last, ?v.prev],
     ];
     final imageIds = {for (final im in images) im.id}.toList();
     final credits = {
@@ -292,10 +366,11 @@ class ImintReportDraft {
     }.toList();
 
     // ── Lo que recibe la IA ──
+    final shownActive = activeBy.values.take(maxActive).toList();
     final zones = <Map<String, Object?>>[];
     for (final z in ImintZone.values) {
       final cs = [for (final c in listed) if (byId[c.siteId]!.site.zone == z) c];
-      final az = [for (final a in activeBy.values) if (byId[a.siteId]!.site.zone == z) a];
+      final az = [for (final a in shownActive) if (byId[a.siteId]!.site.zone == z) a];
       final vz = [for (final v in vhrSites) if (v.site.zone == z) v];
       if (cs.isEmpty && az.isEmpty && vz.isEmpty) continue;
       zones.add({
@@ -305,20 +380,18 @@ class ImintReportDraft {
           'cambios': [
             for (final c in cs)
               {
-                'clave': changeKeys[c.id],
                 'sitio': byId[c.siteId]!.site.name,
+                'id': c.siteId,
                 'lado': byId[c.siteId]!.site.side.label,
                 'tipo': c.kind.label,
-                'que_puede_ser': c.kind.meaning,
                 'nivel': c.level.label,
                 'nuevo': isNew(c),
                 'ha': _round1(c.areaHa),
                 'confianza': _pct(c.confidence),
                 'desde': _day(c.since),
-                'ultima_pasada': _day(c.at),
-                'sensor': c.sensor.label,
+                'pasadas': _passes(c),
+                'sensor': c.sensor == ImintSensor.s1 ? 'radar' : 'óptico',
                 'donde': ImintGrid.where(c.cells),
-                'medido': c.summary,
               },
           ],
         if (az.isNotEmpty)
@@ -326,9 +399,11 @@ class ImintReportDraft {
             for (final a in az)
               {
                 'sitio': byId[a.siteId]!.site.name,
-                'motivo': a.reason,
+                'id': a.siteId,
                 'automatica': a.auto,
-                'hasta': ?_dayOrNull(a.until),
+                // La automática viene de un cambio que ya va en «cambios».
+                if (!a.auto) 'motivo': _cut(a.reason, maxReason),
+                'hasta': ?_dayOrNull(a.auto ? a.until : null),
               },
           ],
         if (vz.isNotEmpty)
@@ -336,17 +411,17 @@ class ImintReportDraft {
             for (final v in vz)
               {
                 'sitio': v.site.name,
-                'clave': keys[v.site.id],
+                'id': v.site.id,
                 'imagen': ?_labelOrNull(v.last),
                 'anterior': ?_labelOrNull(v.prev),
-                if (v.last != null)
+                if (v.last != null) ...{
+                  'revisado': true,
                   'recuentos': {for (final c in v.classes) ImintReports.classKey(c): v.lastCounts[c] ?? 0},
+                },
                 if (v.last != null && v.prevCounts != null)
                   'diferencia': {
                     for (final c in v.classes) ImintReports.classKey(c): (v.lastCounts[c] ?? 0) - (v.prevCounts![c] ?? 0),
                   },
-                if (v.last != null) 'revisado': true,
-                'nuevas': v.fresh,
                 if (v.pending.isNotEmpty) 'pendientes': [for (final im in v.pending) _label(im)],
               },
           ],
@@ -356,18 +431,21 @@ class ImintReportDraft {
     final json = <String, Object?>{
       'informe': id,
       'periodo': {'desde': _stamp(from), 'hasta': _stamp(at), 'horas': period.inHours},
-      'hechos': sortedFacts,
+      'hechos': {
+        for (final e in sortedFacts.entries)
+          if (!e.key.startsWith(sitePrefix)) e.key: e.value,
+      },
       'zonas': zones,
       'salud': {
         'sitios_vigilados': sites.length,
         'sin_datos': blind.length,
-        if (blind.isNotEmpty) 'sitios_sin_datos': [for (final s in blind.take(10)) s.name],
+        if (blind.isNotEmpty) 'sitios_sin_datos': [for (final s in blind.take(6)) s.name],
         'datos_hoy_mb': _mb(usedToday),
         if (vhr != null) 'alta_gasto_mes_usd': _round2(vhr.spentMonthUsd),
       },
-      'limitaciones': ImintReports.limitations,
-      'alternativas': _alternatives(listed, vhrSites),
-      'creditos': credits,
+      // Las propias de lo medido (las fijas ya las dice el prompt y las pone
+      // siempre el informe).
+      'alternativas': _alternatives(listed, vhrSites, fixed: false),
     };
 
     final rules = _Rules(
@@ -434,11 +512,11 @@ class ImintReportDraft {
     };
   }
 
-  static List<String> _alternatives(List<SiteChange> changes, List<_Vhr> vhr) => [
+  static List<String> _alternatives(List<SiteChange> changes, List<_Vhr> vhr, {bool fixed = true}) => [
     for (final k in {for (final c in changes) c.kind}) ImintReports.alternativeFor(k),
     if (vhr.any((v) => v.last != null))
       'Lo contado en alta resolución puede estar de paso, en reparación o ser un señuelo: un recuento es un instante.',
-    ...ImintReports.alternatives,
+    if (fixed) ...ImintReports.alternatives,
   ];
 
   static String _credit(VhrImage im) {
@@ -455,6 +533,22 @@ class ImintReportDraft {
 
   static String? _labelOrNull(VhrImage? im) => im == null ? null : _label(im);
   static String? _dayOrNull(DateTime? d) => d == null ? null : _day(d);
+
+  /// Alta resolución solo del lado ruso o bielorruso y nunca en los sitios
+  /// propios (la misma regla que el vigía).
+  static bool _vhrSide(ImintSite s) =>
+      !s.id.startsWith('user-') && (s.side == ImintSide.russia || s.side == ImintSide.belarus);
+
+  /// Días desde el inicio de un cambio (nunca negativos).
+  static int _days(DateTime at, DateTime since) => math.max(0, at.difference(since).inDays);
+
+  /// Pasadas recientes que confirman un cambio.
+  static int _passes(SiteChange c) => (c.measures['passes'] ?? 0).toInt();
+
+  static String _cut(String s, int max) {
+    final t = s.trim();
+    return t.length > max ? '${t.substring(0, max).trimRight()}…' : t;
+  }
 
   static int _pct(double x) => (x * 100).round();
   static double _round1(double x) => double.parse(x.toStringAsFixed(1));
@@ -552,13 +646,23 @@ class _Rules {
     final b = StringBuffer('En las últimas ${period.inHours} h ');
     final w = _warnings, v = _watch;
     if (current.isEmpty) {
-      if (sites > 0 && blind.length >= sites) {
-        b.write('el vigía no tiene datos recientes de ninguno de los $sites sitios: todavía no se puede decir nada.');
+      if (sites == 0) {
+        b.write('el vigía no tiene ningún sitio que vigilar.');
+      } else if (blind.length >= sites) {
+        b.write(
+          sites == 1
+              ? 'el vigía no tiene datos recientes del único sitio vigilado: todavía no se puede decir nada.'
+              : 'el vigía no tiene datos recientes de ninguno de los $sites sitios: todavía no se puede decir nada.',
+        );
       } else if (blind.isEmpty) {
-        b.write('no hay cambios importantes ni para vigilar en los $sites sitios vigilados a 10 m.');
+        b.write(
+          'no hay cambios importantes ni para vigilar en '
+          '${sites == 1 ? 'el único sitio vigilado' : 'los $sites sitios vigilados'} a 10 m.',
+        );
       } else {
         b.write(
-          'no hay cambios importantes ni para vigilar en los ${sites - blind.length} sitios con datos recientes; '
+          'no hay cambios importantes ni para vigilar en '
+          '${_count(sites - blind.length, 'sitio con datos recientes', 'sitios con datos recientes')}; '
           '${_count(blind.length, 'sitio no tiene', 'sitios no tienen')} datos recientes y de ellos no se puede decir nada.',
         );
       }

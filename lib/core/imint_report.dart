@@ -18,12 +18,24 @@ import 'vhr.dart';
 
 /// El texto del informe ya validado.
 class ImintReportText {
-  const ImintReportText({required this.bluf, required this.sections, required this.confidence, this.problems = const []});
+  const ImintReportText({
+    required this.bluf,
+    required this.sections,
+    required this.confidence,
+    this.alternatives = const [],
+    this.limitations = const [],
+    this.problems = const [],
+  });
 
   /// Vacío si no quedó nada: quien lo usa pone el de las reglas.
   final String bluf;
   final List<ImintReportSection> sections;
   final ImintConfidence confidence;
+
+  /// Explicaciones alternativas y limitaciones que añadió la IA (validadas;
+  /// las fijas las pone siempre el informe).
+  final List<String> alternatives;
+  final List<String> limitations;
 
   /// Lo que la validación quitó o corrigió.
   final List<String> problems;
@@ -40,6 +52,12 @@ abstract final class ImintReports {
   static const maxBullet = 300;
   static const maxBullets = 8;
   static const maxSections = 12;
+
+  /// Alternativas y limitaciones de la IA que se aceptan como mucho.
+  static const maxExtras = 4;
+
+  /// Así empieza el problema de una confianza rebajada (no quita frases).
+  static const loweredPrefix = 'Confianza rebajada';
 
   // ──────────────────────────────────────────────────────────── Claves ──
 
@@ -141,10 +159,11 @@ abstract final class ImintReports {
   // ──────────────────────────────────────────────────────── Validación ──
 
   /// Lee y valida la respuesta [raw] de la IA: un JSON con «bluf»,
-  /// «secciones» (título, texto, sitios y puntos) y «confianza». [context]
-  /// son los datos que recibió (sus cifras se pueden repetir); [sites], los
-  /// sitios del informe, para atar cada sección a los suyos. Null si la
-  /// respuesta no trae el JSON pedido.
+  /// «secciones» (título, texto, sitios y puntos), «confianza»,
+  /// «alternativas» y «limitaciones» (el formato de ImintReportPrompt).
+  /// [context] son los datos que recibió (sus cifras se pueden repetir);
+  /// [sites], los sitios del informe, para atar cada sección a los suyos.
+  /// Null si la respuesta no trae el JSON pedido.
   static ImintReportText? validate(
     String raw, {
     required Map<String, num> facts,
@@ -200,12 +219,30 @@ abstract final class ImintReports {
       sections.add(ImintReportSection(title: title, text: text, siteIds: ids.toList(), bullets: bullets));
     }
 
+    List<String> extras(List<String> keys) {
+      final seen = <String>{};
+      return [
+        for (final x in _list(_pick(j, keys)))
+          if (clean(x, maxBullet) case final t when t.isNotEmpty && seen.add(_fold(t))) t,
+      ].take(maxExtras).toList();
+    }
+
+    final alternatives = extras(const ['alternativas', 'alternatives', 'otras_explicaciones']);
+    final limitations = extras(const ['limitaciones', 'limitations', 'limites']);
+
     var confidence = _confidence(_pick(j, const ['confianza', 'confidence'])) ?? ImintConfidence.low;
     if (confidence.index > cap.index) {
-      problems.add('Confianza rebajada de ${confidence.label} a ${cap.label}: los hechos no dan para más.');
+      problems.add('$loweredPrefix de ${confidence.label} a ${cap.label}: los hechos no dan para más.');
       confidence = cap;
     }
-    return ImintReportText(bluf: bluf, sections: sections, confidence: confidence, problems: problems.toSet().toList());
+    return ImintReportText(
+      bluf: bluf,
+      sections: sections,
+      confidence: confidence,
+      alternatives: alternatives,
+      limitations: limitations,
+      problems: problems.toSet().toList(),
+    );
   }
 
   // ─────────────────────────────────────────────────────────── Lectura ──
