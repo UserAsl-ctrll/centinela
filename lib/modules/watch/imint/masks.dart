@@ -101,21 +101,25 @@ class SiteMask {
       g.z == grid.z && g.left == grid.left && g.top == grid.top && g.width == grid.width && g.height == grid.height;
 
   /// Las teselas (x, y) del zoom de la rejilla con algún píxel de máscara: las
-  /// de la zona del puerto primero y luego las que más máscara tienen; como
-  /// mucho [max].
+  /// de la zona del puerto primero (las que más tienen) y luego las que más
+  /// máscara tienen; como mucho [max].
   List<(int, int)> tiles({int max = 1 << 30}) {
     final score = <(int, int), int>{};
+    final inFocus = <(int, int), int>{};
     final f = focus;
     for (var y = 0; y < height; y++) {
       for (var x = 0; x < width; x++) {
         final i = y * width + x;
         if (bits[i] == 0) continue;
         final t = grid.tileOf(x, y);
-        score[t] = (score[t] ?? 0) + (f != null && f[i] != 0 ? 4 : 1);
+        score[t] = (score[t] ?? 0) + 1;
+        if (f != null && f[i] != 0) inFocus[t] = (inFocus[t] ?? 0) + 1;
       }
     }
     final list = score.keys.toList()
       ..sort((a, b) {
+        final p = (inFocus[b] ?? 0).compareTo(inFocus[a] ?? 0);
+        if (p != 0) return p;
         final c = score[b]!.compareTo(score[a]!);
         if (c != 0) return c;
         final r = a.$2.compareTo(b.$2);

@@ -1786,10 +1786,7 @@ class _SiteState {
       ..countQueue = [for (final p in (j['cq'] as List? ?? const [])) ?ImintPass.fromJson(p)]
       ..countFails = (j['cfails'] as num?)?.toInt() ?? 0
       ..countNote = j['cnote'] as String?
-      ..maskTried = {
-        for (final e in ((j['mtry'] as Map?) ?? const {}).entries)
-          if (at(e.value) case final t?) '${e.key}': t,
-      };
+      ..maskTried = {for (final e in ((j['mtry'] as Map?) ?? const {}).entries) '${e.key}': ?at(e.value)};
   }
 
   DateTime? lastS1;
