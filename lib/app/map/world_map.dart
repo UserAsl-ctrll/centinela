@@ -45,7 +45,11 @@ abstract final class MapKind {
   static const building = 31;
   static const cover = {forest, scrub, grass, bare, crop, wetland, urban};
 
-  static const polygons = {land, lake, ...cover, building};
+  // Mapa mundial de OpenStreetMap (desde v0.54).
+  static const military = 32; // zona militar (landuse=military)
+  static const rail = 33;
+
+  static const polygons = {land, lake, ...cover, building, military};
 
   /// Se guardan como punto con nombre (no como línea).
   static const points = {place, peak, water, shelter, ...emergency, contourLabel};
@@ -92,6 +96,10 @@ class MapTileset {
 
   int get tilesPerSide => 1 << tileZ;
   int get tileCount => _raw.length;
+
+  /// Relleno por sentido de giro (polígonos MVT, que pueden solaparse) en vez
+  /// de par-impar (los paquetes, con agujeros sin orientar).
+  bool get nonZero => false;
 
   /// Decodifica bajo demanda y guarda: solo se paga lo que se mira.
   MapTile? tile(int x, int y) {
@@ -256,6 +264,10 @@ class WorldMap {
 
   /// Puntos de emergencia del paquete (se calculan la primera vez que se piden).
   late final List<MapPoint> emergencyPoints = pointsOf(MapKind.emergency);
+
+  /// Mientras llega una tesela (mapas que se cargan al mirar), otra de menos
+  /// zoom que cubra su sitio. Los mapas de archivo lo tienen todo: null.
+  (MapTileset, MapTile)? standIn(MapTileset set, int x, int y) => null;
 
   /// El nivel más detallado que tiene [kind] y vale para [zoom].
   MapTileset? tilesetFor(int kind, double zoom) {

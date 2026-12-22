@@ -207,7 +207,7 @@ class TileCache {
     if (offlineOnly) return ttl != null && src.keepStale ? read(key, stale: true) : null;
     try {
       final b = await fetch(url);
-      if (!looksLikeImage(b)) throw const TileError('el servidor no devolvió una imagen');
+      if (!looksValid(src, b)) throw const TileError('el servidor no devolvió una tesela');
       _note(src);
       if (ttl != null) {
         final w = write(key, b);
@@ -229,6 +229,12 @@ class TileCache {
       rethrow;
     }
   }
+
+  /// Lo que espera la fuente: imagen, o tesela vectorial.
+  static bool looksValid(TileSource src, Uint8List b) => src.vector ? looksLikeMvt(b) : looksLikeImage(b);
+
+  /// Protobuf de una tesela vectorial (vacía en mitad del mar), con o sin gzip.
+  static bool looksLikeMvt(Uint8List b) => b.isEmpty || b[0] == 0x1A || (b.length > 2 && b[0] == 0x1F && b[1] == 0x8B);
 
   /// PNG, JPEG, WebP o GIF (no un error en JSON o XML).
   static bool looksLikeImage(Uint8List b) {
@@ -260,8 +266,11 @@ class TileCache {
   static Future<Uint8List> httpFetch(String url) async {
     final req = await _client.getUrl(Uri.parse(url));
     req.headers.add(HttpHeaders.userAgentHeader, userAgent);
-    req.headers.add(HttpHeaders.acceptHeader, 'image/*');
     final res = await req.close().timeout(const Duration(seconds: 30));
+    if (res.statusCode == 204) {
+      await res.drain<void>();
+      return Uint8List(0); // tesela vacía
+    }
     if (res.statusCode != 200) {
       await res.drain<void>();
       throw TileError('HTTP ${res.statusCode}', status: res.statusCode);

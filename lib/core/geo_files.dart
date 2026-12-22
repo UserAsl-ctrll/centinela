@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:xml/xml.dart';
 
 import 'events.dart';
@@ -106,9 +108,13 @@ abstract final class GeoFiles {
     return b.buildDocument().toXmlString(pretty: true);
   }
 
-  /// Puntos de un GPX (`wpt`) o un KML/KMZ ya descomprimido (`Placemark` con
-  /// `Point`). Ignora rutas y caminos. Lanza [FormatException] si no es ninguno.
+  /// Puntos de un GPX (`wpt`), un KML/KMZ ya descomprimido (`Placemark` con
+  /// `Point`) o un GeoJSON (`Point` y `MultiPoint`: posiciones, objetivos,
+  /// datos tácticos de otras apps). Ignora rutas y caminos. Lanza
+  /// [FormatException] si no es ninguno.
   static List<({String name, GeoPoint point, WaypointKind kind})> readPoints(String text) {
+    final trimmed = text.trimLeft();
+    if (trimmed.startsWith('{')) return _geoJsonPoints(trimmed);
     final XmlDocument doc;
     try {
       doc = XmlDocument.parse(text);
@@ -143,6 +149,67 @@ abstract final class GeoFiles {
       }
     } else {
       throw const FormatException('No es un archivo GPX ni KML');
+    }
+    return out;
+  }
+
+  /// GeoJSON (RFC 7946): FeatureCollection, Feature o geometría suelta.
+  /// Nombre en `name`, `title` o `nombre`; tipo en `type` (si es nuestro),
+  /// `marker-symbol` o el propio nombre.
+  static List<({String name, GeoPoint point, WaypointKind kind})> _geoJsonPoints(String text) {
+    final Object? root;
+    try {
+      root = jsonDecode(text);
+    } on FormatException {
+      throw const FormatException('No es un archivo GeoJSON válido');
+    }
+    if (root is! Map || root['type'] is! String) throw const FormatException('No es un archivo GeoJSON válido');
+    final out = <({String name, GeoPoint point, WaypointKind kind})>[];
+    GeoPoint? pos(Object? c) {
+      if (c is! List || c.length < 2 || c[0] is! num || c[1] is! num) return null;
+      final lon = (c[0] as num).toDouble(), lat = (c[1] as num).toDouble();
+      return lat.abs() > 90 || lon.abs() > 180 ? null : GeoPoint(lat, lon);
+    }
+
+    void geometry(Object? g, Map<dynamic, dynamic> props) {
+      if (g is! Map) return;
+      final name = '${props['name'] ?? props['title'] ?? props['nombre'] ?? ''}'.trim();
+      final sym = props['marker-symbol'] is String ? props['marker-symbol'] as String : null;
+      final type = props['type'] is String ? props['type'] as String : null;
+      void add(GeoPoint? p) {
+        if (p != null) out.add((name: name, point: p, kind: _kindOf(type, sym, name)));
+      }
+
+      switch (g['type']) {
+        case 'Point':
+          add(pos(g['coordinates']));
+        case 'MultiPoint':
+          if (g['coordinates'] case final List cs) {
+            for (final c in cs) {
+              add(pos(c));
+            }
+          }
+        case 'GeometryCollection':
+          if (g['geometries'] case final List gs) {
+            for (final x in gs) {
+              geometry(x, props);
+            }
+          }
+      }
+    }
+
+    void feature(Object? f) {
+      if (f is! Map) return;
+      geometry(f['geometry'], f['properties'] is Map ? f['properties'] as Map : const {});
+    }
+
+    switch (root['type']) {
+      case 'FeatureCollection':
+        if (root['features'] case final List fs) fs.forEach(feature);
+      case 'Feature':
+        feature(root);
+      default:
+        geometry(root, const {});
     }
     return out;
   }

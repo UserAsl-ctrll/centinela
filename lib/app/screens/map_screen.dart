@@ -13,12 +13,12 @@ import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../../core/geo_files.dart';
-import '../../core/imagery.dart';
 import '../../core/coords.dart';
 import '../../core/sun.dart';
 import '../../core/terrain.dart';
 import '../map/map_view.dart';
 import '../map/offline_areas.dart';
+import '../map/osm_tiles.dart';
 import '../map/raster_layer.dart';
 import '../map/tile_cache.dart';
 import '../map/packs.dart';
@@ -58,7 +58,7 @@ Future<bool> saveWithDialog(String fileName, Uint8List bytes, String mimeType) a
     null;
 
 Future<Uint8List?> pickPointsFile() async {
-  final f = await FilePicker.pickFile(dialogTitle: 'Elige un archivo GPX, KML o KMZ');
+  final f = await FilePicker.pickFile(dialogTitle: 'Elige un archivo GPX, KML, KMZ o GeoJSON');
   return f?.readAsBytes();
 }
 
@@ -109,6 +109,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
   MapBase _base = MapBase.topo;
   bool _grid = false;
   RasterTiles? _raster;
+  late final OsmTiles _osm = OsmTiles(areas: _areas, cache: widget.tiles);
 
   @override
   void initState() {
@@ -122,6 +123,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     // Sin GPS todavía: España, no el mundo entero.
     _cam.moveTo(const GeoPoint(40.0, -3.7), zoom: 5.6);
     _raster = RasterTiles(_base.source!, areas: _areas, cache: widget.tiles);
+    OsmTiles.resolve(widget.tiles ?? TileCache.shared);
     _loadPrefs();
   }
 
@@ -202,18 +204,19 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     );
   }
 
-  /// Sin mapa guardado aquí (y en España): se ofrece descargarlo.
+  /// Sin mapa guardado aquí: se ofrece descargarlo.
   bool get _offerDownload {
     if (_cam.zoom < 10 || _areas.job != null) return false;
     final c = Geo.fromMercator(_cam.x, _cam.y);
-    return Ign.covers(c.lat, c.lon) && !_areas.areas.any((a) => a.contains(c.lat, c.lon));
+    return !_areas.areas.any((a) => a.contains(c.lat, c.lon));
   }
 
   String get _attribution => [
     if (_base == MapBase.topo) 'MTN © IGN',
     if (_base == MapBase.satellite) 'PNOA © IGN',
+    '© OpenStreetMap',
     'Natural Earth',
-    if (widget.packs.packs.isNotEmpty) '© OpenStreetMap · Copernicus',
+    if (widget.packs.packs.isNotEmpty) 'Copernicus',
   ].join(' · ');
 
   void _packsChanged() => setState(() {});
@@ -237,6 +240,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     widget.packs.removeListener(_packsChanged);
     _areas.removeListener(_packsChanged);
     _raster?.dispose();
+    _osm.dispose();
     WidgetsBinding.instance.removeObserver(this);
     _cam.dispose();
     super.dispose();
@@ -291,6 +295,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 track: track?.points ?? const [],
                 onLongPress: (p) => _markSheet(fix, at: p),
                 raster: _raster,
+                osm: _osm,
                 grid: _grid,
               ),
             ),
@@ -487,7 +492,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     }
   }
 
-  /// Puntos de un GPX, KML o KMZ de otra app (o de otro Centinela).
+  /// Puntos de un GPX, KML, KMZ o GeoJSON de otra app (o de otro Centinela).
   Future<void> _import() async {
     final Uint8List? bytes;
     try {

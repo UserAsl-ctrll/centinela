@@ -202,25 +202,42 @@ evita que nodos ajenos reenvíen o cuenten vuestros paquetes.
 
 ## Mapa sin conexión y camino de vuelta
 
-**Capas, como en Google Maps (v0.53):** botón de capas → **Tipo de mapa**:
+**Capas, como en Google Maps (v0.53–0.54):** botón de capas → **Tipo de mapa**:
+- **Mapa** (todo el mundo, v0.54): OpenStreetMap en teselas vectoriales de
+  [OpenFreeMap](https://openfreemap.org) (gratis, sin clave, se permite guardar zonas).
+  Calles, caminos y senderos, pueblos, fuentes, refugios de montaña, hospitales, farmacias,
+  policía, bomberos, cumbres con su altura y **zonas militares** (en rojo). Nombres en
+  español cuando OSM los tiene. Encima van las curvas y el relieve de los paquetes de zona.
+  Se pinta con el mismo motor que el resto del mapa (`lib/app/map/mvt.dart` lee el formato
+  MVT a mano, `osm_tiles.dart` las carga al mirar): ni MapLibre ni código nativo, y en
+  memoria solo las ~160 últimas teselas (unos 40 MB). Mientras llega una, se ve la de
+  menos zoom ampliada.
 - **Topográfico** (por defecto): el Mapa Topográfico Nacional del IGN. El 1:25.000 llega
   nítido hasta el zoom 15 (curvas cada 10 m, caminos, fuentes, cortijos, cotas); de lejos,
-  los mapas provinciales y el del mundo del IGN, en español.
-- **Satélite**: la foto aérea del PNOA, hasta ~30 cm por píxel.
-- **Propio**: el mapa vectorial de los paquetes de zona, con relieve sombreado (también
-  fuera de España).
+  los mapas provinciales y el del mundo del IGN, en español. Fuera de España, debajo
+  aparece solo el mapa mundial.
+- **Satélite**: la foto aérea del PNOA, hasta ~30 cm por píxel (solo España).
 - **Cuadrícula militar (MGRS)** encima de cualquiera: líneas UTM cada 1 km de cerca (10 km
   y 100 km de lejos), con sus dos cifras en los bordes y el cuadrado de 100 km («30S WF»),
   como los mapas del Ejército y ATAK. Se lee la coordenada a ojo: 30S WF 81 73.
-- **Descargar esta zona**: guarda lo que se ve en pantalla (topográfico hasta el zoom 15 y
-  satélite a 1 m o a 50 cm) para usarlo sin cobertura. Antes de empezar dice cuánto
-  ocupará: 10×10 km son ~3 MB de topográfico y ~25 MB de satélite normal. Máximo 80.000
-  teselas por zona. Se guardan aparte de la caché (que se recorta sola) y las zonas que
+- **Descargar esta zona**: guarda lo que se ve en pantalla para usarlo sin cobertura: el
+  mapa mundial (en cualquier país, hasta el zoom 14, con gzip) y, en España, el topográfico
+  hasta el zoom 15 y el satélite a 1 m o a 50 cm. Antes de empezar dice cuánto ocupará:
+  10×10 km son ~3 MB de topográfico y ~25 MB de satélite normal. Máximo 80.000 teselas por
+  zona; del mapa mundial, lo que pide OpenFreeMap: 3.000 teselas (unos 80×80 km), 50 MB y 4
+  descargas a la vez por zona. Se guardan aparte de la caché (que se recorta sola) y las zonas que
   se solapan comparten teselas; al borrar una, se quedan las que usa otra.
 - **Con internet**, el mapa se ve solo y lo visto queda en la caché del móvil (200 MB).
   En España, sin nada guardado donde miras, la app ofrece «Descargar esta zona».
 - Los mapas del IGN son **CC BY 4.0** (se pueden guardar y redistribuir citando la fuente)
-  y solo cubren España; fuera, el mapa propio y los paquetes de zona.
+  y solo cubren España; fuera, el mapa mundial de OpenStreetMap (**ODbL**).
+- **Datos tácticos**: además de GPX y KML, se importan puntos de **GeoJSON** (`Point` y
+  `MultiPoint`; nombre en `name` o `title`), el formato de MapLibre, QGIS y muchos SIG.
+- Por qué no MapLibre ni agus_maps_flutter: MapLibre añade un motor nativo de varios MB y
+  una vista de plataforma que no se puede probar con capturas; agus_maps_flutter (motor de
+  CoMaps) está en la versión 0.1 y usa sus propios archivos `.mwm`. Con las teselas
+  vectoriales leídas en Dart, el mapa mundial reutiliza el pintor, las zonas, la caché, la
+  cuadrícula y las pruebas que ya había.
 - Mientras llega una tesela se ve la del zoom anterior ampliada, y en pantallas densas se
   usa la del zoom siguiente a media escala: letras a su tamaño, como Google Maps.
 - Código: `lib/core/imagery.dart` (fuentes `Ign`), `lib/app/map/raster_layer.dart` (pintar),
@@ -646,10 +663,11 @@ una sola vez:
   presión de las últimas 3 h. Debajo, batería, luz y emergencia. En la cabecera,
   Patrulla/Ahorro y **Ajustes** (tema y módulos). Con el radar encendido, al lado de la
   batería va **Cerca**, que abre el radar.
-- **Mapa** (¿dónde estoy?): topográfico del IGN, satélite o mapa propio, cuadrícula militar,
+- **Mapa** (¿dónde estoy?): mapa mundial de OpenStreetMap, topográfico del IGN o satélite,
+  zonas militares, cuadrícula militar,
   zonas descargadas para usar sin conexión, marcar cualquier sitio con el dedo, coordenadas
   (grados, UTM y MGRS), perfil y línea de visión, ir a cualquier punto con la brújula,
-  camino de vuelta y GPX/KML para otras apps.
+  camino de vuelta y GPX/KML/GeoJSON para otras apps.
 - **Grupo** (¿y los míos?, en pausa): chat de la malla con mensajes rápidos ("Estoy
   bien", "Necesito ayuda"…), privados, ✓✓, personas del grupo y botón SOS.
 - **Saber** (¿cómo se hace?): plantas, remedios, primeros auxilios y los libros.
@@ -708,7 +726,9 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - `geolocator` (MIT) para el GPS.
 - Mapa: Natural Earth (dominio público). Generador con `shapely` (BSD-3), que solo se usa al construir.
 - Topográfico (MTN) y foto aérea (PNOA): © Instituto Geográfico Nacional de España, CC BY 4.0. Las
-  teselas de `tool/screenshots/tiles/` (para las capturas) son del IGN, con la misma licencia.
+  teselas `.jpg` de `tool/screenshots/tiles/` (para las capturas) son del IGN, con la misma licencia.
+- Mapa mundial: datos © colaboradores de OpenStreetMap (ODbL), teselas de OpenFreeMap con el esquema
+  OpenMapTiles. Las `.pbf` de `tool/screenshots/tiles/` y `test/fixtures/osm_*.pbf.gz` son de ahí.
 - Relieve de los paquetes de zona: Copernicus GLO-30, © DLR e.V. 2010-2014 y © Airbus Defence and
   Space GmbH 2014-2018, distribuido por la ESA (uso libre con atribución). Vegetación: ESA WorldCover
   (CC BY 4.0). Curvas con `contourpy` (BSD-3) y lectura del GeoTIFF con `tifffile` (BSD-3) e `imagecodecs`

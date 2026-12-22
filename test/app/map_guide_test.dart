@@ -193,7 +193,7 @@ void main() {
     final (_, sent) = await pumpMap(tester, importFile: Uint8List.fromList(utf8.encode(gpx)), saved: saved);
     await tester.tap(find.byTooltip('Mis puntos'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Importar GPX o KML'));
+    await tester.tap(find.text('Importar GPX, KML o GeoJSON'));
     await tester.pumpAndSettle();
     final marks = sent.whereType<MarkWaypoint>().toList();
     expect(marks.map((m) => m.name), ['Fuente del cerro', 'Cueva']);
@@ -219,11 +219,13 @@ void main() {
       dir: () async => dir,
       fetch: (url) async {
         asked.add(url);
+        // El mapa mundial es vectorial (protobuf); el topográfico, JPEG.
+        if (url.contains('openfreemap')) return Uint8List.fromList([0x1A, 0x00]);
         return Uint8List.fromList([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3, 4]);
       },
     );
     await pumpMap(tester, areas: areas);
-    expect(find.text('Mapa: MTN © IGN · Natural Earth'), findsOneWidget);
+    expect(find.text('Mapa: MTN © IGN · © OpenStreetMap · Natural Earth'), findsOneWidget);
     // En España y sin nada guardado aquí, lo ofrece.
     expect(find.text('Descargar esta zona'), findsOneWidget);
 
@@ -236,9 +238,9 @@ void main() {
     expect(tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value, isTrue);
     await tester.tapAt(const Offset(195, 40)); // cerrar la hoja
     await tester.pumpAndSettle();
-    expect(find.text('Mapa: PNOA © IGN · Natural Earth'), findsOneWidget);
+    expect(find.text('Mapa: PNOA © IGN · © OpenStreetMap · Natural Earth'), findsOneWidget);
 
-    // Descargar: solo el topográfico, que es poco.
+    // Descargar: el mapa mundial y el topográfico, sin satélite.
     await tester.tap(find.text('Descargar esta zona'));
     await tester.pumpAndSettle();
     expect(find.textContaining(RegExp(r'^Lo que ves en pantalla: [\d,]+ km × [\d,]+ km\.$')), findsOneWidget);
@@ -253,8 +255,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('«Zona 1» guardada'), findsOneWidget);
     expect(asked, isNotEmpty);
-    expect(asked.every((u) => u.contains('mapa-raster?layer=MTN')), isTrue);
-    expect(areas.areas.single.layers.keys, ['ign-mtn']);
+    expect(asked.every((u) => u.contains('mapa-raster?layer=MTN') || u.contains('tiles.openfreemap.org')), isTrue);
+    expect(areas.areas.single.layers.keys, ['osm', 'ign-mtn']);
     await tester.tap(find.text('Listo'));
     await tester.pumpAndSettle();
     // Ya está guardada: deja de ofrecerla.

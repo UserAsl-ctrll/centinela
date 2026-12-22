@@ -304,6 +304,10 @@ class TileSource {
     this.transparent = false,
     this.cacheFor,
     this.keepStale = false,
+    this.vector = false,
+    this.parallel = 6,
+    this.maxDownloadTiles,
+    this.maxDownloadBytes,
   });
   final String id;
   final String label;
@@ -324,6 +328,31 @@ class TileSource {
 
   /// Sin red, enseñar lo guardado aunque haya caducado (solo datos abiertos).
   final bool keepStale;
+
+  /// Teselas vectoriales (MVT), no imágenes.
+  final bool vector;
+
+  /// Descargas a la vez al guardar una zona, y lo máximo que permite el
+  /// servicio por descarga (null: sin límite propio).
+  final int parallel;
+  final int? maxDownloadTiles;
+  final int? maxDownloadBytes;
+
+  TileSource withTemplate(String t) => TileSource(
+    id: id,
+    label: label,
+    template: t,
+    attribution: attribution,
+    maxZoom: maxZoom,
+    fallback: fallback,
+    transparent: transparent,
+    cacheFor: cacheFor,
+    keepStale: keepStale,
+    vector: vector,
+    parallel: parallel,
+    maxDownloadTiles: maxDownloadTiles,
+    maxDownloadBytes: maxDownloadBytes,
+  );
 
   String url(int z, int x, int y) =>
       template.replaceAll('{z}', '$z').replaceAll('{x}', '$x').replaceAll('{y}', '$y');
@@ -374,6 +403,14 @@ abstract final class Ign {
 
   static bool covers(double lat, double lon) =>
       _boxes.any((b) => lon >= b.$1 && lon <= b.$3 && lat >= b.$2 && lat <= b.$4);
+
+  /// Si la caja (oeste, sur, este, norte) cae entera dentro de la cobertura.
+  static bool coversAll(double w, double s, double e, double n) =>
+      _boxes.any((b) => w >= b.$1 && e <= b.$3 && s >= b.$2 && n <= b.$4);
+
+  /// Si la caja toca la cobertura.
+  static bool touches(double w, double s, double e, double n) =>
+      _boxes.any((b) => w <= b.$3 && e >= b.$1 && s <= b.$4 && n >= b.$2);
 }
 
 /// Mosaico sin nubes de Sentinel-2 de EOX (10 m, zoom 0–14 en Web Mercator).
@@ -1022,4 +1059,40 @@ enum ImageryIssue {
 
   const ImageryIssue(this.message);
   final String message;
+}
+
+/// Mapa mundial de OpenStreetMap en teselas vectoriales de OpenFreeMap: gratis,
+/// sin clave y con permiso para guardar zonas sin conexión (cada descarga,
+/// como mucho 3.000 teselas y 50 MB, 4 a la vez). Datos © OpenStreetMap (ODbL).
+abstract final class Osm {
+  static const tileJson = 'https://tiles.openfreemap.org/planet';
+
+  /// La versión del planeta cambia cada semana; esta es la de respaldo hasta
+  /// leer la vigente en [tileJson]. En la caché la clave no lleva versión.
+  static const _fallback = 'https://tiles.openfreemap.org/planet/20261220_080001_pt/{z}/{x}/{y}.pbf';
+
+  static const base = TileSource(
+    id: 'osm',
+    label: 'Mapa',
+    template: _fallback,
+    attribution: '© OpenStreetMap · OpenFreeMap',
+    maxZoom: 14,
+    cacheFor: Duration(days: 60),
+    keepStale: true,
+    vector: true,
+    parallel: 4,
+    maxDownloadTiles: 3000,
+    maxDownloadBytes: 50 << 20,
+  );
+
+  /// La fuente con la plantilla vigente (ver [resolve]).
+  static TileSource source = base;
+
+  /// La plantilla de teselas que anuncia el TileJSON, o null si no vale.
+  static String? templateFrom(String tileJsonText) {
+    final m = RegExp(r'"tiles"\s*:\s*\[\s*"([^"]+)"').firstMatch(tileJsonText);
+    final t = m?.group(1);
+    if (t == null || !t.startsWith('https://tiles.openfreemap.org/') || !t.contains('{z}')) return null;
+    return t;
+  }
 }

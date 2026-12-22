@@ -51,7 +51,24 @@ void main() {
     expect(b.single.point, const GeoPoint(37.05, -3.31));
   });
 
-  test('lo que no es GPX ni KML se rechaza', () {
+  test('GeoJSON: puntos sueltos, colecciones y multipunto; las líneas no', () {
+    const geojson = '''{"type":"FeatureCollection","features":[
+  {"type":"Feature","properties":{"name":"Fuente del Collado"},"geometry":{"type":"Point","coordinates":[-3.31,37.05,2100]}},
+  {"type":"Feature","properties":{"title":"PC-2","marker-symbol":"danger"},"geometry":{"type":"Point","coordinates":[-3.32,37.06]}},
+  {"type":"Feature","properties":{},"geometry":{"type":"MultiPoint","coordinates":[[-3.1,37.1],[-3.2,37.2],[500,0]]}},
+  {"type":"Feature","properties":{"name":"Ruta"},"geometry":{"type":"LineString","coordinates":[[-3.3,37],[-3.4,37.1]]}}
+]}''';
+    final a = GeoFiles.readPoints(geojson);
+    expect(a.map((p) => p.name), ['Fuente del Collado', 'PC-2', '', '']);
+    expect(a.map((p) => p.kind), [WaypointKind.water, WaypointKind.danger, WaypointKind.other, WaypointKind.other]);
+    expect(a.first.point, const GeoPoint(37.05, -3.31)); // GeoJSON va lon, lat
+    final one = GeoFiles.readPoints('{"type":"Point","coordinates":[2.1,41.4]}');
+    expect(one.single.point, const GeoPoint(41.4, 2.1));
+    expect(() => GeoFiles.readPoints('{"hola":1}'), throwsFormatException);
+    expect(() => GeoFiles.readPoints('{roto'), throwsFormatException);
+  });
+
+  test('lo que no es GPX, KML ni GeoJSON se rechaza', () {
     expect(() => GeoFiles.readPoints('hola'), throwsFormatException);
     expect(() => GeoFiles.readPoints('<html></html>'), throwsFormatException);
   });

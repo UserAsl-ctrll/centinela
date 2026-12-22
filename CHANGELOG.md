@@ -3,6 +3,14 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.54.0: mapa de todo el mundo, sin conexión (22-12-2026)
+
+- **Mapa mundial** de OpenStreetMap (OpenFreeMap): calles, senderos, pueblos, fuentes,
+  refugios, hospitales, cumbres y **zonas militares**, en cualquier país. Capa «Mapa».
+- **Descargar esta zona** funciona en todo el mundo (hasta ~80×80 km por zona).
+- Fuera de España, el topográfico y el satélite dejan ver el mapa mundial debajo.
+- Importar puntos de **GeoJSON** (datos tácticos de SIG y MapLibre), además de GPX y KML.
+
 ## v0.53.0: mapas de verdad, con capas y sin conexión (22-12-2026)
 
 - **Capas como en Google Maps:** topográfico oficial del IGN (el 1:25.000, por defecto),

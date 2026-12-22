@@ -9,8 +9,8 @@ import '../ui/tokens.dart';
 
 /// El mapa de fondo, como en Google Maps: el propio, el topográfico o la foto aérea.
 enum MapBase {
-  own('Propio', 'Caminos y relieve de los paquetes de zona', 'assets/map/capas/propio.jpg'),
-  topo('Topográfico', 'Mapa oficial 1:25.000 del IGN', 'assets/map/capas/topo.jpg'),
+  own('Mapa', 'OpenStreetMap, todo el mundo: caminos, fuentes, refugios', 'assets/map/capas/mapa.jpg'),
+  topo('Topográfico', 'Oficial 1:25.000 del IGN (España); fuera, el mapa', 'assets/map/capas/topo.jpg'),
   satellite('Satélite', 'Foto aérea del PNOA, hasta 30 cm', 'assets/map/capas/satelite.jpg');
 
   const MapBase(this.label, this.detail, this.preview);
@@ -125,7 +125,7 @@ Future<void> showLayersSheet(
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Guarda el topográfico y el satélite de lo que ves en pantalla. Después funciona sin cobertura.',
+                  'Guarda lo que ves en pantalla, en cualquier país. Después funciona sin cobertura.',
                   style: Txt.bodySoft.copyWith(fontSize: 12.5),
                 ),
                 for (final a in areas.areas.reversed) ...[
@@ -145,7 +145,7 @@ Future<void> showLayersSheet(
                   leading: Icon(Icons.layers_outlined, color: Ui.ink),
                   title: Text('Paquetes de zona', style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
                   subtitle: Text(
-                    'Mapa propio con caminos, relieve y vegetación (también fuera de España)',
+                    'Curvas de nivel, relieve sombreado y altitudes para el mapa',
                     style: Txt.bodySoft.copyWith(fontSize: 12.5),
                   ),
                   trailing: Icon(Icons.chevron_right_rounded, color: Ui.inkSoft),
@@ -275,12 +275,13 @@ Future<void> showDownloadSheet(
   required String suggestedName,
 }) {
   final name = TextEditingController(text: suggestedName);
-  var topo = true;
-  var satZoom = 17; // 0 = sin satélite
+  final inSpain = Ign.covers((north + south) / 2, (west + east) / 2);
+  var osm = true;
+  var topo = inSpain;
+  var satZoom = inSpain ? 17 : 0; // 0 = sin satélite
   String? error;
   OfflineArea? done;
   AreaJob? running; // sigue a la vista hasta que llega el resultado
-  final inSpain = Ign.covers((north + south) / 2, (west + east) / 2);
 
   return showModalBottomSheet<void>(
     context: context,
@@ -289,12 +290,18 @@ Future<void> showDownloadSheet(
       builder: (ctx, setSheet) => ListenableBuilder(
         listenable: areas,
         builder: (ctx, _) {
-          final topoTiles = topo ? TileMath.count(west, south, east, north, Ign.topo.maxZoom) : 0;
-          final satTiles = satZoom == 0 ? 0 : TileMath.count(west, south, east, north, satZoom);
-          final bytes =
-              topoTiles * OfflineAreas.averageBytes(Ign.topo.id) +
-              satTiles * OfflineAreas.averageBytes(Ign.satellite.id);
-          final tooBig = topoTiles + satTiles > OfflineAreas.maxTiles;
+          final layers = {
+            if (osm) Osm.source: Osm.source.maxZoom,
+            if (topo && inSpain) Ign.topo: Ign.topo.maxZoom,
+            if (satZoom > 0 && inSpain) Ign.satellite: satZoom,
+          };
+          var tiles = 0, bytes = 0;
+          for (final MapEntry(key: src, value: z) in layers.entries) {
+            final n = TileMath.count(west, south, east, north, z);
+            tiles += n;
+            bytes += n * OfflineAreas.averageBytes(src.id);
+          }
+          final tooBig = OfflineAreas.tooBig(west, south, east, north, layers);
           final widthKm = (east - west) * 111.32 * _cosDeg((north + south) / 2);
           final heightKm = (north - south) * 110.57;
 
@@ -370,13 +377,6 @@ Future<void> showDownloadSheet(
                 Text('Descargar esta zona', style: Txt.title),
                 const SizedBox(height: 4),
                 Text('Lo que ves en pantalla: ${_km(widthKm)} × ${_km(heightKm)}.', style: Txt.bodySoft),
-                if (!inSpain) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    'El topográfico y el satélite del IGN solo cubren España. Fuera, usa los paquetes de zona.',
-                    style: Txt.bodySoft.copyWith(color: Tone.amber.fg),
-                  ),
-                ],
                 const SizedBox(height: 14),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
@@ -390,32 +390,47 @@ Future<void> showDownloadSheet(
                 const SizedBox(height: 8),
                 CheckboxListTile(
                   contentPadding: EdgeInsets.zero,
-                  value: topo,
+                  value: osm,
                   activeColor: Ui.ink,
-                  onChanged: (v) => setSheet(() => topo = v ?? false),
-                  title: Text('Topográfico', style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
-                  subtitle: Text('1:25.000, curvas, caminos y nombres', style: Txt.bodySoft.copyWith(fontSize: 12.5)),
+                  onChanged: (v) => setSheet(() => osm = v ?? false),
+                  title: Text('Mapa', style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
+                  subtitle: Text(
+                    'OpenStreetMap: caminos, pueblos, fuentes, refugios, hospitales y zonas militares',
+                    style: Txt.bodySoft.copyWith(fontSize: 12.5),
+                  ),
                 ),
-                const SizedBox(height: 4),
-                Text('Satélite', style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [
-                    for (final (z, label) in [(0, 'No'), (17, 'Normal (1 m)'), (18, 'Máximo (50 cm)')])
-                      ChoiceChip(
-                        label: Text(label),
-                        selected: satZoom == z,
-                        onSelected: (_) => setSheet(() => satZoom = z),
-                      ),
-                  ],
-                ),
+                if (inSpain) ...[
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: topo,
+                    activeColor: Ui.ink,
+                    onChanged: (v) => setSheet(() => topo = v ?? false),
+                    title: Text('Topográfico', style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
+                    subtitle: Text('1:25.000, curvas, caminos y nombres', style: Txt.bodySoft.copyWith(fontSize: 12.5)),
+                  ),
+                  const SizedBox(height: 4),
+                  Text('Satélite', style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: [
+                      for (final (z, label) in [(0, 'No'), (17, 'Normal (1 m)'), (18, 'Máximo (50 cm)')])
+                        ChoiceChip(
+                          label: Text(label),
+                          selected: satZoom == z,
+                          onSelected: (_) => setSheet(() => satZoom = z),
+                        ),
+                    ],
+                  ),
+                ] else
+                  Text(
+                    'El topográfico y el satélite del IGN solo cubren España.',
+                    style: Txt.bodySoft.copyWith(fontSize: 12.5),
+                  ),
                 const SizedBox(height: 14),
                 Text(
-                  tooBig
-                      ? 'Demasiado grande (${fmtCount(topoTiles + satTiles)} teselas). Acerca el mapa o baja el detalle.'
-                      : 'Ocupará unos ${fmtBytes(bytes)} (${fmtCount(topoTiles + satTiles)} teselas).',
-                  style: Txt.body.copyWith(color: tooBig ? Tone.red.fg : Ui.ink),
+                  tooBig ?? 'Ocupará unos ${fmtBytes(bytes)} (${fmtCount(tiles)} teselas).',
+                  style: Txt.body.copyWith(color: tooBig != null ? Tone.red.fg : Ui.ink),
                 ),
                 if (error case final e?) ...[
                   const SizedBox(height: 6),
@@ -423,13 +438,9 @@ Future<void> showDownloadSheet(
                 ],
                 const SizedBox(height: 14),
                 FilledButton.icon(
-                  onPressed: !inSpain || tooBig || topoTiles + satTiles == 0
+                  onPressed: tooBig != null || tiles == 0
                       ? null
                       : () async {
-                          final layers = {
-                            if (topo) Ign.topo: Ign.topo.maxZoom,
-                            if (satZoom > 0) Ign.satellite: satZoom,
-                          };
                           final future = areas.download(
                             name: name.text.trim().isEmpty ? suggestedName : name.text.trim(),
                             west: west,
@@ -460,7 +471,8 @@ Future<void> showDownloadSheet(
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Mapas del Instituto Geográfico Nacional (CC BY 4.0). Hace falta internet solo ahora.',
+                  'OpenStreetMap (ODbL) vía OpenFreeMap${inSpain ? ' e IGN (CC BY 4.0)' : ''}. '
+                  'Hace falta internet solo ahora.',
                   style: Txt.caption.copyWith(letterSpacing: 0),
                   textAlign: TextAlign.center,
                 ),

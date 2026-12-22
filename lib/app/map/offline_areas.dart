@@ -134,7 +134,26 @@ class OfflineAreas extends ChangeNotifier {
   static const maxTiles = 80000;
 
   /// Peso medio de una tesela, medido en el IGN (JPEG de 256 px).
-  static int averageBytes(String layer) => layer == Ign.topo.id ? 17000 : 12000;
+  static int averageBytes(String layer) => switch (layer) {
+    'ign-mtn' => 17000,
+    'osm' => 30000, // vectorial, guardada con gzip (medido en campo y en pueblo)
+    _ => 12000,
+  };
+
+  /// Por qué no se puede descargar así (demasiado grande), o null.
+  static String? tooBig(double west, double south, double east, double north, Map<TileSource, int> layers) {
+    var total = 0;
+    for (final MapEntry(key: src, value: z) in layers.entries) {
+      final n = TileMath.count(west, south, east, north, z);
+      total += n;
+      final cap = src.maxDownloadTiles;
+      // El límite en MB (si lo hay) se vigila al bajar: el peso real varía mucho.
+      if (cap != null && n > cap) return 'Para «${src.label}», como mucho ${_fmt(cap)} teselas: acerca el mapa.';
+    }
+    return total > maxTiles ? 'La zona es demasiado grande: acerca el mapa.' : null;
+  }
+
+  static String _fmt(int n) => n >= 1000 ? '${n ~/ 1000}.${'${n % 1000}'.padLeft(3, '0')}' : '$n';
 
   final Future<Directory?> Function() _dirFn;
   TileFetch fetch;
@@ -217,7 +236,8 @@ class OfflineAreas extends ChangeNotifier {
     final d = await dir;
     if (d == null) throw const FileSystemException('No hay sitio para guardar mapas en este móvil.');
     final total = layers.entries.fold(0, (n, l) => n + TileMath.count(west, south, east, north, l.value));
-    if (total > maxTiles) throw const FormatException('La zona es demasiado grande: acerca el mapa.');
+    if (tooBig(west, south, east, north, layers) case final why?) throw FormatException(why);
+    final perSource = <String, int>{}; // bytes bajados por fuente, para su límite
     final j = job = AreaJob(name, total);
     notifyListeners();
 
@@ -236,10 +256,13 @@ class OfflineAreas extends ChangeNotifier {
             j.bytes += await f.length();
           } else {
             Uint8List? b;
+            final cap = src.maxDownloadBytes;
             for (var attempt = 0; attempt < 3 && b == null; attempt++) {
+              if (cap != null && (perSource[src.id] ?? 0) >= cap) break; // límite del servicio
               try {
                 final got = await fetch(src.url(z, x, y));
-                if (TileCache.looksLikeImage(got)) b = got;
+                // Las vectoriales se guardan comprimidas: un tercio menos.
+                if (TileCache.looksValid(src, got)) b = src.vector && got.isNotEmpty && got[0] != 0x1F ? _gzip(got) : got;
               } on TileError catch (e) {
                 if (e.status == 404) break; // fuera de la cobertura: no es un fallo
               } on Object {
@@ -252,6 +275,7 @@ class OfflineAreas extends ChangeNotifier {
               await f.parent.create(recursive: true);
               await f.writeAsBytes(b, flush: false);
               j.bytes += b.length;
+              perSource[src.id] = (perSource[src.id] ?? 0) + b.length;
             }
           }
         } on Object {
@@ -266,7 +290,8 @@ class OfflineAreas extends ChangeNotifier {
     }
 
     // Pocas a la vez: es un servicio público y gratuito.
-    await Future.wait([for (var i = 0; i < 6; i++) worker()]);
+    final parallel = layers.keys.map((s) => s.parallel).reduce(min);
+    await Future.wait([for (var i = 0; i < parallel; i++) worker()]);
     final area = OfflineArea(
       id: '${now().millisecondsSinceEpoch}',
       name: name,
@@ -326,3 +351,5 @@ class OfflineAreas extends ChangeNotifier {
     }
   }
 }
+
+Uint8List _gzip(Uint8List b) => Uint8List.fromList(gzip.encode(b));

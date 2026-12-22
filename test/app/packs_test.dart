@@ -201,7 +201,7 @@ void main() {
     host.bus.publish(LocationFix(source: 't', at: DateTime.now(), point: const GeoPoint(36.79, -2.09), accuracyM: 5));
     await tester.pump();
     await tester.pump();
-    expect(find.text('Mapa: MTN © IGN · Natural Earth'), findsOneWidget);
+    expect(find.text('Mapa: MTN © IGN · © OpenStreetMap · Natural Earth'), findsOneWidget);
 
     // La instalación usa un isolate y el disco (tiempo real); cada paso que
     // sigue a eso corre en la zona del test, que avanza con pump().
@@ -233,7 +233,7 @@ void main() {
     // Tocar la zona cierra la hoja y la muestra; aparece la atribución de OSM.
     await tester.tap(find.text('Cabo de Gata'));
     await tester.pumpAndSettle();
-    expect(find.text('Mapa: MTN © IGN · Natural Earth · © OpenStreetMap · Copernicus'), findsOneWidget);
+    expect(find.text('Mapa: MTN © IGN · © OpenStreetMap · Natural Earth · Copernicus'), findsOneWidget);
 
     // Borrar.
     await openPacks();

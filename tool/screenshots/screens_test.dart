@@ -490,8 +490,9 @@ final _frame = GlobalKey();
 /// las capturas no dependen de la red. Las que falten se apuntan en faltan.txt y
 /// tool/screenshots/get_tiles.py las descarga.
 Future<Uint8List> _ignTile(String url) async {
+  if (url == Osm.tileJson) throw const TileError('sin red en las capturas'); // la plantilla de respaldo
   final name = sha1.convert(utf8.encode(url)).toString().substring(0, 16);
-  final f = File('tool/screenshots/tiles/$name.jpg');
+  final f = File('tool/screenshots/tiles/$name.${url.contains('openfreemap') ? 'pbf' : 'jpg'}');
   if (f.existsSync()) return f.readAsBytesSync();
   File('tool/screenshots/tiles/faltan.txt').writeAsStringSync('$name $url\n', mode: FileMode.append);
   throw const TileError('tesela de captura sin guardar');
@@ -631,6 +632,34 @@ void main() {
   testWidgets(
     'mapa: detalle de la zona',
     (t) => shot(t, '5d_mapa_detalle', HomeTab.map, base: MapBase.own, before: (t) => zoomOut(t, -1)),
+  );
+  /// Llevar el mapa a otro sitio (fuera de la zona del GPS de las capturas).
+  Future<void> goTo(WidgetTester t, GeoPoint p, double zoom) async {
+    final c = t.widget<WorldMapView>(find.byType(WorldMapView)).controller..following = false;
+    c.moveTo(p, zoom: zoom);
+    await t.pump();
+  }
+
+  testWidgets(
+    'mapa: mundial de OpenStreetMap, con zona militar y cuadrícula',
+    (t) => shot(
+      t,
+      '5m_mapa_mundial',
+      HomeTab.map,
+      base: MapBase.own,
+      grid: true,
+      before: (t) => goTo(t, const GeoPoint(45.9195, 6.862), 14.6),
+    ),
+  );
+  testWidgets(
+    'mapa: mundial de lejos',
+    (t) => shot(
+      t,
+      '5n_mapa_mundial_lejos',
+      HomeTab.map,
+      base: MapBase.own,
+      before: (t) => goTo(t, const GeoPoint(45.90, 6.92), 11.2),
+    ),
   );
   testWidgets(
     'mapa: capas',

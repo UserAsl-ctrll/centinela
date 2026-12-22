@@ -681,7 +681,7 @@ Future<void> showPointsSheet(
                 children: [
                   SoftChip(
                     icon: Icons.file_download_outlined,
-                    label: 'Importar GPX o KML',
+                    label: 'Importar GPX, KML o GeoJSON',
                     onTap: () {
                       Navigator.pop(ctx);
                       onImport();
