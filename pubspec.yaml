@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.59.0+61
+version: 0.60.0+62
 
 environment:
   sdk: ^3.14.3
@@ -55,6 +55,8 @@ dependencies:
   xml: ^7.2.0
   # Leer páginas de noticias sin RSS (listas de comunicados, vista pública de Telegram).
   html: ^0.15.6
+  # Cuenta de Telegram del usuario (grupos privados), vía TDLib. Ver README.
+  tdlib: ^1.8.71+1
   # Claves opcionales del usuario (Copernicus, Earthdata…), cifradas con el Keystore de Android.
   flutter_secure_storage: ^11.2.0
   # Traducción al español dentro del móvil, sin conexión (Google ML Kit, MIT).
@@ -153,3 +155,10 @@ flutter:
   #
   # For details regarding fonts from package dependencies,
   # see https://flutter.dev/to/font-from-package
+
+# tdlib (cuenta de Telegram) pide hooks/code_assets 1.x y flutter_edge_ai, 2.x.
+# Su script de compilación (hook/build.dart) funciona con la 2.x: comprobado al
+# compilar el APK. Quitar cuando tdlib suba de versión.
+dependency_overrides:
+  hooks: ^2.2.0
+  code_assets: ^2.0.0
