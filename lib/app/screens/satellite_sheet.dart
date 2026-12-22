@@ -67,7 +67,7 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
   Future<SatPair>? _optical;
   Future<SatPair>? _radar;
   Future<(SatImage, SatImage)>? _cdse;
-  late final Future<(SatImage, SatImage, SatImage)> _wide = _loadWide();
+  late Future<(SatImage, SatImage, SatImage)> _wide = _loadWide();
 
   Future<SatPair> _pair() {
     final w = widget;
@@ -103,33 +103,38 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
     return (before, after);
   }
 
-  /// Luces de noche: Black Marble (sin nubes, corregida de luna) si ya está
-  /// publicada para ese día; si no, la diaria casi en tiempo real (ENCC).
-  Future<SatImage> _night(DateTime day, double km) async {
-    final w = widget;
-    final px = Gibs.pixels(Gibs.nightLights, km) ?? 256;
-    final filled = await _svc.gibs(
-      Gibs.wms(Gibs.nightLights, w.lat, w.lon, day, km: km, size: px),
-      caption: 'Noche · ${_d(day)} · Black Marble',
-    );
-    if (filled.ok) return filled;
-    final rpx = Gibs.pixels(Gibs.nightLightsRaw, km) ?? 256;
-    return _svc.gibs(
-      Gibs.wms(Gibs.nightLightsRaw, w.lat, w.lon, day, km: km, size: rpx),
-      caption: 'Noche · ${_d(day)} · VIIRS diaria (las nubes pueden tapar)',
+  (Uri, String) _night(String layer, DateTime day, double km) {
+    final marble = layer == Gibs.nightLights;
+    return (
+      Gibs.wms(layer, widget.lat, widget.lon, day, km: km, size: Gibs.pixels(layer, km) ?? 256),
+      'Noche · ${_d(day)} · ${marble ? 'Black Marble' : 'diaria (las nubes pueden tapar)'}',
     );
   }
 
   Future<(SatImage, SatImage, SatImage)> _loadWide() async {
     final w = widget;
-    final yesterday = w.now.subtract(const Duration(days: 1));
+    DateTime ago(int d) => w.now.subtract(Duration(days: d));
     const km = 200.0;
     final px = Gibs.pixels(Gibs.trueColorDaily, km) ?? 512;
-    final fire = Gibs.wms('${Gibs.trueColorDaily},${Gibs.fires}', w.lat, w.lon, yesterday, km: km, size: px);
+    (Uri, String) day(String color, String? fires, int d) => (
+      Gibs.wms(fires == null ? color : '$color,$fires', w.lat, w.lon, ago(d), km: km, size: px),
+      '${d == 1 ? 'Ayer · ' : ''}${_d(ago(d))} · ${fires == null ? 'color (sin capa de incendios ese día)' : 'color e incendios activos'}',
+    );
+    final before = w.event.subtract(const Duration(days: 14));
     final r = await Future.wait([
-      _svc.gibs(fire, caption: 'Ayer · ${_d(yesterday)} · color e incendios activos'),
-      _night(w.event.subtract(const Duration(days: 14)), km),
-      _night(yesterday, km),
+      // Si falta la capa de incendios, la foto sale igual: otro satélite,
+      // sin incendios o el día anterior.
+      _svc.firstOf([
+        day(Gibs.trueColorDaily, Gibs.fires, 1),
+        day(Gibs.trueColorBackup, Gibs.firesBackup, 1),
+        day(Gibs.trueColorDaily, null, 1),
+        day(Gibs.trueColorDaily, Gibs.fires, 2),
+      ]),
+      _svc.firstOf([
+        for (final d in const [0, 1, 2]) _night(Gibs.nightLights, before.subtract(Duration(days: d)), km),
+        _night(Gibs.nightLightsRaw, before, km),
+      ]),
+      _svc.firstOf([for (final d in const [1, 2, 3, 4]) _night(Gibs.nightLights, ago(d), km), _night(Gibs.nightLightsRaw, ago(1), km)]),
     ]);
     return (r[0], r[1], r[2]);
   }
@@ -153,7 +158,7 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
         Text(i.message, style: Txt.body.copyWith(fontSize: 13)),
         if (detail != null && detail.isNotEmpty) ...[
           const SizedBox(height: 4),
-          Text('Servidor: $detail', style: Txt.bodySoft.copyWith(fontSize: 11)),
+          Text(detail == SatService.notPublished ? detail : 'Servidor: $detail', style: Txt.bodySoft.copyWith(fontSize: 11)),
         ],
         if (i == ImageryIssue.noKey || i == ImageryIssue.badKey)
           TextButton(
@@ -169,6 +174,7 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
               _optical = null;
               _radar = null;
               _cdse = null;
+              _wide = _loadWide();
             }),
             child: const Text('Reintentar'),
           ),
@@ -514,7 +520,7 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
                   ),
                   const SizedBox(height: 6),
                   _note(
-                    'Luces de noche (Black Marble si ya está publicada: sin nubes y corregida de luna). Una ciudad que se '
+                    'Luces de noche (Black Marble: sin nubes y corregida de luna). Una ciudad que se '
                     'apaga puede ser un apagón (ataques a la red, cortes).',
                   ),
                 ],

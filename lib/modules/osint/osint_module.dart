@@ -1204,12 +1204,18 @@ class OsintModule implements SurvivalModule {
       if (night case final probe?)
         one('night', () async {
           var got = 0;
+          var asked = 0;
           for (final cc in NightWatch.targets(_ctx?.blackboard.latest<WarningBoard>(), home)) {
             if (_stopped) break;
-            final v = await probe.brightness(NightWatch.image(cc, now));
-            if (v == null) continue; // sin pasada o vacía: ese día no cuenta
-            NightWatch.record(_book, cc, now, v);
-            got++;
+            for (final ago in NightWatch.missing(_book, cc, now)) {
+              // El histórico, por tandas: no alarga la vuelta.
+              if (_stopped || asked++ >= NightWatch.perSweep) break;
+              final v = await probe.brightness(NightWatch.image(cc, now, ago: ago));
+              if (v == null) continue; // sin pasada o vacía: ese día no cuenta
+              NightWatch.record(_book, cc, now, v, ago: ago);
+              got++;
+            }
+            if (NightWatch.missing(_book, cc, now).length < NightWatch.nights) got++;
           }
           if (got == 0) throw const FeedError('Sin imágenes de anoche');
           return (items: const <WorldItem>[], baselines: const <WorldBaseline>[]);
