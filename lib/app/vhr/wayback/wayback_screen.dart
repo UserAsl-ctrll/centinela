@@ -430,7 +430,7 @@ class _WaybackScreenState extends State<WaybackScreen> {
         runSpacing: 8,
         children: [
           PillToggle<bool>(
-            options: const [(false, 'Elegir antes'), (true, 'Elegir después')],
+            options: const [(false, 'Antes'), (true, 'Después')],
             value: _pickAfter,
             onChanged: (v) => setState(() => _pickAfter = v),
           ),
