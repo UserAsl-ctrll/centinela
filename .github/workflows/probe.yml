@@ -1,0 +1,31 @@
+name: probe
+on: { push: { branches: [probe] } }
+jobs:
+  gibs:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install -q pillow
+          cat > p.py <<'P'
+          import urllib.request,io,re
+          from PIL import Image,ImageStat
+          def get(l,day,box='49.1,31.0,50.9,33.8',sz=256):
+              u=f'https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi?SERVICE=WMS&REQUEST=GetMap&VERSION=1.3.0&LAYERS={l}&STYLES=&CRS=EPSG:4326&BBOX={box}&WIDTH={sz}&HEIGHT={sz}&FORMAT=image/jpeg&TRANSPARENT=FALSE&TIME={day}'
+              try:
+                  r=urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'Centinela/1.0'}),timeout=40); b=r.read(); st=r.status
+              except urllib.error.HTTPError as e: b=e.read(); st=e.code
+              try:
+                  s=ImageStat.Stat(Image.open(io.BytesIO(b)).convert('L')); return f'{st} img mean={s.mean[0]:.1f} sd={s.stddev[0]:.1f} max={s.extrema[0][1]}'
+              except Exception: return f'{st} '+re.sub(r'\s+',' ',b.decode('utf8','replace'))[-230:]
+          T='MODIS_Terra_CorrectedReflectance_TrueColor'
+          for d in ('2026-12-22','2026-12-21','2026-12-20'):
+              print('PX',d,'color',get(T,d))
+              for f in ('SNPP','NOAA20','NOAA21'): print('PX',d,f,get(f'{T},VIIRS_{f}_Thermal_Anomalies_375m_All',d))
+          for l in ('VIIRS_SNPP_GapFilled_BRDF_Corrected_DayNightBand_Radiance','VIIRS_NOAA20_GapFilled_BRDF_Corrected_DayNightBand_Radiance','VIIRS_SNPP_DayNightBand_ENCC','VIIRS_SNPP_DayNightBand_At_Sensor_Radiance','VIIRS_NOAA20_DayNightBand','VIIRS_SNPP_DayNightBand'):
+              for d in ('2026-12-21','2026-12-19','2026-12-16','2026-12-12','2026-12-08','2026-11-20'): print('PX',l,d,get(l,d))
+          c=urllib.request.urlopen('https://gibs.earthdata.nasa.gov/wmts/epsg4326/best/1.0.0/WMTSCapabilities.xml',timeout=60).read().decode()
+          for m in re.finditer(r'<Layer>.*?</Layer>',c,re.S):
+              i=re.search(r'<ows:Identifier>(.*?)<',m[0])[1]
+              if re.search(r'DayNightBand|VIIRS.*Thermal_Anomalies_375m_All',i): print('PX CAP',i,re.findall(r'<Value>(.*?)<',m[0])[-1:])
+          P
+          python3 p.py
