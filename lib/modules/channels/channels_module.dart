@@ -199,29 +199,39 @@ class ChannelsModule implements SurvivalModule {
 
   bool get _saving => _ctx.energyMode.value == EnergyMode.saver;
 
+  /// Tope de una vuelta: si algo se cuelga (la traducción, el disco), se
+  /// corta y la siguiente vuelta puede empezar en vez de quedarse parado.
+  static const maxCycle = Duration(minutes: 5);
+
   /// Una vuelta: los canales a los que les toca (o todos, si se pide).
   Future<void> cycle({bool all = false}) async {
     if (_running) return;
     _running = true;
     try {
-      final now = _ctx.now();
-      final gap = _saving ? const Duration(hours: 1) : every;
-      final due =
-          _channels.keys.where((c) => all || _fetched[c] == null || now.difference(_fetched[c]!) >= gap).toList()
-            ..sort((a, b) => (_fetched[a] ?? DateTime(2000)).compareTo(_fetched[b] ?? DateTime(2000)));
-      final batch = all ? due : due.take(_saving ? 3 : perCycle).toList();
-      if (batch.isEmpty) return;
-      _publish(loading: true);
-      for (var i = 0; i < batch.length; i += parallel) {
-        await Future.wait(batch.skip(i).take(parallel).map(_read));
-      }
-      await _translate();
-      _prune(now);
+      await _cycle(all).timeout(maxCycle);
+    } on TimeoutException {
       _publish();
-      await _save();
     } finally {
       _running = false;
     }
+  }
+
+  Future<void> _cycle(bool all) async {
+    final now = _ctx.now();
+    final gap = _saving ? const Duration(hours: 1) : every;
+    final due =
+        _channels.keys.where((c) => all || _fetched[c] == null || now.difference(_fetched[c]!) >= gap).toList()
+          ..sort((a, b) => (_fetched[a] ?? DateTime(2000)).compareTo(_fetched[b] ?? DateTime(2000)));
+    final batch = all ? due : due.take(_saving ? 3 : perCycle).toList();
+    if (batch.isEmpty) return;
+    _publish(loading: true);
+    for (var i = 0; i < batch.length; i += parallel) {
+      await Future.wait(batch.skip(i).take(parallel).map(_read));
+    }
+    await _translate();
+    _prune(now);
+    _publish();
+    await _save();
   }
 
   Future<void> _read(String channel) async {

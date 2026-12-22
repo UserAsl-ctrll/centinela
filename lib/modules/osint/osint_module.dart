@@ -343,7 +343,7 @@ class OsintModule implements SurvivalModule {
     _ctx = ctx;
     _stopped = false;
     try {
-      _mem = WorldCodec.decode(await _store.read()) ?? const WorldMemory();
+      _mem = WorldCodec.decode(await _store.read().timeout(readPatience)) ?? const WorldMemory();
     } catch (_) {
       _mem = const WorldMemory();
     }
@@ -358,8 +358,8 @@ class OsintModule implements SurvivalModule {
         if (i.claim != Claim.fact) i,
     ];
     unawaited(_quietly(() => _history.prune(ctx.now().subtract(historyKeep))));
-    if (earlyWarning) await _loadEngine();
-    await _loadPersonal();
+    if (earlyWarning) await _quietly(() => _loadEngine().timeout(readPatience));
+    await _quietly(() => _loadPersonal().timeout(readPatience));
     _publishPersonal(ctx);
 
     _subs
@@ -428,6 +428,14 @@ class OsintModule implements SurvivalModule {
     _timer = Timer(d, () => unawaited(sweep()));
   }
 
+  /// Tope de una vuelta al mundo (en pruebas reales tarda menos de 2 min).
+  /// Sin él, una vuelta colgada dejaba el Mundo sin actualizar para siempre,
+  /// porque la siguiente solo se programa al acabar la anterior.
+  static const maxSweep = Duration(minutes: 6);
+
+  /// Lo que se espera a leer lo guardado al arrancar.
+  static const readPatience = Duration(seconds: 10);
+
   /// Una vuelta completa a todas las fuentes. Pública para tests y para el
   /// botón "Actualizar".
   Future<void> sweep() async {
@@ -436,7 +444,9 @@ class OsintModule implements SurvivalModule {
     _busy = true;
     _moveQueued = false;
     try {
-      await _sweep(ctx);
+      await _sweep(ctx).timeout(maxSweep);
+    } on TimeoutException {
+      // Colgada: se da por perdida y se programa la siguiente igualmente.
     } finally {
       _busy = false;
       if (autoSchedule && !_stopped) {

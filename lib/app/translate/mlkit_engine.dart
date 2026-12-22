@@ -15,6 +15,11 @@ class MlKitEngine implements TranslationEngine {
   /// Solo en Android e iOS (64 bits). En lo demás, null.
   static MlKitEngine? maybe() => Platform.isAndroid || Platform.isIOS ? MlKitEngine() : null;
 
+  /// Topes de las llamadas al sistema: si ML Kit no contesta, la vuelta
+  /// sigue sin traducir en vez de quedarse colgada.
+  static const quick = Duration(seconds: 8);
+  static const slow = Duration(seconds: 30);
+
   final _models = OnDeviceTranslatorModelManager();
   final _translators = <String, OnDeviceTranslator>{};
   LanguageIdentifier? _id;
@@ -26,12 +31,12 @@ class MlKitEngine implements TranslationEngine {
   Future<String?> identify(String text) async {
     // Umbral alto: con titulares cortos, mejor «no sé» que un idioma falso.
     final id = _id ??= LanguageIdentifier(confidenceThreshold: 0.7);
-    final code = await id.identifyLanguage(text);
+    final code = await id.identifyLanguage(text).timeout(quick);
     return code == id.undeterminedLanguageCode ? null : code;
   }
 
   @override
-  Future<bool> hasModel(String lang) => _models.isModelDownloaded(lang);
+  Future<bool> hasModel(String lang) => _models.isModelDownloaded(lang).timeout(quick);
 
   @override
   Future<bool> download(String lang, {bool wifiOnly = true}) => _models.downloadModel(lang, isWifiRequired: wifiOnly);
@@ -51,7 +56,7 @@ class MlKitEngine implements TranslationEngine {
     final t = BCP47Code.fromRawValue(to);
     if (f == null || t == null) throw UnsupportedError('El traductor del móvil no tiene $from → $to.');
     final tr = _translators.putIfAbsent('$from>$to', () => OnDeviceTranslator(sourceLanguage: f, targetLanguage: t));
-    return tr.translateText(text);
+    return tr.translateText(text).timeout(slow);
   }
 
   @override
