@@ -458,6 +458,12 @@ class OsintModule implements SurvivalModule {
       await _translateWorld(ctx).timeout(translateBudget * 2);
     } on TimeoutException {
       // Colgada: se da por perdida y se programa la siguiente igualmente.
+      _trouble(ctx, 'La vuelta tardó demasiado y se cortó.');
+    } catch (e) {
+      // Un fallo inesperado (un dato raro de una fuente) no puede dejar el
+      // Mundo en «Buscando» sin explicación: se dice y se reintenta pronto.
+      _offline = true;
+      _trouble(ctx, '$e');
     } finally {
       _busy = false;
       if (autoSchedule && !_stopped) {
@@ -471,6 +477,11 @@ class OsintModule implements SurvivalModule {
       }
       _again = false;
     }
+  }
+
+  /// Qué falló en la última vuelta (lo enseña la pantalla mientras no hay foto).
+  void _trouble(ModuleContext ctx, String why) {
+    if (!_stopped) ctx.bus.publish(WorldTrouble(source: id, at: ctx.now(), why: why));
   }
 
   /// Traduce lo que enseña el Mundo al idioma elegido. Va a la caché común,
@@ -530,19 +541,25 @@ class OsintModule implements SurvivalModule {
 
     // Todas a la vez: una fuente lenta o caída no frena a las demás.
     final slow = earlyWarning ? _earlyWarning(now, status, byFeed) : Future<void>.value();
-    await Future.wait([
+    final world = [
       run('gdacs', Feeds.gdacsUri(now), Feeds.parseGdacs, world: true),
       run('usgs', Feeds.usgsUri, Feeds.parseUsgs, world: true),
       run('eonet', Feeds.eonetUri, Feeds.parseEonet, retry: true, world: true),
       run('swpc', Feeds.swpcUri, (j) => Feeds.parseSwpc(j, now), world: true),
-      if (here != null) _regional(here, now, status, byFeed, run),
-    ]);
-    if (_stopped) return;
-    if (never && firstRun && status.values.any((f) => f.ok)) {
-      // Nunca hubo foto: la primera sale con lo rápido (segundos), sin esperar
-      // a las fuentes lentas. Antes el Mundo se quedaba minutos en «Buscando».
-      await _publish(ctx, now, here, {...byFeed}, [...status.values], const [], null, prevIndex: prevIndex, firstRun: true);
+    ];
+    final near = here == null ? Future<void>.value() : _regional(here, now, status, byFeed, run);
+    if (never && firstRun) {
+      // Nunca hubo foto: la primera sale con lo que responda en 8 segundos,
+      // sin esperar a lo lento ni a lo de tu zona. Antes el Mundo se quedaba
+      // minutos en «Buscando» (y con mala red, para siempre).
+      await Future.wait(world).timeout(const Duration(seconds: 8), onTimeout: () => const []);
+      if (_stopped) return;
+      if (status.values.any((f) => f.ok)) {
+        await _publish(ctx, now, here, {...byFeed}, [...status.values], const [], null, prevIndex: prevIndex, firstRun: true);
+      }
     }
+    await Future.wait([...world, near]);
+    if (_stopped) return;
     await slow;
     if (_stopped) return;
     if (earlyWarning) await _engineStep(now, byFeed);

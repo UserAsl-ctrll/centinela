@@ -60,6 +60,8 @@ dependencies:
   # Traducción al español dentro del móvil, sin conexión (Google ML Kit, MIT).
   google_mlkit_translation: ^1.0.3
   google_mlkit_language_id: ^1.0.3
+  # Escuchar el parte con la voz del móvil (funciona sin conexión).
+  flutter_tts: ^4.2.0
   # Vigía por satélite: decodificar y pintar PNG en el móvil (MIT, Dart puro).
   image: ^4.13.1
   # Vigía por satélite: saber si la red es wifi para el tope diario de datos (BSD-3).

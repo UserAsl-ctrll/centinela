@@ -25,6 +25,7 @@ import '../modules/watch/cases/cases_part.dart';
 import '../modules/watch/dims/dims_part.dart';
 import '../modules/watch/east/east_part.dart';
 import '../modules/watch/imint/imint_part.dart';
+import '../modules/watch/news/news_part.dart';
 import '../modules/watch/store.dart';
 import '../modules/watch/sweep/sweep_part.dart';
 import '../modules/watch/voices/voices_part.dart';
@@ -46,6 +47,8 @@ List<SurvivalModule> buildModules() {
     IntelModule(),
     WatchModule(
       parts: [
+        // Las noticias, lo primero: es lo que se enseña al abrir.
+        NewsPart(),
         SweepPart(),
         EastPart(),
         VoicesPart(),

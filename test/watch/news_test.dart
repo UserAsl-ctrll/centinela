@@ -1,0 +1,81 @@
+import 'package:centinela/core/events.dart';
+import 'package:centinela/core/module_host.dart';
+import 'package:centinela/core/news.dart';
+import 'package:centinela/core/watch.dart';
+import 'package:centinela/core/watch_brief.dart';
+import 'package:centinela/modules/watch/brief/brief_part.dart';
+import 'package:centinela/modules/watch/net.dart';
+import 'package:centinela/modules/watch/news/news_part.dart';
+import 'package:centinela/modules/watch/watch_module.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+final now = DateTime.utc(2026, 12, 22, 18);
+var _n = 0;
+NewsRef ref(String outlet, String title, {int min = 30, String lang = 'en', Bloc bloc = Bloc.euNato}) =>
+    NewsRef(id: 'r${_n++}', outlet: outlet, title: title, at: now.subtract(Duration(minutes: min)), lang: lang, bloc: bloc);
+
+String rss(List<(String, String, DateTime)> items) =>
+    '<rss><channel>${[for (final (t, l, _) in items) '<item><title>$t</title><link>$l</link><pubDate>Tue, 22 Dec 2026 17:00:00 GMT</pubDate></item>'].join()}</channel></rss>';
+
+void main() {
+  test('el mismo suceso en español, inglés y francés es uno solo', () {
+    final s = NewsDesk.stories([
+      ref('BBC', 'Massive cyberattack hits Belgian hospitals and airports', min: 90),
+      ref('DW', 'Ciberataque masivo contra hospitales y aeropuertos de Bélgica', lang: 'es'),
+      ref('RTBF', 'Cyberattaque massive: hôpitaux et aéroport belges touchés', lang: 'fr', min: 60),
+      ref('NYT', 'Senate passes budget after long debate', bloc: Bloc.us),
+    ], now);
+    expect(s.first.outlets, {'BBC', 'DW', 'RTBF'});
+    expect(s.first.title, startsWith('Ciberataque masivo'), reason: 'se enseña el titular en español');
+    expect(s.first.topic, NewsTopic.cyber);
+    expect(s.first.reach, NewsReach.home);
+    expect(s.first.severe, isTrue);
+    expect(s, hasLength(2));
+  });
+
+  test('compartir solo países no une dos noticias distintas', () {
+    final s = NewsDesk.stories([
+      ref('A', 'Russia attacks Ukraine power grid in Odesa'),
+      ref('B', 'Russia and Ukraine swap prisoners in Belarus'),
+      ref('C', 'Ukraine grain exports rise despite Russia blockade'),
+    ], now);
+    expect(s, hasLength(3));
+  });
+
+  test('lo de hoy gana a lo de ayer aunque ayer lo contaran más medios', () {
+    final s = NewsDesk.stories([
+      for (final o in ['A', 'B', 'C', 'D']) ref(o, 'Explosion at Serbian explosives factory Prva Iskra', min: 60 * 30),
+      for (final o in ['A', 'B', 'C']) ref(o, 'Magnitude 7.1 earthquake strikes Chile coast', min: 40),
+    ], now);
+    expect(s.first.title, contains('Chile'));
+  });
+
+  test('de los RSS a la pantalla y al briefing; en la primera vuelta no avisa', () async {
+    final feeds = NewsFeed.all.where((f) => {'bbc', 'guardian', 'sky', 'dw-es'}.contains(f.id)).toList();
+    final net = FakeWatchNet({
+      for (final f in feeds)
+        f.url: rss([(f.lang == 'es' ? 'Terremoto de magnitud 7,1 en la costa de Chile' : 'Earthquake of magnitude 7.1 hits Chile coast', 'https://x.org/${f.id}', now)]),
+    });
+    final m = WatchModule(parts: [NewsPart(feeds: feeds), BriefPart(local: (x) => x)], net: net, autoStart: false);
+    final host = ModuleHost(modules: [m], clock: () => now);
+    final alerts = <Alert>[];
+    host.bus.on<Alert>().where((a) => a.ruleId.startsWith('watch:news')).listen(alerts.add);
+    await host.startAll();
+    await m.cycle(force: true);
+    await pumpEventQueue();
+    final b = host.blackboard.latest<NewsBoard>()!;
+    expect(b.outletsOk, 4);
+    expect(b.stories.single.outlets, hasLength(4));
+    expect(host.blackboard.latest<DailyBriefing>()!.of(BriefSection.essentials).first.text, contains('Chile'));
+    expect(alerts, isEmpty);
+    await host.dispose();
+  });
+
+  test('ningún medio de la lista está sancionado y todos van por https', () {
+    for (final f in NewsFeed.all) {
+      expect(f.url, startsWith('https://'));
+      expect(() => WatchNet.guard(Uri.parse(f.url)), returnsNormally);
+    }
+    expect({for (final f in NewsFeed.all) f.id}, hasLength(NewsFeed.all.length));
+  });
+}

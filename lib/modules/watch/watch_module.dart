@@ -36,7 +36,7 @@ class WatchModule implements SurvivalModule {
     this.tick = const Duration(minutes: 1),
     this.collectTimeout = const Duration(seconds: 90),
     this.saveEvery = const Duration(minutes: 10),
-    this.parallel = 4,
+    this.parallel = 8,
     this.autoStart = true,
     Translator? translator,
   }) : net = net ?? HttpWatchNet(),
@@ -148,7 +148,10 @@ class WatchModule implements SurvivalModule {
   /// Tope de una vuelta. Si algo se cuelga (una llamada al sistema que no
   /// vuelve), la vuelta se da por perdida y la siguiente puede empezar: una
   /// sola vuelta colgada dejaba antes el vigía parado hasta reiniciar la app.
-  static const maxCycle = Duration(minutes: 8);
+  static const maxCycle = Duration(minutes: 12);
+
+  /// Cada cuánto se analiza lo llegado mientras la vuelta sigue.
+  static const partialEvery = Duration(seconds: 20);
 
   /// Vueltas cortadas por [maxCycle] desde que arrancó (para el diagnóstico).
   int get stuckCycles => _stuck;
@@ -174,8 +177,17 @@ class WatchModule implements SurvivalModule {
         if ((force && (full || !c.heavy)) || !_due(c).isAfter(now))
           if (!_saving || c.speed == Speed.fast || force) c,
     ];
+    // Primero lo que da noticias; lo lento o pesado, al final.
+    final order = {for (final (i, c) in due.indexed) c: i};
+    due.sort((a, b) {
+      final h = (a.heavy ? 1 : 0).compareTo(b.heavy ? 1 : 0);
+      if (h != 0) return h;
+      final s = a.speed.index.compareTo(b.speed.index);
+      return s != 0 ? s : order[a]!.compareTo(order[b]!);
+    });
     final k = due.isEmpty ? const <String, String>{} : await keys.read();
     final fresh = <Observation>[];
+    final sw = Stopwatch()..start();
     for (var i = 0; i < due.length; i += parallel) {
       final batch = due.sublist(i, min(i + parallel, due.length));
       final got = await Future.wait([for (final c in batch) _collect(c, now, k)]);
@@ -184,6 +196,16 @@ class WatchModule implements SurvivalModule {
       }
       // Cómo van las fuentes, a medida que responden (no al final de todo).
       _publishHealth();
+      // Lo que ya ha llegado se analiza y se enseña cada poco: con mala red la
+      // vuelta entera tarda minutos, y antes no salía nada hasta el final (o
+      // nunca, si pasaba de [maxCycle]).
+      if (fresh.isNotEmpty && sw.elapsed >= partialEvery && i + parallel < due.length) {
+        sw.reset();
+        final part = [...fresh];
+        fresh.clear();
+        await _analyze(translate == null ? part : await translate!.fresh(part), full: false);
+        await save();
+      }
     }
     final ready = translate == null ? fresh : await translate!.fresh(fresh);
     await _analyze(ready, full: full);

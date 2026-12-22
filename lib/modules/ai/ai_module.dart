@@ -10,6 +10,7 @@ import '../../core/events.dart';
 import '../../core/imint.dart';
 import '../../core/imint_explain.dart';
 import '../../core/module.dart';
+import '../../core/news.dart';
 import '../../core/personal.dart';
 import '../../core/search.dart';
 import '../../core/tension.dart';
@@ -26,6 +27,7 @@ import 'library_index.dart';
 import 'runtime.dart';
 import 'scheduler.dart';
 import 'search_prompt.dart';
+import 'story_prompt.dart';
 import 'vector_cache.dart';
 
 /// IA local: gestiona los modelos (descargar, quitar, elegir uno por tarea)
@@ -130,6 +132,8 @@ class AiModule implements SurvivalModule {
       ..add(ctx.bus.on<SearchCorpus>().listen((c) => library.setDocs(c.name, c.docs)))
       ..add(ctx.bus.on<TensionReport>().listen((t) => library.setDocs('tension', Search.tension(t))))
       ..add(ctx.bus.on<WarningBoard>().listen((w) => library.setDocs('guerra', Search.warnings(w))))
+      ..add(ctx.bus.on<StoryInvestigate>().listen((e) => unawaited(investigate(e.storyId, question: e.question))))
+      ..add(ctx.bus.on<NewsBoard>().listen((b) => unawaited(_investigateTop(b))))
       ..add(
         ctx.bus.on<DailyBriefing>().listen((b) => unawaited(polish(b))),
       )
@@ -342,6 +346,80 @@ class AiModule implements SurvivalModule {
     });
     _ctx.bus.publish(out);
     return out;
+  }
+
+  /// Sucesos ya investigados → con cuántos medios (si crece mucho, se repite).
+  final _investigated = <String, int>{};
+  bool _autoStory = false;
+
+  /// Sin que nadie lo pida: los tres sucesos que más importan, de uno en uno.
+  Future<void> _investigateTop(NewsBoard b) async {
+    if (_autoStory || !_supported || _active[AiTask.intel] == null) return;
+    if (_ctx.energyMode.value == EnergyMode.saver) return;
+    _autoStory = true;
+    try {
+      for (final s in b.stories.where((s) => s.outlets.length >= 3).take(3)) {
+        final before = _investigated[s.id];
+        if (before != null && s.outlets.length < before + 3) continue;
+        await investigate(s.id, auto: true);
+      }
+    } finally {
+      _autoStory = false;
+    }
+  }
+
+  /// Cruza lo que dicen los medios de un suceso (o contesta una pregunta
+  /// sobre él). Solo con sus notas: lo que no está en ellas se marca.
+  Future<StoryDossier?> investigate(String storyId, {String? question, bool auto = false}) async {
+    final story = _ctx.blackboard.latest<NewsBoard>()?.story(storyId);
+    final modelId = _active[AiTask.intel];
+    StoryDossier pub(StoryDossier d) {
+      _ctx.bus.publish(d);
+      return d;
+    }
+
+    StoryDossier fail(String why) =>
+        pub(StoryDossier(source: id, at: _ctx.now(), storyId: storyId, question: question, failed: why));
+    if (story == null) return auto ? null : fail('Ese suceso ya no está en la lista.');
+    if (!_supported || modelId == null) return auto ? null : fail('Para que investigue, descarga un modelo de inteligencia.');
+    final ev = NewsDesk.evidence(story);
+    if (!auto) pub(StoryDossier(source: id, at: _ctx.now(), storyId: storyId, question: question, working: true));
+    try {
+      return await scheduler.run(auto ? AiPriority.brief : AiPriority.answer, () async {
+        _working(modelId, true);
+        final buf = StringBuffer();
+        try {
+          await _rt
+              .generate(
+                modelId,
+                system: StoryPrompt.system,
+                prompt: StoryPrompt.user(ev, question: question),
+                maxOutputTokens: question == null ? 420 : 220,
+              )
+              .timeout(timeout)
+              .forEach(buf.write);
+          final text = buf.toString().replaceAll(RegExp(r'[*#]+'), '').trim();
+          if (question == null) _investigated[storyId] = story.outlets.length;
+          return pub(
+            StoryDossier(
+              source: id,
+              at: _ctx.now(),
+              storyId: storyId,
+              question: question,
+              text: text,
+              evidence: ev,
+              unverified: IntelPrompt.unverified(text, ev),
+              model: modelId,
+            ),
+          );
+        } finally {
+          _working(modelId, false);
+          _chatUsed();
+        }
+      });
+    } catch (e) {
+      return auto ? null : fail(e is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $e');
+    }
   }
 
   String? _polishedDigest;

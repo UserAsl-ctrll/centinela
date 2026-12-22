@@ -60,7 +60,7 @@ class WorldScreen extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           if (snap == null)
-            const _Waiting()
+            _Waiting(trouble: board.latest<WorldTrouble>()?.why)
           else ...[
             // 1. La respuesta: cómo está el mundo y si te toca (y a tu familia, si hay algo que hacer).
             _StatusCard(snap, t),
@@ -281,7 +281,10 @@ class _Header extends StatelessWidget {
 }
 
 class _Waiting extends StatelessWidget {
-  const _Waiting();
+  const _Waiting({this.trouble});
+
+  /// Qué falló en la última vuelta, si falló.
+  final String? trouble;
 
   @override
   Widget build(BuildContext context) {
@@ -298,6 +301,10 @@ class _Waiting extends StatelessWidget {
             'mundial. Hace falta conexión la primera vez; después, lo último se guarda para verlo sin red.',
             style: Txt.bodySoft,
           ),
+          if (trouble case final t?) ...[
+            const SizedBox(height: 10),
+            Text('La última vuelta falló: $t. Se reintenta sola.', style: Txt.bodySoft.copyWith(color: Tone.red.fg)),
+          ],
         ],
       ),
     );
