@@ -600,6 +600,43 @@ void main() {
       },
     ),
   );
+  testWidgets(
+    'mapa: marcar un sitio con el dedo',
+    (t) => shot(
+      t,
+      '5g_mapa_marcar',
+      HomeTab.map,
+      before: (t) async {
+        await zoomOut(t, -1);
+        await t.longPressAt(const Offset(195 + 70, 330));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
+  testWidgets(
+    'mapa: brújula hacia el campamento',
+    (t) => shot(
+      t,
+      '5h_mapa_brujula',
+      HomeTab.map,
+      before: (t) async {
+        await t.tap(find.byTooltip('Brújula'));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
+  testWidgets(
+    'mapa: mis puntos',
+    (t) => shot(
+      t,
+      '5i_mapa_puntos',
+      HomeTab.map,
+      before: (t) async {
+        await t.tap(find.byTooltip('Mis puntos'));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
   testWidgets('mapa: región', (t) => shot(t, '5b_mapa_region', HomeTab.map, before: (t) => zoomOut(t, 8)));
   testWidgets('mapa: mundo', (t) => shot(t, '5c_mapa_mundo', HomeTab.map, before: (t) => zoomOut(t, 12)));
   testWidgets('mapa: hospital y farmacias', (t) async {

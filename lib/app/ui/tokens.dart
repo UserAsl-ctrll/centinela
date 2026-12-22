@@ -97,6 +97,17 @@ class Palette {
       water: Color(0xFF2C8DD6),
       halo: Color(0xFFFFFFFF),
       trackHalo: Color(0xFFFFFFFF),
+      // Tintas de mapa topográfico: verde para el monte, ocre para el relieve.
+      forest: Color(0xFFD3E6C1),
+      scrub: Color(0xFFE3ECCD),
+      grass: Color(0xFFEDF2DA),
+      bare: Color(0xFFEEE8DC),
+      crop: Color(0xFFF4F1E1),
+      wetland: Color(0xFFD6EAE8),
+      urban: Color(0xFFEDEAE5),
+      building: Color(0xFFD3CBBF),
+      contour: Color(0xFFDCC2A0),
+      contourMajor: Color(0xFFC29C6E),
     ),
   );
 
@@ -145,6 +156,16 @@ class Palette {
       // Tu camino de vuelta, lo más importante del mapa: borde claro para que
       // no se confunda con los senderos.
       trackHalo: Color(0xFFE8E6E1),
+      forest: Color(0xFF16231A),
+      scrub: Color(0xFF1B211A),
+      grass: Color(0xFF1A1E17),
+      bare: Color(0xFF221F1B),
+      crop: Color(0xFF1D1C17),
+      wetland: Color(0xFF122123),
+      urban: Color(0xFF1E1D1B),
+      building: Color(0xFF34312C),
+      contour: Color(0xFF3A3024),
+      contourMajor: Color(0xFF5C4A33),
     ),
   );
 }
@@ -167,6 +188,16 @@ class MapPalette {
     required this.water,
     required this.halo,
     required this.trackHalo,
+    required this.forest,
+    required this.scrub,
+    required this.grass,
+    required this.bare,
+    required this.crop,
+    required this.wetland,
+    required this.urban,
+    required this.building,
+    required this.contour,
+    required this.contourMajor,
   });
   final Color ocean, land, river, border;
   final Color road, roadCasing, minor, minorCasing, dirtTrack, footpath, cliff;
@@ -174,6 +205,12 @@ class MapPalette {
 
   /// Contorno de textos y marcas sobre el mapa, y del camino recorrido.
   final Color halo, trackHalo;
+
+  /// Cubierta del suelo y edificios (rellenos).
+  final Color forest, scrub, grass, bare, crop, wetland, urban, building;
+
+  /// Curvas de nivel: normales y maestras (con su cota).
+  final Color contour, contourMajor;
 }
 
 abstract final class Ui {

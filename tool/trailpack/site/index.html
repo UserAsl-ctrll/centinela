@@ -4,11 +4,13 @@
 <style>body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:40px auto;padding:0 20px;color:#151514;background:#F4F3F0}
 a{color:#151514}li{margin:8px 0}small{color:#6b6a66}</style></head>
 <body><h1>Centinela · Mapas de zona</h1>
-<p>Paquetes de senderos, pistas, fuentes, cumbres y refugios, con hospitales, centros de salud,
-farmacias, policía y bomberos, para usar sin cobertura (necesitan Centinela 0.14 o posterior).
+<p>Mapas topográficos de zona: senderos, pistas, fuentes, cumbres, refugios, curvas de nivel, vegetación y
+edificios, con hospitales, centros de salud, farmacias, policía y bomberos, para usar sin cobertura
+(necesitan Centinela 0.51 o posterior).
 En la app: <b>Mapa → Mapas de zona → Mapas disponibles</b>.</p>
 <ul id="l"><li>Cargando…</li></ul>
-<p><small>Datos © OpenStreetMap contributors, licencia ODbL, y Overture Maps Foundation, licencia CDLA-Permissive-2.0.</small></p>
+<p><small>Datos © OpenStreetMap contributors, licencia ODbL, y Overture Maps Foundation, licencia CDLA-Permissive-2.0.
+Relieve: Copernicus GLO-30 © DLR e.V. y Airbus DS, distribuido por la ESA. Vegetación: ESA WorldCover, CC BY 4.0.</small></p>
 <script>
 fetch('catalogo.json').then(r=>r.json()).then(c=>{document.getElementById('l').innerHTML=c.packs.map(p=>
 `<li><a href="${p.url}" download>${p.name}</a> <small>${Math.ceil(p.bytes/1024)} KB · ${p.date}</small></li>`).join('')});

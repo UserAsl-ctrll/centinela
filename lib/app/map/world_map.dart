@@ -22,8 +22,6 @@ abstract final class MapKind {
   static const cliff = 14;
   static const shelter = 15;
 
-  static const polygons = {land, lake};
-
   // Puntos de emergencia (paquetes desde v0.14).
   static const hospital = 16;
   static const health = 17;
@@ -32,8 +30,24 @@ abstract final class MapKind {
   static const fire = 20;
   static const emergency = {hospital, health, pharmacy, police, fire};
 
+  // Detalle topográfico (paquetes desde v0.51): relieve, vegetación y edificios.
+  static const contour = 21;
+  static const contourMajor = 22;
+  static const contourLabel = 23; // cota escrita sobre la curva maestra
+  static const forest = 24;
+  static const scrub = 25;
+  static const grass = 26;
+  static const bare = 27; // roca, arena, nieve
+  static const crop = 28;
+  static const wetland = 29;
+  static const urban = 30;
+  static const building = 31;
+  static const cover = {forest, scrub, grass, bare, crop, wetland, urban};
+
+  static const polygons = {land, lake, ...cover, building};
+
   /// Se guardan como punto con nombre (no como línea).
-  static const points = {place, peak, water, shelter, ...emergency};
+  static const points = {place, peak, water, shelter, ...emergency, contourLabel};
 }
 
 class MapPlace {

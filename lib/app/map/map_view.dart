@@ -37,6 +37,16 @@ abstract final class MapColors {
   static Color get water => _m.water;
   static Color get halo => _m.halo;
   static Color get trackHalo => _m.trackHalo;
+  static Color get forest => _m.forest;
+  static Color get scrub => _m.scrub;
+  static Color get grass => _m.grass;
+  static Color get bare => _m.bare;
+  static Color get crop => _m.crop;
+  static Color get wetland => _m.wetland;
+  static Color get urban => _m.urban;
+  static Color get building => _m.building;
+  static Color get contour => _m.contour;
+  static Color get contourMajor => _m.contourMajor;
   // Iguales en las dos paletas.
   static const track = Ui.connector;
   static const me = Color(0xFF1E7BF0);
@@ -111,8 +121,12 @@ class WorldMapView extends StatefulWidget {
     required this.controller,
     this.packs = const [],
     this.track = const [],
+    this.onLongPress,
   });
   final WorldMap map;
+
+  /// Pulsación larga: el punto exacto bajo el dedo.
+  final void Function(GeoPoint point)? onLongPress;
 
   /// Paquetes de zona: se pintan encima del mapa base donde los haya.
   final List<WorldMap> packs;
@@ -152,6 +166,12 @@ class _WorldMapViewState extends State<WorldMapView> {
           },
           onDoubleTapDown: (d) => _doubleTapAt = d.localPosition,
           onDoubleTap: () => c.zoomAround(_doubleTapAt ?? size.center(Offset.zero), size, c.zoom + 1),
+          onLongPressStart: widget.onLongPress == null
+              ? null
+              : (d) {
+                  final (mx, my) = c.toMercator(d.localPosition, size);
+                  widget.onLongPress!(Geo.fromMercator(mx, my));
+                },
           child: RepaintBoundary(
             child: CustomPaint(
               size: size,
@@ -176,9 +196,21 @@ class _MapPainter extends CustomPainter {
   // De abajo arriba. Las carreteras van en dos pasadas: borde y relleno.
   static List<_Style> get _layers => [
     _Style(MapKind.land, MapColors.land),
+    // Lo que cubre el suelo: de más a menos extenso, para que lo pequeño quede encima.
+    _Style(MapKind.crop, MapColors.crop),
+    _Style(MapKind.grass, MapColors.grass),
+    _Style(MapKind.scrub, MapColors.scrub),
+    _Style(MapKind.forest, MapColors.forest),
+    _Style(MapKind.bare, MapColors.bare),
+    _Style(MapKind.wetland, MapColors.wetland),
+    _Style(MapKind.urban, MapColors.urban),
     _Style(MapKind.lake, MapColors.ocean),
+    // El relieve, fino y fijo: se lee la forma del terreno sin tapar los caminos.
+    _Style(MapKind.contour, MapColors.contour, 0.7),
+    _Style(MapKind.contourMajor, MapColors.contourMajor, 1.2),
     _Style(MapKind.river, MapColors.river, 1.0),
     _Style(MapKind.stream, MapColors.river, 1.3, true),
+    _Style(MapKind.building, MapColors.building),
     _Style(MapKind.border, MapColors.border, 1.0),
     _Style(MapKind.cliff, MapColors.cliff, 1.5, true),
     _Style(MapKind.track, MapColors.dirtTrack, 1.7, true),
@@ -316,11 +348,25 @@ class _MapPainter extends CustomPainter {
         }
       }
     }
-    candidates.sort((a, b) => a.$1.minZoom.compareTo(b.$1.minZoom));
+    // Primero lo que se busca (pueblos, agua, refugios, cumbres); las cotas de las curvas, al final.
+    int rank(MapPlace p) => p.kind == MapKind.contourLabel ? 1 : 0;
+    candidates.sort((a, b) {
+      final r = rank(a.$1).compareTo(rank(b.$1));
+      return r != 0 ? r : a.$1.minZoom.compareTo(b.$1.minZoom);
+    });
     final taken = <Rect>[];
-    var drawn = 0;
+    var drawn = 0, heights = 0;
     for (final (p, s) in candidates) {
       final tp = labels.get(p.name, p.kind);
+      if (p.kind == MapKind.contourLabel) {
+        // La cota va centrada sobre la curva, sin marca.
+        final rect = Rect.fromCenter(center: s, width: tp.width, height: tp.height).inflate(6);
+        if (taken.any(rect.overlaps)) continue;
+        taken.add(rect);
+        tp.paint(canvas, s - Offset(tp.width / 2, tp.height / 2));
+        if (++heights >= 24) break;
+        continue;
+      }
       final rect = Rect.fromLTWH(s.dx - 5, s.dy - tp.height / 2, tp.width + 13, tp.height).inflate(2);
       if (taken.any(rect.overlaps)) continue;
       taken.add(rect);
@@ -436,6 +482,7 @@ class _LabelCache {
     MapKind.pharmacy => Tone.green.fg,
     MapKind.police => Tone.blue.fg,
     MapKind.fire => Tone.amber.fg,
+    MapKind.contourLabel => MapColors.contourMajor,
     _ => Ui.inkSoft,
   };
 
@@ -447,7 +494,7 @@ class _LabelCache {
       text: TextSpan(
         text: name,
         style: Txt.label.copyWith(
-          fontSize: 11,
+          fontSize: kind == MapKind.contourLabel ? 9.5 : 11,
           color: _color(kind),
           fontWeight: kind == MapKind.place ? null : FontWeight.w500,
           shadows: [Shadow(color: MapColors.halo, blurRadius: 3)],

@@ -221,7 +221,7 @@ void main() {
     // Tocar la zona cierra la hoja y la muestra; aparece la atribución de OSM.
     await tester.tap(find.text('Cabo de Gata'));
     await tester.pumpAndSettle();
-    expect(find.text('Mapa: Natural Earth · © OpenStreetMap'), findsOneWidget);
+    expect(find.text('Mapa: Natural Earth · © OpenStreetMap · Copernicus'), findsOneWidget);
 
     // Borrar.
     await tester.tap(find.byTooltip('Mapas de zona'));

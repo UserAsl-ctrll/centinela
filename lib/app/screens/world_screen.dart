@@ -1,4 +1,3 @@
-import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,8 +10,6 @@ import '../../core/personal.dart';
 import '../../core/tension.dart';
 import '../../core/warning.dart';
 import '../../core/track_record.dart';
-import '../map/map_view.dart';
-import '../map/world_map.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'ai_sheet.dart';
@@ -22,7 +19,6 @@ import 'world_personal.dart';
 import 'world_tension.dart';
 import 'world_warning.dart';
 import 'intel_hub.dart';
-import 'intel_map.dart';
 import 'watch_brief.dart';
 import 'satellite_sheet.dart';
 
@@ -93,9 +89,7 @@ class WorldScreen extends StatelessWidget {
                 ),
               ),
             ),
-            // 5. Dónde pasa y qué pasa.
-            const SizedBox(height: Ui.gap),
-            _MapCard(items: snap.items),
+            // 5. Qué pasa.
             const SizedBox(height: Ui.gap),
             _ItemsCard(
               icon: Icons.warning_amber_rounded,
@@ -108,16 +102,7 @@ class WorldScreen extends StatelessWidget {
           ],
           const SizedBox(height: Ui.gap),
           // 6. El porqué, todo junto: satélite, Flanco Este, casos, voces, tu país, fuentes…
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: IntelHubEntry(board: board, bus: bus, now: now)),
-                const SizedBox(width: Ui.gap),
-                Expanded(child: WorldMapEntry(board: board, now: now)),
-              ],
-            ),
-          ),
+          IntelHubEntry(board: board, bus: bus, now: now),
         ],
       ),
     );
@@ -384,106 +369,6 @@ class _StatusCard extends StatelessWidget {
               style: Txt.bodySoft.copyWith(fontSize: 12, color: Ui.inkFaint),
             ),
           ],
-        ],
-      ),
-    );
-  }
-}
-
-/// Mapa del mundo con un punto por suceso (color y tamaño según el nivel).
-class _MapCard extends StatefulWidget {
-  const _MapCard({required this.items});
-  final List<WorldItem> items;
-
-  @override
-  State<_MapCard> createState() => _MapCardState();
-}
-
-class _MapCardState extends State<_MapCard> {
-  final _map = WorldMapAsset.load();
-  final _cam = MapController();
-
-  @override
-  void dispose() {
-    _cam.dispose();
-    super.dispose();
-  }
-
-  static double _radius(WorldLevel l) => switch (l) {
-    WorldLevel.low => 3,
-    WorldLevel.elevated => 4.5,
-    WorldLevel.high => 6,
-    WorldLevel.critical => 7.5,
-  };
-
-  Widget _dot(WorldItem i, Size size) {
-    final o = _cam.geoToScreen(i.point!, size);
-    final r = _radius(i.level);
-    return Positioned(
-      left: o.dx - r,
-      top: o.dy - r,
-      child: Container(
-        width: r * 2,
-        height: r * 2,
-        decoration: BoxDecoration(
-          color: toneOf(i.level).fg,
-          shape: BoxShape.circle,
-          border: Border.all(color: Ui.card, width: i.isNear ? 2.5 : 1.2),
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    // Los más graves, encima.
-    final dots = widget.items.where((i) => i.point != null).toList()..sort((a, b) => a.level.index - b.level.index);
-    return SurfaceCard(
-      padding: const EdgeInsets.all(12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 4, 4, 10),
-            child: Row(
-              children: [
-                const TagPill(icon: Icons.map_outlined, label: 'Mapa', tone: Tone.blue),
-                const Spacer(),
-                Text('${dots.length} en el mapa', style: Txt.bodySoft.copyWith(fontSize: 12)),
-              ],
-            ),
-          ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(Ui.rInner),
-            child: SizedBox(
-              height: 190,
-              child: FutureBuilder<WorldMap>(
-                future: _map,
-                builder: (context, snap) {
-                  final map = snap.data;
-                  if (map == null) return ColoredBox(color: MapColors.ocean);
-                  return LayoutBuilder(
-                    builder: (context, box) {
-                      final size = box.biggest;
-                      // El mundo entero a lo ancho, centrado algo al norte (donde hay más tierra).
-                      _cam.set(0.5, 0.45, log(max(size.width, 64.0) / 256) / ln2);
-                      return Stack(
-                        children: [
-                          Positioned.fill(
-                            // Solo para mirar: el gesto de arrastre es de la lista.
-                            child: IgnorePointer(
-                              child: WorldMapView(map: map, controller: _cam),
-                            ),
-                          ),
-                          for (final i in dots) _dot(i, size),
-                        ],
-                      );
-                    },
-                  );
-                },
-              ),
-            ),
-          ),
         ],
       ),
     );

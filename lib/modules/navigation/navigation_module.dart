@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io' show Platform;
-import 'dart:math';
 
 import 'package:geolocator/geolocator.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -125,7 +124,7 @@ class NavigationModule implements SurvivalModule {
     final ctx = _ctx!;
     final name = (c.name?.trim().isNotEmpty ?? false) ? c.name!.trim() : names[c.kind]!;
     final w = Waypoint(
-      id: '${ctx.now().millisecondsSinceEpoch.toRadixString(36)}${Random().nextInt(1296).toRadixString(36)}',
+      id: c.id ?? Waypoint.newId(ctx.now()),
       kind: c.kind,
       name: name.length > 32 ? name.substring(0, 32) : name,
       point: point,

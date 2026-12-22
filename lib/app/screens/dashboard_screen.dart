@@ -253,7 +253,14 @@ class _DaylightCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              BigNumber(value: big, unit: unit),
+              // «Todo el día» o «Noche» no caben a tamaño de cifra: se encogen.
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.bottomLeft,
+                  child: BigNumber(value: big, unit: unit),
+                ),
+              ),
               const SizedBox(width: 8),
               if (left != null)
                 Padding(

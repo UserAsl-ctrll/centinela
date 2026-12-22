@@ -229,16 +229,45 @@ de dominio público.
 paquete de la zona a la que se va.
 
 - **Qué lleva:** carreteras, calles, pistas de tierra, senderos (discontinuos), arroyos,
-  embalses, cortados, cumbres con altitud, fuentes, refugios y cuevas.
-- **De dónde sale:** OpenStreetMap, vía la copia pública de Overture Maps en Amazon S3.
-- **Formato:** el mismo del mapa del mundo, con dos niveles:
-  - Desde zoom 10: lo principal.
+  embalses, cortados, cumbres con altitud, fuentes, refugios y cuevas. Desde la v0.51,
+  además, como un mapa topográfico:
+  - **Curvas de nivel** cada 10 m (cada 20 m en zonas de más de 1.200 m de desnivel), con
+    las maestras más marcadas y su cota escrita encima.
+  - **Vegetación:** bosque, matorral, pasto, cultivo, roca o arena, humedal y casco urbano.
+  - **Edificios** uno a uno (desde zoom 14) y **pueblos y barrios** con su nombre.
+- **De dónde sale:**
+  - Caminos, agua, puntos y edificios: OpenStreetMap, vía la copia pública de Overture
+    Maps en Amazon S3.
+  - Relieve: modelo digital de elevaciones Copernicus GLO-30 (30 m, ESA), también en S3.
+    Se suaviza un poco antes de trazar las curvas: es un modelo de superficie y tiene el
+    ruido de árboles y tejados.
+  - Vegetación: ESA WorldCover (10 m), vía Overture `land_cover`.
+- **Formato:** el mismo del mapa del mundo, con tres niveles:
+  - Desde zoom 10: lo principal y las curvas maestras.
   - Desde zoom 13: todo, con precisión de ~1 m.
+  - Desde zoom 14: los edificios.
 
-| Zona de prueba | Superficie | Tramos de camino | Tamaño |
+| Zona de prueba | Superficie | Contenido | Tamaño |
 |---|---|---|---|
-| Cabo de Gata (Almería) | ~1.000 km² | 10.600 | 418 KB |
-| Sierra de Guadarrama (con pueblos) | ~2.300 km² | 60.000 | 1,8 MB |
+| Cabo de Gata (Almería), v0.51 | ~1.000 km² | 10.600 tramos, 23.600 edificios, 1.700 curvas, 988 cotas | 1,8 MB |
+| Cabo de Gata (Almería), antes | ~1.000 km² | 10.600 tramos | 418 KB |
+
+**Equipado para moverse sin red (v0.51):**
+- **Marcar cualquier sitio:** mantén el dedo sobre el mapa. Sale el sitio exacto con su
+  distancia y rumbo desde ti, y sus coordenadas en grados, en grados-minutos-segundos y
+  en UTM (la que usan los mapas topográficos y los equipos de rescate), cada una con su
+  botón de copiar. **Marcar e ir** lo guarda y empieza a guiar hacia él.
+- **Sin GPS** también se marca: el botón de marcar usa el centro del mapa.
+- **Ir a unas coordenadas:** en **Mis puntos** se escriben como te las den
+  («36.81, -2.12», «36°48'44"N 2°07'24"W», «N 36 48.7 O 2 07.4» o UTM «30S 578189 4074409»).
+  El lector está en `lib/core/coords.dart` y la conversión UTM se comprobó con PROJ, al metro.
+- **Ir aquí** con cualquier punto, no solo el campamento: la tarjeta de arriba dice
+  «Hacia Fuente», el mapa pinta una línea discontinua de ti al punto y la **brújula**
+  (botón con la aguja roja, o tocando la tarjeta) abre una esfera grande: la flecha
+  apunta al destino según hacia dónde miras, con la distancia, el rumbo en grados, el
+  tiempo andando y «Gira 35° a la izquierda» o «De frente: sigue recto». Avisa cuando
+  has llegado (a menos del error del GPS, mínimo 15 m). Sin destino es una brújula.
+- **Mis puntos:** todos, del más cercano al más lejano, con «Ir aquí» en cada uno.
 
 **Cómo se instala:**
 - En la app: Mapa → botón de capas → **Mapas disponibles para descargar** (catálogo
@@ -555,17 +584,18 @@ como quinta cuando acabe su pausa). Cada una responde a una pregunta y cada dato
 una sola vez:
 
 - **Mundo** (¿qué pasa?): el estado del mundo en una cifra y si te afecta, el briefing del
-  día, lo que puede venir y por qué, lo que te afecta cerca, el mapa y una sola lista
-  «Lo que pasa» (lo nuevo primero). Debajo, dos accesos: **Centro de inteligencia**, con
-  todo el porqué (satélite, Flanco Este, casos, voces, el impacto en tu país, patrones,
-  ciclos, tendencias, pulso de la prensa y las fuentes), y **Ver el mundo** desde el
-  satélite. Tu familia solo sale cuando hay algo que hacer (nivel 2 o más).
+  día, lo que puede venir y por qué, lo que te afecta cerca y una sola lista «Lo que
+  pasa» (lo nuevo primero). Debajo, el acceso al **Centro de inteligencia**, con todo el
+  porqué (satélite, Flanco Este, casos, voces, el impacto en tu país, patrones, ciclos,
+  tendencias, pulso de la prensa y las fuentes). Tu familia solo sale cuando hay algo que
+  hacer (nivel 2 o más). Sin mapas: el mapa es uno, el de la pestaña Mapa.
 - **Panel** (¿cómo estoy aquí?): el bloque **Ahora** dice el estado en dos tonos
   («Atento. La presión cae rápido»), su detalle, la presión, los demás avisos y la
   presión de las últimas 3 h. Debajo, batería, luz y emergencia. En la cabecera,
   Patrulla/Ahorro y **Ajustes** (tema y módulos). Con el radar encendido, al lado de la
   batería va **Cerca**, que abre el radar.
-- **Mapa** (¿dónde estoy?): mapas sin conexión, camino de vuelta y brújula.
+- **Mapa** (¿dónde estoy?): mapa topográfico sin conexión, marcar cualquier sitio con el
+  dedo, coordenadas (grados y UTM), ir a cualquier punto con la brújula y camino de vuelta.
 - **Grupo** (¿y los míos?, en pausa): chat de la malla con mensajes rápidos ("Estoy
   bien", "Necesito ayuda"…), privados, ✓✓, personas del grupo y botón SOS.
 - **Saber** (¿cómo se hace?): plantas, remedios, primeros auxilios y los libros.
@@ -623,6 +653,9 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - `cryptography` (Apache-2.0) para el cifrado del grupo.
 - `geolocator` (MIT) para el GPS.
 - Mapa: Natural Earth (dominio público). Generador con `shapely` (BSD-3), que solo se usa al construir.
+- Relieve de los paquetes de zona: Copernicus GLO-30, © DLR e.V. 2010-2014 y © Airbus Defence and
+  Space GmbH 2014-2018, distribuido por la ESA (uso libre con atribución). Vegetación: ESA WorldCover
+  (CC BY 4.0). Curvas con `contourpy` (BSD-3) y lectura del GeoTIFF con `tifffile` (BSD-3), solo al construir.
 - Paquetes de zona: datos © OpenStreetMap (ODbL) vía Overture Maps. Generador con `pyarrow` (Apache-2.0),
   `requests` (Apache-2.0) y `numpy` (BSD-3), que solo se usan al construir. En la app, `file_picker` (MIT) y
   `path_provider` (BSD-3).

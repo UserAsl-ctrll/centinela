@@ -3,6 +3,22 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.51.0: un mapa de verdad para moverse sin red (22-12-2026)
+
+- **Mundo sin mapas:** fuera el mapa del mundo con sucesos y el acceso «Ver el mundo».
+  El mapa es uno: el de la pestaña Mapa.
+- **Mapa topográfico:** los paquetes de zona llevan ahora curvas de nivel cada 10 m con
+  su cota (relieve Copernicus de 30 m), vegetación (bosque, matorral, pasto, cultivo,
+  roca, humedal), edificios uno a uno y pueblos con nombre. Cabo de Gata pasa de 418 KB
+  a 1,8 MB. Los paquetes antiguos se siguen leyendo.
+- **Marcar cualquier sitio** manteniendo el dedo sobre el mapa, con sus coordenadas en
+  grados, GMS y UTM (copiables). Sin GPS, se marca el centro del mapa.
+- **Ir a unas coordenadas** escritas a mano, en grados, GMS o UTM.
+- **Ir a cualquier punto**, no solo al campamento: línea en el mapa, tarjeta «Hacia…» y
+  una **pantalla de brújula** con flecha grande, distancia, rumbo, tiempo andando y aviso
+  de llegada. **Mis puntos** los lista por cercanía.
+- Arreglado: en el Panel, «Todo el día» o «Noche» desbordaban la tarjeta de luz.
+
 ## v0.50.0: radar y Grupo, en pausa (22-12-2026)
 
 El radar Bluetooth y la comunicación por Bluetooth (Grupo) quedan aparcados hasta la

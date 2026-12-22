@@ -6,11 +6,13 @@ import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
+import '../../core/coords.dart';
 import '../../core/sun.dart';
 import '../map/map_view.dart';
 import '../map/packs.dart';
 import '../map/world_map.dart';
 import '../ui/components.dart';
+import 'map_guide.dart';
 import 'packs_sheet.dart';
 import '../ui/tokens.dart';
 import 'people_sheet.dart';
@@ -118,8 +120,8 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     final track = b.latest<TrackChanged>();
     final waypoints = b.latest<WaypointsChanged>()?.waypoints ?? const <Waypoint>[];
     // La brújula publica al menos cada segundo: una lectura vieja ya no vale.
-    final h = b.latest<HeadingChanged>();
-    final heading = h != null && widget.now().difference(h.at) < const Duration(seconds: 3) ? h : null;
+    final heading = freshHeading(b, widget.now());
+    final target = navTarget(b);
     // Mi gente: la última posición de cada uno en las últimas 24 h.
     final people = PeopleSheet.latestPositions(
       b.recent<PeerPosition>().where((p) => widget.now().difference(p.at) < const Duration(hours: 24)),
@@ -145,6 +147,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 controller: _cam,
                 packs: widget.packs.maps,
                 track: track?.points ?? const [],
+                onLongPress: (p) => _markSheet(fix, at: p),
               ),
             ),
             Positioned.fill(
@@ -154,6 +157,11 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   builder: (context, _) => Stack(
                     clipBehavior: Clip.none,
                     children: [
+                      if (fix != null && target != null)
+                        GuideLine(
+                          from: _cam.geoToScreen(fix.point, box.biggest),
+                          to: _cam.geoToScreen(target.point, box.biggest),
+                        ),
                       if (fix != null) _MeMarker(fix: fix, heading: heading, cam: _cam, size: box.biggest),
                       for (final w in waypoints)
                         _WaypointMarker(
@@ -180,7 +188,10 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                 bottom: false,
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: _InfoCard(fix: fix, heading: heading, waypoints: waypoints),
+                  child: GestureDetector(
+                    onTap: () => GuideScreen.open(context, widget.board, widget.bus, widget.now),
+                    child: _InfoCard(fix: fix, heading: heading, target: target),
+                  ),
                 ),
               ),
             ),
@@ -189,7 +200,30 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
               bottom: Ui.navClearance + 4,
               child: Column(
                 children: [
+                  CompassButton(
+                    heading: heading,
+                    onTap: () => GuideScreen.open(context, widget.board, widget.bus, widget.now),
+                  ),
+                  const SizedBox(height: 8),
                   _MapButton(icon: Icons.layers_outlined, tooltip: 'Mapas de zona', onTap: () => _packsSheet(fix)),
+                  const SizedBox(height: 8),
+                  _MapButton(
+                    icon: Icons.format_list_bulleted_rounded,
+                    tooltip: 'Mis puntos',
+                    onTap: () => showPointsSheet(
+                      context,
+                      waypoints: waypoints,
+                      fix: fix,
+                      targetId: target?.id,
+                      onGo: _goTo,
+                      onShow: (w) => _waypointSheet(w, fix),
+                      onCoords: (p) {
+                        _cam.following = false;
+                        _cam.moveTo(p, zoom: max(_cam.zoom, 14));
+                        _markSheet(fix, at: p);
+                      },
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   _MapButton(
                     icon: Icons.add_rounded,
@@ -218,7 +252,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     icon: Icons.add_location_alt_rounded,
                     tooltip: 'Marcar punto',
                     dark: true,
-                    onTap: fix == null ? null : _markSheet,
+                    onTap: () => _markSheet(fix),
                   ),
                 ],
               ),
@@ -242,7 +276,7 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                     _ScaleBar(cam: _cam),
                     const SizedBox(height: 2),
                     Text(
-                      widget.packs.packs.isEmpty ? 'Mapa: Natural Earth' : 'Mapa: Natural Earth · © OpenStreetMap',
+                      widget.packs.packs.isEmpty ? 'Mapa: Natural Earth' : 'Mapa: Natural Earth · © OpenStreetMap · Copernicus',
                       style: Txt.caption.copyWith(fontSize: 9, letterSpacing: 0),
                     ),
                   ],
@@ -271,69 +305,116 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
     download: widget.download ?? downloadPack,
   );
 
-  void _markSheet() {
+  /// Guía hacia [w] (el mapa, la tarjeta de arriba y la pantalla de brújula).
+  void _goTo(Waypoint w) => widget.bus.publish(NavTargetChanged(source: 'ui', at: widget.now(), waypointId: w.id));
+
+  /// Marcar un sitio: [at] (pulsación larga o coordenadas escritas), o donde
+  /// estás; sin GPS, el centro del mapa.
+  void _markSheet(LocationFix? fix, {GeoPoint? at}) {
+    final here = at == null && fix != null;
+    final (cx, cy) = (_cam.x, _cam.y);
+    final point = at ?? fix?.point ?? Geo.fromMercator(cx, cy);
     final name = TextEditingController();
-    var kind = WaypointKind.camp;
+    var kind = here ? WaypointKind.camp : WaypointKind.other;
+    final d = fix == null || here ? null : Geo.distanceM(fix.point, point);
+
+    void mark(BuildContext ctx, {required bool go}) {
+      final id = Waypoint.newId(widget.now());
+      widget.bus.publish(MarkWaypoint(source: 'ui', at: widget.now(), kind: kind, name: name.text, point: point, id: id));
+      if (go) widget.bus.publish(NavTargetChanged(source: 'ui', at: widget.now(), waypointId: id));
+      Navigator.pop(ctx);
+    }
+
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
           padding: EdgeInsets.fromLTRB(24, 0, 24, 24 + MediaQuery.viewInsetsOf(ctx).bottom),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('Marcar este punto', style: Txt.title),
-              const SizedBox(height: 4),
-              Text('Se guarda en el móvil. Funciona sin cobertura.', style: Txt.bodySoft),
-              const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  for (final k in WaypointKind.values)
-                    _KindChip(kind: k, selected: k == kind, onTap: () => setSheet(() => kind = k)),
-                ],
-              ),
-              const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                decoration: BoxDecoration(color: Ui.bg, borderRadius: BorderRadius.circular(Ui.rInner)),
-                child: TextField(
-                  controller: name,
-                  maxLength: 32,
-                  style: Txt.body,
-                  decoration: InputDecoration(
-                    counterText: '',
-                    hintText: 'Nombre (opcional)',
-                    hintStyle: Txt.body.copyWith(color: Ui.inkFaint),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  here
+                      ? 'Marcar donde estás'
+                      : at == null
+                      ? 'Marcar el centro del mapa'
+                      : 'Marcar este sitio',
+                  style: Txt.title,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  d == null
+                      ? 'Se guarda en el móvil. Funciona sin cobertura.'
+                      : '${fmtDistance(d)} en línea recta al ${Geo.compass(Geo.bearingDeg(fix!.point, point))} '
+                            '(${Geo.bearingDeg(fix.point, point).round()}°) · ≈ ${fmtDuration(Geo.walkMinutes(d))} andando.',
+                  style: Txt.bodySoft,
+                ),
+                const SizedBox(height: 12),
+                CoordsBlock(point: point),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final k in WaypointKind.values)
+                      _KindChip(kind: k, selected: k == kind, onTap: () => setSheet(() => kind = k)),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                  decoration: BoxDecoration(color: Ui.bg, borderRadius: BorderRadius.circular(Ui.rInner)),
+                  child: TextField(
+                    controller: name,
+                    maxLength: 32,
+                    style: Txt.body,
+                    decoration: InputDecoration(
+                      counterText: '',
+                      hintText: 'Nombre (opcional)',
+                      hintStyle: Txt.body.copyWith(color: Ui.inkFaint),
+                    ),
                   ),
                 ),
-              ),
-              if (kind == WaypointKind.camp) ...[
-                const SizedBox(height: 8),
-                Text(
-                  'Solo hay un campamento: es tu punto de vuelta. Centinela te avisa si la batería no alcanza para volver.',
-                  style: Txt.bodySoft.copyWith(fontSize: 12),
+                if (kind == WaypointKind.camp) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Solo hay un campamento: es tu punto de vuelta. Centinela te avisa si la batería no alcanza para volver.',
+                    style: Txt.bodySoft.copyWith(fontSize: 12),
+                  ),
+                ],
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    if (!here) ...[
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => mark(ctx, go: false),
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: Ui.ink,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                          ),
+                          child: const Text('Marcar'),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => mark(ctx, go: !here),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: Ui.ink,
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                        ),
+                        child: Text(here ? 'Marcar aquí' : 'Marcar e ir'),
+                      ),
+                    ),
+                  ],
                 ),
               ],
-              const SizedBox(height: 20),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: () {
-                    widget.bus.publish(MarkWaypoint(source: 'ui', at: widget.now(), kind: kind, name: name.text));
-                    Navigator.pop(ctx);
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Ui.ink,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                  ),
-                  child: const Text('Marcar aquí'),
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -419,7 +500,9 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                         '(${Geo.bearingDeg(fix.point, w.point).round()}°). ≈ ${fmtDuration(Geo.walkMinutes(d))} andando.',
               style: Txt.body.copyWith(fontSize: 15),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 12),
+            CoordsBlock(point: w.point),
+            const SizedBox(height: 16),
             Row(
               children: [
                 TextButton(
@@ -431,14 +514,24 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
                   child: const Text('Borrar'),
                 ),
                 const Spacer(),
-                FilledButton(
+                OutlinedButton(
                   onPressed: () {
                     _cam.following = false;
                     _cam.moveTo(w.point);
                     Navigator.pop(ctx);
                   },
+                  style: OutlinedButton.styleFrom(foregroundColor: Ui.ink),
+                  child: const Text('Ver'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: () {
+                    _goTo(w);
+                    Navigator.pop(ctx);
+                    GuideScreen.open(context, widget.board, widget.bus, widget.now);
+                  },
                   style: FilledButton.styleFrom(backgroundColor: Ui.ink),
-                  child: const Text('Ver en el mapa'),
+                  child: const Text('Ir aquí'),
                 ),
               ],
             ),
@@ -488,14 +581,14 @@ class _MapScreenState extends State<MapScreen> with WidgetsBindingObserver {
 }
 
 class _InfoCard extends StatelessWidget {
-  const _InfoCard({required this.fix, required this.heading, required this.waypoints});
+  const _InfoCard({required this.fix, required this.heading, required this.target});
   final LocationFix? fix;
   final HeadingChanged? heading;
-  final List<Waypoint> waypoints;
+  final Waypoint? target;
 
   @override
   Widget build(BuildContext context) {
-    final camp = waypoints.where((w) => w.kind == WaypointKind.camp).firstOrNull;
+    final camp = target;
     final f = fix;
     final h = heading;
     final Widget body;
@@ -522,7 +615,7 @@ class _InfoCard extends StatelessWidget {
             child: Icon(Icons.navigation_rounded, size: 22, color: aligned ? Ui.onAccent : Ui.onInk),
           ),
         ),
-        'Vuelta a ${camp.name}',
+        camp.kind == WaypointKind.camp ? 'Vuelta a ${camp.name}' : 'Hacia ${camp.name}',
         '${fmtDistance(d)} · ${Geo.compass(brg)} · ≈ ${fmtDuration(Geo.walkMinutes(d))} andando',
         hint: h == null ? null : _turnHint(h, turn),
       );
@@ -530,7 +623,7 @@ class _InfoCard extends StatelessWidget {
       body = _row(
         IconSquare(icon: Icons.gps_fixed_rounded, color: Tone.blue.bg, iconColor: Tone.blue.fg, size: 40),
         f.source == 'pdr' ? 'Sin GPS: a pasos y brújula' : 'Tu posición',
-        '${f.point.lat.toStringAsFixed(5)}, ${f.point.lon.toStringAsFixed(5)} · ±${f.accuracyM.round()} m',
+        '${Coords.decimal(f.point)} · UTM ${Coords.utmText(f.point)} · ±${f.accuracyM.round()} m',
         hint: h == null
             ? _sunHint(f)
             : h.needsCalibration
