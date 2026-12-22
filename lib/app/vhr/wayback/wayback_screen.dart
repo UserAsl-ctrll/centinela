@@ -10,6 +10,7 @@ import '../../../core/vhr.dart';
 import '../../map/tile_map.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
+import '../vhr_service.dart';
 import 'wayback.dart';
 
 // Wayback de Esri en un sitio: línea de tiempo con las fechas reales de
@@ -73,9 +74,13 @@ enum _Phase { notice, loading, ready, failed }
 
 /// Wayback de un sitio del lado ruso o bielorruso.
 class WaybackScreen extends StatefulWidget {
-  const WaybackScreen({super.key, required this.site, required this.bus, this.wayback, this.clock});
+  const WaybackScreen({super.key, required this.site, required this.bus, this.wayback, this.clock, this.hub});
   final ImintSite site;
   final EventBus bus;
+
+  /// El centro de alta resolución (por defecto, el enganchado en la app): se
+  /// le anuncia cada recorte con VhrReady y se leen sus análisis.
+  final VhrService? hub;
 
   /// El cliente (las pruebas pasan uno con red falsa).
   final Wayback? wayback;
@@ -84,10 +89,15 @@ class WaybackScreen extends StatefulWidget {
   /// Cuánto se esperan los recuadros antes de darlos por perdidos.
   static const wait = Duration(minutes: 5);
 
-  static Future<void> open(BuildContext context, {required ImintSite site, required EventBus bus, Wayback? wayback}) =>
-      Navigator.of(context).push(
-        MaterialPageRoute<void>(builder: (_) => WaybackScreen(site: site, bus: bus, wayback: wayback)),
-      );
+  static Future<void> open(
+    BuildContext context, {
+    required ImintSite site,
+    required EventBus bus,
+    Wayback? wayback,
+    VhrService? hub,
+  }) => Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => WaybackScreen(site: site, bus: bus, wayback: wayback, hub: hub)),
+  );
 
   @override
   State<WaybackScreen> createState() => _WaybackScreenState();
@@ -96,6 +106,7 @@ class WaybackScreen extends StatefulWidget {
 class _WaybackScreenState extends State<WaybackScreen> {
   late final Wayback _wb = widget.wayback ?? Wayback();
   late final DateTime Function() _now = widget.clock ?? DateTime.now;
+  late final VhrService? _hub = widget.hub ?? VhrService.current;
 
   _Phase _phase = _Phase.notice;
   WaybackHistory? _history;
@@ -208,7 +219,7 @@ class _WaybackScreenState extends State<WaybackScreen> {
       if (_images.containsKey(key)) continue;
       final im = await _wb.cachedCrop(widget.site, v.release, _aoi, zoom: _zoom);
       if (im == null || !mounted) continue;
-      final a = await _wb.analysisFor(im.id);
+      final a = await _known(im.id);
       if (!mounted) return;
       setState(() {
         _images[key] = im;
@@ -260,7 +271,7 @@ class _WaybackScreenState extends State<WaybackScreen> {
         final im = _images[key] ?? await _wb.crop(widget.site, v.release, _aoi, zoom: _zoom, meta: v.meta);
         if (!mounted) return;
         setState(() => _images[key] = im);
-        final known = _analyses[im.id] ?? await _wb.analysisFor(im.id);
+        final known = _analyses[im.id] ?? await _known(im.id);
         if (!mounted) return;
         if (known != null) {
           setState(() => _analyses[im.id] = known);
@@ -273,6 +284,12 @@ class _WaybackScreenState extends State<WaybackScreen> {
     } finally {
       if (mounted) setState(() => _cropping = false);
     }
+  }
+
+  /// El análisis del centro si lo tiene; si no, el guardado con Wayback.
+  Future<VhrAnalysis?> _known(String imageId) async {
+    final hub = _hub;
+    return (hub == null ? null : await hub.analysisFor(imageId)) ?? await _wb.analysisFor(imageId);
   }
 
   void _ask(VhrImage im) {
@@ -288,7 +305,10 @@ class _WaybackScreenState extends State<WaybackScreen> {
         _failed[im.id] = 'Sin respuesta del detector.';
       });
     });
-    widget.bus.publish(VhrDetectRequest(source: Wayback.source, at: _now(), image: im));
+    // El recorte se anuncia al centro, que lo registra y pide los recuadros
+    // (o dice que falta la clave). Sin centro, se piden directamente.
+    widget.bus.publish(VhrReady(source: Wayback.source, at: _now(), image: im));
+    if (_hub == null) widget.bus.publish(VhrDetectRequest(source: Wayback.source, at: _now(), image: im));
   }
 
   bool _ours(String imageId) => _images.values.any((i) => i.id == imageId);

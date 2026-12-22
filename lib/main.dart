@@ -7,6 +7,8 @@ import 'app/translate/translations.dart';
 import 'app/ui/appearance.dart';
 import 'app/ui/tokens.dart';
 import 'app/vhr/detect.dart';
+import 'app/vhr/skyfi.dart';
+import 'app/vhr/vhr_service.dart';
 import 'core/module_host.dart';
 
 void main() {
@@ -17,6 +19,9 @@ void main() {
   CloudVisionService().attach(host.bus);
   // Recuadros propuestos en las imágenes de alta resolución, con la misma clave.
   VhrDetectService().attach(host.bus);
+  // Centro de alta resolución: catálogo (gratis primero), pedidos con tope,
+  // imágenes y análisis. SkyFi (de pago) solo con la clave del usuario.
+  VhrService(sources: [SkyfiSource()]).attach(host.bus);
   final appearance = Appearance()..load();
   runApp(CentinelaApp(host: host, appearance: appearance));
 }
