@@ -7,12 +7,14 @@ import '../../core/blackboard.dart';
 import '../../core/channels.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
+import '../../core/translate.dart';
 import '../../modules/channels/catalog.dart';
 import '../map/map_view.dart';
 import '../map/offline_areas.dart';
 import '../map/osm_tiles.dart';
 import '../map/tile_cache.dart';
 import '../map/world_map.dart';
+import '../translate/languages_screen.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'map_guide.dart' show CoordsBlock;
@@ -180,6 +182,7 @@ class _IntelScreenState extends State<IntelScreen> {
                         else ...[
                           if (feed.hotspots.isNotEmpty) SliverToBoxAdapter(child: _hotspots(feed)),
                           SliverToBoxAdapter(child: _filters(feed)),
+                          ?_untranslated(posts),
                           if (posts.isEmpty)
                             SliverToBoxAdapter(child: _empty(_emptyText(feed)))
                           else
@@ -216,6 +219,40 @@ class _IntelScreenState extends State<IntelScreen> {
   }
 
   void _refresh() => widget.bus.publish(ChannelsRefresh(source: 'ui', at: widget.now()));
+
+  /// Aviso si hay mensajes en otra escritura sin traducir: qué falta y un
+  /// atajo a Idiomas (para bajarlos ya, también con datos).
+  Widget? _untranslated(List<ChannelPost> posts) {
+    final s = widget.board.latest<TranslationState>();
+    if (s == null || !s.prefs.enabled) return null;
+    final n = posts.where((p) => p.textEs == null && Scripts.of(p.text) != Script.latin).length;
+    if (n == 0) return null;
+    final langs = s.downloading.map(Langs.name).join(', ');
+    final text = !s.available
+        ? '$n mensajes sin traducir: este móvil no tiene el traductor sin conexión.'
+        : langs.isNotEmpty
+        ? '$n mensajes sin traducir: bajando $langs${s.prefs.wifiOnly ? ' (espera al Wi-Fi)' : ''}.'
+        : '$n mensajes sin traducir todavía: se traducen poco a poco.';
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+        child: SurfaceCard(
+          child: Row(
+            children: [
+              Icon(Icons.translate_rounded, color: Tone.amber.fg),
+              const SizedBox(width: 10),
+              Expanded(child: Text(text, style: Txt.bodySoft.copyWith(fontSize: 13))),
+              if (s.available)
+                TextButton(
+                  onPressed: () => LanguagesScreen.open(context, board: widget.board, bus: widget.bus, now: widget.now),
+                  child: const Text('Idiomas'),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _grabber() => Center(
     child: Container(

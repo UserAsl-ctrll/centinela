@@ -3,6 +3,26 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.59.0: vuelven las noticias, sin bloqueos y traducido (22-12-2026)
+
+- **El centro de inteligencia vuelve a leer sus fuentes.** La firma que la app manda a
+  cada web llevaba una «ó» y el sistema rechazaba todas las peticiones: respondían 2 de
+  68 fuentes; en la prueba en vivo, ahora 52. Una prueba impide que vuelva a pasar.
+- **Ningún módulo frena a los demás.** Si uno tarda en arrancar (un permiso sin
+  contestar, el almacén cifrado), los siguientes arrancan igual: el Mundo, la IA y el
+  segundo plano ya no se quedan esperando.
+- **Nada se queda colgado.** Cada vuelta del centro, los canales y el Mundo tiene un
+  tiempo máximo, y la siguiente empieza aunque la anterior no termine. También tienen
+  tope las llamadas al traductor y al almacén seguro.
+- **Segundo plano sin permisos de ubicación ni Bluetooth** (Android 14+): sigue
+  actualizando con la app cerrada.
+- **Traducción en toda la app, sin conexión:** eliges el idioma en Idiomas → «Traducir
+  a» (español por defecto). Los canales y el Mundo bajan solos sus idiomas (ruso,
+  ucraniano…); Intel avisa de lo que falta. Quitando «solo con Wi-Fi», lo pendiente se
+  baja ya con datos.
+- **Titulares del Mundo:** si GDELT corta por exceso de peticiones, un intento más con
+  pausa.
+
 ## v0.58.0: sin pestaña Mapa (22-12-2026)
 
 - **Fuera la pestaña Mapa.** Quedan cuatro: Intel, Mundo, Panel y Saber. El mapa de Intel

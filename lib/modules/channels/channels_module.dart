@@ -128,7 +128,9 @@ class ChannelsModule implements SurvivalModule {
     _publish();
     _subs
       ..add(ctx.bus.on<ChannelsRefresh>().listen((_) => unawaited(cycle(all: true))))
-      ..add(ctx.bus.on<ChannelsEdit>().listen((e) => unawaited(_edit(e))));
+      ..add(ctx.bus.on<ChannelsEdit>().listen((e) => unawaited(_edit(e))))
+      ..add(ctx.bus.on<TranslationState>().listen((s) => unawaited(_onTranslation(s))));
+    _target = translator?.target;
     _gaz = await _loadGazetteer();
     if (autoStart) {
       _timer = Timer.periodic(tick, (_) => unawaited(cycle()));
@@ -199,29 +201,39 @@ class ChannelsModule implements SurvivalModule {
 
   bool get _saving => _ctx.energyMode.value == EnergyMode.saver;
 
+  /// Tope de una vuelta: si algo se cuelga (la traducción, el disco), se
+  /// corta y la siguiente vuelta puede empezar en vez de quedarse parado.
+  static const maxCycle = Duration(minutes: 5);
+
   /// Una vuelta: los canales a los que les toca (o todos, si se pide).
   Future<void> cycle({bool all = false}) async {
     if (_running) return;
     _running = true;
     try {
-      final now = _ctx.now();
-      final gap = _saving ? const Duration(hours: 1) : every;
-      final due =
-          _channels.keys.where((c) => all || _fetched[c] == null || now.difference(_fetched[c]!) >= gap).toList()
-            ..sort((a, b) => (_fetched[a] ?? DateTime(2000)).compareTo(_fetched[b] ?? DateTime(2000)));
-      final batch = all ? due : due.take(_saving ? 3 : perCycle).toList();
-      if (batch.isEmpty) return;
-      _publish(loading: true);
-      for (var i = 0; i < batch.length; i += parallel) {
-        await Future.wait(batch.skip(i).take(parallel).map(_read));
-      }
-      await _translate();
-      _prune(now);
+      await _cycle(all).timeout(maxCycle);
+    } on TimeoutException {
       _publish();
-      await _save();
     } finally {
       _running = false;
     }
+  }
+
+  Future<void> _cycle(bool all) async {
+    final now = _ctx.now();
+    final gap = _saving ? const Duration(hours: 1) : every;
+    final due =
+        _channels.keys.where((c) => all || _fetched[c] == null || now.difference(_fetched[c]!) >= gap).toList()
+          ..sort((a, b) => (_fetched[a] ?? DateTime(2000)).compareTo(_fetched[b] ?? DateTime(2000)));
+    final batch = all ? due : due.take(_saving ? 3 : perCycle).toList();
+    if (batch.isEmpty) return;
+    _publish(loading: true);
+    for (var i = 0; i < batch.length; i += parallel) {
+      await Future.wait(batch.skip(i).take(parallel).map(_read));
+    }
+    await _translate();
+    _prune(now);
+    _publish();
+    await _save();
   }
 
   Future<void> _read(String channel) async {
@@ -298,20 +310,56 @@ class ChannelsModule implements SurvivalModule {
   }
 
   /// Al español, en el móvil: los más nuevos primero, unos cuantos por vuelta.
+  /// Idioma al que estaban traducidos los mensajes.
+  String? _target;
+
+  /// Lo que se dedica a traducir en cada vuelta (lo nuevo primero).
+  static const translateBudget = Duration(seconds: 90);
+
   Future<void> _translate() async {
     final t = translator;
     if (t == null) return;
+    if (_target != null && _target != t.target) {
+      // La persona ha cambiado de idioma: lo traducido al anterior ya no vale.
+      for (final p in _posts.values.toList()) {
+        if (p.textEs != null) _posts[p.id] = p.withSpanish(null);
+      }
+    }
+    _target = t.target;
+    final until = DateTime.now().add(translateBudget);
     var n = 0;
     for (final p in _sorted()) {
-      if (n >= 30) break;
+      if (n >= 60 || DateTime.now().isAfter(until)) break;
       if (p.textEs != null) continue;
       n++;
       try {
-        final e = await t.toSpanish(p.text, max: Translator.maxSummary);
+        // want: el idioma del canal se baja solo aunque el centro no lo use.
+        final e = await t.toSpanish(p.text, max: Translator.maxSummary, want: true);
         if (e != null) _posts[p.id] = p.withSpanish(e.es);
       } catch (_) {}
     }
   }
+
+  /// Al cambiar el idioma o bajar un modelo: traducir ya, sin esperar a la vuelta.
+  Future<void> _onTranslation(TranslationState s) async {
+    final t = translator;
+    if (t == null || _running) return;
+    final retarget = _target != null && _target != t.target;
+    final fresh = s.downloaded.difference(_models);
+    _models = s.downloaded;
+    if (!retarget && fresh.isEmpty) return;
+    _running = true;
+    try {
+      await _translate().timeout(maxCycle);
+      _publish();
+      await _save();
+    } catch (_) {
+    } finally {
+      _running = false;
+    }
+  }
+
+  Set<String> _models = const {};
 
   void _prune(DateTime now) {
     _posts.removeWhere((_, p) => now.difference(p.at) > keep || !_channels.containsKey(p.channel));

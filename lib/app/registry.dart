@@ -72,7 +72,7 @@ List<SurvivalModule> buildModules() {
     EmergencyModule(),
     CompassModule(),
     PdrModule(),
-    OsintModule(worldEvery: const Duration(hours: 1), night: FlutterNightProbe()),
+    OsintModule(worldEvery: const Duration(hours: 1), night: FlutterNightProbe(), translator: translator),
     AiModule(runtime: EdgeAiRuntime(), vectors: FileVectorCache()),
     BackgroundModule(),
   ];

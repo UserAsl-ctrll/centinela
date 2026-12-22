@@ -261,7 +261,7 @@ class TileCache {
     return _http = n;
   }
 
-  static const userAgent = 'Centinela/1.0 (mapas sin conexión)';
+  static const userAgent = 'Centinela/1.0 (mapas sin conexion)'; // solo ASCII: con acentos la petición no sale
 
   static Future<Uint8List> httpFetch(String url) async {
     final req = await _client.getUrl(Uri.parse(url));

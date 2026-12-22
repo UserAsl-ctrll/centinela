@@ -27,7 +27,19 @@ abstract final class DeviceVault {
     return v;
   }
 
+  /// Si el almacén seguro del sistema no contesta, se sigue sin cifrar lo
+  /// nuevo (y sin tocar lo ya cifrado) en vez de bloquear la app.
+  static const patience = Duration(seconds: 10);
+
   static Future<Vault?> _load() async {
+    try {
+      return await _open().timeout(patience);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<Vault?> _open() async {
     try {
       final saved = await _storage.read(key: _name);
       if (saved != null) return Vault(base64.decode(saved));
