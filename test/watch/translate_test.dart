@@ -267,12 +267,12 @@ void main() {
       await pumpEventQueue();
       expect(e.downloads, isEmpty);
 
-      expect(await t.toSpanish('Збили дрони над Києвом', lang: 'uk', want: true), isNull);
+      expect(await t.toSpanish('Дрони атаковали Київ', lang: 'uk', want: true), isNull);
       await pumpEventQueue();
       expect(e.downloads, ['uk']);
       expect(t.autoAllowed('uk'), isTrue);
       // Con el modelo ya en el móvil, se traduce.
-      expect(await t.toSpanish('Збили дрони над Києвом', lang: 'uk', want: true), isNotNull);
+      expect(await t.toSpanish('Дрони атаковали Київ', lang: 'uk', want: true), isNotNull);
     });
 
     test('se traduce al idioma que elige la persona, sin el glosario en español', () async {
