@@ -593,6 +593,20 @@ class OsintModule implements SurvivalModule {
     final errors = <String>[];
     try {
       headlines = Feeds.parseGdeltHeadlines(await _getRetry(Feeds.gdeltHeadlinesUri())).take(15).toList();
+    } on FeedError catch (e) {
+      // GDELT corta con 429 si el centro le ha preguntado hace nada (misma IP):
+      // un último intento con más pausa, para no quedarse con los titulares
+      // de la vuelta anterior.
+      if ('$e'.contains('429') && retryWait > Duration.zero && !_stopped) {
+        await Future<void>.delayed(retryWait * 4);
+        try {
+          headlines = Feeds.parseGdeltHeadlines(await _fetcher.get(Feeds.gdeltHeadlinesUri())).take(15).toList();
+        } catch (e2) {
+          errors.add(_errorText(e2));
+        }
+      } else {
+        errors.add(_errorText(e));
+      }
     } catch (e) {
       errors.add(_errorText(e));
     }
