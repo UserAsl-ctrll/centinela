@@ -788,7 +788,8 @@ class CogChunks {
     final bw = (win.width + st - 1) ~/ st, bh = (win.height + st - 1) ~/ st;
     final nb = bands.length;
     final sums = [for (var b = 0; b < nb; b++) Float32List(bw * bh)];
-    final cnt = Uint16List(bw * bh);
+    // Como mucho step² muestras por celda (step es 1 o 2 casi siempre).
+    final List<int> cnt = st <= 15 ? Uint8List(bw * bh) : Uint16List(bw * bh);
     final nodata = l.nodata;
     final spp = l.chunkSamples;
     final bandOfPlane = {for (var b = 0; b < nb; b++) bands[b]: b};
@@ -847,17 +848,17 @@ class CogChunks {
         }
       }
     }
-    final buf = [for (var b = 0; b < nb; b++) Float32List(bw * bh)];
+    // Medias en el mismo búfer (ahorra memoria con recortes grandes).
     for (var i = 0; i < bw * bh; i++) {
       final c = cnt[i];
       for (var b = 0; b < nb; b++) {
-        buf[b][i] = c == 0 ? double.nan : sums[b][i] / c;
+        sums[b][i] = c == 0 ? double.nan : sums[b][i] / c;
       }
     }
     return CogRaster(
       width: win.outWidth,
       height: win.outHeight,
-      bands: _resample(buf, bw, bh),
+      bands: _resample(sums, bw, bh),
       bits: l.compression == 7 ? 8 : l.bits,
       isFloat: l.format == 3 && l.compression != 7,
     );
