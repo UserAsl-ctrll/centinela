@@ -2,6 +2,7 @@
 // pantallas y las capturas. Sitios públicos con coordenadas aproximadas;
 // cambios, medidas y explicaciones inventados.
 import 'package:centinela/core/imint.dart';
+import 'package:centinela/core/vhr.dart';
 
 const imintDemoKamenka = 'ru-kamenka';
 
@@ -179,12 +180,17 @@ ImintBoard imintDemoBoard(
   int usedToday = 4404019,
   int budgetToday = 25 * 1024 * 1024,
   String? note,
+  List<ImintSite> extraSites = const [],
+  List<ImintActiveZone> active = const [],
+  ImintReport? lastReport,
 }) {
   DateTime ago({int d = 0, int h = 0}) => now.subtract(Duration(days: d, hours: h));
   return ImintBoard(
     source: 'imint',
     at: now,
-    sites: _sites,
+    sites: [..._sites, ...extraSites],
+    active: active,
+    lastReport: lastReport,
     status: {
       for (final s in _sites)
         if (s.id != 'ru-korzunovo')

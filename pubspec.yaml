@@ -64,6 +64,10 @@ dependencies:
   image: ^4.13.1
   # Vigía por satélite: saber si la red es wifi para el tope diario de datos (BSD-3).
   connectivity_plus: ^7.0.0
+  # Informe IMINT: el PDF para el cliente (Apache-2.0, Dart puro).
+  pdf: ^3.13.1
+  # Informe IMINT: compartir el PDF (BSD-3).
+  share_plus: ^13.3.1
 
 dev_dependencies:
   flutter_test:

@@ -11,13 +11,18 @@ import '../../core/imint_explain.dart';
 import '../map/tile_map.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'imint_reports.dart';
+import 'imint_zones.dart';
+import 'vhr_site.dart';
 import 'world_home.dart' show openSource;
 import 'world_map_screen.dart';
 
 // Vigía por satélite: la tarjeta (centro de inteligencia y Mundo), la
 // pantalla con el mapa de los sitios y la ficha de cada sitio, con lo medido,
 // antes y después, y lo que la IA cree ver. Todo se lee del ImintBoard de la
-// pizarra; la pantalla solo publica ImintAsk.
+// pizarra; la pantalla publica ImintAsk, y la ficha, además, la zona activa
+// y la alta resolución (vhr_site.dart). Desde el mapa se añaden sitios
+// propios (imint_zones.dart) y se abren los informes (imint_reports.dart).
 
 /// Lo que se ve y lo que no a 10 m, dicho siempre igual.
 const imintHonest =
@@ -280,7 +285,20 @@ class _ImintScreenState extends State<ImintScreen> {
   ImintSide? _side;
   ImintZone? _zone;
 
+  /// Centro del mapa: el del encuadre y, si se movió, el último (con la
+  /// clave del mapa en que se movió).
+  (double, double) _fitCenter = (60.0, 30.0);
+  (double, double)? _moved;
+  String? _movedKey;
+
   static const _mapHeight = 300.0;
+
+  String get _mapKey => 'imint-map:${_side?.name}:${_zone?.name}';
+
+  (double, double) get _center => _movedKey == _mapKey ? (_moved ?? _fitCenter) : _fitCenter;
+
+  void _addSite(ImintBoard b, double lat, double lon) =>
+      unawaited(addImintUserSite(context, imint: b, bus: widget.bus, now: widget.now, lat: lat, lon: lon));
 
   void _openSite(ImintSite s) =>
       ImintSiteScreen.open(context, board: widget.board, bus: widget.bus, now: widget.now, siteId: s.id);
@@ -363,13 +381,19 @@ class _ImintScreenState extends State<ImintScreen> {
         child: LayoutBuilder(
           builder: (context, box) {
             final (lat, lon, zoom) = _fit(sites, box.maxWidth, _mapHeight);
+            _fitCenter = (lat, lon);
             return TileMap(
-              key: ValueKey('imint-map:${_side?.name}:${_zone?.name}'),
+              key: ValueKey(_mapKey),
               base: EoxCloudless.current,
               lat: lat,
               lon: lon,
               zoom: zoom,
               maxZoom: 14,
+              onLongPress: (la, lo) => _addSite(b, la, lo),
+              onMoved: (la, lo, _) {
+                _moved = (la, lo);
+                _movedKey = _mapKey;
+              },
               markers: [
                 for (final s in order)
                   MapMarker(
@@ -475,6 +499,36 @@ class _ImintScreenState extends State<ImintScreen> {
       _map(b, sites, t),
       const SizedBox(height: 8),
       _legend(b, sites, t),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            key: const ValueKey('imint-zones'),
+            onPressed: () => ImintZonesScreen.open(context, board: widget.board, bus: widget.bus, now: widget.now),
+            icon: const Icon(Icons.track_changes_rounded, size: 18),
+            label: Text(b.active.isEmpty ? 'Zonas activas' : 'Zonas activas · ${b.active.length}'),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('imint-reports'),
+            onPressed: () => ImintReportsScreen.open(context, board: widget.board, bus: widget.bus, now: widget.now),
+            icon: const Icon(Icons.summarize_outlined, size: 18),
+            label: const Text('Informes'),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('imint-here'),
+            onPressed: () => _addSite(b, _center.$1, _center.$2),
+            icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+            label: const Text('Vigilar aquí'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      Text(
+        'Mantén pulsado el mapa, o usa «Vigilar aquí» en su centro, para vigilar un sitio propio (solo a 10\u00A0m).',
+        style: Txt.caption.copyWith(fontSize: 10.5, letterSpacing: 0),
+      ),
       const SizedBox(height: 12),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -879,6 +933,8 @@ class _ImintSiteScreenState extends State<ImintSiteScreen> {
     final changes = b.changes.where((c) => c.siteId == s.id).toList()..sort((a, c) => c.at.compareTo(a.at));
     return [
       _header(s, SiteLook.of(b, s, t)),
+      const SizedBox(height: Ui.gap),
+      ImintActiveCard(site: s, imint: b, bus: widget.bus, now: widget.now),
       _section('ÚLTIMAS PASADAS Y CAMBIOS (60 DÍAS)'),
       _passes(b.status[s.id], changes, t),
       _section('CAMBIOS'),
@@ -897,7 +953,9 @@ class _ImintSiteScreenState extends State<ImintSiteScreen> {
         ),
         const SizedBox(height: Ui.gap),
       ],
-      const SizedBox(height: 4),
+      _section('ALTA RESOLUCIÓN'),
+      VhrSiteSection(site: s, board: widget.board, bus: widget.bus, now: widget.now),
+      const SizedBox(height: 16),
       Text(imintHonest, style: Txt.bodySoft.copyWith(fontSize: 12)),
       const SizedBox(height: 8),
       Text(
