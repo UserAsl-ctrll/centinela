@@ -15,10 +15,13 @@ import 'package:centinela/app/map/tile_map.dart';
 import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/sat/sat_service.dart';
 import 'package:centinela/app/screens/ask_screen.dart';
+import 'package:centinela/app/screens/imint_reports.dart';
+import 'package:centinela/app/screens/imint_zones.dart';
 import 'package:centinela/app/screens/intel_hub.dart';
 import 'package:centinela/app/screens/plant_screen.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
 import 'package:centinela/app/screens/satellite_sheet.dart';
+import 'package:centinela/app/screens/vhr_image.dart';
 import 'package:centinela/app/screens/watch_imint.dart';
 import 'package:centinela/app/screens/world_map_screen.dart';
 import 'package:centinela/app/ui/appearance.dart';
@@ -33,6 +36,7 @@ import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
 import 'package:centinela/core/remedies.dart';
 import 'package:centinela/core/safety.dart';
+import 'package:centinela/core/vhr.dart';
 import 'package:centinela/modules/osint/engine/casebook.dart';
 import 'package:centinela/modules/osint/engine/impact.dart';
 import 'package:centinela/modules/osint/foresight.dart';
@@ -43,6 +47,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../test/support/fake_tiles.dart';
 import '../../test/support/imint_demo.dart';
+import '../../test/support/vhr_demo.dart';
 
 class _Demo implements SurvivalModule {
   _Demo(this.id, this.name, this.description, [this.unavailable]);
@@ -1022,6 +1027,110 @@ void main() {
     testWidgets(
       'vigía por satélite: tarjeta en el centro de inteligencia',
       (t) => imintShot(t, '9d_imint_tarjeta', (board, bus) => IntelHubScreen(board: board, bus: bus, now: () => _now), height: 844),
+    );
+  });
+
+  // Alta resolución con una imagen sintética de un aeródromo (plataforma gris
+  // con aviones blancos, helicópteros y camiones) y sus recuadros: el visor,
+  // la ficha del sitio, el informe y las zonas activas.
+  group('alta resolución', () {
+    late Directory dir;
+    late List<VhrImage> images;
+    late TileCache shared;
+    setUpAll(() {
+      dir = Directory.systemTemp.createTempSync('vhr-capturas');
+      images = vhrDemoImages(dir, size: 1024);
+    });
+    tearDownAll(() => dir.deleteSync(recursive: true));
+    setUp(() {
+      shared = TileCache.shared;
+      TileCache.shared = TileCache(dir: () async => null, fetch: FakeTiles().call);
+    });
+    tearDown(() => TileCache.shared = shared);
+
+    Future<void> vhrShot(
+      WidgetTester t,
+      String name,
+      Widget Function(Blackboard board, EventBus bus) home, {
+      double height = 844,
+      VhrBoard? hub,
+      Future<void> Function(WidgetTester)? before,
+    }) async {
+      t.view.physicalSize = Size(390 * 2, height * 2);
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      Ui.use(Palette.light);
+      final bus = EventBus();
+      final board = Blackboard(bus);
+      addTearDown(board.dispose);
+      bus
+        ..publish(
+          imintDemoBoard(
+            _now,
+            extraSites: vhrDemoUserSites,
+            active: vhrDemoActive(_now),
+            lastReport: vhrDemoReport(_now),
+            counts: vhrDemoCounts(_now),
+          ),
+        )
+        ..publish(hub ?? vhrDemoHub(_now, images));
+      await t.pumpWidget(
+        RepaintBoundary(
+          key: _frame,
+          child: MaterialApp(debugShowCheckedModeBanner: false, theme: buildTheme(), home: home(board, bus)),
+        ),
+      );
+      await _settleIo(t);
+      if (before != null) {
+        await before(t);
+        await _settleIo(t);
+      }
+      await _settleIo(t);
+      debugDisableShadows = false;
+      await t.pump();
+      await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/$name.png'));
+      debugDisableShadows = true;
+    }
+
+    testWidgets(
+      'alta resolución: visor con recuadros',
+      (t) => vhrShot(
+        t,
+        '9e_vhr_visor',
+        (board, bus) =>
+            VhrImageScreen(board: board, bus: bus, now: () => _now, image: images.first, siteName: 'Smuravyevo'),
+        hub: vhrDemoHub(_now, images, reviewed: false),
+      ),
+    );
+    testWidgets(
+      'alta resolución: sección del sitio',
+      (t) => vhrShot(
+        t,
+        '9f_vhr_sitio',
+        (board, bus) => ImintSiteScreen(board: board, bus: bus, now: () => _now, siteId: vhrDemoSite),
+        height: 1900,
+        before: (t) async {
+          await t.scrollUntilVisible(find.byKey(const ValueKey('vhr-section')), 500, scrollable: find.byType(Scrollable).first);
+          await t.pump();
+          await t.ensureVisible(find.byKey(const ValueKey('vhr-section')));
+          await t.pump();
+          await t.drag(find.byType(ListView).first, const Offset(0, 70));
+          await t.pump();
+        },
+      ),
+    );
+    testWidgets(
+      'alta resolución: informe',
+      (t) => vhrShot(
+        t,
+        '9g_informe',
+        (board, bus) => ImintReportScreen(board: board, bus: bus, now: () => _now, report: vhrDemoReport(_now)),
+        height: 3600,
+      ),
+    );
+    testWidgets(
+      'alta resolución: zonas activas y sitios propios',
+      (t) => vhrShot(t, '9h_zonas', (board, bus) => ImintZonesScreen(board: board, bus: bus, now: () => _now), height: 1100),
     );
   });
 }

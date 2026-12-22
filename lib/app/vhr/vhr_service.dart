@@ -767,6 +767,13 @@ class VhrService {
     await _changed();
   }
 
+  /// Lectura para las pantallas: si una candidata del catálogo de un sitio es
+  /// gratuita (datos abiertos o de una fuente sin pedidos); null si no está.
+  bool? isFree(String siteId, String candidateId) {
+    final item = _catalog[siteId]?.items.where((i) => i.candidate.id == candidateId).firstOrNull;
+    return item == null ? null : _free(item);
+  }
+
   /// El análisis guardado de una imagen.
   Future<VhrAnalysis?> analysisFor(String imageId) async {
     await _loaded;

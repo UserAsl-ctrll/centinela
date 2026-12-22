@@ -8,16 +8,25 @@ import '../../core/event_bus.dart';
 import '../../core/imagery.dart';
 import '../../core/imint.dart';
 import '../../core/imint_explain.dart';
+import '../../core/imint_report.dart';
+import '../../core/vhr.dart';
 import '../map/tile_map.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'imint_reports.dart';
+import 'imint_zones.dart';
+import 'vhr_image.dart' show VhrBoxesPainter;
+import 'vhr_shared.dart';
+import 'vhr_site.dart';
 import 'world_home.dart' show openSource;
 import 'world_map_screen.dart';
 
 // Vigía por satélite: la tarjeta (centro de inteligencia y Mundo), la
 // pantalla con el mapa de los sitios y la ficha de cada sitio, con lo medido,
 // antes y después, y lo que la IA cree ver. Todo se lee del ImintBoard de la
-// pizarra; la pantalla solo publica ImintAsk.
+// pizarra; la pantalla publica ImintAsk, y la ficha, además, la zona activa
+// y la alta resolución (vhr_site.dart). Desde el mapa se añaden sitios
+// propios (imint_zones.dart) y se abren los informes (imint_reports.dart).
 
 /// Lo que se ve y lo que no a 10 m, dicho siempre igual.
 const imintHonest =
@@ -280,7 +289,20 @@ class _ImintScreenState extends State<ImintScreen> {
   ImintSide? _side;
   ImintZone? _zone;
 
+  /// Centro del mapa: el del encuadre y, si se movió, el último (con la
+  /// clave del mapa en que se movió).
+  (double, double) _fitCenter = (60.0, 30.0);
+  (double, double)? _moved;
+  String? _movedKey;
+
   static const _mapHeight = 300.0;
+
+  String get _mapKey => 'imint-map:${_side?.name}:${_zone?.name}';
+
+  (double, double) get _center => _movedKey == _mapKey ? (_moved ?? _fitCenter) : _fitCenter;
+
+  void _addSite(ImintBoard b, double lat, double lon) =>
+      unawaited(addImintUserSite(context, imint: b, bus: widget.bus, now: widget.now, lat: lat, lon: lon));
 
   void _openSite(ImintSite s) =>
       ImintSiteScreen.open(context, board: widget.board, bus: widget.bus, now: widget.now, siteId: s.id);
@@ -363,13 +385,19 @@ class _ImintScreenState extends State<ImintScreen> {
         child: LayoutBuilder(
           builder: (context, box) {
             final (lat, lon, zoom) = _fit(sites, box.maxWidth, _mapHeight);
+            _fitCenter = (lat, lon);
             return TileMap(
-              key: ValueKey('imint-map:${_side?.name}:${_zone?.name}'),
+              key: ValueKey(_mapKey),
               base: EoxCloudless.current,
               lat: lat,
               lon: lon,
               zoom: zoom,
               maxZoom: 14,
+              onLongPress: (la, lo) => _addSite(b, la, lo),
+              onMoved: (la, lo, _) {
+                _moved = (la, lo);
+                _movedKey = _mapKey;
+              },
               markers: [
                 for (final s in order)
                   MapMarker(
@@ -475,6 +503,36 @@ class _ImintScreenState extends State<ImintScreen> {
       _map(b, sites, t),
       const SizedBox(height: 8),
       _legend(b, sites, t),
+      const SizedBox(height: 12),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            key: const ValueKey('imint-zones'),
+            onPressed: () => ImintZonesScreen.open(context, board: widget.board, bus: widget.bus, now: widget.now),
+            icon: const Icon(Icons.track_changes_rounded, size: 18),
+            label: Text(b.active.isEmpty ? 'Zonas activas' : 'Zonas activas · ${b.active.length}'),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('imint-reports'),
+            onPressed: () => ImintReportsScreen.open(context, board: widget.board, bus: widget.bus, now: widget.now),
+            icon: const Icon(Icons.summarize_outlined, size: 18),
+            label: const Text('Informes'),
+          ),
+          OutlinedButton.icon(
+            key: const ValueKey('imint-here'),
+            onPressed: () => _addSite(b, _center.$1, _center.$2),
+            icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+            label: const Text('Vigilar aquí'),
+          ),
+        ],
+      ),
+      const SizedBox(height: 6),
+      Text(
+        'Mantén pulsado el mapa, o usa «Vigilar aquí» en su centro, para vigilar un sitio propio (solo a 10\u00A0m).',
+        style: Txt.caption.copyWith(fontSize: 10.5, letterSpacing: 0),
+      ),
       const SizedBox(height: 12),
       Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -879,8 +937,14 @@ class _ImintSiteScreenState extends State<ImintSiteScreen> {
     final changes = b.changes.where((c) => c.siteId == s.id).toList()..sort((a, c) => c.at.compareTo(a.at));
     return [
       _header(s, SiteLook.of(b, s, t)),
+      const SizedBox(height: Ui.gap),
+      ImintActiveCard(site: s, imint: b, bus: widget.bus, now: widget.now),
       _section('ÚLTIMAS PASADAS Y CAMBIOS (60 DÍAS)'),
       _passes(b.status[s.id], changes, t),
+      if (b.counts[s.id] case final sc? when sc.latest.isNotEmpty || sc.note != null) ...[
+        _section('RECUENTO A 10\u00A0M · GRATIS'),
+        _CountsCard(site: s, counts: sc, now: t),
+      ],
       _section('CAMBIOS'),
       if (changes.isEmpty)
         Text('Sin cambios duraderos en los últimos 60 días.', style: Txt.bodySoft.copyWith(fontSize: 13)),
@@ -897,7 +961,9 @@ class _ImintSiteScreenState extends State<ImintSiteScreen> {
         ),
         const SizedBox(height: Ui.gap),
       ],
-      const SizedBox(height: 4),
+      _section('ALTA RESOLUCIÓN'),
+      VhrSiteSection(site: s, board: widget.board, bus: widget.bus, now: widget.now),
+      const SizedBox(height: 16),
       Text(imintHonest, style: Txt.bodySoft.copyWith(fontSize: 12)),
       const SizedBox(height: 8),
       Text(
@@ -1265,6 +1331,150 @@ class _ChangeCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Los recuentos automáticos a 10 m de un sitio (aviones grandes o barcos):
+/// la cifra, la serie, la mediana de referencia y la pasada con sus recuadros.
+class _CountsCard extends StatelessWidget {
+  const _CountsCard({required this.site, required this.counts, required this.now});
+  final ImintSite site;
+  final SiteCounts counts;
+  final DateTime now;
+
+  static String _word(VhrClass c, int n) => vhrCount(c, n).substring('$n '.length);
+
+  Widget _one(VhrClass cls, ObjectCount oc) {
+    final series = counts.series[cls] ?? const <ObjectCount>[];
+    final base = counts.baseline[cls];
+    final delta = base == null ? null : oc.count - base;
+    return Column(
+      key: ValueKey('imint-count:${cls.name}'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text('${oc.count}', style: Txt.figure.copyWith(fontSize: 34)),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 3),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_word(cls, oc.count), style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
+                    Text(
+                      '${_sensorShort(oc.sensor)}${oc.joinedScene == null ? '' : ' y óptico'} · ${_d(oc.at)} · ${_ago(oc.at, now)}',
+                      style: Txt.caption.copyWith(fontSize: 10.5, letterSpacing: 0),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (base != null && delta != null)
+              VhrPill(
+                text: 'mediana ${vhrNum(base)} (${delta > 0 ? '+' : (delta < 0 ? '\u2212' : '')}${vhrNum(delta.abs())})',
+                tone: delta.abs() >= 3 ? Tone.amber : Tone.neutral,
+              ),
+          ],
+        ),
+        if (series.length >= 2) ...[
+          const SizedBox(height: 10),
+          MiniBarChart(values: [for (final x in series) x.count.toDouble()], tone: Tone.violet, height: 38),
+        ],
+        const SizedBox(height: 10),
+        _CountScene(site: site, count: oc),
+        const SizedBox(height: 6),
+        Text(
+          [
+            'En blanco, lo contado',
+            if (oc.fixed > 0) 'a trazos, ${oc.fixed == 1 ? '1 reflector fijo quitado' : '${oc.fixed} reflectores fijos quitados'}',
+          ].join('; '),
+          style: Txt.caption.copyWith(fontSize: 10.5, letterSpacing: 0),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final latest = [
+      for (final c in VhrClass.values)
+        if (counts.latest[c] case final oc?) (c, oc),
+    ];
+    return SurfaceCard(
+      key: const ValueKey('imint-counts'),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final (i, (c, oc)) in latest.indexed) ...[
+            if (i > 0) const SizedBox(height: 18),
+            _one(c, oc),
+          ],
+          if (counts.note case final n?) ...[
+            if (latest.isNotEmpty) const SizedBox(height: 10),
+            Text(n, style: Txt.body.copyWith(fontSize: 12.5, color: Ui.inkSoft)),
+          ],
+          const SizedBox(height: 8),
+          Text(ImintReports.countLimitation, style: Txt.bodySoft.copyWith(fontSize: 12)),
+        ],
+      ),
+    );
+  }
+}
+
+/// La pasada del recuento sobre el recuadro del sitio, con sus recuadros.
+class _CountScene extends StatelessWidget {
+  const _CountScene({required this.site, required this.count});
+  final ImintSite site;
+  final ObjectCount count;
+
+  @override
+  Widget build(BuildContext context) {
+    final view = count.sensor == ImintSensor.s1 ? SatView.radar : SatView.trueColor;
+    final (s, w, n, e) = site.box;
+    final (x0, y0) = WebMercator.norm(n, w);
+    final (x1, y1) = WebMercator.norm(s, e);
+    final (lat, lon) = WebMercator.point((x0 + x1) / 2, (y0 + y1) / 2);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final width = box.maxWidth;
+        final world = width / (x1 - x0);
+        final zoom = math.log(world / 256) / math.ln2;
+        final height = ((y1 - y0) * world).clamp(120.0, 600.0).toDouble();
+        return ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: width,
+            height: height,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: TileMap(
+                    base: EoxCloudless.current,
+                    overlay: PlanetaryComputer.scene(count.sceneId, view: view),
+                    lat: lat,
+                    lon: lon,
+                    zoom: zoom,
+                    minZoom: 0,
+                    maxZoom: 18,
+                    interactive: false,
+                    showAttribution: false,
+                  ),
+                ),
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: CustomPaint(painter: VhrBoxesPainter(boxes: count.boxes, labels: false)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
