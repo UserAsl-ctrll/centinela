@@ -555,7 +555,11 @@ class OsintModule implements SurvivalModule {
       await Future.wait(world).timeout(const Duration(seconds: 8), onTimeout: () => const []);
       if (_stopped) return;
       if (status.values.any((f) => f.ok)) {
-        await _publish(ctx, now, here, {...byFeed}, [...status.values], const [], null, prevIndex: prevIndex, firstRun: true);
+        // Solo un avance: ni avisa ni cuenta como visto, eso lo decide la
+        // vuelta completa (que ya trae lo de tu zona).
+        final before = _mem;
+        await _publish(ctx, now, here, {...byFeed}, [...status.values], const [], null, prevIndex: prevIndex, firstRun: true, preview: true);
+        _mem = before;
       }
     }
     await Future.wait([...world, near]);
@@ -763,6 +767,7 @@ class OsintModule implements SurvivalModule {
     required bool firstRun,
     int calmedBefore = 0,
     DateTime? checkedAt,
+    bool preview = false,
   }) async {
     // Una fuente caída no borra lo que ya se sabía de ella.
     final all = {...byFeed};
@@ -776,7 +781,7 @@ class OsintModule implements SurvivalModule {
     ];
     // Lo que se sale de lo normal, con las fuentes que respondieron esta vez
     // (al llegar algo por la malla no se mide: no hay vuelta nueva).
-    if (checkedAt == null) await _measure(now, own, {for (final f in feeds) if (f.ok) f.id});
+    if (checkedAt == null && !preview) await _measure(now, own, {for (final f in feeds) if (f.ok) f.id});
 
     final merged = [...mergeDuplicates([...own, ..._relayedItems(now, own)]), ..._signals];
     final located = [
@@ -866,6 +871,7 @@ class OsintModule implements SurvivalModule {
       ),
     );
     ctx.bus.publish(warning);
+    if (preview) return calmed;
     _familyAlert(ctx, family, now);
     _alert(ctx, items.where((i) => delta.alerting.contains(i.id)), now);
     _personalAlert(ctx, impacts, now);
