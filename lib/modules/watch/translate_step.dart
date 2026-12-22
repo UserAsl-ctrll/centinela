@@ -276,16 +276,26 @@ class TranslateStep {
   }
 
   Future<void> command(TranslationCommand c) async {
+    final waited = translator.prefs.wifiOnly;
     translator.prefs = translator.prefs.copyWith(enabled: c.enabled, wifiOnly: c.wifiOnly, auto: c.auto);
-    final d = c.download;
+    if (waited && c.wifiOnly == false) {
+      // Lo que esperaba al Wi-Fi, ya con datos.
+      for (final l in translator.downloading.toList()) {
+        translator.requestDownload(l, wifiOnly: false, onDone: translator.onModels, again: true);
+      }
+    }
+    final t = c.target;
+    final retarget = t != null && t != translator.target;
+    if (retarget) translator.retarget(t);
+    final d = c.download ?? (retarget ? translator.target : null);
     if (d != null) {
-      for (final l in {d, Translator.target, if (d != 'en') 'en'}) {
+      for (final l in {d, translator.target, if (d != 'en') 'en'}) {
         if (!_downloaded.contains(l)) translator.requestDownload(l, onDone: translator.onModels);
       }
     }
     final r = c.remove;
     if (r != null) await translator.removeModel(r);
-    if (c.clear) {
+    if (c.clear || retarget) {
       translator.cache.clear();
       final store = _store();
       for (final o in store.observations().where((o) => o.translated).toList()) {
@@ -301,7 +311,7 @@ class TranslateStep {
     publishState();
     if (r != null || c.refresh || d != null) await refreshModels();
     publishBook();
-    if ((c.enabled ?? false) || c.clear) afterCycle();
+    if ((c.enabled ?? false) || c.clear || retarget) afterCycle();
   }
 
   void publishBook() {
@@ -321,7 +331,7 @@ class TranslateStep {
         downloaded: _downloaded,
         downloading: {...translator.downloading},
         failed: {...translator.failed},
-        needed: _needed,
+        needed: {...translator.wanted, ..._needed},
         saved: translator.cache.length,
         doubtful: translator.cache.entries.where((x) => x.doubtful).length,
         pending: pending,

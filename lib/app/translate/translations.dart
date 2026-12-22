@@ -96,7 +96,7 @@ class _TrTextState extends State<TrText> {
           overflow: widget.overflow,
         );
       }
-      final hint = _original ? 'Original · ver en español' : '${r.hint}${r.doubtful ? ' · dudosa' : ''} · ver original';
+      final hint = _original ? 'Original · ver traducido' : '${r.hint}${r.doubtful ? ' · dudosa' : ''} · ver original';
       final color = r.doubtful ? Tone.amber.fg : Ui.inkSoft;
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -112,7 +112,7 @@ class _TrTextState extends State<TrText> {
           // si quien lo enseña lo hace tocable.
           Semantics(
             button: true,
-            label: _original ? 'Texto original. Toca para verlo en español.' : '${r.hint}. Toca para ver el original.',
+            label: _original ? 'Texto original. Toca para verlo traducido.' : '${r.hint}. Toca para ver el original.',
             excludeSemantics: true,
             child: InkWell(
               onTap: () => setState(() => _original = !_original),

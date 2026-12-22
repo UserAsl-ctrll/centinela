@@ -9,6 +9,7 @@ import '../../core/geo.dart';
 import '../../core/module.dart';
 import '../../core/personal.dart';
 import '../../core/tension.dart';
+import '../../core/translate.dart';
 import '../../core/warning.dart';
 import '../../core/track_record.dart';
 import 'anomaly.dart';
@@ -70,6 +71,7 @@ class OsintModule implements SurvivalModule {
     this.home = 'BE',
     this.worldEvery = Duration.zero,
     this.night,
+    this.translator,
   }) : _fetcher = fetcher ?? HttpJsonFetcher(),
        _store = store ?? PrefsWorldStore(),
        _history = history ?? FileIntelStore.app(),
@@ -78,6 +80,14 @@ class OsintModule implements SurvivalModule {
 
   /// Mide la luz de noche de una imagen de satélite (sin ella, no se mira).
   final NightProbe? night;
+
+  /// El traductor común (sin conexión): los avisos del Mundo salen en el
+  /// idioma que elige la persona, como los canales y el centro.
+  final Translator? translator;
+  int _bookVersion = 0;
+
+  /// Lo que se dedica a traducir tras cada vuelta.
+  static const translateBudget = Duration(seconds: 60);
 
   /// Tu perfil (lo que vigilas y de qué dependes) y el historial de aciertos.
   /// Solo en el móvil.
@@ -445,6 +455,7 @@ class OsintModule implements SurvivalModule {
     _moveQueued = false;
     try {
       await _sweep(ctx).timeout(maxSweep);
+      await _translateWorld(ctx).timeout(translateBudget * 2);
     } on TimeoutException {
       // Colgada: se da por perdida y se programa la siguiente igualmente.
     } finally {
@@ -459,6 +470,28 @@ class OsintModule implements SurvivalModule {
         );
       }
       _again = false;
+    }
+  }
+
+  /// Traduce lo que enseña el Mundo al idioma elegido. Va a la caché común,
+  /// que cualquier pantalla pinta con TrText (y el original a un toque).
+  Future<void> _translateWorld(ModuleContext ctx) async {
+    final t = translator;
+    if (t == null || !t.prefs.enabled) return;
+    final texts = {
+      for (final i in _mem.items.take(80)) i.title,
+      for (final h in _mem.headlines) h.title,
+    };
+    final until = DateTime.now().add(translateBudget);
+    var any = false;
+    for (final s in texts) {
+      if (_stopped || DateTime.now().isAfter(until)) break;
+      try {
+        if (await t.toSpanish(s, want: true) != null) any = true;
+      } catch (_) {}
+    }
+    if (any && !_stopped) {
+      ctx.bus.publish(TranslationBook(source: id, at: ctx.now(), cache: t.cache, version: ++_bookVersion));
     }
   }
 

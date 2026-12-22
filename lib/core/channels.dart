@@ -134,13 +134,14 @@ class ChannelPost {
   final String? place;
   final PlaceHow? how;
 
-  /// Traducción al español en el móvil (null: está en español o no hay modelo).
+  /// Traducción en el móvil al idioma elegido (null: ya está en ese idioma o
+  /// falta el modelo). Se llama «Es» porque al principio era solo español.
   final String? textEs;
 
   String get url => 'https://t.me/$id';
   String get shown => textEs ?? text;
 
-  ChannelPost withSpanish(String es) => ChannelPost(
+  ChannelPost withSpanish(String? es) => ChannelPost(
     id: id,
     channel: channel,
     text: text,

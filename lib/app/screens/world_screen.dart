@@ -10,6 +10,7 @@ import '../../core/personal.dart';
 import '../../core/tension.dart';
 import '../../core/warning.dart';
 import '../../core/track_record.dart';
+import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'ai_sheet.dart';
@@ -516,7 +517,7 @@ class _ItemRow extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  TrText(
                     i.title,
                     style: Txt.label.copyWith(fontWeight: FontWeight.w600, fontSize: 14),
                     maxLines: 2,
@@ -576,7 +577,7 @@ class _ItemSheet extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 14),
-            Text(i.title, style: Txt.headline.copyWith(fontSize: 21)),
+            TrText(i.title, style: Txt.headline.copyWith(fontSize: 21)),
             const SizedBox(height: 8),
             Text(
               [
@@ -724,7 +725,7 @@ class _PulseCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(h.title, style: Txt.title),
+                          TrText(h.title, style: Txt.title),
                           const SizedBox(height: 8),
                           Text([?h.domain, fmtAgo(h.at, now)].join(' · '), style: Txt.bodySoft),
                           const SizedBox(height: 12),
@@ -739,7 +740,7 @@ class _PulseCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      TrText(
                         h.title,
                         style: Txt.label.copyWith(fontSize: 14),
                         maxLines: 2,

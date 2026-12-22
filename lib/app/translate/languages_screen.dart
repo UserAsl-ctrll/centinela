@@ -39,8 +39,17 @@ class _LanguagesScreenState extends State<LanguagesScreen> {
       remove: c.remove,
       clear: c.clear,
       refresh: c.refresh,
+      target: c.target,
     ),
   );
+
+  /// Los idiomas a los que se puede traducir: los más cercanos primero.
+  static List<String> _targets(TranslationState s) => {
+    s.prefs.target,
+    for (final l in const ['es', 'en', 'fr', 'nl', 'de', 'it', 'pt', 'ca'])
+      if (s.supported.contains(l)) l,
+    ...(s.supported.toList()..sort((a, b) => Langs.name(a).compareTo(Langs.name(b)))),
+  }.toList();
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -66,7 +75,8 @@ class _LanguagesScreenState extends State<LanguagesScreen> {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Lo que llega en ruso, chino, persa, polaco y demás se traduce al español dentro del móvil, sin '
+                    'Lo que llega en ruso, chino, persa, polaco y demás se traduce al idioma que elijas (español si no '
+                    'eliges otro) dentro del móvil, sin '
                     'conexión, con Google ML Kit: los mismos modelos que Google Translate usa sin red. Pasa por el '
                     'inglés y Google la considera una traducción «casual»: sirve para entender, no para citar. Por '
                     'eso el original está siempre a un toque («ver original»).',
@@ -96,20 +106,38 @@ class _LanguagesScreenState extends State<LanguagesScreen> {
                     SwitchListTile(
                       value: s.prefs.enabled,
                       onChanged: (v) => _send(_Cmd(enabled: v)),
-                      title: const Text('Traducir al español'),
-                      subtitle: const Text('Titulares y resúmenes de las fuentes en otros idiomas.'),
+                      title: const Text('Traducir'),
+                      subtitle: const Text('Centro de inteligencia, canales y Mundo: todo lo que llega en otro idioma.'),
+                    ),
+                    ListTile(
+                      title: const Text('Traducir a'),
+                      subtitle: const Text('Al cambiarlo se baja el idioma nuevo y se vuelve a traducir.'),
+                      trailing: DropdownButton<String>(
+                        value: s.prefs.target,
+                        underline: const SizedBox.shrink(),
+                        onChanged: (v) {
+                          if (v != null && v != s.prefs.target) _send(_Cmd(target: v));
+                        },
+                        items: [
+                          for (final l in _targets(s)) DropdownMenuItem(value: l, child: Text(_cap(Langs.name(l)))),
+                        ],
+                      ),
                     ),
                     SwitchListTile(
                       value: s.prefs.wifiOnly,
                       onChanged: (v) => _send(_Cmd(wifiOnly: v)),
                       title: const Text('Descargar idiomas solo con Wi-Fi'),
-                      subtitle: const Text('Cada idioma ocupa unos 30 MB.'),
+                      subtitle: Text(
+                        s.prefs.wifiOnly && s.downloading.isNotEmpty
+                            ? 'Esperando al Wi-Fi: ${s.downloading.map(Langs.name).join(', ')}. Desactívalo para bajarlos ya con datos (unos 30 MB cada uno).'
+                            : 'Cada idioma ocupa unos 30 MB.',
+                      ),
                     ),
                     SwitchListTile(
                       value: s.prefs.auto,
                       onChanged: (v) => _send(_Cmd(auto: v)),
                       title: const Text('Descargar solos los idiomas de tus fuentes'),
-                      subtitle: Text('Español, inglés y los ${s.prefs.maxAuto - 2} más usados.'),
+                      subtitle: const Text('El tuyo, el inglés (puente) y los que usan el centro, tus canales y el Mundo.'),
                     ),
                   ],
                 ),
@@ -151,8 +179,11 @@ class _LanguagesScreenState extends State<LanguagesScreen> {
 
   List<MapEntry<String, int>> _needed(TranslationState s) {
     final l = s.needed.entries.toList()..sort((a, b) => b.value.compareTo(a.value));
-    return [const MapEntry('es', 0), MapEntry('en', s.needed['en'] ?? 0), ...l.where((e) => e.key != 'en' && e.key != 'es')];
+    final to = s.prefs.target;
+    return [MapEntry(to, 0), if (to != 'en') MapEntry('en', s.needed['en'] ?? 0), ...l.where((e) => e.key != 'en' && e.key != to)];
   }
+
+  static String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
   Future<void> _confirmClear(BuildContext context) async {
     final ok = await showDialog<bool>(
@@ -171,7 +202,17 @@ class _LanguagesScreenState extends State<LanguagesScreen> {
 }
 
 class _Cmd {
-  const _Cmd({this.enabled, this.wifiOnly, this.auto, this.download, this.remove, this.clear = false, this.refresh = false});
+  const _Cmd({
+    this.enabled,
+    this.wifiOnly,
+    this.auto,
+    this.download,
+    this.remove,
+    this.clear = false,
+    this.refresh = false,
+    this.target,
+  });
+  final String? target;
   final bool? enabled;
   final bool? wifiOnly;
   final bool? auto;
