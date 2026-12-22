@@ -646,9 +646,10 @@ void main() {
   group('search', () {
     test('candidatas abiertas del sitio, de la más nueva a la más antigua', () async {
       final net = RangeNet({OpenVhrIndex.gzUrl: gz(indexJson())});
-      final VhrSource src = OpenVhr(net: net, index: makeIndex(net), dir: () async => tmp, isolate: false);
+      final open = OpenVhr(net: net, index: makeIndex(net), dir: () async => tmp, isolate: false);
+      final VhrSource src = open;
       expect(src.id, 'open');
-      expect(src.paid, isFalse);
+      expect(open.paid, isFalse);
       final cands = await src.search(pskov);
       expect(cands, isNotEmpty);
       expect(cands.every((c) => c.openData && c.license == 'CC BY 4.0'), isTrue);
