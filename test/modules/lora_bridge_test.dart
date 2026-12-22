@@ -10,7 +10,7 @@ import 'package:centinela/modules/mesh/lora/meshtastic_codec.dart';
 import 'package:centinela/modules/mesh/mesh_module.dart';
 import 'package:centinela/modules/mesh/packet.dart';
 import 'package:centinela/modules/mesh/router.dart';
-import 'package:centinela/modules/mesh/storage.dart';
+import 'package:centinela/core/key_value_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 

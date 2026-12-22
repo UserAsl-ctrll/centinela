@@ -1,12 +1,12 @@
 import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/family_plan.dart';
+import '../../core/sealed_prefs.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 
@@ -16,7 +16,8 @@ abstract final class FamilyPlanStore {
 
   static Future<FamilyPlan> load() async {
     try {
-      final raw = (await SharedPreferences.getInstance()).getString(_key);
+      // Cifrado en el móvil: nombres, teléfonos y puntos de encuentro.
+      final raw = await SealedPrefsStore.device.read(_key);
       return raw == null ? const FamilyPlan() : FamilyPlan.fromJson(jsonDecode(raw));
     } catch (_) {
       return const FamilyPlan();
@@ -25,7 +26,7 @@ abstract final class FamilyPlanStore {
 
   static Future<void> save(FamilyPlan p) async {
     try {
-      await (await SharedPreferences.getInstance()).setString(_key, jsonEncode(p.toJson()));
+      await SealedPrefsStore.device.write(_key, jsonEncode(p.toJson()));
     } catch (_) {
       // Sin almacenamiento (tests): se queda en memoria.
     }

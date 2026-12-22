@@ -3,6 +3,15 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.56.0: datos cifrados en el móvil (22-12-2026)
+
+- **Cifrado (AES-256-GCM)** del camino, los puntos, la identidad, contactos, mensajes y
+  clave de grupo de la malla, la foto del vigía con tus avisos cercanos, tu perfil y el
+  plan familiar. La clave vive en el almacén seguro del móvil (Keystore / Keychain).
+- Lo guardado por versiones anteriores se cifra solo al abrir la app; no hay que hacer nada.
+- Sin copia en la nube de Android: tus posiciones no se suben a Google Drive. Para pasar
+  los puntos a otro móvil, exporta GPX.
+
 ## v0.55.0: avisos del vigía en el mapa y «¿Ha cambiado aquí?» (22-12-2026)
 
 - **Avisos en su sitio:** terremotos, fuegos, avisos oficiales y lo que citan los canales

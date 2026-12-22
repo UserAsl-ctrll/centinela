@@ -2,10 +2,10 @@ import 'dart:async';
 import 'dart:io' show Platform;
 
 import 'package:geolocator/geolocator.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../core/events.dart';
 import '../../core/module.dart';
+import '../../core/sealed_prefs.dart';
 import 'track.dart';
 
 typedef RawFix = ({GeoPoint point, double accuracyM, double? altitudeM, double? speedMps});
@@ -213,23 +213,25 @@ class _PrefsNavStore implements NavStore {
   static const _trackKey = 'nav.track';
   static const _wpKey = 'nav.waypoints';
 
+  // Cifrados en el móvil: dicen dónde has estado y dónde duermes.
+  static final _s = SealedPrefsStore.device;
+
   @override
   Future<(List<GeoPoint>, double)?> loadTrack() async {
-    final s = (await SharedPreferences.getInstance()).getString(_trackKey);
+    final s = await _s.read(_trackKey);
     return s == null ? null : NavCodec.decodeTrack(s);
   }
 
   @override
-  Future<void> saveTrack(List<GeoPoint> points, double lengthM) async =>
-      (await SharedPreferences.getInstance()).setString(_trackKey, NavCodec.encodeTrack(points, lengthM));
+  Future<void> saveTrack(List<GeoPoint> points, double lengthM) =>
+      _s.write(_trackKey, NavCodec.encodeTrack(points, lengthM));
 
   @override
   Future<List<Waypoint>> loadWaypoints() async {
-    final s = (await SharedPreferences.getInstance()).getString(_wpKey);
+    final s = await _s.read(_wpKey);
     return s == null ? const [] : NavCodec.decodeWaypoints(s);
   }
 
   @override
-  Future<void> saveWaypoints(List<Waypoint> w) async =>
-      (await SharedPreferences.getInstance()).setString(_wpKey, NavCodec.encodeWaypoints(w));
+  Future<void> saveWaypoints(List<Waypoint> w) => _s.write(_wpKey, NavCodec.encodeWaypoints(w));
 }

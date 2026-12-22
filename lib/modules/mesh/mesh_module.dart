@@ -20,6 +20,7 @@ import 'packet.dart';
 import 'packet_store.dart';
 import 'personal_keys.dart';
 import 'router.dart';
+import '../../core/sealed_prefs.dart';
 import 'storage.dart';
 import 'wifi_aware_transport.dart';
 
@@ -56,15 +57,12 @@ class _PrefsKeyStore implements KeyStore {
 
   @override
   Future<List<int>?> load() async {
-    final v = (await SharedPreferences.getInstance()).getString(_k);
+    final v = await SealedPrefsStore.device.read(_k);
     return v == null ? null : base64.decode(v);
   }
 
   @override
-  Future<void> save(List<int>? key) async {
-    final p = await SharedPreferences.getInstance();
-    key == null ? await p.remove(_k) : await p.setString(_k, base64.encode(key));
-  }
+  Future<void> save(List<int>? key) => SealedPrefsStore.device.write(_k, key == null ? null : base64.encode(key));
 }
 
 /// Red entre móviles sin internet. Reúne lo mejor de bitchat, Knit,
@@ -97,7 +95,8 @@ class MeshModule implements SurvivalModule {
        _hub = hub ?? UniversalBleScanHub(),
        _identity = identity ?? _PrefsIdentity(),
        _keys = keys ?? _PrefsKeyStore(),
-       _storage = storage ?? PrefsStore(),
+       // Semilla de identidad, contactos y mensajes: cifrados en el móvil.
+       _storage = storage ?? SealedPrefsStore.device,
        // En la radio real se espera un poco antes de reenviar (y a veces no
        // hace falta); en los tests, al instante.
        _relayJitter = relayJitter ?? (transport == null ? const Duration(milliseconds: 600) : Duration.zero);

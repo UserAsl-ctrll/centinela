@@ -634,6 +634,36 @@ Deja fuera las armas improvisadas. Se sirve desde el mismo Worker de Cloudflare 
   el fondo: un iPhone con la app en segundo plano solo es visible para otros iPhone
   que busquen ese servicio. Sin notificaciones locales todavía.
 
+## Datos cifrados en el móvil
+
+Desde la v0.56, lo que dice quién eres, dónde estás y con quién hablas se guarda cifrado
+(**AES-256-GCM**). Quien coja el móvil desbloqueado con un explorador de archivos, saque una
+copia de sus datos o lo analice con herramientas forenses sobre una copia, ve texto cifrado.
+
+- **Qué va cifrado:** el camino recorrido y los puntos marcados (el campamento incluido); de la
+  malla, la semilla de identidad (la clave privada que firma tus mensajes), la clave del grupo,
+  los contactos, los mensajes guardados y el aviso de «sigo bien»; del vigía, la última foto del
+  mundo (lleva los avisos de cerca de ti y a cuántos km) y tu perfil personal; y el plan
+  familiar (nombres, teléfonos y puntos de encuentro).
+- **La clave:** 32 bytes al azar, una por móvil, en el almacén seguro del sistema (Android
+  Keystore; en iPhone, el Keychain «solo este dispositivo, tras el primer desbloqueo»). No sale
+  del móvil ni va a la nube. Cada valor lleva su nonce al azar y su etiqueta GCM: un cambio en
+  el texto cifrado se detecta.
+- **Sin pasos para el usuario:** lo que estaba en claro de versiones anteriores se cifra solo
+  la primera vez que se lee.
+- **Sin perder datos:** si el almacén seguro no responde, lo ya cifrado no se pisa y lo nuevo
+  se guarda en claro hasta que vuelva (mejor eso que perder un punto).
+- **Copia en la nube de Android, desactivada** (`allowBackup="false"`): el camino y los
+  puntos no se suben a Google Drive, y sin la clave del móvil esa copia no se podría leer.
+  Para pasar los puntos a otro móvil: Mis puntos → exportar GPX.
+- **Qué no va cifrado, y por qué:** los mapas, los libros y el histórico de sucesos del vigía
+  (datos públicos, de muchos MB; cifrarlos gastaría batería sin proteger nada tuyo), y los
+  ajustes (tema, capa del mapa).
+- **Límite real:** protege el móvil robado o copiado, no uno desbloqueado en manos de otro
+  con la app abierta. Para eso, el bloqueo de pantalla del sistema.
+- Código: `lib/core/vault.dart` (cifrar), `lib/core/sealed_prefs.dart` (clave del móvil y
+  preferencias cifradas). Pruebas en `test/core/vault_test.dart`.
+
 ## Arquitectura
 
 ```
@@ -741,7 +771,8 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - `universal_ble` (BSD-3) para Bluetooth, en modo central y periférico. Se evita `flutter_blue_plus` porque
   exige licencia de pago para uso comercial.
 - `sensors_plus`, `battery_plus`, `shared_preferences`, `crypto` (BSD-3).
-- `cryptography` (Apache-2.0) para el cifrado del grupo.
+- `cryptography` (Apache-2.0) para el cifrado del grupo y de los datos del móvil.
+- `flutter_secure_storage` (BSD-3) para guardar la clave del móvil en Keystore/Keychain.
 - `geolocator` (MIT) para el GPS.
 - Mapa: Natural Earth (dominio público). Generador con `shapely` (BSD-3), que solo se usa al construir.
 - Topográfico (MTN) y foto aérea (PNOA): © Instituto Geográfico Nacional de España, CC BY 4.0. Las

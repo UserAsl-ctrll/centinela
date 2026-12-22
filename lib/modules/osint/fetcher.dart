@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:shared_preferences/shared_preferences.dart';
+import '../../core/sealed_prefs.dart';
 
 /// Descarga JSON o texto (XML de los avisos, CSV del satélite). Interfaz
 /// para poder probar el módulo sin red.
@@ -84,16 +84,15 @@ abstract class WorldStore {
   Future<void> write(String data);
 }
 
+/// Cifrada en el móvil: lleva los avisos de cerca de ti y a cuántos km.
 class PrefsWorldStore implements WorldStore {
   static const key = 'osint.memory.v1';
 
   @override
-  Future<String?> read() async => (await SharedPreferences.getInstance()).getString(key);
+  Future<String?> read() => SealedPrefsStore.device.read(key);
 
   @override
-  Future<void> write(String data) async {
-    await (await SharedPreferences.getInstance()).setString(key, data);
-  }
+  Future<void> write(String data) => SealedPrefsStore.device.write(key, data);
 }
 
 /// Otro dato del vigía en las preferencias, con su propia clave.
@@ -102,12 +101,10 @@ class PrefsKeyStore implements WorldStore {
   final String key;
 
   @override
-  Future<String?> read() async => (await SharedPreferences.getInstance()).getString(key);
+  Future<String?> read() => SealedPrefsStore.device.read(key);
 
   @override
-  Future<void> write(String data) async {
-    await (await SharedPreferences.getInstance()).setString(key, data);
-  }
+  Future<void> write(String data) => SealedPrefsStore.device.write(key, data);
 }
 
 class MemoryWorldStore implements WorldStore {
