@@ -6,8 +6,11 @@ import '../../core/channels.dart';
 import '../../core/events.dart';
 import '../../core/module_host.dart';
 import '../../core/news.dart';
+import '../../core/situation.dart';
+import '../../core/today.dart';
 import '../../core/translate.dart';
 import '../../core/watch.dart';
+import '../battery_row.dart';
 import '../translate/languages_screen.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
@@ -51,7 +54,30 @@ class HealthScreen extends StatelessWidget {
       for (final l in tr?.needed.keys ?? const <String>[])
         if (tr!.supported.contains(l) && !tr.downloaded.contains(l)) Langs.name(l),
     ];
+    final sit = b.latest<SituationBoard>();
+    final cover = b.latest<CoverageBoard>();
+    final layers = cover?.layers ?? sit?.coverage ?? const <LayerCoverage>[];
+    final blind = [for (final l in layers) if (l.blind) l];
+    final score = b.latest<ActionScore>();
+    final failing = [
+      for (final e in health?.parts.entries ?? const <MapEntry<String, SourceHealth>>[])
+        if (e.value.lastError case final err?) '${e.key}: $err',
+    ];
+    final late = sit != null && now.difference(sit.at) > TodayModel.staleAfter;
     return [
+      (
+        name: 'Situaciones',
+        text: sit == null
+            ? 'Primera vuelta en marcha.'
+            : blind.isEmpty
+            ? 'Última vuelta ${_ago(sit.at, now)}. ${layers.isEmpty ? 'No sabemos qué capas se ven.' : 'Se ven ${layers.length} capas.'}'
+            : 'Última vuelta ${_ago(sit.at, now)}. ${cover?.line ?? 'A ciegas'}: ${[for (final c in blind) c.domain.label.toLowerCase()].join(', ')}.',
+        tone: late
+            ? Tone.red
+            : sit == null || blind.isNotEmpty || layers.isEmpty
+            ? Tone.amber
+            : Tone.green,
+      ),
       (
         name: 'Noticias',
         text: news == null
@@ -106,6 +132,16 @@ class HealthScreen extends StatelessWidget {
             : 'Sin modelo descargado: las noticias salen igual, sin su explicación.',
         tone: ai?.active.containsKey(AiTask.intel) ?? false ? Tone.green : Tone.neutral,
       ),
+      (
+        name: 'Avisos',
+        text: score == null || score.note.isEmpty ? 'Todavía no ha sonado ninguno.' : score.note,
+        tone: score == null || !score.enough
+            ? Tone.neutral
+            : score.precision! >= ActionScore.target
+            ? Tone.green
+            : Tone.amber,
+      ),
+      for (final f in failing) (name: 'Pieza con fallo', text: f, tone: Tone.amber),
       for (final s in stuck) (name: 'Módulo con fallo', text: s, tone: Tone.red),
     ];
   }
@@ -161,6 +197,7 @@ class HealthScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
+          const SurfaceCard(child: BatteryRow()),
         ],
       ),
     ),

@@ -93,11 +93,15 @@ class OsintModule implements SurvivalModule {
   /// Solo en el móvil.
   final WorldStore _personalStore;
   PersonalProfile _personal = const PersonalProfile();
-  List<Forecast> _forecasts = const [];
+  List<CountryCall> _forecasts = const [];
 
   /// Lo último leído para la tensión social (redes, tren, amenaza, tiempo).
   ({List<TensionPost> posts, List<RailNotice> rail, int? threat, List<DayWeather> weather})? _tensionRaw;
   int _tensionNotified = 0;
+
+  /// Número de la vuelta en curso: una que se cortó por tardar sigue viva por
+  /// detrás, pero ya no publica ni guarda.
+  int _gen = 0;
 
   /// Último nivel avisado de cada ámbito que te importa (aviso combinado).
   final _notifiedDomain = <ImpactDomain, int>{};
@@ -373,6 +377,14 @@ class OsintModule implements SurvivalModule {
     _publishPersonal(ctx);
 
     _subs
+      // Con la pantalla apagada el temporizador se para: al despertar, si ya
+      // tocaba, se mira.
+      ..add(
+        ctx.bus.on<VigilTick>().listen((_) {
+          final due = _dueAt;
+          if (autoSchedule && due != null && !ctx.now().isBefore(due)) unawaited(sweep());
+        }),
+      )
       ..add(ctx.bus.on<WorldRefresh>().listen((_) => unawaited(sweep())))
       ..add(ctx.bus.on<MeshWorldItem>().listen((e) => unawaited(_onRelayed(ctx, e))))
       ..add(ctx.bus.on<WorldClearHistory>().listen((_) => unawaited(_clearHistory(ctx))))
@@ -433,8 +445,11 @@ class OsintModule implements SurvivalModule {
     }
   }
 
+  DateTime? _dueAt;
+
   void _scheduleIn(Duration d) {
     _timer?.cancel();
+    _dueAt = _ctx?.now().add(d);
     _timer = Timer(d, () => unawaited(sweep()));
   }
 
@@ -453,8 +468,10 @@ class OsintModule implements SurvivalModule {
     if (ctx == null || _busy || _stopped) return;
     _busy = true;
     _moveQueued = false;
+    final gen = ++_gen;
+    ctx.bus.publish(VigilWork(source: id, at: ctx.now(), busy: true));
     try {
-      await _sweep(ctx).timeout(maxSweep);
+      await _sweep(ctx, gen).timeout(maxSweep);
       await _translateWorld(ctx).timeout(translateBudget * 2);
     } on TimeoutException {
       // Colgada: se da por perdida y se programa la siguiente igualmente.
@@ -465,7 +482,9 @@ class OsintModule implements SurvivalModule {
       _offline = true;
       _trouble(ctx, '$e');
     } finally {
+      if (_gen == gen) _gen++;
       _busy = false;
+      ctx.bus.publish(VigilWork(source: id, at: ctx.now(), busy: false));
       if (autoSchedule && !_stopped) {
         _scheduleIn(
           _again
@@ -506,7 +525,8 @@ class OsintModule implements SurvivalModule {
     }
   }
 
-  Future<void> _sweep(ModuleContext ctx) async {
+  Future<void> _sweep(ModuleContext ctx, int gen) async {
+    bool over() => _stopped || gen != _gen;
     final now = ctx.now();
     final status = <String, WorldFeedStatus>{};
     final byFeed = <String, List<WorldItem>>{};
@@ -553,7 +573,7 @@ class OsintModule implements SurvivalModule {
       // sin esperar a lo lento ni a lo de tu zona. Antes el Mundo se quedaba
       // minutos en «Buscando» (y con mala red, para siempre).
       await Future.wait(world).timeout(const Duration(seconds: 8), onTimeout: () => const []);
-      if (_stopped) return;
+      if (over()) return;
       if (status.values.any((f) => f.ok)) {
         // Solo un avance: ni avisa ni cuenta como visto, eso lo decide la
         // vuelta completa (que ya trae lo de tu zona).
@@ -563,10 +583,11 @@ class OsintModule implements SurvivalModule {
       }
     }
     await Future.wait([...world, near]);
-    if (_stopped) return;
+    if (over()) return;
     await slow;
-    if (_stopped) return;
+    if (over()) return;
     if (earlyWarning) await _engineStep(now, byFeed);
+    if (over()) return;
     var calmed = 0;
     final fast = [
       for (final id in feedNames.keys)
@@ -589,7 +610,7 @@ class OsintModule implements SurvivalModule {
     }
 
     final (headlines, pulse, gdeltStatus) = await gdelt;
-    if (_stopped) return;
+    if (over()) return;
     status['gdelt'] = gdeltStatus;
     final feeds = [for (final id in feedNames.keys) ?status[id]];
     _offline = feeds.every((f) => !f.ok);
@@ -872,8 +893,10 @@ class OsintModule implements SurvivalModule {
     );
     ctx.bus.publish(warning);
     if (preview) return calmed;
-    _familyAlert(ctx, family, now);
+    // Primero el suceso concreto y luego el nivel de tu familia que sale de
+    // él: el mostrador los junta y manda el más concreto.
     _alert(ctx, items.where((i) => delta.alerting.contains(i.id)), now);
+    _familyAlert(ctx, family, items, sets, now);
     _personalAlert(ctx, impacts, now);
     if (tension != null) {
       ctx.bus.publish(tension);
@@ -1204,12 +1227,18 @@ class OsintModule implements SurvivalModule {
       if (night case final probe?)
         one('night', () async {
           var got = 0;
+          var asked = 0;
           for (final cc in NightWatch.targets(_ctx?.blackboard.latest<WarningBoard>(), home)) {
             if (_stopped) break;
-            final v = await probe.brightness(NightWatch.image(cc, now));
-            if (v == null) continue; // sin pasada o vacía: ese día no cuenta
-            NightWatch.record(_book, cc, now, v);
-            got++;
+            for (final ago in NightWatch.missing(_book, cc, now)) {
+              // El histórico, por tandas: no alarga la vuelta.
+              if (_stopped || asked++ >= NightWatch.perSweep) break;
+              final v = await probe.brightness(NightWatch.image(cc, now, ago: ago));
+              if (v == null) continue; // sin pasada o vacía: ese día no cuenta
+              NightWatch.record(_book, cc, now, v, ago: ago);
+              got++;
+            }
+            if (NightWatch.missing(_book, cc, now).length < NightWatch.nights) got++;
           }
           if (got == 0) throw const FeedError('Sin imágenes de anoche');
           return (items: const <WorldItem>[], baselines: const <WorldBaseline>[]);
@@ -1377,12 +1406,26 @@ class OsintModule implements SurvivalModule {
     await Future.wait([cap(), run('emsc', Regional.emscUri(here, now), (j) => Regional.parseEmsc(j, here)), fires()]);
   }
 
-  /// Un segundo intento tras [retryWait] para fuentes que fallan a ratos.
   /// Avisa cuando el nivel de alerta familiar sube (no cada vez que se calcula).
-  void _familyAlert(ModuleContext ctx, FamilyAlert f, DateTime now) {
+  /// El último nivel se guarda ([_savePersonal]): si subió con la app cerrada,
+  /// avisa al reabrirla. Antes la primera vuelta solo tomaba nota y callaba.
+  void _familyAlert(ModuleContext ctx, FamilyAlert f, List<WorldItem> items, List<WorldHypothesisSet> sets, DateTime now) {
     final before = _lastFamily;
     _lastFamily = f.level;
     if (before == null || f.level <= before || f.level < 2) return;
+    // En qué se apoya: un aviso oficial de tu zona, o señales de países de
+    // alrededor (y entonces, cuántas fuentes distintas que no sean prensa).
+    final yours = [
+      for (final i in items)
+        if (i.claim == Claim.fact && (i.affectsYou || (i.isNear && i.level.index >= WorldLevel.high.index))) i,
+    ];
+    final signals = {
+      if (yours.isEmpty)
+        for (final s in sets)
+          if ((s.distanceKm ?? double.infinity) <= 2500)
+            for (final e in s.evidence)
+              if (!_wordFeeds.contains(e.feed)) e.feed,
+    };
     ctx.bus.publish(
       Alert(
         source: id,
@@ -1395,10 +1438,20 @@ class OsintModule implements SurvivalModule {
             : AlertLevel.info,
         title: 'Nivel de alerta ${f.level}: ${f.label}',
         body: '${f.reasons.first} Qué hacer: ${f.actions.first}',
+        why: f.reasons,
+        official: yours.any((i) => officialFeeds.contains(i.feed)),
+        authority: yours.any((i) => i.feed == 'cap' && i.affectsYou),
+        origins: max(1, signals.length),
+        originKeys: yours.isEmpty ? signals : {for (final i in yours) i.feed},
+        refs: [for (final i in yours) i.id],
+        country: home,
+        topic: yours.isEmpty ? 'military' : _topicOf(yours.first),
+        reach: 2,
       ),
     );
   }
 
+  /// Un segundo intento tras [retryWait] para fuentes que fallan a ratos.
   Future<Object?> _getRetry(Uri uri) async {
     try {
       return await _fetcher.get(uri);
@@ -1417,7 +1470,10 @@ class OsintModule implements SurvivalModule {
         if (personalTier(i, _personal, saving: ctx.energyMode.value == EnergyMode.saver) case final t when t != WorldTier.routine) (i, t),
     ]..sort((a, b) => a.$2 != b.$2 ? a.$2.index - b.$2.index : compareItems(a.$1, b.$1));
 
-    for (final (i, tier) in hot.take(maxAlertsPerSweep)) {
+    // Lo urgente sale siempre, uno a uno; el tope solo agrupa lo demás.
+    final flash = hot.where((h) => h.$2 == WorldTier.flash).length;
+    final shown = max(maxAlertsPerSweep, flash);
+    for (final (i, tier) in hot.take(shown)) {
       ctx.bus.publish(
         Alert(
           source: id,
@@ -1430,11 +1486,25 @@ class OsintModule implements SurvivalModule {
             if (i.detail.isNotEmpty) i.detail,
             if (i.via case final via?) 'Llegó por la malla: $via',
           ].join(' · '),
+          why: [
+            '${feedNames[i.feed] ?? i.feed}: ${i.verification.label.toLowerCase()}',
+            for (final r in i.refs.take(3)) r.name,
+          ],
+          // Un hecho dicho por quien tiene autoridad para decirlo. Un indicio
+          // o una previsión, por oficial que sea la fuente, no lo es.
+          official: i.claim == Claim.fact && officialFeeds.contains(i.feed),
+          authority: i.claim == Claim.fact && i.feed == 'cap' && (i.affectsYou || i.relayed),
+          originKeys: {i.feed == 'home' ? 'gdelt' : i.feed},
+          refs: [i.id, ?i.url],
+          country: i.country ?? Countries.mentionedIn('${i.title} ${i.place ?? ''}').firstOrNull?.code,
+          topic: _topicOf(i),
+          reach: i.affectsYou || i.country == home ? 2 : (i.isNear ? 1 : 0),
+          wordsOnly: _wordFeeds.contains(i.feed),
         ),
       );
     }
-    if (hot.length > maxAlertsPerSweep) {
-      final more = hot.length - maxAlertsPerSweep;
+    if (hot.length > shown) {
+      final more = hot.length - shown;
       ctx.bus.publish(
         Alert(
           source: id,
@@ -1443,10 +1513,31 @@ class OsintModule implements SurvivalModule {
           level: AlertLevel.warning,
           title: more == 1 ? 'Y 1 aviso más en el mundo' : 'Y $more avisos más en el mundo',
           body: 'Ábrelos en la pestaña Mundo.',
+          why: [for (final (i, _) in hot.skip(shown).take(5)) alertTitle(i)],
+          official: hot.skip(shown).any((e) => e.$1.claim == Claim.fact && officialFeeds.contains(e.$1.feed)),
+          originKeys: const {'varios'},
         ),
       );
     }
   }
+
+  /// Fuentes con autoridad sobre lo que dicen (organismos públicos y redes
+  /// científicas oficiales). La prensa, las apuestas y las medidas propias, no.
+  static const officialFeeds = {'gdacs', 'usgs', 'emsc', 'swpc', 'cap', 'state', 'easa', 'kev', 'who', 'resp'};
+
+  /// Lo que solo mide lo que se dice o se busca.
+  static const _wordFeeds = {'gdelt', 'home', 'poly', 'wiki', 'warn', 'tension'};
+
+  static String _topicOf(WorldItem i) => switch (i.feed) {
+    'state' || 'easa' || 'adsb' || 'sky' || 'night' || 'views' || 'warn' => 'military',
+    'kev' => 'cyber',
+    'ioda' || 'power' => 'energy',
+    'who' || 'resp' => 'health',
+    'swpc' => 'space',
+    'fx' || 'ships' || 'fao' || 'eurostat' || 'poly' => 'economic',
+    'gdelt' || 'home' || 'tension' => 'social',
+    _ => i.hazard == WorldHazard.unrest ? 'social' : 'natural',
+  };
 
   /// El nivel de aviso según lo que vigilas: lo de tus países sube a aviso
   /// normal; con «solo lo mío», lo de fuera que no es crítico ni cercano
@@ -1496,6 +1587,14 @@ class OsintModule implements SurvivalModule {
               '${r.point.service.label} en riesgo: ${r.point.service.backup}',
             '${imp.likelihood.label} que lo notes.',
           ].join(' '),
+          // Es una deducción de Centinela a partir de hechos, no un hecho: no
+          // cuenta como confirmada por muchas señales que junte.
+          why: ['Deducido por Centinela a partir de: ${origins.join(', ')}.'],
+          originKeys: const {'centinela-impacto'},
+          refs: ['impacto:${imp.domain.name}'],
+          country: home,
+          topic: 'economic',
+          reach: 2,
         ),
       );
     }
@@ -1610,6 +1709,7 @@ class OsintModule implements SurvivalModule {
     if (r.level < _tensionNotified) _tensionNotified = r.level;
     if (r.level < 3 || r.level <= _tensionNotified) return;
     _tensionNotified = r.level;
+    final rail = _tensionRaw?.rail.any((n) => n.strike) ?? false;
     ctx.bus.publish(
       Alert(
         source: id,
@@ -1618,6 +1718,14 @@ class OsintModule implements SurvivalModule {
         level: r.level >= 4 ? AlertLevel.critical : AlertLevel.warning,
         title: '${r.headline} (tensión ${r.levelLabel.toLowerCase()})',
         body: [r.stage.description, ...r.advice.take(2)].join(' '),
+        why: [for (final f in r.factors.take(4)) '${f.label}: ${f.detail}'],
+        // Redes abiertas y prensa: palabras. Solo deja de serlo si el tren lo
+        // confirma con avisos de huelga o protesta.
+        wordsOnly: !rail,
+        originKeys: {'redes', if (rail) 'ferrocarril'},
+        country: r.country,
+        topic: 'social',
+        reach: 2,
       ),
     );
   }
@@ -1637,12 +1745,14 @@ class OsintModule implements SurvivalModule {
     try {
       final j = jsonDecode((await _personalStore.read())!) as Map<String, dynamic>;
       _personal = PersonalProfile.fromJson(j['profile']);
-      _forecasts = [for (final f in (j['forecasts'] as List? ?? const [])) ?Forecast.fromJson(f)];
+      _forecasts = [for (final f in (j['forecasts'] as List? ?? const [])) ?CountryCall.fromJson(f)];
       for (final e in (j['notified'] as Map<String, dynamic>? ?? const {}).entries) {
         for (final d in ImpactDomain.values) {
           if (d.name == e.key) _notifiedDomain[d] = (e.value as num).toInt();
         }
       }
+      _lastFamily = (j['family'] as num?)?.toInt();
+      _tensionNotified = (j['tension'] as num?)?.toInt() ?? 0;
     } catch (_) {
       // Nada guardado aún.
     }
@@ -1653,6 +1763,8 @@ class OsintModule implements SurvivalModule {
       'profile': _personal.toJson(),
       'forecasts': [for (final f in _forecasts) f.toJson()],
       'notified': {for (final e in _notifiedDomain.entries) e.key.name: e.value},
+      'family': ?_lastFamily,
+      'tension': _tensionNotified,
     }),
   );
 

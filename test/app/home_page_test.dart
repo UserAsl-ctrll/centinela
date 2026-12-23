@@ -14,33 +14,37 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/situation_demo.dart';
+
 void main() {
   setUpAll(() => SaberScreen.preload(PlantBook.parse(File('assets/saber/plantas.json').readAsStringSync())));
   setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
   _themeTests();
 
-  testWidgets('cinco pestañas a la vista, Hoy primero y el buscador al lado; Radar y Grupo, en pausa', (tester) async {
+  testWidgets('cuatro pestañas a la vista, Hoy primero y el buscador al lado; Canales y Panel, a un toque', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
 
     final host = ModuleHost(modules: []);
     await tester.pumpWidget(MaterialApp(theme: buildTheme(), home: HomePage(host: host)));
-    expect(find.text('Leyendo los medios'), findsOneWidget, reason: 'la app abre en Hoy');
-    for (final t in [HomeTab.today, HomeTab.intel, HomeTab.world, HomeTab.panel, HomeTab.saber]) {
+    expect(find.text('Aún no sabemos si tienes que hacer algo'), findsOneWidget, reason: 'la app abre en Hoy, y sin datos no finge calma');
+    for (final t in [HomeTab.today, HomeTab.world, HomeTab.prepare, HomeTab.saber]) {
       expect(find.byTooltip(t.label), findsOneWidget, reason: '${t.label} siempre en la barra');
     }
+    expect(find.byTooltip('Canales'), findsNothing, reason: 'los canales se abren desde Mundo');
+    expect(find.byTooltip('Panel'), findsNothing, reason: 'el Panel se abre desde Preparar');
     expect(find.byTooltip('Mapa'), findsNothing, reason: 'la pestaña Mapa está quitada');
     expect(find.byTooltip('Grupo'), findsNothing, reason: 'el grupo por Bluetooth está en pausa');
     expect(find.byTooltip('Buscar en Centinela'), findsOneWidget, reason: 'el buscador va junto a la barra');
     expect(find.byTooltip('Radar'), findsNothing, reason: 'el radar se abre desde el Panel');
     expect(find.byTooltip('Módulos'), findsNothing, reason: 'los módulos están en Ajustes');
 
-    await tester.tap(find.byTooltip('Panel'));
-    await tester.pump();
+    await openPanelFromPrepare(tester);
     expect(find.text('Centinela'), findsOneWidget);
     expect(find.text('Cerca'), findsNothing, reason: 'el radar Bluetooth está en pausa');
     expect(find.textContaining('del grupo al alcance'), findsNothing);
+    await back(tester);
 
     await tester.tap(find.byTooltip('Saber'));
     await tester.pumpAndSettle();
@@ -55,6 +59,29 @@ void main() {
     await tester.tap(find.byTooltip('Actualizar'));
     await tester.pump();
     expect(refresh, hasLength(1));
+
+    // Los canales siguen ahí, desde Mundo.
+    await tester.scrollUntilVisible(find.text('Canales en directo'), 200);
+    await tester.ensureVisible(find.text('Canales en directo'));
+    await tester.pump();
+    await tester.tap(find.text('Canales en directo'));
+    await tester.pumpAndSettle();
+    expect(find.text('Leyendo los canales…'), findsOneWidget);
+  });
+
+  testWidgets('tocar una notificación abre su ficha', (tester) async {
+    final now = DateTime.utc(2026, 12, 23, 9);
+    final host = ModuleHost(modules: []);
+    host.bus.publish(SituationDemo.board(now, situations: [SituationDemo.storm(now)]));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: HomePage(host: host, now: () => now, tapped: () async => SituationDemo.storm(now).id),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Situación'), findsOneWidget);
+    expect(find.textContaining(SituationDemo.storm(now).title), findsWidgets);
   });
 
   testWidgets('las pantallas pintan datos reales del bus (con Radar, Grupo y Mapa encendidos)', (tester) async {
@@ -87,8 +114,7 @@ void main() {
         ),
       );
     await tester.pump();
-    await tester.tap(find.byTooltip('Panel'));
-    await tester.pump();
+    await openPanelFromPrepare(tester);
 
     // Panel: el estado sale una vez, con su motivo; cada cifra, en su tarjeta.
     expect(find.text('1008 hPa'), findsOneWidget);
@@ -97,6 +123,8 @@ void main() {
     expect(find.text('Calma 7,5/10'), findsOneWidget); // un aviso: 10 − 2,5 = 7,5
     expect(find.text('El tiempo va a empeorar'), findsNothing, reason: 'el aviso no se repite en otra lista');
     expect(find.text('ALERTAS'), findsNothing);
+
+    await back(tester);
 
     // Mapa: sin GPS no deja marcar; con posición y campamento, guía la vuelta.
     final marks = <MarkWaypoint>[];
@@ -153,8 +181,7 @@ void main() {
     expect(find.text('Brújula imprecisa: mueve el móvil en un 8'), findsOneWidget);
 
     // Radar: desde la tarjeta «Cerca» del Panel.
-    await tester.tap(find.byTooltip('Panel'));
-    await tester.pump();
+    await openPanelFromPrepare(tester);
     expect(compass.last, isFalse, reason: 'fuera del mapa la brújula se apaga');
     await tester.tap(find.text('Cerca'));
     await tester.pumpAndSettle();
@@ -162,6 +189,7 @@ void main() {
     expect(find.text('1 se acerca'), findsOneWidget);
     await tester.tap(find.byTooltip('Volver'));
     await tester.pumpAndSettle();
+    await back(tester);
 
     // Grupo: sugerencia rápida → campo → envío al bus.
     final sent = <MeshSendText>[];
@@ -200,8 +228,7 @@ void main() {
     expect(find.text('Cifrado · A1B2-C3D4'), findsOneWidget);
 
     // Ajustes (tema y módulos), desde la cabecera del Panel.
-    await tester.tap(find.byTooltip('Panel'));
-    await tester.pump();
+    await openPanelFromPrepare(tester);
     await tester.tap(find.byTooltip('Ajustes'));
     await tester.pumpAndSettle();
     expect(find.text('Ajustes'), findsOneWidget);
@@ -213,6 +240,22 @@ void main() {
     await tester.pump();
     expect(host.energyMode.value, EnergyMode.saver);
   });
+}
+
+/// El Panel ya no está en la barra: Preparar → Panel.
+Future<void> openPanelFromPrepare(WidgetTester tester) async {
+  await tester.tap(find.byTooltip('Preparar'));
+  await tester.pumpAndSettle();
+  await tester.scrollUntilVisible(find.text('Panel'), 200, scrollable: find.byType(Scrollable).first);
+  await tester.ensureVisible(find.text('Panel'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Panel'));
+  await tester.pumpAndSettle();
+}
+
+Future<void> back(WidgetTester tester) async {
+  await tester.tap(find.byType(BackButton));
+  await tester.pumpAndSettle();
 }
 
 void _themeTests() {

@@ -23,26 +23,33 @@ library;
 import 'dart:math' as math;
 
 /// Capas de GIBS (identificadores de NASA Worldview).
+///
+/// Todas de NOAA-21 y NOAA-20: Suomi NPP dejó de publicar el 2-11-2026, Terra
+/// llega vacía y la ENCC nocturna acabó en 2023. Comprobado el 22-12-2026.
 abstract final class Gibs {
   static const trueColor30m = 'HLS_S30_Nadir_BRDF_Adjusted_Reflectance';
-  static const trueColorDaily = 'MODIS_Terra_CorrectedReflectance_TrueColor';
+  static const trueColorDaily = 'VIIRS_NOAA21_CorrectedReflectance_TrueColor';
+  static const trueColorBackup = 'VIIRS_NOAA20_CorrectedReflectance_TrueColor';
 
   /// Luces de noche Black Marble (VNP46A2): diarias, corregidas de luna y
-  /// atmósfera y con los huecos de nubes rellenos. Mejor que la ENCC para
-  /// medir apagones (menos falsas alarmas por nubes).
-  static const nightLights = 'VIIRS_SNPP_GapFilled_BRDF_Corrected_DayNightBand_Radiance';
-  static const nightLightsRaw = 'VIIRS_SNPP_DayNightBand_ENCC';
+  /// atmósfera y con los huecos de nubes rellenos. Para medir apagones: las
+  /// nubes no dan falsas alarmas.
+  static const nightLights = 'VIIRS_NOAA21_GapFilled_BRDF_Corrected_DayNightBand_Radiance';
+  static const nightLightsRaw = 'VIIRS_NOAA21_DayNightBand';
 
   /// Incendios y anomalías térmicas (puntos, 375 m).
-  static const fires = 'VIIRS_SNPP_Thermal_Anomalies_375m_All';
+  static const fires = 'VIIRS_NOAA21_Thermal_Anomalies_375m_All';
+  static const firesBackup = 'VIIRS_NOAA20_Thermal_Anomalies_375m_All';
 
   /// Resolución de cada capa, en metros por píxel.
   static const resolutionM = <String, double>{
     trueColor30m: 30,
     trueColorDaily: 250,
+    trueColorBackup: 250,
     nightLights: 500,
     nightLightsRaw: 750,
     fires: 375,
+    firesBackup: 375,
   };
 
   /// Regla del plan: una capa solo se ofrece si cada píxel pedido no es más
@@ -63,7 +70,14 @@ abstract final class Gibs {
   /// cuando la capa o la fecha no valen: el texto, para explicarlo.
   static String? serviceError(String body) {
     final m = RegExp(r'<ServiceException(?:\s[^>]*)?>([\s\S]*?)</ServiceException>').firstMatch(body);
-    return m?.group(1)?.trim();
+    return m
+        ?.group(1)
+        ?.replaceAll('&#39;', "'")
+        .replaceAll('&quot;', '"')
+        .replaceAll('&lt;', '<')
+        .replaceAll('&gt;', '>')
+        .replaceAll('&amp;', '&')
+        .trim();
   }
 
   /// Caja de [km] de lado centrada en el punto: (sur, oeste, norte, este).

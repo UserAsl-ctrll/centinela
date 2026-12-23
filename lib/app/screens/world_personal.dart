@@ -38,7 +38,7 @@ class PersonalCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = board.latest<PersonalState>();
     final p = state?.profile ?? const PersonalProfile();
-    final forecasts = state?.forecasts ?? const <Forecast>[];
+    final forecasts = state?.forecasts ?? const <CountryCall>[];
     final weak = p.weakPoints();
     final impacts = board.latest<WorldSnapshot>()?.impacts ?? const <HomeImpact>[];
     final risks = p.atRisk(impacts);
@@ -150,7 +150,7 @@ class _PersonalSheetState extends State<PersonalSheet> {
       PersonalProfileChanged(
         source: 'ui',
         at: widget.now(),
-        profile: PersonalProfile(domains: _domains, countries: _countries, deps: _deps, onlyMine: _onlyMine),
+        profile: widget.profile.copyWith(domains: _domains, countries: _countries, deps: _deps, onlyMine: _onlyMine),
       ),
     );
     Navigator.of(context).pop();
@@ -496,10 +496,10 @@ class _WhatIfSheetState extends State<WhatIfSheet> {
 
 class TrackSheet extends StatelessWidget {
   const TrackSheet({super.key, required this.forecasts, required this.now});
-  final List<Forecast> forecasts;
+  final List<CountryCall> forecasts;
   final DateTime now;
 
-  static Future<void> show(BuildContext context, List<Forecast> f, DateTime now) => showModalBottomSheet<void>(
+  static Future<void> show(BuildContext context, List<CountryCall> f, DateTime now) => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     backgroundColor: Ui.bg,
@@ -509,7 +509,6 @@ class TrackSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stats = TrackRecord.stats(forecasts);
-    final brier = TrackRecord.brier(forecasts);
     String day(DateTime t) => '${t.day}/${t.month}/${t.year}';
     return DraggableScrollableSheet(
       expand: false,
@@ -523,7 +522,7 @@ class TrackSheet extends StatelessWidget {
           Text(
             'Cada vez que Centinela dice que algo es probable, lo apunta y lo juzga a los 30 días. Pasó si apareció '
             'en ese país un acto nuevo (una evacuación, el cielo cerrado, un corte de internet, la moneda hundiéndose); '
-            'si no, no pasó. Si está bien calibrado, «probable» debería cumplirse unas 7 de cada 10 veces.',
+            'si no, no pasó. «Probable» es una palabra: hasta tener ${TrackRecord.minCalibrated} casos comprobados no le ponemos porcentaje.',
             style: Txt.bodySoft.copyWith(fontSize: 12),
           ),
           const SizedBox(height: 16),
@@ -531,13 +530,8 @@ class TrackSheet extends StatelessWidget {
             Text(
               s.rate == null
                   ? '${s.likelihood.label}: aún nada juzgado.'
-                  : '${s.likelihood.label}: pasó en ${s.hits} de ${s.resolved} (${_pct(s.rate!)}; debería ser ~${_pct(s.expected)}).',
+                  : '${s.likelihood.label}: pasó en ${s.hits} de ${s.resolved}${s.calibrated == null ? ' (sin calibrar: faltan casos)' : ' (${_pct(s.calibrated!)})'}.',
               style: Txt.body.copyWith(fontSize: 13),
-            ),
-          if (brier != null)
-            Text(
-              'Puntuación de Brier: ${brier.toStringAsFixed(2).replaceAll('.', ',')} (0 = perfecto; 0,25 = como tirar una moneda).',
-              style: Txt.bodySoft.copyWith(fontSize: 12),
             ),
           const SizedBox(height: 16),
           if (forecasts.isEmpty) Text('Todavía no hay previsiones.', style: Txt.bodySoft),

@@ -135,7 +135,7 @@ class AiModule implements SurvivalModule {
       ..add(ctx.bus.on<SearchCorpus>().listen((c) => library.setDocs(c.name, c.docs)))
       ..add(ctx.bus.on<TensionReport>().listen((t) => library.setDocs('tension', Search.tension(t))))
       ..add(ctx.bus.on<WarningBoard>().listen((w) => library.setDocs('guerra', Search.warnings(w))))
-      ..add(ctx.bus.on<StoryInvestigate>().listen((e) => unawaited(investigate(e.storyId, question: e.question))))
+      ..add(ctx.bus.on<StoryInvestigate>().listen((e) => unawaited(investigate(e.storyId, question: e.question, evidence: e.evidence))))
       ..add(ctx.bus.on<NewsBoard>().listen((b) => unawaited(_investigateTop(b))))
       ..add(
         ctx.bus.on<DailyBriefing>().listen((b) => unawaited(polish(b))),
@@ -373,7 +373,7 @@ class AiModule implements SurvivalModule {
 
   /// Cruza lo que dicen los medios de un suceso (o contesta una pregunta
   /// sobre él). Solo con sus notas: lo que no está en ellas se marca.
-  Future<StoryDossier?> investigate(String storyId, {String? question, bool auto = false}) async {
+  Future<StoryDossier?> investigate(String storyId, {String? question, bool auto = false, List<AiEvidence>? evidence}) async {
     final story = _ctx.blackboard.latest<NewsBoard>()?.story(storyId);
     final modelId = _active[AiTask.intel];
     StoryDossier pub(StoryDossier d) {
@@ -383,9 +383,9 @@ class AiModule implements SurvivalModule {
 
     StoryDossier fail(String why) =>
         pub(StoryDossier(source: id, at: _ctx.now(), storyId: storyId, question: question, failed: why));
-    if (story == null) return auto ? null : fail('Ese suceso ya no está en la lista.');
+    if (story == null && (evidence == null || evidence.isEmpty)) return auto ? null : fail('Ese suceso ya no está en la lista.');
     if (!_supported || modelId == null) return auto ? null : fail('Para que investigue, descarga un modelo de inteligencia.');
-    final ev = NewsDesk.evidence(story);
+    final ev = evidence != null && evidence.isNotEmpty ? evidence : NewsDesk.evidence(story!);
     if (!auto) pub(StoryDossier(source: id, at: _ctx.now(), storyId: storyId, question: question, working: true));
     try {
       return await scheduler.run(auto ? AiPriority.brief : AiPriority.answer, () async {
@@ -402,7 +402,7 @@ class AiModule implements SurvivalModule {
               .timeout(timeout)
               .forEach(buf.write);
           final text = buf.toString().replaceAll(RegExp(r'[*#]+'), '').trim();
-          if (question == null) _investigated[storyId] = story.outlets.length;
+          if (question == null && story != null) _investigated[storyId] = story.outlets.length;
           return pub(
             StoryDossier(
               source: id,

@@ -77,7 +77,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.textContaining('Tensión. ', findRichText: true), findsOneWidget); // 45 → banda
+    expect(find.textContaining('sobre 10'), findsNothing, reason: 'una nota del mundo no significa nada comprobable');
     expect(find.text('Sin conexión'), findsOneWidget);
     expect(find.textContaining('2 sucesos graves activos (1 en rojo)'), findsOneWidget);
     expect(find.textContaining('Empeora'), findsOneWidget);

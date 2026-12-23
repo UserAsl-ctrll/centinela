@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../core/alert_prefs.dart';
 import '../core/family_plan.dart';
 import '../core/module_host.dart';
 import '../core/search.dart';
@@ -12,10 +13,13 @@ import 'screens/family_plan_sheet.dart';
 import 'screens/dashboard_screen.dart';
 import 'screens/group_screen.dart';
 import 'screens/map_screen.dart';
+import 'screens/prepare_screen.dart';
 import 'screens/saber_screen.dart';
 import 'screens/search_screen.dart';
+import 'screens/situation_screen.dart';
 import 'screens/today_screen.dart';
 import 'screens/world_screen.dart';
+import 'tapped_notice.dart';
 import 'ui/components.dart';
 import 'ui/tokens.dart';
 
@@ -27,6 +31,7 @@ class HomePage extends StatefulWidget {
     this.packs,
     this.books,
     this.now = DateTime.now,
+    this.tapped = TappedNotice.take,
     this.radar = Features.radar,
     this.group = Features.group,
     this.map = Features.map,
@@ -42,6 +47,9 @@ class HomePage extends StatefulWidget {
   /// Pestaña Mapa, quitada (ver `features.dart`); las capturas la encienden.
   final bool map;
 
+  /// La situación de la notificación tocada, si se vino de una.
+  final Future<String?> Function() tapped;
+
   /// Reloj de la interfaz (fijo en las capturas, para que salgan siempre igual).
   final DateTime Function() now;
 
@@ -51,13 +59,15 @@ class HomePage extends StatefulWidget {
   /// Libros de Saber (ZIM). Si no se da, se usa la carpeta de la app.
   final BookLibrary? books;
 
-  /// Pestañas visibles, una por pregunta: ¿qué pasa en el mundo?, ¿cómo estoy aquí?,
-  /// ¿dónde estoy?, (¿y los míos?, en pausa) y ¿cómo se hace? Los ajustes (módulos y
-  /// tema) se abren desde la cabecera del Panel; el radar, desde su tarjeta «Cerca».
+  /// Pestañas visibles, una por pregunta: ¿tengo que hacer algo?, ¿qué pasa en el
+  /// mundo?, ¿estoy preparado? y ¿cómo se hace? Los canales se abren desde Mundo; el
+  /// Panel, desde Preparar; los ajustes, desde Hoy.
   List<HomeTab> get tabs => [
     for (final t in HomeTab.values)
-      if ((t != HomeTab.group || group) && (t != HomeTab.map || map)) t,
+      if (t.inBar && _enabled(t)) t,
   ];
+
+  bool _enabled(HomeTab t) => (t != HomeTab.group || group) && (t != HomeTab.map || map);
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -65,35 +75,53 @@ class HomePage extends StatefulWidget {
 
 /// Las pestañas de la barra, en su orden.
 enum HomeTab {
-  today(Icons.bolt_rounded, 'Hoy'),
-  intel(Icons.radar_rounded, 'Intel'),
+  today(Icons.wb_sunny_outlined, 'Hoy'),
   world(Icons.public_rounded, 'Mundo'),
-  panel(Icons.space_dashboard_outlined, 'Panel'),
+  prepare(Icons.checklist_rounded, 'Preparar'),
   map(Icons.map_outlined, 'Mapa'),
   group(Icons.forum_outlined, 'Grupo'),
-  saber(Icons.local_library_outlined, 'Saber');
+  saber(Icons.local_library_outlined, 'Saber'),
 
-  const HomeTab(this.icon, this.label);
+  // Fuera de la barra: se abren desde Mundo y desde Preparar.
+  intel(Icons.radar_rounded, 'Canales', inBar: false),
+  panel(Icons.space_dashboard_outlined, 'Panel', inBar: false);
+
+  const HomeTab(this.icon, this.label, {this.inBar = true});
   final IconData icon;
   final String label;
+  final bool inBar;
 }
 
 class _HomePageState extends State<HomePage> {
-  late HomeTab _tab = widget.tabs.contains(widget.initialTab) ? widget.initialTab : HomeTab.today;
+  late HomeTab _tab = widget._enabled(widget.initialTab) ? widget.initialTab : HomeTab.today;
   late final PackLibrary _packs = widget.packs ?? PackLibrary();
 
   /// Vive aquí y no en Saber: una descarga sigue aunque se cambie de pestaña.
   late final BookLibrary _books = widget.books ?? BookLibrary();
+  late final AppLifecycleListener _life;
+
+  /// Tocar un aviso lleva a su ficha: qué pasa, en qué se basa y qué hacer.
+  Future<void> _openTapped() async {
+    final id = await widget.tapped();
+    if (id == null || !mounted) return;
+    await SituationScreen.open(context, id, board: widget.host.blackboard, bus: widget.host.bus, now: widget.now);
+  }
 
   @override
   void initState() {
     super.initState();
+    _life = AppLifecycleListener(onResume: _openTapped);
     // Tras el primer frame, para que los diálogos de permisos puedan mostrarse.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.host.startAll();
+      _openTapped();
       // El plan familiar, para que las reglas lo tengan a mano ante un SOS.
       FamilyPlanStore.load().then((p) {
         if (!p.isEmpty) widget.host.bus.publish(FamilyPlanChanged(source: 'ui', at: widget.now(), plan: p));
+      });
+      // Qué capas, cuántos avisos y a qué hora el resumen.
+      AlertPrefsStore.load(widget.now()).then((p) {
+        if (mounted) widget.host.bus.publish(p);
       });
       _packs.load(); // el Panel también los usa (hospital, farmacia… más cercanos)
       _books.load();
@@ -114,6 +142,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _life.dispose();
     if (widget.packs == null) _packs.dispose();
     if (widget.books == null) _books.dispose();
     widget.host.dispose();
@@ -136,6 +165,13 @@ class _HomePageState extends State<HomePage> {
                   HomeTab.today => TodayScreen(host: host, now: widget.now),
                   HomeTab.intel => IntelScreen(board: host.blackboard, bus: host.bus, now: widget.now),
                   HomeTab.world => WorldScreen(board: host.blackboard, bus: host.bus, now: widget.now),
+                  HomeTab.prepare => PrepareScreen(
+                    host: host,
+                    now: widget.now,
+                    packs: _packs,
+                    radar: widget.radar,
+                    group: widget.group,
+                  ),
                   HomeTab.panel => DashboardScreen(
                     host: host,
                     now: widget.now,

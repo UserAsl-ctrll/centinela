@@ -1,4 +1,5 @@
 import '../core/ble_scan_hub.dart';
+import '../core/key_value_store.dart';
 import '../core/module.dart';
 import '../modules/ai/ai_module.dart';
 import '../modules/ai/edge_runtime.dart';
@@ -12,16 +13,20 @@ import 'night_probe.dart';
 import '../modules/background/background_module.dart';
 import '../modules/channels/channels_module.dart';
 import '../modules/compass/compass_module.dart';
+import '../modules/desk/desk_module.dart';
 import '../modules/pdr/pdr_module.dart';
 import '../modules/emergency/emergency_module.dart';
 import '../modules/energy/energy_module.dart';
 import '../modules/environment/environment_module.dart';
+import '../modules/forecast/forecast_module.dart';
 import '../modules/intel/intel_module.dart';
 import '../modules/mesh/mesh_module.dart';
 import '../modules/navigation/navigation_module.dart';
 import '../modules/osint/osint_module.dart';
+import '../modules/situation/situation_module.dart';
 import '../modules/watch/brief/brief_part.dart';
 import '../modules/watch/cases/cases_part.dart';
+import '../modules/watch/cbrn/cbrn_part.dart';
 import '../modules/watch/dims/dims_part.dart';
 import '../modules/watch/east/east_part.dart';
 import '../modules/watch/imint/imint_part.dart';
@@ -35,7 +40,9 @@ import '../modules/radar_ble/radar_ble_module.dart';
 /// ÚNICO sitio donde se conectan los módulos a la app.
 /// Para añadir un módulo: créalo en `lib/modules/<nombre>/` y añádelo aquí.
 ///
-/// Orden: inteligencia primero (no pierde eventos); segundo plano al final,
+/// Orden: el mostrador de avisos lo primero de todo (así no se le escapa nada
+/// de lo que digan los demás al arrancar), luego la inteligencia; segundo
+/// plano al final,
 /// porque Android exige que los permisos de Bluetooth ya estén concedidos
 /// antes de arrancar el servicio.
 List<SurvivalModule> buildModules() {
@@ -44,6 +51,13 @@ List<SurvivalModule> buildModules() {
   // Un traductor para el vigía y los canales: comparten modelos y caché.
   final translator = Translator(engine: MlKitEngine.maybe());
   return [
+    // El único que decide qué llega a la persona y qué suena.
+    DeskModule(store: PrefsStore()),
+    // Junta todas las capas en unas pocas situaciones estratégicas. Antes que
+    // las que recogen: enseña al momento lo último que se sabía.
+    SituationModule(store: PrefsStore()),
+    // El libro de pronósticos, antes que quien los hace: no se pierde ninguno.
+    ForecastModule(store: PrefsStore()),
     IntelModule(),
     WatchModule(
       parts: [
@@ -53,12 +67,15 @@ List<SurvivalModule> buildModules() {
         EastPart(),
         VoicesPart(),
         DimsPart(),
+        // Radiación, avisos químicos y biológicos, y consejos de viaje.
+        CbrnPart(),
         CasesPart(),
         // Vigía por satélite: tope de datos de 300 MB al día con wifi, 25 MB sin él.
         ImintPart(unmetered: NetworkKind().unmetered),
         BriefPart(),
       ],
       disk: FileWatchDisk(),
+      marks: PrefsStore(),
       keys: AppWatchKeys(),
       // Traducción al español en el móvil (ML Kit); fuera de Android/iOS,
       // solo la IA local si la hay.

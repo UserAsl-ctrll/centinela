@@ -1,5 +1,6 @@
 import '../../../core/countries.dart';
 import '../../../core/news.dart';
+import '../../../core/strategic_filter.dart';
 import '../../../core/watch.dart';
 import '../dims/feed.dart';
 import '../net.dart';
@@ -94,12 +95,17 @@ class NewsFeedCollector implements Collector {
 }
 
 /// Noticias en vivo: agrupa lo que cuentan los medios (y la prensa de
-/// ciberseguridad) en sucesos, los ordena, avisa de lo gordo y lo pone en el
-/// briefing.
+/// ciberseguridad) en sucesos y los ordena. Una noticia es una prueba, no un
+/// producto: ni avisa ni entra en el resumen del día por su cuenta. Alimenta
+/// al motor de situaciones, que junta orígenes y capas y decide.
 class NewsPart implements WatchPart {
   NewsPart({this.feeds = NewsFeed.all}) : _byId = {for (final f in feeds) 'news:${f.id}': f};
   final List<NewsFeed> feeds;
   final Map<String, NewsFeed> _byId;
+
+  /// Los que se enseñan siempre, y el tope contando los estratégicos.
+  static const shownStories = 60;
+  static const maxStories = 1500;
 
   @override
   String get id => 'news';
@@ -133,7 +139,13 @@ class NewsPart implements WatchPart {
           ),
     ];
     final home = Countries.byCode(run.home)?.name ?? run.home;
-    final stories = NewsDesk.stories(refs, run.now, home: run.home);
+    // Se enseñan los más importantes, y además todos los que pasan el filtro
+    // geoestratégico: lo estratégico raro no puede perderse por ir el último.
+    final ranked = NewsDesk.stories(refs, run.now, home: run.home, max: maxStories);
+    final stories = [
+      for (final (i, s) in ranked.indexed)
+        if (i < shownStories || s.refs.any((r) => StrategicFilter.judge(r.title).kept)) s,
+    ];
     run.publish(
       NewsBoard(
         source: 'watch',
@@ -148,68 +160,5 @@ class NewsPart implements WatchPart {
         outletsTotal: collectors.length,
       ),
     );
-    if (stories.isEmpty) return;
-
-    _alert(run, stories, home);
-    final top = stories.where((s) => s.outlets.length >= 2 || s.reach == NewsReach.home).take(6).toList();
-    run.publish(
-      BriefContribution(
-        source: 'watch',
-        at: run.now,
-        part: id,
-        items: [
-          for (final (i, s) in top.indexed)
-            BriefItem(
-              section: i < 3
-                  ? BriefSection.essentials
-                  : s.reach == NewsReach.home
-                  ? BriefSection.belgium
-                  : BriefSection.changes,
-              text: '${s.title}${s.outlets.length > 1 ? ' (${s.outlets.length} medios)' : ''}',
-              at: s.lastAt,
-              weight: 0.97 - i * 0.04,
-              basis: [for (final r in s.refs.take(5)) r.id],
-              url: s.refs.first.url,
-            ),
-        ],
-      ),
-    );
-  }
-
-  /// Avisa una sola vez por suceso, y solo de lo gordo y reciente. En la
-  /// primera vuelta no avisa: todo parecería nuevo.
-  void _alert(WatchRun run, List<NewsStory> stories, String home) {
-    final st = run.store.part(id);
-    final seen = {...?((st is Map ? st['alerted'] : null) as List?)?.map((e) => '$e')};
-    final first = st == null;
-    final big = [
-      for (final s in stories)
-        if (s.severe &&
-            run.now.difference(s.firstAt).inHours < 8 &&
-            (s.outlets.length >= 6 || (s.outlets.length >= 4 && s.reach != NewsReach.world) || (s.outlets.length >= 3 && s.reach == NewsReach.home)))
-          s,
-    ];
-    for (final s in big) {
-      final known = s.refs.any((r) => seen.contains(r.id));
-      seen.addAll(s.refs.map((r) => r.id));
-      if (known || first) continue;
-      run.alert(
-        IntelAlert(
-          source: 'watch',
-          at: run.now,
-          key: 'news:${s.id}',
-          priority: IntelPriority.p1,
-          title: s.title,
-          what: 'Lo cuentan ${s.outlets.length} medios: ${s.outlets.take(4).join(', ')}.',
-          why: ['${s.outlets.length} medios de ${s.blocs.length} bloques', s.topic.label],
-          meaning: NewsDesk.why(s, home),
-          actions: [NewsDesk.action(s)],
-          basis: [for (final r in s.refs.take(8)) r.id],
-          url: s.refs.first.url,
-        ),
-      );
-    }
-    final list = seen.toList();
-    run.store.setPart(id, {'alerted': list.length > 400 ? list.sublist(list.length - 400) : list});
   }
 }

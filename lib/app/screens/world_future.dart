@@ -614,7 +614,7 @@ class FutureLinks {
     for (final t in track) {
       if (t.likelihood != l || t.resolved < 5) continue;
       return 'Cuando Centinela dice «${l.label.toLowerCase()}», ha pasado ${t.hits} de ${t.resolved} veces '
-          '(${(t.rate! * 100).round()} %; debería ser ~${(t.expected * 100).round()} %).';
+          '${t.calibrated == null ? '(sin calibrar: aún son pocas)' : '(${(t.calibrated! * 100).round()} %)'}.';
     }
     return null;
   }

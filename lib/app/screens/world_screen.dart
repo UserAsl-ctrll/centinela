@@ -14,12 +14,15 @@ import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'ai_sheet.dart';
+import 'cbrn_screen.dart';
 import 'world_future.dart';
 import 'world_home.dart';
 import 'world_personal.dart';
 import 'world_tension.dart';
 import 'world_warning.dart';
 import 'intel_hub.dart';
+import 'intel_screen.dart' show openChannels;
+import 'press_screen.dart';
 import 'watch_brief.dart';
 import 'satellite_sheet.dart';
 
@@ -104,6 +107,22 @@ class WorldScreen extends StatelessWidget {
           const SizedBox(height: Ui.gap),
           // 6. El porqué, todo junto: satélite, Flanco Este, casos, voces, tu país, fuentes…
           IntelHubEntry(board: board, bus: bus, now: now),
+          const SizedBox(height: Ui.gap),
+          EntryTile(
+            icon: Icons.radar_rounded,
+            title: 'Canales en directo',
+            detail: 'Lo que cuentan ahora los canales públicos, en el mapa y traducido.',
+            onTap: () => openChannels(context, board, bus, now: now),
+          ),
+          const SizedBox(height: Ui.gap),
+          CbrnEntry(board: board),
+          const SizedBox(height: Ui.gap),
+          EntryTile(
+            icon: Icons.newspaper_rounded,
+            title: 'Prensa leída',
+            detail: 'Los titulares crudos, sin filtrar.',
+            onTap: () => PressScreen.open(context, board: board, bus: bus, now: now),
+          ),
         ],
       ),
     );
@@ -240,22 +259,6 @@ String fmtAgo(DateTime at, DateTime now) {
   return 'hace ${d.inDays} d';
 }
 
-String _band(int index) => index < 15
-    ? 'Calma'
-    : index < 35
-    ? 'Vigilancia'
-    : index < 60
-    ? 'Tensión'
-    : 'Crisis';
-
-Tone _bandTone(int index) => index < 15
-    ? Tone.green
-    : index < 35
-    ? Tone.blue
-    : index < 60
-    ? Tone.amber
-    : Tone.red;
-
 // ---------------------------------------------------------------- tarjetas --
 
 class _Header extends StatelessWidget {
@@ -340,10 +343,14 @@ class _StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = _bandTone(s.index);
+    final tone = s.items.any((i) => i.level == WorldLevel.critical)
+        ? Tone.red
+        : s.items.any((i) => i.level == WorldLevel.high)
+        ? Tone.amber
+        : Tone.green;
     final checked = s.checkedAt.toLocal();
-    // Una cifra grande y el estado en dos tonos. Lo que te afecta va en la tarjeta
-    // de debajo (antes salía también aquí, en una franja roja).
+    // Sin nota del mundo «sobre 10»: no significaba nada comprobable y chocaba
+    // con lo que dice Hoy. Se cuentan sucesos, y lo que te afecta va debajo.
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,23 +360,8 @@ class _StatusCard extends StatelessWidget {
             trailing: s.fromCache ? 'Sin conexión' : 'Revisado a las ${fmtClock(checked)}',
             trailingColor: s.fromCache ? Tone.amber.fg : null,
           ),
-          const SizedBox(height: 18),
-          BigNumber(value: fmt1(s.index / 10), unit: 'sobre 10'),
-          const SizedBox(height: 12),
-          ToneBar(value: s.index / 100, tone: tone),
-          const SizedBox(height: 16),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: '${_band(s.index)}. '),
-                TextSpan(
-                  text: _summary(),
-                  style: TextStyle(color: Ui.sheetGrey),
-                ),
-              ],
-            ),
-            style: Txt.label.copyWith(fontSize: 16, height: 1.4, fontWeight: FontWeight.w600),
-          ),
+          const SizedBox(height: 14),
+          Text(_summary(), style: Txt.label.copyWith(fontSize: 18, height: 1.4, fontWeight: FontWeight.w600)),
           if (s.fromCache) ...[
             const SizedBox(height: 10),
             Text(

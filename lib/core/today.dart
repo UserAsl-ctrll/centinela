@@ -1,0 +1,505 @@
+/// Lo que enseña «Hoy», ya pensado y sin pantalla: ¿tengo que hacer algo?,
+/// qué no se ve, qué ha cambiado y el parte hablado. Puro: se prueba solo.
+library;
+
+import 'alert_prefs.dart';
+import 'situation.dart';
+
+/// La respuesta de la cabecera.
+enum TodayAsk {
+  /// Aún no ha llegado nada: no se puede contestar.
+  waiting,
+
+  /// No se ve ninguna capa (o lo último es viejo): tampoco se puede contestar.
+  blind,
+  nothing,
+  prepare,
+  act,
+}
+
+/// Frases compartidas por las pantallas, el mensaje a la familia y el resumen.
+abstract final class SituationText {
+  static String two(int n) => n.toString().padLeft(2, '0');
+
+  static bool _sameDay(DateTime a, DateTime b) => a.year == b.year && a.month == b.month && a.day == b.day;
+
+  /// «las 06:10», «las 06:10 de ayer», «las 06:10 del 21/12».
+  static String clock(DateTime at, DateTime now) {
+    final l = at.toLocal(), n = now.toLocal();
+    final h = 'las ${two(l.hour)}:${two(l.minute)}';
+    if (_sameDay(l, n)) return h;
+    if (_sameDay(l, DateTime(n.year, n.month, n.day - 1))) return '$h de ayer';
+    return '$h del ${l.day}/${l.month}';
+  }
+
+  /// «hace 5 min», «hace 3 h», «hace 2 d».
+  static String ago(DateTime at, DateTime now) {
+    final m = now.difference(at).inMinutes;
+    if (m < 1) return 'ahora mismo';
+    if (m < 60) return 'hace $m min';
+    if (m < 48 * 60) return 'hace ${m ~/ 60} h';
+    return 'hace ${m ~/ (24 * 60)} d';
+  }
+
+  /// La probabilidad como frecuencia, que se entiende mejor que un porcentaje.
+  static String often(double p) {
+    if (p < 0.01) return 'menos de 1 de cada 100 veces';
+    if (p < 0.075) return 'alrededor de 1 de cada ${(1 / p).round()} veces';
+    if (p >= 0.95) return 'casi siempre, aunque no es seguro';
+    final n = (p * 10).round();
+    return n == 1 ? 'alrededor de 1 de cada 10 veces' : 'unas $n de cada 10 veces';
+  }
+
+  static String percent(double p) => p > 0 && p < 0.01 ? 'menos del 1 %' : '${(p * 100).round()} %';
+
+  /// Frente a lo normal.
+  static String versusNormal(SituationOutlook o) {
+    final base = 'Lo normal, sin señales especiales, es ${often(o.baseRate)}.';
+    if (o.baseRate <= 0) return 'No tenemos con qué comparar lo normal.';
+    final r = o.p / o.baseRate;
+    if (r >= 1.25) return '$base Ahora es más probable que de costumbre.';
+    if (r <= 0.8) return '$base Ahora es menos probable que de costumbre.';
+    return '$base Ahora está como siempre.';
+  }
+
+  /// «en los próximos 7 días».
+  static String horizon(Duration d) => d.inHours < 48
+      ? 'en las próximas ${d.inHours} horas'
+      : 'en los próximos ${d.inDays} días';
+
+  static String origins(Situation s) {
+    final n = s.origins.length;
+    return n == 1 ? '1 origen' : '$n orígenes independientes';
+  }
+
+  static String trend(int t) => t > 0
+      ? 'Va a más'
+      : t < 0
+      ? 'Va a menos'
+      : 'Sin cambios';
+
+  /// Cómo te toca, en una línea.
+  static String touch(Situation s) =>
+      s.impact.firstOrNull ??
+      switch (s.reach) {
+        2 => 'Pasa en tu país. Aún no sabemos si te afecta en el día a día.',
+        1 => 'Pasa en Europa. No vemos que te afecte en el día a día.',
+        _ => 'Pasa lejos. No vemos que te afecte en el día a día.',
+      };
+
+  /// Por qué estamos así de seguros.
+  static List<String> confidenceWhy(Situation s, {LayerCoverage? coverage}) {
+    final kinds = s.kinds;
+    final against = {for (final e in s.evidence) if (e.against) e.origin}.length;
+    return [
+      s.origins.isEmpty
+          ? 'Todavía no hay ningún origen que lo sostenga.'
+          : '${s.origins.length == 1 ? 'Lo sostiene 1 solo origen' : 'Lo sostienen ${s.origins.length} orígenes independientes'}'
+                '${s.outlets.length > s.origins.length ? ' (lo repiten ${s.outlets.length} medios, pero copiar no confirma)' : ''}.',
+      if (kinds.contains(EvidenceKind.official))
+        'Hay una fuente oficial.'
+      else if (Situation.corroborated(s.evidence))
+        'Lo confirman pruebas de tipo distinto, ninguna oficial.'
+      else if (kinds.isNotEmpty && kinds.every((k) => k.cheap))
+        'Son solo palabras: nadie ha hecho nada que le cueste.'
+      else
+        'Falta una fuente oficial o un segundo origen de otro tipo.',
+      if (against > 0) against == 1 ? '1 origen va en contra.' : '$against orígenes van en contra.',
+      if (coverage != null && coverage.blind) 'Ahora esta capa va a ciegas: puede faltar lo más nuevo.',
+    ];
+  }
+}
+
+/// Lo que había en pantalla la última vez que miraste.
+class TodaySeen {
+  const TodaySeen({required this.at, this.situations = const {}});
+  final DateTime at;
+
+  /// Situación → (nivel, versión).
+  final Map<String, (int, int)> situations;
+
+  static TodaySeen of(SituationBoard? b, DateTime now, {TodaySeen? before}) => TodaySeen(
+    at: now,
+    situations: b == null
+        ? (before?.situations ?? const {})
+        : {for (final s in b.situations) s.id: (s.tier.index, s.version)},
+  );
+
+  Map<String, Object?> toJson() => {
+    'at': at.millisecondsSinceEpoch,
+    's': {
+      for (final e in situations.entries) e.key: [e.value.$1, e.value.$2],
+    },
+  };
+
+  static TodaySeen? fromJson(Object? raw) {
+    if (raw is! Map || raw['at'] is! int) return null;
+    final s = raw['s'];
+    return TodaySeen(
+      at: DateTime.fromMillisecondsSinceEpoch(raw['at'] as int, isUtc: true),
+      situations: {
+        if (s is Map)
+          for (final e in s.entries)
+            if (e.value case [final int tier, final int version]) '${e.key}': (tier, version),
+      },
+    );
+  }
+}
+
+enum ChangeKind {
+  fresh('Nueva'),
+  up('Sube'),
+  down('Baja'),
+  updated('Novedades'),
+  over('Se acabó'),
+  corrected('Corrección');
+
+  const ChangeKind(this.label);
+  final String label;
+}
+
+class TodayChange {
+  const TodayChange({required this.kind, required this.title, this.detail = '', this.situationId});
+  final ChangeKind kind;
+  final String title;
+  final String detail;
+  final String? situationId;
+}
+
+/// Una capa en la fila de «qué estamos mirando».
+class LayerState {
+  const LayerState({required this.domain, required this.open, this.blindSince, this.known = true});
+  final SituationDomain domain;
+
+  /// Situaciones abiertas que la tocan.
+  final int open;
+  final DateTime? blindSince;
+
+  /// Sabemos si se está viendo o no.
+  final bool known;
+  bool get blind => blindSince != null;
+
+  /// Se lee también sin color. Ir a ciegas se dice aunque haya algo abierto.
+  String get label => blind
+      ? (open > 0 ? 'A ciegas, $open abierta${open == 1 ? '' : 's'}' : 'A ciegas')
+      : open > 0
+      ? '$open abierta${open == 1 ? '' : 's'}'
+      : known
+      ? 'Viendo'
+      : 'Sin datos';
+}
+
+class TodayModel {
+  const TodayModel._({
+    required this.board,
+    required this.now,
+    required this.prefs,
+    required this.ask,
+    required this.asking,
+    required this.notices,
+    required this.shown,
+    required this.muted,
+    required this.blind,
+    required this.stale,
+    required this.coverage,
+    required this.layers,
+    required this.changes,
+    required this.seen,
+  });
+
+  /// Sin noticias del motor en este tiempo, lo que hay ya no sirve para decir
+  /// «no pasa nada».
+  static const staleAfter = Duration(hours: 3);
+
+  /// Un aviso suelto (sin situación) sigue en portada este tiempo.
+  static const noticeFor = Duration(hours: 3);
+
+  /// Lo inmediato (batería crítica, un SOS del grupo) manda en portada un rato,
+  /// no toda la mañana.
+  static const immediateFor = Duration(minutes: 30);
+
+  final SituationBoard? board;
+  final DateTime now;
+  final AlertPrefs? prefs;
+  final TodayAsk ask;
+
+  /// Situaciones que te piden algo, de más a menos.
+  final List<Situation> asking;
+
+  /// Avisos que piden algo y no tienen situación abierta.
+  final List<AlertDelivery> notices;
+
+  /// Situaciones abiertas de las capas que sigues (y las que piden algo).
+  final List<Situation> shown;
+
+  /// Abiertas en capas que no sigues: se dicen, no se esconden.
+  final int muted;
+  final List<LayerCoverage> blind;
+  final bool stale;
+  final List<LayerCoverage> coverage;
+  final List<LayerState> layers;
+  final List<TodayChange> changes;
+  final TodaySeen? seen;
+
+  /// ¿Te pide algo a ti? El nivel lo pone el motor, pero una emergencia
+  /// oficial al otro lado del mundo no es una orden para tu casa.
+  static bool asksYou(Situation s, String home) =>
+      s.tier.index >= ActionTier.prepare.index &&
+      (s.reach >= 2 ||
+          s.places.contains(home) ||
+          s.actions.isNotEmpty ||
+          (s.places.isEmpty && s.tier.index >= ActionTier.act.index));
+
+  /// [coverage]: qué capas se ven, si lo dice otra pieza mejor informada que
+  /// el propio tablero de situaciones.
+  factory TodayModel.of({
+    SituationBoard? board,
+    List<AlertDelivery> deliveries = const [],
+    AlertPrefs? prefs,
+    TodaySeen? seen,
+    List<LayerCoverage>? coverage,
+    required DateTime now,
+  }) {
+    final layers = coverage ?? board?.coverage ?? const <LayerCoverage>[];
+    final home = board?.home ?? 'BE';
+    final open = [
+      for (final s in board?.situations ?? const <Situation>[])
+        if (!s.closed) s,
+    ];
+    final asking = [for (final s in open) if (asksYou(s, home)) s]..sort((a, b) => b.tier.index - a.tier.index);
+    // El último aviso de cada hecho: si se corrigió o se acabó, ya no pide nada.
+    final last = <String, AlertDelivery>{};
+    for (final d in deliveries) {
+      final p = last[d.id];
+      if (p == null || d.at.isAfter(p.at)) last[d.id] = d;
+    }
+    final notices = [
+      for (final d in last.values)
+        if (d.tier.index >= ActionTier.act.index &&
+            (d.kind == DeliveryKind.fresh || d.kind == DeliveryKind.update) &&
+            now.difference(d.at) < (d.immediate ? immediateFor : noticeFor) &&
+            (d.situationId == null || board?.of(d.situationId!) == null))
+          d,
+    ]..sort((a, b) => b.at.compareTo(a.at));
+    final blind = [for (final c in layers) if (c.blind) c];
+    final stale = board != null && now.difference(board.at) > staleAfter;
+    final urgent = notices.isNotEmpty || asking.any((s) => s.tier.index >= ActionTier.act.index);
+    final ask = urgent
+        ? TodayAsk.act
+        : asking.isNotEmpty
+        ? TodayAsk.prepare
+        : board == null
+        ? TodayAsk.waiting
+        : stale || (layers.isNotEmpty && blind.length == layers.length)
+        ? TodayAsk.blind
+        : TodayAsk.nothing;
+    final askingIds = {for (final s in asking) s.id};
+    final shown = [
+      ...asking,
+      for (final s in open)
+        if (!askingIds.contains(s.id) && (prefs?.follows(s) ?? true)) s,
+    ];
+    return TodayModel._(
+      board: board,
+      now: now,
+      prefs: prefs,
+      ask: ask,
+      asking: asking,
+      notices: notices,
+      shown: shown,
+      muted: open.length - shown.length,
+      blind: blind,
+      stale: stale,
+      coverage: layers,
+      layers: _layers(open, layers, prefs),
+      changes: seen == null || board == null ? const [] : _changes(board, open, deliveries, seen),
+      seen: seen,
+    );
+  }
+
+  static List<LayerState> _layers(List<Situation> open, List<LayerCoverage> coverage, AlertPrefs? prefs) {
+    final by = {for (final c in coverage) c.domain: c};
+    final out = [
+      for (final d in SituationDomain.values)
+        LayerState(
+          domain: d,
+          open: open.where((s) => s.domain == d || s.also.contains(d)).length,
+          blindSince: by[d]?.blindSince,
+          known: by.containsKey(d),
+        ),
+    ];
+    // Primero lo que pide atención: algo abierto, a ciegas, lo que sigues.
+    int rank(LayerState l) => l.open > 0
+        ? 0
+        : l.blind
+        ? 1
+        : prefs?.layers.contains(l.domain) ?? false
+        ? 2
+        : l.known
+        ? 3
+        : 4;
+    final order = {for (final (i, l) in out.indexed) l: i};
+    out.sort((a, b) => rank(a) != rank(b) ? rank(a) - rank(b) : order[a]! - order[b]!);
+    return out;
+  }
+
+  static List<TodayChange> _changes(
+    SituationBoard board,
+    List<Situation> open,
+    List<AlertDelivery> deliveries,
+    TodaySeen seen,
+  ) {
+    final out = <TodayChange>[];
+    for (final s in open) {
+      final was = seen.situations[s.id];
+      if (was == null) {
+        out.add(TodayChange(kind: ChangeKind.fresh, title: s.title, detail: s.tier.label, situationId: s.id));
+      } else if (s.tier.index != was.$1) {
+        final from = ActionTier.values[was.$1.clamp(0, ActionTier.values.length - 1)];
+        out.add(
+          TodayChange(
+            kind: s.tier.index > was.$1 ? ChangeKind.up : ChangeKind.down,
+            title: s.title,
+            detail: 'de «${from.label}» a «${s.tier.label}»',
+            situationId: s.id,
+          ),
+        );
+      } else if (s.version > was.$2) {
+        out.add(TodayChange(kind: ChangeKind.updated, title: s.title, situationId: s.id));
+      }
+    }
+    for (final s in board.closed) {
+      if (seen.situations.containsKey(s.id)) {
+        out.add(TodayChange(kind: ChangeKind.over, title: s.title, situationId: s.id));
+      }
+    }
+    final ids = <String>{};
+    for (final d in deliveries) {
+      if (!d.at.isAfter(seen.at) || !ids.add(d.id)) continue;
+      if (d.kind == DeliveryKind.correction) {
+        out.add(TodayChange(kind: ChangeKind.corrected, title: d.title, detail: d.body, situationId: d.situationId));
+      } else if (d.kind == DeliveryKind.allClear && !out.any((c) => c.situationId != null && c.situationId == d.situationId)) {
+        out.add(TodayChange(kind: ChangeKind.over, title: d.title, situationId: d.situationId));
+      }
+    }
+    return out;
+  }
+
+  /// No todo se ve (o no se sabe): la calma lleva siempre su condición.
+  bool get partial => stale || blind.isNotEmpty || coverage.isEmpty;
+
+  /// Una sola frase grande.
+  String get headline => switch (ask) {
+    TodayAsk.waiting => 'Aún no sabemos si tienes que hacer algo',
+    TodayAsk.blind => 'Vamos a ciegas: no podemos decirte si pasa algo',
+    TodayAsk.nothing => partial ? 'Por lo que vemos, hoy no tienes que hacer nada' : 'Hoy no tienes que hacer nada',
+    TodayAsk.prepare => asking.length == 1 ? 'Conviene preparar una cosa' : 'Conviene preparar ${asking.length} cosas',
+    TodayAsk.act => 'Haz esto ahora',
+  };
+
+  /// Qué hacer, justo debajo, cuando hay algo que hacer.
+  List<String> get steps {
+    if (notices.isNotEmpty && (asking.isEmpty || asking.first.tier.index < ActionTier.act.index)) {
+      return [notices.first.body];
+    }
+    if (asking.isEmpty) return const [];
+    if (ask == TodayAsk.prepare) {
+      return [for (final s in asking.take(3)) s.actions.firstOrNull ?? s.title];
+    }
+    final s = asking.first;
+    if (s.actions.isNotEmpty) return s.actions.take(3).toList();
+    return [
+      s.tier == ActionTier.official
+          ? 'Sigue las instrucciones de las autoridades: BE-Alert, radio y televisión públicas.'
+          : 'Abre la situación y mira qué pasa antes de salir o moverte.',
+    ];
+  }
+
+  /// Qué se está mirando, en una línea.
+  String get watching {
+    final b = board;
+    if (b == null) return 'Centinela está leyendo sus fuentes por primera vez. Tarda unos minutos.';
+    final at = SituationText.ago(b.at, now);
+    if (stale) return 'Lo último que sabemos es de $at. Desde entonces no ha llegado nada: no lo tomes como calma.';
+    if (coverage.isEmpty) return 'No sabemos qué capas se están viendo ahora mismo. Última vuelta, $at.';
+    final ok = coverage.length - blind.length;
+    return 'Vemos $ok de ${coverage.length} capas. Última vuelta, $at.';
+  }
+
+  /// Qué capas van a ciegas, desde cuándo, y qué significa.
+  String? get blindText {
+    if (blind.isEmpty) return null;
+    final list = [
+      for (final c in blind.take(4)) '${c.domain.label}, desde ${SituationText.clock(c.blindSince!, now)}',
+      if (blind.length > 4) 'y ${blind.length - 4} capas más',
+    ];
+    return '${list.join('; ')}. Que ahí no salga nada no significa que esté en calma.';
+  }
+
+  /// El parte hablado: entre 30 y 60 segundos.
+  List<String> spoken({String Function(String)? es}) {
+    String t(String s) => es?.call(s) ?? s;
+    String end(String s) => RegExp(r'[.!?]$').hasMatch(s) ? s : '$s.';
+    final out = <String>[end(headline)];
+    if (ask == TodayAsk.act || ask == TodayAsk.prepare) {
+      for (final s in steps.take(2)) {
+        out.add(end(s));
+      }
+    }
+    out.add(watching);
+    if (blind.isNotEmpty) {
+      out.add(
+        'A ciegas: ${[for (final c in blind.take(3)) c.domain.label.toLowerCase()].join(', ')}. '
+        'Que ahí no salga nada no significa que esté en calma.',
+      );
+    }
+    if (board != null) {
+      if (shown.isEmpty) {
+        out.add('No hay ninguna situación abierta en lo que sigues.');
+      } else {
+        out.add(shown.length == 1 ? 'Hay una situación abierta.' : 'Hay ${shown.length} situaciones abiertas.');
+        for (final s in shown.take(3)) {
+          out.add('${end(t(s.title))} ${SituationText.trend(s.trend)}. ${end(SituationText.touch(s))}');
+        }
+      }
+      if (board!.weak.isNotEmpty) {
+        out.add('Además hay ${board!.weak.length} señales débiles sin confirmar, que no piden nada.');
+      }
+    }
+    return _cap(out, 140);
+  }
+
+  /// Recorta por frases enteras: unas 140 palabras son un minuto escaso.
+  static List<String> _cap(List<String> parts, int words) {
+    var n = 0;
+    final out = <String>[];
+    for (final p in parts) {
+      n += p.split(RegExp(r'\s+')).length;
+      if (n > words && out.isNotEmpty) break;
+      out.add(p);
+    }
+    return out;
+  }
+}
+
+/// El resumen de la mañana, escrito desde las situaciones (no desde titulares).
+abstract final class MorningText {
+  static String of(SituationBoard b, DateTime now, {AlertPrefs? prefs, String Function(String)? es}) {
+    final m = TodayModel.of(board: b, prefs: prefs, now: now);
+    String t(String s) => es?.call(s) ?? s;
+    final first = m.shown.firstOrNull;
+    return [
+      '${m.headline}.',
+      if (first != null)
+        m.shown.length == 1
+            ? 'Hay una situación abierta: ${t(first.title)}.'
+            : 'Hay ${m.shown.length} situaciones abiertas. La principal: ${t(first.title)}.'
+      else if (m.ask != TodayAsk.blind)
+        'No hay situaciones abiertas en lo que sigues.',
+      if (m.blind.isNotEmpty)
+        'A ciegas: ${[for (final c in m.blind.take(3)) c.domain.label.toLowerCase()].join(', ')}'
+            '${m.blind.length > 3 ? ' y ${m.blind.length - 3} más' : ''}.',
+      if (m.stale) 'Los datos son de ${SituationText.ago(b.at, now)}.',
+    ].join(' ');
+  }
+}

@@ -123,6 +123,7 @@ class WatchStore {
           'err': h.lastError,
           'f': h.failures,
           'n': h.observations24h,
+          'e': ?h.every?.inMinutes,
         },
     },
     'alerted': {
@@ -160,6 +161,7 @@ class WatchStore {
         lastError: h['err'] as String?,
         failures: (h['f'] as num?)?.toInt() ?? 0,
         observations24h: (h['n'] as num?)?.toInt() ?? 0,
+        every: h['e'] is num ? Duration(minutes: (h['e'] as num).toInt()) : null,
       );
     }
     for (final e in ((j['alerted'] as Map?) ?? const {}).entries) {

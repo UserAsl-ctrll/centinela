@@ -5,6 +5,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import io.flutter.embedding.android.FlutterActivity
@@ -13,6 +14,9 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private var pendingPermission: MethodChannel.Result? = null
+
+    /** La situación de la notificación que se acaba de tocar, hasta que Dart la recoja. */
+    private var opens: String? = null
 
     /** Usa el motor creado por [CentinelaApplication] y no lo destruye al cerrarse. */
     override fun getCachedEngineId(): String = CentinelaApplication.ENGINE_ID
@@ -23,12 +27,51 @@ class MainActivity : FlutterActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "centinela/activity").setMethodCallHandler { call, result ->
             when (call.method) {
                 "requestNotificationPermission" -> requestNotifications(result)
+                "takeOpens" -> {
+                    result.success(opens)
+                    opens = null
+                }
                 "requestNearbyWifi" -> requestNearbyWifi(result)
                 "batteryExempt" -> result.success(batteryExempt())
                 "requestBatteryExemption" -> requestBatteryExemption(result)
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        // Al girar la pantalla el intent es el mismo: solo cuenta la primera vez.
+        if (savedInstanceState == null) opens = intent?.getStringExtra(EXTRA_OPENS)
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        intent.getStringExtra(EXTRA_OPENS)?.let { opens = it }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        Vigil.screenVisible = true
+    }
+
+    /**
+     * Con la app delante, Android deja arrancar el servicio siempre: si estaba
+     * parado vuelve, y si arrancó solo al encender el móvil recupera la ubicación.
+     */
+    override fun onResume() {
+        super.onResume()
+        if (!Vigil.wanted(this)) return
+        try {
+            Vigil.start(this)
+        } catch (_: Exception) {
+            Notifications.askToOpen(this)
+        }
+    }
+
+    override fun onStop() {
+        Vigil.screenVisible = false
+        super.onStop()
     }
 
     /** El motor sobrevive a la actividad: soltamos el canal para no retenerla. */
@@ -101,6 +144,7 @@ class MainActivity : FlutterActivity() {
     }
 
     companion object {
+        const val EXTRA_OPENS = "opens"
         private const val REQUEST_NOTIFICATIONS = 4711
         private const val REQUEST_NEARBY_WIFI = 4712
     }

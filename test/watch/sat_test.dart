@@ -97,6 +97,14 @@ void main() {
       expect(Gibs.usable(Gibs.trueColor30m, 20), isTrue);
       expect(Gibs.pixels(Gibs.trueColorDaily, 200), 512);
       expect(Gibs.pixels(Gibs.nightLightsRaw, 60, min: 64), 80);
+      expect([
+        Gibs.trueColorDaily,
+        Gibs.trueColorBackup,
+        Gibs.nightLights,
+        Gibs.nightLightsRaw,
+        Gibs.fires,
+        Gibs.firesBackup,
+      ].where((l) => RegExp('SNPP|Terra|ENCC').hasMatch(l)), isEmpty, reason: 'satélites que ya no publican');
       expect(Gibs.pixels(Gibs.nightLightsRaw, 20), isNull, reason: 'caja pequeña para 750 m');
     });
 
@@ -196,6 +204,20 @@ void main() {
       final full = MemoryPuStore()..meter.spend(now, Cdse.monthlyUnits);
       final s = service({}, keys: cdse, units: full);
       expect((await s.copernicus(CdseView.radar, 50, 4, now, now)).issue, ImageryIssue.quota);
+    });
+
+    test('sin la capa de incendios la foto sale igual, con otra fuente', () async {
+      const xml = '<ServiceExceptionReport><ServiceException>layer &#39;x&#39; cannot be found</ServiceException></ServiceExceptionReport>';
+      expect(Gibs.serviceError(xml), "layer 'x' cannot be found");
+      final a = Uri.parse('https://x.org/a'), b = Uri.parse('https://x.org/b');
+      final s = service({'$a': xml, '$b': png});
+      final i = await s.firstOf([(a, 'con incendios'), (b, 'sin incendios')]);
+      expect(i.ok, isTrue);
+      expect(i.caption, 'sin incendios');
+      final none = await s.firstOf([(a, 'A'), (a, 'B')]);
+      expect(none.detail, SatService.notPublished);
+      expect(SatService.isBlank(Uint8List.fromList([0, 0, 0, 255, 1, 1, 1, 255])), isTrue);
+      expect(SatService.isBlank(Uint8List.fromList([0, 0, 0, 255, 90, 80, 10, 255])), isFalse);
     });
 
     test('GIBS: si llega XML en vez de imagen, cuenta el motivo', () async {

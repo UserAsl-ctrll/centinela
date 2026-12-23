@@ -1,0 +1,821 @@
+{
+ "version": "2026-12-23",
+ "rates": [
+  {
+   "id": "quake8",
+   "q": "¿Habrá un terremoto de magnitud 8 o más en algún lugar del mundo?",
+   "k": 27,
+   "from": "2000-01-01",
+   "to": "2021-12-31",
+   "days": 365,
+   "probe": 90,
+   "source": "USGS, tabla anual 2000–2021",
+   "url": "https://www.usgs.gov/programs/earthquake-hazards/lists-maps-and-statistics",
+   "checked": "2026-12-23",
+   "fact": "27 terremotos en 22 años",
+   "rule": {
+    "kind": "quake",
+    "min": 8,
+    "feed": "usgs",
+    "memory": 1
+   },
+   "match": {
+    "domains": [
+     "natural"
+    ],
+    "words": [
+     "magnitud 8",
+     "magnitude 8"
+    ]
+   }
+  },
+  {
+   "id": "quake_deadly",
+   "q": "¿Morirán más de mil personas por terremotos en el mundo en un año?",
+   "k": 15,
+   "n": 20,
+   "step": 365,
+   "from": "2000-01-01",
+   "to": "2019-12-31",
+   "days": 365,
+   "source": "USGS, tabla anual 2000–2019",
+   "url": "https://www.usgs.gov/programs/earthquake-hazards/lists-maps-and-statistics",
+   "checked": "2026-12-23",
+   "fact": "15 de 20 años",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "natural"
+    ],
+    "words": [
+     "víctimas del terremoto",
+     "earthquake death"
+    ]
+   }
+  },
+  {
+   "id": "quake7",
+   "q": "¿Habrá un terremoto de magnitud 7 o más en algún lugar del mundo?",
+   "k": 330,
+   "from": "2000-01-01",
+   "to": "2021-12-31",
+   "days": 30,
+   "probe": 7,
+   "source": "USGS, tabla anual 2000–2021",
+   "url": "https://www.usgs.gov/programs/earthquake-hazards/lists-maps-and-statistics",
+   "checked": "2026-12-23",
+   "fact": "330 terremotos en 22 años",
+   "rule": {
+    "kind": "quake",
+    "min": 7,
+    "feed": "usgs",
+    "memory": 1
+   },
+   "match": {
+    "domains": [
+     "natural"
+    ],
+    "words": [
+     "terremoto",
+     "sismo",
+     "seísmo",
+     "earthquake",
+     "séisme",
+     "aardbeving",
+     "erdbeben"
+    ]
+   }
+  },
+  {
+   "id": "geomag5",
+   "q": "¿Habrá una tormenta geomagnética extrema (G5)?",
+   "k": 4,
+   "from": "2000-01-01",
+   "to": "2010-12-31",
+   "cluster": 2,
+   "days": 365,
+   "probe": 90,
+   "source": "NOAA, escalas de clima espacial",
+   "url": "https://www.spaceweather.gov/noaa-scales-explanation",
+   "checked": "2026-12-23",
+   "fact": "4 días por ciclo solar de 11 años",
+   "note": "Los días de tormenta vienen juntos: contamos una tormenta por cada dos días (supuesto nuestro). La frecuencia sube y baja con el ciclo solar de 11 años.",
+   "rule": {
+    "kind": "swpc",
+    "scale": "G",
+    "min": 5,
+    "feed": "swpc",
+    "memory": 1
+   },
+   "match": {
+    "domains": [
+     "space"
+    ],
+    "words": [
+     "g5"
+    ]
+   }
+  },
+  {
+   "id": "geomag4",
+   "q": "¿Habrá una tormenta geomagnética severa o peor (G4 o G5)?",
+   "k": 64,
+   "from": "2000-01-01",
+   "to": "2010-12-31",
+   "cluster": 2,
+   "days": 90,
+   "probe": 30,
+   "source": "NOAA, escalas de clima espacial",
+   "url": "https://www.spaceweather.gov/noaa-scales-explanation",
+   "checked": "2026-12-23",
+   "fact": "60 días G4 y 4 días G5 por ciclo solar de 11 años",
+   "note": "Los días de tormenta vienen juntos: contamos una tormenta por cada dos días (supuesto nuestro). La frecuencia sube y baja con el ciclo solar de 11 años.",
+   "rule": {
+    "kind": "swpc",
+    "scale": "G",
+    "min": 4,
+    "feed": "swpc",
+    "memory": 1
+   },
+   "match": {
+    "domains": [
+     "space"
+    ],
+    "words": [
+     "g4",
+     "geomagn"
+    ]
+   }
+  },
+  {
+   "id": "radio3",
+   "q": "¿Habrá un apagón de radio fuerte por una erupción solar (R3 o más)?",
+   "k": 148,
+   "from": "2000-01-01",
+   "to": "2010-12-31",
+   "cluster": 2,
+   "days": 30,
+   "probe": 7,
+   "source": "NOAA, escalas de clima espacial",
+   "url": "https://www.spaceweather.gov/noaa-scales-explanation",
+   "checked": "2026-12-23",
+   "fact": "140 días R3 y 8 días R4 por ciclo solar de 11 años",
+   "note": "Los días de tormenta vienen juntos: contamos una tormenta por cada dos días (supuesto nuestro). La frecuencia sube y baja con el ciclo solar de 11 años.",
+   "rule": {
+    "kind": "swpc",
+    "scale": "R",
+    "min": 3,
+    "feed": "swpc",
+    "memory": 1
+   },
+   "match": {
+    "domains": [
+     "space"
+    ],
+    "words": [
+     "radio",
+     "r3",
+     "erupción solar",
+     "solar flare"
+    ]
+   }
+  },
+  {
+   "id": "radiation3",
+   "q": "¿Habrá una tormenta de radiación solar fuerte (S3 o más)?",
+   "k": 13,
+   "from": "2000-01-01",
+   "to": "2010-12-31",
+   "days": 365,
+   "probe": 90,
+   "source": "NOAA, escalas de clima espacial",
+   "url": "https://www.spaceweather.gov/noaa-scales-explanation",
+   "checked": "2026-12-23",
+   "fact": "10 tormentas S3 y 3 S4 por ciclo solar de 11 años",
+   "note": "La frecuencia sube y baja con el ciclo solar de 11 años.",
+   "rule": {
+    "kind": "swpc",
+    "scale": "S",
+    "min": 3,
+    "feed": "swpc",
+    "memory": 1
+   },
+   "match": {
+    "domains": [
+     "space"
+    ],
+    "words": [
+     "radiación solar",
+     "s3",
+     "s4"
+    ]
+   }
+  },
+  {
+   "id": "geomag3",
+   "q": "¿Habrá una tormenta geomagnética fuerte o peor (G3 o más)?",
+   "k": 194,
+   "from": "2000-01-01",
+   "to": "2010-12-31",
+   "cluster": 2,
+   "days": 30,
+   "probe": 7,
+   "source": "NOAA, escalas de clima espacial",
+   "url": "https://www.spaceweather.gov/noaa-scales-explanation",
+   "checked": "2026-12-23",
+   "fact": "130 días G3, 60 G4 y 4 G5 por ciclo solar de 11 años",
+   "note": "Los días de tormenta vienen juntos: contamos una tormenta por cada dos días (supuesto nuestro). La frecuencia sube y baja con el ciclo solar de 11 años.",
+   "rule": {
+    "kind": "swpc",
+    "scale": "G",
+    "min": 3,
+    "feed": "swpc",
+    "memory": 1
+   },
+   "match": {
+    "domains": [
+     "space"
+    ]
+   }
+  },
+  {
+   "id": "baltic_cable",
+   "q": "¿Habrá un corte nuevo de un cable o gasoducto submarino en el Báltico?",
+   "k": 6,
+   "from": "2022-01-01",
+   "to": "2026-12-22",
+   "days": 90,
+   "source": "Triple Frontiers, investigación con fechas (18-11-2026)",
+   "url": "https://www.triplefrontiers.com/investigations/baltic-sea-cable-cuts-investigations/",
+   "checked": "2026-12-23",
+   "fact": "6 episodios: oct 2023, nov y dic 2024, ene 2025, 31 dic 2025 y 2 ene 2026",
+   "note": "No todos son sabotajes: en varios casos la investigación no lo probó. Se cuenta desde enero de 2022.",
+   "rule": {
+    "kind": "east",
+    "dim": "seabed",
+    "feed": "east",
+    "memory": 20
+   },
+   "match": {
+    "domains": [
+     "hybrid",
+     "energy",
+     "military"
+    ],
+    "words": [
+     "cable",
+     "gasoduct",
+     "pipeline",
+     "kabel",
+     "câble",
+     "submarin",
+     "undersea",
+     "balticconnector",
+     "estlink"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "drone_airport_be",
+   "q": "¿Se parará el tráfico de un aeropuerto belga por drones?",
+   "k": 2,
+   "n": 23,
+   "step": 30,
+   "from": "2025-01-01",
+   "to": "2026-11-30",
+   "days": 30,
+   "source": "Aviation24.be, archivo de skeyes",
+   "url": "https://www.aviation24.be/category/air-traffic-control/skeyes/",
+   "checked": "2026-12-23",
+   "fact": "2 de 23 meses con cierres",
+   "note": "Vienen en rachas (4 a 9 de noviembre de 2025; 11 a 16 de septiembre de 2026): contamos meses con algún cierre.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "hybrid",
+     "military",
+     "energy"
+    ],
+    "words": [
+     "dron",
+     "drone"
+    ],
+    "places": [
+     "BE"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "ddos_be",
+   "q": "¿Habrá otra campaña coordinada de ataques que saturen webs públicas belgas?",
+   "k": 5,
+   "from": "2025-01-01",
+   "to": "2025-12-31",
+   "days": 30,
+   "source": "Centro de Ciberseguridad de Bélgica (CCB), informe de 2025",
+   "url": "https://ccb.belgium.be/news/more-attacks-more-reporting-belgiums-cyber-reality-2025",
+   "checked": "2026-12-23",
+   "fact": "5 campañas de NoName057(16) en 2025",
+   "note": "Un solo año de datos: el margen es ancho. Suelen durar horas y no roban datos.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "cyber"
+    ],
+    "words": [
+     "ddos",
+     "saturac",
+     "noname",
+     "denegación de servicio",
+     "denial of service"
+    ],
+    "places": [
+     "BE"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "strike_be",
+   "q": "¿Habrá una jornada nacional de huelga o de acción sindical en Bélgica?",
+   "k": 11,
+   "from": "2025-01-01",
+   "to": "2026-11-23",
+   "days": 30,
+   "source": "Travelers Today, 23-11-2026 («11.ª jornada nacional»)",
+   "url": "https://www.travelerstoday.com/articles/61385/20261123/belgian-air-traffic-strike-grounds-brussels-charleroi-flights-most-monday-during-national-protest.htm",
+   "checked": "2026-12-23",
+   "fact": "11 jornadas en 23 meses",
+   "note": "Se convocan con semanas de antelación: si ya hay fecha, mira la fecha, no este número.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "social",
+     "political",
+     "economic"
+    ],
+    "words": [
+     "huelga",
+     "grève",
+     "staking",
+     "strike"
+    ],
+    "places": [
+     "BE"
+    ]
+   }
+  },
+  {
+   "id": "kmi_red",
+   "q": "¿Pondrá el KMI/IRM alguna provincia belga en código rojo?",
+   "k": 7,
+   "from": "2017-01-01",
+   "to": "2026-12-22",
+   "days": 90,
+   "source": "Redactie24 (uno al año de 2017 a 2022) y Belmeteo (junio de 2026)",
+   "url": "https://www.redactie24.be/natuur-en-weer/kmi-voorspelt-onheil-meer-code-rood-158034",
+   "checked": "2026-12-23",
+   "fact": "7 avisos rojos en 10 años",
+   "note": "La mayoría son por calor, así que en verano es más probable y en invierno menos. De 2023 a 2025 no hemos encontrado ninguno, pero no hay lista oficial.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "natural"
+    ],
+    "words": [
+     "código rojo",
+     "aviso rojo",
+     "code rood",
+     "code rouge",
+     "kmi",
+     "irm"
+    ],
+    "places": [
+     "BE"
+    ]
+   }
+  },
+  {
+   "id": "heatwave_be",
+   "q": "¿Habrá una ola de calor en Uccle (Bruselas)?",
+   "k": 12,
+   "n": 20,
+   "step": 365,
+   "from": "2006-01-01",
+   "to": "2025-12-31",
+   "days": 365,
+   "source": "MeteoBelgië, olas de calor en Uccle desde 1901",
+   "url": "https://www.meteobelgie.be/klimatologie/artikels-en-dossiers/het-weer-begrijpen/2442-hittegolven-in-belgie-sinds-1901",
+   "checked": "2026-12-23",
+   "fact": "12 de los últimos 20 años",
+   "note": "Cuentan los años con alguna ola de calor, no cuántas. En la última década son más frecuentes que en la anterior, así que puede quedarse corta.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "natural"
+    ],
+    "words": [
+     "ola de calor",
+     "hittegolf",
+     "canicule",
+     "heatwave",
+     "heat wave"
+    ],
+    "places": [
+     "BE"
+    ]
+   }
+  },
+  {
+   "id": "blackout_eu",
+   "q": "¿Habrá un apagón de red que deje sin luz a más de un millón de personas en la UE o el Reino Unido?",
+   "k": 7,
+   "from": "2003-01-01",
+   "to": "2026-12-21",
+   "days": 90,
+   "source": "Wikipedia, lista de grandes apagones",
+   "url": "https://en.wikipedia.org/wiki/List_of_major_power_outages",
+   "checked": "2026-12-23",
+   "fact": "7 en 24 años (Suecia y Dinamarca, Italia, Grecia, red europea de 2006, Países Bajos, Reino Unido e Iberia 2025)",
+   "note": "Solo fallos de la red; no cuenta los temporales ni Turquía, Rusia o Ucrania.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "energy"
+    ],
+    "words": [
+     "apagón",
+     "apagon",
+     "blackout",
+     "power outage",
+     "stroomuitval",
+     "panne de courant",
+     "stromausfall"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "terror_be",
+   "q": "¿Habrá un atentado con muertos en Bélgica?",
+   "k": 4,
+   "from": "2010-01-01",
+   "to": "2023-12-31",
+   "days": 365,
+   "source": "Wikipedia, terrorismo en Bélgica",
+   "url": "https://en.wikipedia.org/wiki/Terrorism_in_Belgium",
+   "checked": "2026-12-23",
+   "fact": "4 en 14 años",
+   "note": "La lista termina en 2023. Falta el del Museo Judío de 2014, que la página nombra sin dar víctimas: el número real es algo mayor.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "hybrid",
+     "political",
+     "social"
+    ],
+    "words": [
+     "atentado",
+     "terror",
+     "attentat",
+     "aanslag"
+    ],
+    "places": [
+     "BE"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "terror_eu",
+   "q": "¿Habrá un atentado con 10 muertos o más en la UE o el Reino Unido?",
+   "k": 8,
+   "from": "2010-01-01",
+   "to": "2026-12-07",
+   "days": 365,
+   "source": "Wikipedia, terrorismo en Europa",
+   "url": "https://en.wikipedia.org/wiki/Terrorism_in_Europe",
+   "checked": "2026-12-23",
+   "fact": "8 en 17 años",
+   "note": "Siete de los ocho fueron entre 2015 y 2017: no se reparten por igual.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "hybrid",
+     "political",
+     "social"
+    ],
+    "words": [
+     "atentado",
+     "terror",
+     "attentat",
+     "aanslag"
+    ]
+   }
+  },
+  {
+   "id": "nuke_test",
+   "q": "¿Hará algún país una prueba nuclear?",
+   "k": 6,
+   "from": "2000-01-01",
+   "to": "2026-11-30",
+   "days": 365,
+   "source": "Wikipedia, lista de pruebas nucleares",
+   "url": "https://en.wikipedia.org/wiki/List_of_nuclear_weapons_tests",
+   "checked": "2026-12-23",
+   "fact": "6 en 27 años",
+   "note": "Las seis son de Corea del Norte, la última en 2017: nueve años seguidos sin ninguna.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "cbrn",
+     "military"
+    ],
+    "words": [
+     "prueba nuclear",
+     "nuclear test",
+     "kernproef",
+     "essai nucléaire"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "pheic",
+   "q": "¿Declarará la OMS una emergencia sanitaria internacional nueva?",
+   "k": 9,
+   "from": "2007-06-15",
+   "to": "2026-12-21",
+   "days": 365,
+   "source": "Wikipedia, emergencias de salud pública internacionales",
+   "url": "https://en.wikipedia.org/wiki/PHEIC",
+   "checked": "2026-12-23",
+   "fact": "9 en 19,5 años (la última, ébola Bundibugyo, el 16-5-2026)",
+   "note": "Se cuenta desde que entró en vigor el reglamento sanitario actual (2007).",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "health",
+     "cbrn"
+    ],
+    "words": [
+     "emergencia internacional",
+     "brote",
+     "outbreak",
+     "epidemia",
+     "épidémie",
+     "ébola",
+     "ebola",
+     "mpox",
+     "gripe aviar",
+     "bird flu"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "ines4",
+   "q": "¿Habrá en algún lugar del mundo un accidente nuclear o radiológico de nivel 4 o más (escala INES)?",
+   "k": 3,
+   "from": "1990-01-01",
+   "to": "2026-11-09",
+   "days": 365,
+   "source": "Wikipedia, escala INES",
+   "url": "https://en.wikipedia.org/wiki/International_Nuclear_Event_Scale",
+   "checked": "2026-12-23",
+   "fact": "3 en 37 años",
+   "note": "En todo el mundo: Tokaimura 1999, Mayapuri 2010 y Fukushima 2011.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "cbrn",
+     "energy"
+    ],
+    "words": [
+     "accidente nuclear",
+     "nuclear accident",
+     "radiactiv",
+     "radioactiv",
+     "kerncentrale",
+     "centrale nucléaire",
+     "central nuclear",
+     "nuclear plant",
+     "zaporiyia",
+     "zaporizhzhia"
+    ]
+   }
+  },
+  {
+   "id": "nato4",
+   "q": "¿Pedirá un aliado consultas por el artículo 4 de la OTAN?",
+   "k": 9,
+   "from": "2000-01-01",
+   "to": "2026-12-22",
+   "days": 365,
+   "source": "OTAN, página del artículo 4",
+   "url": "https://www.nato.int/cps/en/natohq/topics_49187.htm",
+   "checked": "2026-12-23",
+   "fact": "9 veces desde 2000",
+   "note": "Es una reunión para hablar, no una guerra. En 1949–1999 no se usó nunca.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "military",
+     "political",
+     "hybrid"
+    ],
+    "words": [
+     "artículo 4",
+     "article 4",
+     "artikel 4"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "coup",
+   "q": "¿Triunfará un golpe de Estado en algún país del mundo?",
+   "k": 26,
+   "from": "2010-01-01",
+   "to": "2026-12-07",
+   "days": 90,
+   "source": "Wikipedia, golpes de Estado desde 2010",
+   "url": "https://en.wikipedia.org/wiki/List_of_coups_and_coup_attempts_since_2010",
+   "checked": "2026-12-23",
+   "fact": "26 en 17 años",
+   "note": "Sin contar territorios no reconocidos, la toma de Trípoli de 2011 ni la captura de Maduro.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "political"
+    ],
+    "words": [
+     "golpe",
+     "coup",
+     "junta militar",
+     "staatsgreep",
+     "putsch"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "nato_russia",
+   "q": "¿Derribará un país de la OTAN un avión ruso, o morirán militares en un choque directo entre ambos?",
+   "k": 1,
+   "from": "1991-12-26",
+   "to": "2026-12-21",
+   "days": 365,
+   "source": "Wikipedia, derribo del Su-24 de 2015",
+   "url": "https://en.wikipedia.org/wiki/2015_Russian_Sukhoi_Su-24_shootdown",
+   "checked": "2026-12-23",
+   "fact": "1 en 35 años (Turquía, 2015)",
+   "note": "Un solo caso en 35 años: el margen es enorme y la situación de hoy no es la de entonces.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "military"
+    ],
+    "words": [
+     "derriba",
+     "shot down",
+     "shoots down",
+     "su-24",
+     "choque directo entre"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "airspace_new",
+   "q": "¿Avisará EASA a las aerolíneas de una zona de conflicto nueva?",
+   "k": 12,
+   "from": "2025-01-01",
+   "to": "2026-10-27",
+   "cluster": 1.5,
+   "days": 90,
+   "probe": 30,
+   "source": "EASA, lista de boletines de zona de conflicto",
+   "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs",
+   "checked": "2026-12-23",
+   "fact": "12 boletines nuevos entre enero de 2025 y octubre de 2026",
+   "note": "Varios boletines salen a la vez por la misma crisis: contamos uno por cada 1,5.",
+   "rule": {
+    "kind": "newItem",
+    "feed": "easa",
+    "memory": 365
+   },
+   "match": {
+    "domains": [
+     "military",
+     "political"
+    ],
+    "words": [
+     "espacio aéreo",
+     "airspace",
+     "easa",
+     "cierre aéreo",
+     "luchtruim",
+     "espace aérien"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "us_departure",
+   "q": "¿Ordenará EE. UU. salir a su personal de una embajada o consulado más?",
+   "k": 19,
+   "from": "2021-01-01",
+   "to": "2026-12-22",
+   "days": 90,
+   "probe": 30,
+   "source": "The Daily Signal (lista hasta marzo de 2024) y nuestro libro de casos",
+   "url": "https://www.dailysignal.com/2024/03/18/biden-sets-record-for-most-embassy-evacuations/",
+   "checked": "2026-12-23",
+   "fact": "al menos 19 episodios desde 2021",
+   "note": "Es un mínimo: solo contamos las que hemos podido comprobar con fecha.",
+   "rule": {
+    "kind": "newItem",
+    "feed": "state",
+    "suffix": ":od",
+    "memory": 365
+   },
+   "match": {
+    "domains": [
+     "military",
+     "political"
+    ],
+    "words": [
+     "embajada",
+     "embassy",
+     "evacua",
+     "ambassade",
+     "salida ordenada",
+     "ordered departure"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "interstate_war",
+   "q": "¿Empezará en algún lugar del mundo una guerra nueva entre Estados, con más de mil muertos en combate?",
+   "k": 8,
+   "from": "2000-01-01",
+   "to": "2026-11-09",
+   "days": 365,
+   "source": "Wikipedia, guerras entre Estados desde 1945",
+   "url": "https://en.wikipedia.org/wiki/List_of_interstate_wars_since_1945",
+   "checked": "2026-12-23",
+   "fact": "8 en 27 años, en todo el mundo",
+   "note": "En todo el mundo, no en Europa. Contamos: 2000, 2001, 2003, 2014, 2020, 2022, 2025 y 2026. No dice nada sobre Bélgica.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "military"
+    ],
+    "words": [
+     "guerra entre",
+     "invasión",
+     "invasion",
+     "invasie",
+     "declara la guerra",
+     "declares war"
+    ]
+   }
+  }
+ ]
+}

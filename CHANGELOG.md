@@ -3,6 +3,37 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.64.0: situaciones, un solo mostrador y pronósticos con nota (23-12-2026)
+
+- **Hoy cambia de pregunta:** «¿Tengo que hacer algo?». Enseña situaciones
+  estratégicas, no noticias de cada país: cómo de probable, cómo de seguros estamos,
+  qué más podría ser, qué no se ve, cómo te podría afectar y qué hacer.
+- **Un solo mostrador de avisos.** Antes había cuatro caminos, y a partir del tercer
+  aviso del día los demás no sonaban nunca. Ahora nada se pierde: lo que no cabe espera
+  turno. Suena lo oficial y lo que sostienen dos orígenes independientes.
+- **Diez medios que copian una agencia cuentan como uno.**
+- **«Vigilando a ciegas»:** si una capa se queda sin fuentes, se dice. Silencio no es calma.
+- **Vigila sola tras reiniciar el móvil**, sin abrir la app.
+- **Pronósticos con nota:** 26 frecuencias contadas con su fuente y su margen, y un libro
+  que comprueba si se cumplieron. Las reglas que intentan adelantarse a un conflicto se
+  probaron con 13 crisis y 27 falsas alarmas: ninguna llega al 95 %, así que no suenan
+  solas (docs/RETROCESO.md).
+- **Capa química y nuclear:** radiación en Bélgica, Alemania y Finlandia, avisos oficiales
+  de protección civil, brotes, y cambios en los consejos de viaje. Con guía de qué hacer.
+- **Tu familia:** mensaje preparado en cuatro idiomas y «Estoy bien». Nunca se envía solo.
+- **Preparar:** tres tareas por semana como mucho, de la guía oficial de 72 horas.
+- **¿Acierta Centinela?:** los avisos que sonaron y los fallos, a la vista.
+- Tocar un aviso abre su ficha. Se quita la nota del mundo «sobre 10».
+
+## v0.63.1: las imágenes de la NASA vuelven (22-12-2026)
+
+- **Vista amplia y luces de noche:** el satélite Suomi NPP dejó de publicar el 2 de
+  noviembre y Terra llega vacía. Ahora se usa NOAA-21, con NOAA-20 de reserva.
+- Si falta la capa de incendios, la foto sale igual y lo dice. Un día sin publicar ya no
+  deja un hueco negro: se busca el anterior. «Reintentar» vuelve a pedirlo de verdad.
+- **Detector de apagones:** leía una capa terminada en 2023 y no podía avisar. Ahora mide
+  cada noche y aprende lo normal con las 16 anteriores desde el primer día.
+
 ## v0.63.0: Hoy, noticias en vivo y traductor de verdad (22-12-2026)
 
 - **El traductor funciona.** Al compilar, el optimizador de Android quitaba piezas de
