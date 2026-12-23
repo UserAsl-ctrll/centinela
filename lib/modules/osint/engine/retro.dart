@@ -149,7 +149,7 @@ abstract final class Retro {
       ..writeln()
       ..writeln('- ${crises.length} crisis y ${Quietbook.all.length} épocas en las que hubo miedo o avisos y no pasó nada, con fecha y fuente.')
       ..writeln('- Día a día, con lo que se sabía ese día.')
-      ..writeln('- Acierto: la crisis empieza entre 1 y $horizon días después del aviso. Antes de ese plazo, falsa alarma; el mismo día o después, tarde.')
+      ..writeln('- Acierto: la crisis empieza entre 1 y $horizon días después del aviso. Si tarda más, cuenta como falsa alarma; si avisa el mismo día o después, llegó tarde.')
       ..writeln('- El margen es el intervalo de Jeffreys del 95 %.')
       ..writeln()
       ..writeln('## Resultado por regla')
@@ -172,6 +172,11 @@ abstract final class Retro {
       ..writeln()
       ..writeln('- **Son pocos casos.** El margen es ancho a propósito: con 1 de 1 no se sabe casi nada.')
       ..writeln('- **La muestra no es completa ni al azar.** Las crisis se eligieron por conocidas y las salidas de embajadas, porque encontramos su fecha. La proporción real de falsas alarmas puede ser otra.')
+      ..writeln(
+        '- **Las épocas tranquilas se buscaron por tener una señal** (${_quietAlarms('foresight:possible')} de ${Quietbook.all.length}), '
+        'así que su columna no dice cada cuánto hay falsas alarmas, sino en cuántas de esas la habría dado cada regla. '
+        'Que no pasara nada en $horizon días es una lectura nuestra; en la tabla se dice qué hubo.',
+      )
       ..writeln('- **Casi todo es fuera de Europa.** No sirve para calcular la probabilidad de una guerra en Bélgica.')
       ..writeln('- **Hay reglas sin medir**: la tensión social, el «cambio de régimen» del flanco este y los impactos personales. No hay archivo con el que reproducirlas, así que tampoco suenan por sí solas.')
       ..writeln()

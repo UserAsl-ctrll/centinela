@@ -16,8 +16,10 @@ import 'casebook.dart';
 /// correcto.
 ///
 /// Cómo se eligieron: salidas ordenadas de embajadas de EE. UU. que
-/// encontramos con fecha entre 2012 y 2025, sin quitar ninguna por el
-/// resultado. No es una lista completa ni una muestra al azar.
+/// encontramos con fecha entre 2012 y 2025. No están las que llegaron con la
+/// crisis ya empezada ni las que son parte de una crisis del otro libro
+/// (Bielorrusia en 2022, Chipre y Pakistán en marzo de 2026). No es una lista
+/// completa ni una muestra al azar.
 const quietbookJson = r'''
 [
   {
