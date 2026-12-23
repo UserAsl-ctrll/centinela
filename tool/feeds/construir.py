@@ -86,6 +86,14 @@ FUERA = {
     'haitilibre': 'poco de lo que se busca', 'sixthtone': 'poco de lo que se busca',
     'security-affairs': 'ya hay bastante ciber', 'infosecmag': 'ya hay bastante ciber', 'sophos': 'ya hay bastante ciber',
     'arstechnica': 'ya hay bastante ciber', 'recordedfuture': 'ya hay bastante ciber', 'sentinellabs': 'ya hay bastante ciber',
+    'hungarytoday': 'ya hay bastante de ese país', 'derstandard': 'ya hay bastante de ese país', 'slovakspectator': 'ya hay bastante de ese país',
+    'publico-pt': 'ya hay bastante de ese país', 'rp-pl': 'ya hay bastante de ese país', 'dawn': 'ya hay bastante de ese país',
+    'jakartapost': 'ya hay bastante de ese país', 'koreaherald': 'ya hay bastante de ese país', 'businessstandard': 'ya hay bastante de ese país',
+    'shafaq': 'ya hay bastante de ese país',
+    'world-grain': 'poco de lo que se busca', 'datacenterdynamics': 'poco de lo que se busca', 'luminus': 'poco de lo que se busca',
+    'science-news': 'poco de lo que se busca', 'process': 'poco de lo que se busca', 'khaama': 'poco de lo que se busca',
+    'abna': 'poco de lo que se busca', 'telesur': 'poco de lo que se busca', 'worldbank': 'poco de lo que se busca',
+    'newarab': 'pesa mucho y aporta poco', 'thenational': 'pesa mucho y aporta poco', 'zamaneh': 'pesa mucho y aporta poco',
     'sofiaglobe': 'ya sale Novinite', 'protothema': 'ya sale Kathimerini', 'rigzone': 'poco de lo que se busca',
 }
 IDIOMA = {'osw': 'pl', 'topwar': 'ru', 'mod-ua': 'uk', 'swp': 'de', 'paho': 'es', 'mfa-be': 'nl', 'luminus': 'nl', 'portrotterdam': 'nl'}
@@ -118,6 +126,14 @@ CAPAS = {
     'energy': 'Energía', 'cbrn': 'Química y nuclear', 'health': 'Salud', 'natural': 'Naturaleza', 'space': 'Espacio',
 }
 NIVELES = {'critical': 'Alta', 'normal': 'Normal', 'slow': 'Baja'}
+
+
+def nivel(c, r):
+    # Las que pesan mucho y hay que bajar enteras, pocas veces al día: el tope
+    # de datos es de todas.
+    n = NIVEL.get(c['id'], c['lvl'])
+    whole = r['wire'] / 1024 * (0.35 if r.get('sorted') else 1) * (0.5 if r.get('cond') == 304 else 1)
+    return 'slow' if n == 'normal' and whole > 28 else n
 
 
 def licencia(x):
@@ -159,7 +175,7 @@ def main():
         pub = c['id'] in PUBLICOS
         x = {
             'id': c['id'], 'name': NOMBRE.get(c['id'], c['name']), 'url': r['feed'], 'web': c['site'], 'lang': IDIOMA.get(c['id'], c['lang']),
-            'bloc': c['bloc'], 'cc': c['cc'], 'type': c['type'], 'layers': c['layers'].split(','), 'rel': c['rel'], 'level': NIVEL.get(c['id'], c['lvl']),
+            'bloc': c['bloc'], 'cc': c['cc'], 'type': c['type'], 'layers': c['layers'].split(','), 'rel': c['rel'], 'level': nivel(c, r),
             'lic': licencia({**c}), 'kb': max(1, round(r['wire'] / 1024)), 'n': r['n'], 'c304': r.get('cond') == 304, 'top': bool(r.get('sorted')),
         }
         if c.get('owner'):
@@ -172,13 +188,15 @@ def main():
     head = json.dumps({'v': 1, 'checked': results[0]['at'][:10], 'licenses': LICENCIAS}, ensure_ascii=False)[:-1]
     pathlib.Path(feeds_out).write_text(
         head + ',\n"items": [\n' + ',\n'.join(json.dumps(x, ensure_ascii=False, separators=(',', ':')) for x in items) + '\n]}\n', encoding='utf-8')
-    pathlib.Path(doc_out).write_text(documento(items, dead, results[0]['at'][:10]), encoding='utf-8')
+    pathlib.Path(doc_out).write_text(documento(items, dead, results[0], json.loads(pathlib.Path(sys.argv[2]).with_name('titulares.json').read_text())), encoding='utf-8')
     print(len(items), 'fuentes;', dict(tally))
     print(collections.Counter(x['bloc'] for x in items), collections.Counter(x['level'] for x in items), collections.Counter(x['type'] for x in items))
     print(collections.Counter(l for x in items for l in x['layers']))
 
 
-def documento(items, dead, at):
+def documento(items, dead, result, titles):
+    import gasto
+    at = result['at'][:10]
     C = collections.Counter
     n = len(items)
     pct = lambda k: f'{100 * k / n:.0f} %'
@@ -197,6 +215,13 @@ def documento(items, dead, at):
         'cuenta como «dice», no como prueba.', '',
         '| Tipo | Fuentes |', '|---|---:|', *[f'| {TIPOS[k]} | {v} |' for k, v in t.most_common()], '',
         '| Capa | Fuentes que la miran |', '|---|---:|', *[f'| {CAPAS[k]} | {v} |' for k, v in l.most_common()], '',
+        '## Cuántos datos gasta', '',
+        *gasto.tabla(items, result, titles), '',
+        'Es una simulación con los tamaños y las horas de publicación reales de la sonda (`tool/feeds/gasto.py`), no una medida en un móvil. '
+        'Cuenta 5 kB por abrir cada conexión. El tope lo hace cumplir la app: 36 MB al día con wifi, 15 con datos móviles y 10 con batería baja; '
+        'en modo vigilancia se permite el doble.', '',
+        '**Con el tope de 40 MB no se puede leer todo cada hora.** Las de frecuencia alta se miran cada 15 a 45 minutos; las normales, unas siete '
+        'veces al día, y las lentas, una. Si una normal trae novedades y sobran datos, se mira cada 45 minutos.', '',
         '## Lista', '',
         'Fiabilidad (escala A–F, la misma vara para todos): A, organismo técnico; B, redacción independiente o gobierno contando lo suyo; '
         'C, medio estatal, alineado o con menos controles; D, propaganda o errores frecuentes. «Parte» dice de quién habla en nombre; «pública», '

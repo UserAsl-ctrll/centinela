@@ -25,3 +25,14 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add . && git commit -qm "Resultado de la sonda ($GITHUB_SHA)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" probe-feeds-out
+
+  # El motor de la app, con la red de verdad (se puede lanzar solo, sin sonda).
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter test tool/feeds/en_vivo_test.dart
