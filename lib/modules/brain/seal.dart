@@ -114,7 +114,7 @@ abstract final class Seal {
     final kinds = {for (final c in firm) c.note.kind};
     final rivals = [for (final r in g.clashes) ...r.claims];
     final against = rivals.map(weight).fold(0, (a, b) => a > b ? a : b);
-    final measured = g.claims.any((c) => weight(c) >= 3 && _measured.hasMatch(NewsDesk.fold(c.note.text)));
+    final measured = g.claims.any((c) => weight(c) >= 3 && (c.note.kind == EvidenceKind.measurement || _measured.hasMatch(NewsDesk.fold(c.note.text))));
 
     if (against >= 3 && own <= 1) {
       return (ClaimStanding.contradicted, 'Hay una prueba independiente que dice lo contrario.');

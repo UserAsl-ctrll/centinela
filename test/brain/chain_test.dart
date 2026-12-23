@@ -143,7 +143,9 @@ void main() {
     });
 
     test('quita la cifra inventada y lo que da por hecho sin prueba', () async {
-      final a = await run(FakeModel(good));
+      final stats = ChainStats();
+      final a = await run(FakeModel(good), stats: stats);
+      expect(stats.wroteByAi, isTrue, reason: stats.notes.join('\n'));
       expect(a.what, isNot(contains('40')));
       expect(a.what, isNot(contains('Un barco cortó el cable.')));
       expect(a.what, contains('Rusia lo niega'));
@@ -153,7 +155,7 @@ void main() {
 
     test('la crítica quita la frase señalada; si lo señala todo, no cuenta', () async {
       final a = await run(FakeModel((s, p) => s.contains('Revisas') ? '{"bad":[1]}' : good(s, p)));
-      expect(a.what, isNot(contains('06:00')));
+      expect(a.what, startsWith('Probado:'), reason: 'con una sola frase buena se usa el resumen del código');
       final b = await run(FakeModel((s, p) => s.contains('Revisas') ? '{"bad":[1,2]}' : good(s, p)));
       expect(b.what, contains('06:00'));
     });
@@ -162,7 +164,7 @@ void main() {
       final stats = ChainStats();
       final a = await run(FakeModel((_, _) => 'no sé'), stats: stats);
       expect(stats.wroteByAi, isFalse);
-      expect(a.what, contains('Corte de un cable'));
+      expect(a.what, contains('Rusia niega que el barco cortara el cable'));
       expect(a.versions, isNotEmpty);
       expect(stats.badJson, greaterThan(0));
     });

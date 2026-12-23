@@ -76,7 +76,8 @@ class Rig {
       models: models,
       active: {
         for (final e in models.entries)
-          if (e.value.status == AiModelStatus.ready) AiCatalog.byId(e.key)!.task: e.key,
+          if (e.value.status == AiModelStatus.ready)
+            if (e.key == BrainPlan.strong) AiTask.intel: e.key else AiCatalog.byId(e.key)!.task: e.key,
       },
     ),
   );

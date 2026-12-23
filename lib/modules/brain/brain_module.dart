@@ -100,6 +100,7 @@ class BrainModule implements SurvivalModule {
   DateTime? _retryAt;
   int _retries = 0;
   bool _requested = false;
+  String? _requestedId;
   bool _busy = false;
   final _asks = <ResearchRequest>[];
   final _weakReports = <WeaknessReport>[];
@@ -283,10 +284,12 @@ class BrainModule implements SurvivalModule {
     if (!_wifi && !_mobile) {
       return _say(BrainPhase.paused, 'Esperando al wifi para descargar ${gb(left)}.', progress: pct, bytes: total);
     }
-    if (_requested && failing == null) return; // pedida: aún no ha contestado
+    final want = failing ?? missing.first;
+    if (_requested && failing == null && _requestedId == want.id) return; // pedida: aún no ha contestado
     _requested = true;
+    _requestedId = want.id;
     _say(BrainPhase.downloading, 'Descargando. Faltan ${gb(left)}.', progress: pct, bytes: total);
-    _ctx.bus.publish(AiInstallRequest(source: id, at: now, modelId: missing.first.id));
+    _ctx.bus.publish(AiInstallRequest(source: id, at: now, modelId: want.id));
   }
 
   /// El fallo, para una persona.
