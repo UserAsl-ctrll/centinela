@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
-import '../../core/forecast.dart';
 import '../../core/today.dart';
 import '../../core/watch_cases.dart';
 import '../home_slots.dart';

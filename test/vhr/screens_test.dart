@@ -462,6 +462,59 @@ void main() {
     });
   });
 
+  group('informes', () {
+    testWidgets('lista: historial y último, «Analizar ahora» y la vista con todas sus partes', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      tall(tester, 12000);
+      final last = vhrDemoReport(now);
+      final old = vhrDemoReport(now, id: 'imint-20261215', ago: const Duration(hours: 51));
+      final r = await rig(
+        tester,
+        imint: demoImint(report: last),
+        hub: vhrDemoHub(now, images),
+        more: [ImintReportReady(source: 'watch', at: now, report: old)],
+      );
+      await tester.pumpWidget(app(ImintReportsScreen(board: r.board, bus: r.bus, now: () => now)));
+      await tester.pump();
+      expect(find.text('INFORMES · 2'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.byKey(const ValueKey('imint-report:imint-20261217'))).dy,
+        lessThan(tester.getTopLeft(find.byKey(const ValueKey('imint-report:imint-20261215'))).dy),
+      );
+
+      await tapKey(tester, 'imint-report-now');
+      expect(r.of<ImintReportNow>(), hasLength(1));
+      expect(find.text('Analizando…'), findsOneWidget);
+      r.bus.publish(ImintReportReady(source: 'watch', at: now, report: vhrDemoReport(now, id: 'nuevo', ago: Duration.zero)));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Analizando…'), findsNothing);
+      expect(find.text('INFORMES · 3'), findsOneWidget);
+
+      await tapKey(tester, 'imint-report:imint-20261217', settle: true);
+      expect(find.byType(ImintReportScreen), findsOneWidget);
+      expect(find.byKey(const ValueKey('imint-bluf')), findsOneWidget);
+      expect(find.textContaining('Smuravyevo reúne más aviación'), findsOneWidget);
+      expect(find.text('LENINGRADO Y PSKOV'), findsOneWidget);
+      expect(find.text('FRONTERA RUSIA–UCRANIA'), findsOneWidget);
+      expect(find.text('ESTADO DEL VIGÍA'), findsOneWidget);
+      expect(find.text('OTRAS EXPLICACIONES POSIBLES'), findsOneWidget);
+      expect(find.text('Otras explicaciones posibles'), findsNothing, reason: 'va aparte, no como sección');
+      expect(find.text('Smuravyevo: cazas'), findsOneWidget);
+      expect(find.text('Smuravyevo: cazas (diferencia)'), findsOneWidget);
+      expect(find.text('Kamenka (Víborg): más vehículos o material · superficie'), findsOneWidget);
+      expect(find.text('18\u00A0ha'), findsOneWidget);
+      expect(find.text('Leningrado y Pskov: cambios importantes'), findsOneWidget);
+      expect(find.text('Confianza media'), findsWidgets);
+      expect(find.textContaining('Redactado por Gemma 4 E2B'), findsOneWidget);
+      expect(find.text('LIMITACIONES'), findsOneWidget);
+      expect(find.textContaining('Imagen © Vantor 2026'), findsWidgets);
+      // Las imágenes del informe y si van al PDF (la del 13 dic tiene más de 72 h).
+      expect(find.byKey(const ValueKey('imint-report-image:vhr-now')), findsOneWidget);
+      expect(find.text('Entra en el PDF'), findsNWidgets(2));
+      expect(find.text('Exportar PDF para el cliente'), findsOneWidget);
+    });
+
     testWidgets('el botón de exportar dice qué falta y no exporta', (tester) async {
       SharedPreferences.setMockInitialValues({});
       tall(tester, 12000);
