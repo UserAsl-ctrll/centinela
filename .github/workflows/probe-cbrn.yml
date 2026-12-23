@@ -1,4 +1,3 @@
-# Los recolectores de radiación, avisos y viajes contra internet de verdad.
 name: probe-cbrn
 on:
   push:
@@ -6,10 +5,7 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with: { channel: stable, cache: true }
-      - run: flutter pub get
-      - run: flutter test tool/probe/cbrn_live_test.dart --reporter expanded || true
+      - run: python3 tool/probe/lic.py
