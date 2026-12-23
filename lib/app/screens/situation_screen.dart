@@ -4,7 +4,6 @@ import '../../core/ai.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
-import '../../core/news.dart';
 import '../../core/sanctions.dart';
 import '../../core/situation.dart';
 import '../../core/today.dart';
