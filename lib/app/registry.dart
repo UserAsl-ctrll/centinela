@@ -1,4 +1,5 @@
 import '../core/ble_scan_hub.dart';
+import '../core/key_value_store.dart';
 import '../core/module.dart';
 import '../modules/ai/ai_module.dart';
 import '../modules/ai/edge_runtime.dart';
@@ -12,6 +13,7 @@ import 'night_probe.dart';
 import '../modules/background/background_module.dart';
 import '../modules/channels/channels_module.dart';
 import '../modules/compass/compass_module.dart';
+import '../modules/desk/desk_module.dart';
 import '../modules/pdr/pdr_module.dart';
 import '../modules/emergency/emergency_module.dart';
 import '../modules/energy/energy_module.dart';
@@ -35,7 +37,9 @@ import '../modules/radar_ble/radar_ble_module.dart';
 /// ÚNICO sitio donde se conectan los módulos a la app.
 /// Para añadir un módulo: créalo en `lib/modules/<nombre>/` y añádelo aquí.
 ///
-/// Orden: inteligencia primero (no pierde eventos); segundo plano al final,
+/// Orden: el mostrador de avisos lo primero de todo (así no se le escapa nada
+/// de lo que digan los demás al arrancar), luego la inteligencia; segundo
+/// plano al final,
 /// porque Android exige que los permisos de Bluetooth ya estén concedidos
 /// antes de arrancar el servicio.
 List<SurvivalModule> buildModules() {
@@ -44,6 +48,8 @@ List<SurvivalModule> buildModules() {
   // Un traductor para el vigía y los canales: comparten modelos y caché.
   final translator = Translator(engine: MlKitEngine.maybe());
   return [
+    // El único que decide qué llega a la persona y qué suena.
+    DeskModule(store: PrefsStore()),
     IntelModule(),
     WatchModule(
       parts: [
@@ -59,6 +65,7 @@ List<SurvivalModule> buildModules() {
         BriefPart(),
       ],
       disk: FileWatchDisk(),
+      marks: PrefsStore(),
       keys: AppWatchKeys(),
       // Traducción al español en el móvil (ML Kit); fuera de Android/iOS,
       // solo la IA local si la hay.

@@ -25,6 +25,7 @@ import 'package:centinela/app/screens/map_layers.dart';
 import 'package:centinela/app/screens/plant_screen.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
 import 'package:centinela/app/screens/satellite_sheet.dart';
+import 'package:centinela/app/screens/situation_screen.dart';
 import 'package:centinela/app/screens/vhr_image.dart';
 import 'package:centinela/app/screens/watch_imint.dart';
 import 'package:centinela/app/screens/world_map_screen.dart';
@@ -40,6 +41,7 @@ import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
 import 'package:centinela/core/remedies.dart';
 import 'package:centinela/core/safety.dart';
+import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/vhr.dart';
 import 'package:centinela/core/watch.dart';
 import 'package:centinela/core/watch_voices.dart';
@@ -56,6 +58,7 @@ import 'package:material_ui/material_ui.dart';
 import 'intel_fixture.dart';
 import '../../test/support/fake_tiles.dart';
 import '../../test/support/imint_demo.dart';
+import '../../test/support/situation_demo.dart';
 import '../../test/support/vhr_demo.dart';
 
 class _Demo implements SurvivalModule {
@@ -625,6 +628,69 @@ void main() {
     await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/$name.png'));
     debugDisableShadows = true; // flutter_test exige dejarlo como estaba
   }
+
+  // Hoy y lo que cuelga de él, con situaciones inventadas (SituationDemo).
+  void calm(ModuleHost h) => h.bus.publish(SituationDemo.board(_now, weak: [SituationDemo.rumour(_now)]));
+  void busy(ModuleHost h) => h.bus.publish(
+    SituationDemo.board(
+      _now,
+      situations: [SituationDemo.storm(_now), SituationDemo.cables(_now), SituationDemo.simple(_now, 1)],
+      weak: [SituationDemo.rumour(_now)],
+      blind: {SituationDomain.energy},
+    ),
+  );
+  void act(ModuleHost h) => h.bus.publish(
+    SituationDemo.board(_now, situations: [SituationDemo.plume(_now), SituationDemo.cables(_now)]),
+  );
+  Future<void> tapText(WidgetTester t, String text) async {
+    await t.ensureVisible(find.text(text).first);
+    await t.pumpAndSettle();
+    await t.tap(find.text(text).first);
+    await t.pumpAndSettle();
+  }
+
+  testWidgets('hoy: nada que hacer', (t) => shot(t, '10_hoy_nada', HomeTab.today, feed: calm));
+  testWidgets('hoy: preparar y una capa a ciegas', (t) => shot(t, '10b_hoy_preparar', HomeTab.today, feed: busy, height: 2300));
+  testWidgets('hoy: actuar', (t) => shot(t, '10c_hoy_actuar', HomeTab.today, feed: act));
+  testWidgets('hoy: actuar, oscuro', (t) => shot(t, '10d_hoy_oscuro', HomeTab.today, feed: act, dark: true, height: 1500));
+  testWidgets(
+    'situación: ficha',
+    (t) => shot(
+      t,
+      '10e_situacion',
+      HomeTab.today,
+      feed: busy,
+      height: 3600,
+      before: (t) async {
+        await t.tap(find.byKey(const ValueKey('sit:sit:cables')));
+        await t.pumpAndSettle();
+        expect(find.byType(SituationScreen), findsOneWidget);
+      },
+    ),
+  );
+  testWidgets(
+    'mensaje a la familia',
+    (t) => shot(t, '10f_familia', HomeTab.today, feed: act, before: (t) => tapText(t, 'Avisar a mi familia')),
+  );
+  testWidgets('preparar', (t) => shot(t, '10g_preparar', HomeTab.prepare, feed: busy, height: 1800));
+  testWidgets(
+    'aciertos',
+    (t) => shot(t, '10h_aciertos', HomeTab.today, feed: busy, height: 2400, before: (t) => tapText(t, '¿Acierta Centinela?')),
+  );
+  testWidgets(
+    'ajustes rápidos',
+    (t) => shot(
+      t,
+      '10i_ajustes',
+      HomeTab.today,
+      feed: busy,
+      height: 1900,
+      before: (t) async {
+        await t.tap(find.byTooltip('Ajustes rápidos'));
+        await t.pumpAndSettle();
+      },
+    ),
+  );
 
   // Centro de inteligencia: mensajes reales de canales OSINT del 22-12-2026.
   void intel(ModuleHost h) => h.bus.publish(intelFeed(_now));

@@ -34,6 +34,12 @@ class StormRule implements Rule {
       body:
           'La presión cae $drop hPa cada 3 h (ahora ${e.currentHPa.toStringAsFixed(1)} hPa). '
           'Probable en 6–12 h: planifica refugio y regreso.',
+      why: ['La presión que mide tu propio móvil (${e.windowMinutes} min de datos).'],
+      originKeys: const {'barometro'},
+      topic: 'natural',
+      reach: 2,
+      // Una tormenta fuerte que te pilla fuera no espera a que lo confirme nadie.
+      bypass: severe,
       // Con menos de 1 h de datos, la tendencia es menos fiable.
       confidence: e.windowMinutes >= 60 ? 0.8 : 0.5,
     );
@@ -63,6 +69,8 @@ class BatteryRule implements Rule {
       body:
           'Al ritmo actual (${e.percentPerHour.toStringAsFixed(0)} %/h) te quedas sin batería '
           'hacia las $hh:$mm. Activa el modo ahorro.',
+      why: const ['El ritmo de descarga de tu móvil.'],
+      bypass: critical,
     );
   }
 }
@@ -133,6 +141,9 @@ class PeerAlertRule implements Rule {
         if (e.sos && e.title == 'SOS') ...FamilyPlanRule.planLines(board, e.fromName, e.point),
       ].join('\n'),
       confidence: 0.7,
+      why: ['Lo manda ${e.fromName} desde su móvil.'],
+      // Un SOS (o su cancelación) y lo crítico de los tuyos: siempre y ya.
+      bypass: e.sos || e.level == AlertLevel.critical,
     );
   }
 }
@@ -172,6 +183,8 @@ class ReturnRule implements Rule {
           'Estás a $km km (≈ ${hm(walk)} andando, rumbo ${Geo.compass(Geo.bearingDeg(fix.point, camp.point))}). '
           'La batería dura ≈ ${hm(battery)}.',
       confidence: fix.accuracyM <= 30 ? 0.8 : 0.5,
+      why: const ['Tu posición, el campamento marcado y lo que dura tu batería.'],
+      bypass: true,
     );
   }
 }
@@ -219,6 +232,8 @@ class DarknessRule implements Rule {
               '$light. $walk: llegarías hacia las ${_hhmm(plan.arrival!)}, de noche. '
               'Saca el frontal y abrígate ahora; si no conoces el camino, para en un sitio seguro mientras haya luz.',
           confidence: e.accuracyM <= 50 ? 0.8 : 0.6,
+          why: _whyDark,
+          bypass: true,
         );
       }
       if (!now.isBefore(leaveBy.subtract(warnAhead))) {
@@ -230,6 +245,8 @@ class DarknessRule implements Rule {
           title: 'Sal antes de las ${_hhmm(leaveBy)} hacia ${target.name}',
           body: '$light. $walk.',
           confidence: e.accuracyM <= 50 ? 0.8 : 0.6,
+          why: _whyDark,
+          bypass: true,
         );
       }
       return null;
@@ -268,8 +285,12 @@ class DarknessRule implements Rule {
           'Usa el frontal y ve despacio; si no conoces el camino, abrígate y espera en un sitio seguro'
           '${dawn == null ? '' : ' hasta que haya luz (hacia las ${_hhmm(dawn)})'}.',
       confidence: e.accuracyM <= 50 ? 0.8 : 0.6,
+      why: _whyDark,
+      bypass: true,
     );
   }
+
+  static const _whyDark = ['Tu posición, la distancia a tu sitio y la hora a la que deja de verse.'];
 
   static String _hhmm(DateTime t) {
     final l = t.toLocal();
@@ -308,6 +329,7 @@ class FamilyPlanRule implements Rule {
       level: AlertLevel.critical,
       title: '${e.byName} necesita ayuda',
       body: plan.isEmpty ? 'Ha contestado «Necesito ayuda» a tu pase de lista.' : plan.join(' '),
+      bypass: true,
     );
   }
 
