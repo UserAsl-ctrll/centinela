@@ -599,7 +599,7 @@
   },
   {
    "id": "ines4",
-   "q": "¿Habrá un accidente nuclear o radiológico de nivel 4 o más (escala INES)?",
+   "q": "¿Habrá en algún lugar del mundo un accidente nuclear o radiológico de nivel 4 o más (escala INES)?",
    "k": 3,
    "from": "1990-01-01",
    "to": "2026-11-09",
@@ -790,7 +790,7 @@
   },
   {
    "id": "interstate_war",
-   "q": "¿Empezará una guerra nueva entre Estados con más de mil muertos en combate?",
+   "q": "¿Empezará en algún lugar del mundo una guerra nueva entre Estados, con más de mil muertos en combate?",
    "k": 8,
    "from": "2000-01-01",
    "to": "2026-11-09",

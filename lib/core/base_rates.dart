@@ -211,7 +211,7 @@ abstract final class BaseRates {
     final x = lr.toStringAsFixed(1).replaceAll('.', ',');
     return SituationOutlook(
       forecastId: 'sit:${r.id}',
-      question: r.questionIn(r.days),
+      question: r.question,
       p: fit(e.p),
       low: fit(e.low),
       high: fit(e.high),
