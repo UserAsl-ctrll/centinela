@@ -646,8 +646,12 @@ class Glance {
     final all = <Advice>[
       ...?d?.advice,
       // Con algo que hacer ya, sus pasos van arriba, en grande: no se repiten.
+      // El resumen ya contó con las situaciones que había: de ahí solo se suma
+      // lo urgente y lo que haya cambiado después.
       for (final s in m.asking)
-        if (!act || s != m.asking.first) ..._fromActions(s),
+        if ((!act || s != m.asking.first) &&
+            (d == null || d.advice.isEmpty || s.tier.index >= ActionTier.act.index || s.updatedAt.isAfter(d.at)))
+          ..._fromActions(s),
       for (final t in threats)
         if (!act || t.situationId == null || t.situationId != m.asking.firstOrNull?.id) ...t.advice,
     ];

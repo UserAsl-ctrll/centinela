@@ -611,6 +611,7 @@ void main() {
       ..publish(BrainDemo.digest(_now))
       ..publish(BrainDemo.threats(_now))
       ..publish(BrainDemo.analysis(_now))
+      ..publish(BrainDemo.forecasts(_now))
       ..publish(BrainDemo.state(_now, BrainPhase.working, line: 'Leyendo 214 titulares'));
   }
 
@@ -647,7 +648,7 @@ void main() {
         before: (t) async {
           await _settleIo(t);
           for (var i = 0; i < step; i++) {
-            await tapText(t, 'Siguiente');
+            await tapText(t, i == 0 ? 'Ahora no' : 'Siguiente');
           }
         },
       ),

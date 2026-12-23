@@ -156,7 +156,12 @@ class _ForecastsScreenState extends State<ForecastsScreen> {
 
   Widget _score(ForecastBook? b, QualityBoard? q) {
     if (b == null || b.all.isEmpty) {
-      return const SheetCard('La nota', [BlockNote('Todavía no se ha apuntado ninguno. Salen solos cuando hay una pregunta que se pueda comprobar.')]);
+      return SheetCard('La nota', [
+        Text(
+          'Todavía no se ha apuntado ninguno. Salen solos cuando hay una pregunta que se pueda comprobar.',
+          style: Txt.body.copyWith(fontSize: 15),
+        ),
+      ]);
     }
     return SheetCard('La nota', [
       Text(b.enough ? 'Cómo vamos' : 'Aún sin nota', style: Txt.title.copyWith(fontSize: 18)),

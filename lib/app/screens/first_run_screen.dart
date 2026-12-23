@@ -136,7 +136,9 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            child: Row(
+            // Mientras se decide lo de la inteligencia, el único botón lleno es
+            // «Activar».
+            child: _step == 0 && !_activate ? _later() : Row(
               children: [
                 TextButton(
                   style: TextButton.styleFrom(minimumSize: const Size(88, 52)),
@@ -157,6 +159,12 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
         ],
       ),
     ),
+  );
+
+  Widget _later() => TextButton(
+    style: TextButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+    onPressed: _skip,
+    child: const Text('Ahora no'),
   );
 
   List<Widget> _permissions() => [

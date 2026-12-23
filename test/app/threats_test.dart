@@ -178,7 +178,7 @@ void main() {
   });
 
   testWidgets('ficha con análisis: coinciden, se discute, cada versión con su sello, y huecos', (tester) async {
-    await open(tester, situation, events: [cables(), BrainDemo.analysis(now)]);
+    await open(tester, situation, size: const Size(390, 12000), events: [cables(), BrainDemo.analysis(now)]);
     double y(String t) => tester.getTopLeft(find.text(t).first).dy;
     final order = ['Qué pasa', 'En qué coinciden', 'Qué se discute', 'Cada versión', 'Qué puede venir', 'Qué te recomiendo', 'Qué no sabemos'];
     for (var i = 1; i < order.length; i++) {

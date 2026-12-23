@@ -262,8 +262,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (var i = 0; i < 3; i++) {
-      await tester.tap(find.text('Saltar'));
+    for (final t in ['Ahora no', 'Saltar', 'Saltar']) {
+      await tester.tap(find.text(t));
       await tester.pumpAndSettle();
     }
     expect(find.byType(FirstRunScreen), findsNothing);
@@ -388,11 +388,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    for (var i = 0; i < 3; i++) {
+    for (final t in ['Ahora no', 'Saltar', 'Saltar']) {
       await tester.drag(find.byType(ListView).first, const Offset(0, -400));
       await tester.pump();
       expect(tester.takeException(), isNull);
-      await tester.tap(find.text('Saltar'));
+      await tester.tap(find.text(t));
       await tester.pumpAndSettle();
     }
   });

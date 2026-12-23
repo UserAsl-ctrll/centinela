@@ -148,6 +148,7 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('Gravedad: grave, 3 de 3')), findsOneWidget, reason: 'la barra, en palabras');
     expect(find.textContaining('hospitales europeos'), findsNothing, reason: 'como mucho tres');
     expect(y('Carga el móvil y la batería externa antes de esta noche'), lessThan(y('Deja a mano una linterna y pilas')), reason: 'lo urgente, primero');
+    expect(find.text('Carga el móvil y la batería externa hoy.'), findsNothing, reason: 'el resumen ya contó con eso: no se repite');
     expect(find.text('Visto hace 12 min. Leyendo 214 titulares.'), findsOneWidget);
     expect(find.byKey(const Key('inteligencia-activar')), findsNothing);
   });

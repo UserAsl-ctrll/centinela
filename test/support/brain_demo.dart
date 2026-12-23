@@ -1,4 +1,5 @@
 import 'package:centinela/core/brain.dart';
+import 'package:centinela/core/forecast.dart';
 import 'package:centinela/core/situation.dart';
 
 /// Lo que daría la inteligencia, inventado para pruebas y capturas. Nada es real.
@@ -117,6 +118,30 @@ abstract final class BrainDemo {
     ],
     advice: advice(now),
   );
+
+  static ForecastBook forecasts(DateTime now) {
+    Forecast f(String id, String q, double p, {bool? outcome}) => Forecast(
+      id: id,
+      question: q,
+      criterion: 'Sí, si lo confirma una fuente oficial.',
+      refClass: 'demo',
+      createdAt: now.subtract(const Duration(days: 20)),
+      resolveBy: now.add(const Duration(days: 10)),
+      history: [(at: now.subtract(const Duration(days: 20)), p: p)],
+      outcome: outcome,
+      resolvedAt: outcome == null ? null : now.subtract(const Duration(days: 3)),
+    );
+    return ForecastBook(
+      source: 'demo',
+      at: now,
+      all: [
+        f('d1', '¿Habrá cortes de luz programados en Bélgica?', 0.12),
+        f('d2', '¿Habrá otro corte de cable en el Báltico?', 0.2),
+        f('d3', '¿Habrá una tormenta solar fuerte?', 0.7, outcome: true),
+        f('d4', '¿Cerrará un aeropuerto belga por drones?', 0.15, outcome: true),
+      ],
+    );
+  }
 
   static SituationAnalysis analysis(DateTime now, {int version = 3}) => SituationAnalysis(
     source: 'demo',

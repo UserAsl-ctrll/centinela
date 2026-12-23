@@ -124,6 +124,10 @@ class _SituationScreenState extends State<SituationScreen> {
     final con = [for (final e in s.evidence) if (e.against) e];
     final todo = _todo(s, urgent: urgent);
     final analysis = analysisOf(widget.board, s.id);
+    final blindLine = switch (coverage?.blindSince) {
+      null => null,
+      final at => 'La capa «${s.domain.label}» va a ciegas desde ${SituationText.clock(at, now)}. Que no salga nada nuevo no significa calma.',
+    };
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
       children: [
@@ -171,7 +175,7 @@ class _SituationScreenState extends State<SituationScreen> {
         const SizedBox(height: 18),
         if (hasTodo && !weak && !s.closed && !gone) ...[todo, const SizedBox(height: Ui.gap)],
         if (analysis != null)
-          AnalysisSection(analysis: analysis, situation: s, now: widget.now)
+          AnalysisSection(analysis: analysis, situation: s, now: widget.now, unseen: [?blindLine, ...s.unseen])
         else ...[
           SheetCard('Qué pasa', [
             TrText(s.summary.isEmpty ? s.title : s.summary, style: Txt.body.copyWith(fontSize: 15)),
@@ -207,19 +211,22 @@ class _SituationScreenState extends State<SituationScreen> {
             Text('Los orígenes que apoyan cada explicación no son una probabilidad.', style: Txt.bodySoft),
           ]),
         ],
-        const SizedBox(height: Ui.gap),
-        SheetCard('Qué no vemos', [
-          if (coverage?.blindSince case final at?)
-            PointRow(
-              'La capa «${s.domain.label}» va a ciegas desde ${SituationText.clock(at, now)}. Que no salga nada nuevo no significa calma.',
-              icon: Icons.visibility_off_outlined,
-              iconSize: 16,
-              color: Tone.amber.fg,
-            ),
-          for (final u in s.unseen) PointRow(u),
-          if (s.unseen.isEmpty && !(coverage?.blind ?? false))
-            Text('No tenemos apuntado nada concreto, pero siempre hay cosas que las fuentes públicas no enseñan.', style: Txt.body),
-        ]),
+        // Con análisis, lo que no se sabe ya va allí, junto.
+        if (analysis == null) ...[
+          const SizedBox(height: Ui.gap),
+          SheetCard('Qué no vemos', [
+            if (blindLine != null)
+              PointRow(
+                blindLine,
+                icon: Icons.visibility_off_outlined,
+                iconSize: 16,
+                color: Tone.amber.fg,
+              ),
+            for (final u in s.unseen) PointRow(u),
+            if (s.unseen.isEmpty && !(coverage?.blind ?? false))
+              Text('No tenemos apuntado nada concreto, pero siempre hay cosas que las fuentes públicas no enseñan.', style: Txt.body),
+          ]),
+        ],
         if (s.raises.isNotEmpty || s.lowers.isNotEmpty) ...[
           const SizedBox(height: Ui.gap),
           SheetCard('Qué nos haría cambiar de idea', [

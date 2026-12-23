@@ -294,7 +294,7 @@ ThemeData buildTheme([Palette? palette]) {
   final scheme = ColorScheme.fromSeed(
     seedColor: p.ink,
     brightness: p.brightness,
-  ).copyWith(primary: p.ink, onPrimary: p.onInk, surface: p.card, onSurface: p.ink, error: p.tones[Tone.red]!.$1);
+  ).copyWith(secondaryContainer: p.outline, onSecondaryContainer: p.ink, primary: p.ink, onPrimary: p.onInk, surface: p.card, onSurface: p.ink, error: p.tones[Tone.red]!.$1);
   return ThemeData(
     useMaterial3: true,
     brightness: p.brightness,

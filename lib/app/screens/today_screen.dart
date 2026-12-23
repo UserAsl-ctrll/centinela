@@ -129,7 +129,8 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
               _head(m, g),
             _status(m, brainOn ? brain : null),
             if (m.blind.isNotEmpty) _blind(m),
-            if (!brainOn) ...[
+            // Con algo que hacer ya, nada que distraiga.
+            if (!brainOn && !act) ...[
               const SizedBox(height: 8),
               BrainCard(board: _board, bus: _bus, now: widget.now),
             ],
@@ -301,7 +302,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
+    padding: const EdgeInsets.fromLTRB(4, 12, 4, 3),
     child: Semantics(
       header: true,
       child: Text(text, style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: Ui.inkSoft)),
@@ -341,7 +342,7 @@ class _HappenedRow extends StatelessWidget {
           children: [
             Text(
               Translations.es(item.text),
-              style: Txt.body.copyWith(fontSize: 15, height: 1.3, fontWeight: FontWeight.w600),
+              style: compactTitle,
               maxLines: compactLines(context),
               overflow: TextOverflow.ellipsis,
             ),

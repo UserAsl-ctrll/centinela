@@ -88,6 +88,7 @@ class ThreatsScreen extends StatelessWidget {
                       ThreatRow(
                         key: ValueKey('amenaza:${x.id}'),
                         threat: x,
+                        grouped: true,
                         onTap: () => ThreatScreen.open(context, x.id, board: board, bus: bus, now: now),
                       ),
                     ],

@@ -571,7 +571,9 @@ class HomeNavBar extends StatelessWidget {
         height: height,
         child: Row(
           children: [
-            for (final (i, item) in items.indexed) Expanded(child: _tab(i, item)),
+            // El ancho va con el largo del nombre: así todos salen del mismo tamaño.
+            for (final (i, item) in items.indexed)
+              Expanded(flex: item.label.length.clamp(7, 12), child: _tab(i, item)),
             if (trailing case final t?) Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: t),
           ],
         ),

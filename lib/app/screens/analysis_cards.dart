@@ -110,10 +110,13 @@ class SourceLinks extends StatelessWidget {
 /// El análisis imparcial: qué pasa, en qué coinciden, qué se discute, qué dice
 /// cada parte, qué puede venir y qué hacer.
 class AnalysisSection extends StatelessWidget {
-  const AnalysisSection({super.key, required this.analysis, required this.situation, required this.now});
+  const AnalysisSection({super.key, required this.analysis, required this.situation, required this.now, this.unseen = const []});
   final SituationAnalysis analysis;
   final Situation situation;
   final DateTime Function() now;
+
+  /// Lo que no vemos, además de los huecos del análisis.
+  final List<String> unseen;
 
   @override
   Widget build(BuildContext context) {
@@ -151,9 +154,9 @@ class AnalysisSection extends StatelessWidget {
           Text('Son caminos posibles, sin orden ni probabilidad.', style: Txt.bodySoft),
         ]),
       if (a.advice.isNotEmpty) SheetCard('Qué te recomiendo', [AdviceList(advice: a.advice, now: now)]),
-      if (a.gaps.isNotEmpty || a.unverified.isNotEmpty)
+      if (a.gaps.isNotEmpty || unseen.isNotEmpty || a.unverified.isNotEmpty)
         SheetCard('Qué no sabemos', [
-          for (final g in a.gaps) PointRow(Translations.es(g)),
+          for (final g in {...a.gaps, ...unseen}) PointRow(Translations.es(g)),
           if (a.unverified.isNotEmpty) ...[
             Text('Dicho sin fuente: no te fíes', style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600)),
             const SizedBox(height: 6),

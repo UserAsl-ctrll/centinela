@@ -23,6 +23,9 @@ Tone severityTone(int s) => s >= 3
 int compactLines(BuildContext context, [int normal = 1]) =>
     MediaQuery.textScalerOf(context).scale(10) > 12 ? normal + 3 : normal;
 
+/// El título de una fila compacta: algo junto, para que quepan más palabras.
+TextStyle get compactTitle => Txt.body.copyWith(fontSize: 15, height: 1.3, fontWeight: FontWeight.w600, letterSpacing: -0.2);
+
 /// Gravedad de 1 a 3: tres barras que suben. Para quien no ve, en palabras.
 class SeverityBar extends StatelessWidget {
   const SeverityBar(this.severity, {super.key});
@@ -56,8 +59,12 @@ class SeverityBar extends StatelessWidget {
 /// Una amenaza en una lista: capa, qué es, en qué punto está, lo probable que
 /// es si hay cifra, y lo grave que sería.
 class ThreatRow extends StatelessWidget {
-  const ThreatRow({super.key, required this.threat, required this.onTap});
+  const ThreatRow({super.key, required this.threat, required this.onTap, this.grouped = false});
   final Threat threat;
+
+  /// Bajo el título de su etapa: en vez de repetirla, se dice dónde. Hay más
+  /// sitio y el título puede ocupar dos líneas.
+  final bool grouped;
   final VoidCallback onTap;
 
   @override
@@ -81,12 +88,12 @@ class ThreatRow extends StatelessWidget {
                   children: [
                     Text(
                       Translations.es(t.title),
-                      style: Txt.body.copyWith(fontSize: 15, height: 1.3, fontWeight: FontWeight.w600),
-                      maxLines: compactLines(context),
+                      style: compactTitle,
+                      maxLines: compactLines(context, grouped ? 2 : 1),
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      '${t.stage.label}${likely.isEmpty ? '' : ', $likely'}',
+                      '${grouped ? ThreatText.reach(t.reach) : t.stage.label}${likely.isEmpty ? '' : ', $likely'}',
                       style: Txt.bodySoft.copyWith(height: 1.3),
                       maxLines: compactLines(context),
                       overflow: TextOverflow.ellipsis,
@@ -94,8 +101,18 @@ class ThreatRow extends StatelessWidget {
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              SeverityBar(t.severity),
+              const SizedBox(width: 10),
+              // La barra sola se confunde con la cobertura: lleva su palabra.
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  SeverityBar(t.severity),
+                  const SizedBox(height: 2),
+                  ExcludeSemantics(
+                    child: Text(ThreatText.severity(t.severity), style: Txt.bodySoft.copyWith(fontSize: 12, height: 1.2)),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -149,12 +166,14 @@ class AdviceRow extends StatelessWidget {
                           Icon(Icons.priority_high_rounded, size: 14, color: Tone.red.fg),
                           const SizedBox(width: 2),
                         ],
-                        Text(
-                          done ? 'Hecho' : a.urgency.label,
-                          style: Txt.bodySoft.copyWith(
-                            height: 1.3,
-                            color: urgent && !done ? Ui.ink : null,
-                            fontWeight: urgent && !done ? FontWeight.w700 : null,
+                        Flexible(
+                          child: Text(
+                            done ? 'Hecho' : a.urgency.label,
+                            style: Txt.bodySoft.copyWith(
+                              height: 1.3,
+                              color: urgent && !done ? Ui.ink : null,
+                              fontWeight: urgent && !done ? FontWeight.w700 : null,
+                            ),
                           ),
                         ),
                       ],
