@@ -63,7 +63,20 @@ abstract final class FeedScan {
     return end < 0 ? null : (name: found, end: end + 1);
   }
 
-  static FeedItem? _item(String b, {required bool map}) {
+  /// Quita el artículo entero, que algunas webs mandan dentro de la entrada.
+  static String _light(String b) {
+    if (b.length < 4000) return b;
+    for (final n in const ['content:encoded', 'content']) {
+      final i = b.indexOf('<$n');
+      if (i < 0) continue;
+      final j = b.indexOf('</$n>', i);
+      return j < 0 ? b.substring(0, i) : b.substring(0, i) + b.substring(j);
+    }
+    return b;
+  }
+
+  static FeedItem? _item(String whole, {required bool map}) {
+    final b = _light(whole);
     final title = clean(_tag(b, const ['title']), max: maxTitle);
     if (title.isEmpty) return null;
     if (map) {
@@ -93,7 +106,9 @@ abstract final class FeedScan {
   static String _tag(String b, List<String> names) {
     for (final n in names) {
       final (plain, spaced) = _tags[n] ??= (RegExp('<$n(?:\\s[^>]*)?>'), RegExp('<\\w+:$n(?:\\s[^>]*)?>'));
-      for (final re in [plain, spaced]) {
+      for (final (re, mark) in [(plain, '<$n'), (spaced, ':$n')]) {
+        final from = b.indexOf(mark);
+        if (from < 0) continue;
         final m = re.firstMatch(b);
         if (m == null || m.group(0)!.endsWith('/>')) continue;
         final name = RegExp(r'^<([\w:]+)').firstMatch(m.group(0)!)!.group(1)!;

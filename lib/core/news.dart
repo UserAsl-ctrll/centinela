@@ -313,7 +313,10 @@ abstract final class NewsDesk {
             : 1);
     // Con miles de titulares, comparar todos con todos no cabe en un móvil:
     // un índice por palabra lleva solo a los que comparten algo.
-    final weight = {for (final w in df.keys) w: idf(w)};
+    // Una palabra que sale en casi todos no distingue nada, y es la que más
+    // cuesta comparar.
+    bool everywhere(String w) => df[w]! > 300 && df[w]! > n * 0.06;
+    final weight = {for (final w in df.keys) if (!everywhere(w)) w: idf(w)};
     final total = Float64List(list.length);
     final posts = <String, List<int>>{};
     final groupOf = Int32List(list.length);
@@ -327,7 +330,8 @@ abstract final class NewsDesk {
       final hits = <int>[];
       for (final w in words) {
         final p = posts[w];
-        final x = weight[w]!;
+        final x = weight[w];
+        if (x == null) continue;
         total[i] += x;
         if (p == null) continue;
         final solid = !_weak.contains(w);
@@ -376,7 +380,7 @@ abstract final class NewsDesk {
         groups.add([r]);
       }
       for (final w in words) {
-        (posts[w] ??= []).add(i);
+        if (weight.containsKey(w)) (posts[w] ??= []).add(i);
       }
     }
     return groups;
