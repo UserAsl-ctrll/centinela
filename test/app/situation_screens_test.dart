@@ -7,6 +7,7 @@ import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/ai.dart';
 import 'package:centinela/core/alert_prefs.dart';
 import 'package:centinela/core/events.dart';
+import 'package:centinela/core/forecast.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/news.dart';
 import 'package:centinela/core/situation.dart';
