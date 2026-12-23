@@ -748,17 +748,17 @@ void main() {
       },
     ),
   );
-  testWidgets('mundo', (t) => shot(t, '0_mundo', HomeTab.more, before: (t) => row(t, 'Mundo')));
-  testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', HomeTab.more, height: 3600, before: (t) => row(t, 'Mundo')));
+  testWidgets('mundo', (t) => shot(t, '15d_mundo', HomeTab.more, before: (t) => row(t, 'Mundo')));
+  testWidgets('mundo completo', (t) => shot(t, '15e_mundo_completo', HomeTab.more, height: 3600, before: (t) => row(t, 'Mundo')));
   testWidgets(
     'aquí y ahora',
-    (t) => shot(t, '1_panel', HomeTab.survival, height: 1400, before: (t) => row(t, 'Aquí y ahora')),
+    (t) => shot(t, '14e_aqui_y_ahora', HomeTab.survival, height: 1400, before: (t) => row(t, 'Aquí y ahora')),
   );
   testWidgets(
     'radar, desde la tarjeta Cerca del Panel',
     (t) => shot(
       t,
-      '2_radar',
+      '14f_radar',
       HomeTab.survival,
       paused: true,
       before: (t) async {
@@ -768,13 +768,13 @@ void main() {
       },
     ),
   );
-  testWidgets('grupo vacío', (t) => shot(t, '3_grupo', HomeTab.more, messages: false, paused: true, before: (t) => row(t, 'Grupo')));
-  testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', HomeTab.more, paused: true, before: (t) => row(t, 'Grupo')));
+  testWidgets('grupo vacío', (t) => shot(t, '15g_grupo', HomeTab.more, messages: false, paused: true, before: (t) => row(t, 'Grupo')));
+  testWidgets('grupo con mensajes', (t) => shot(t, '15h_grupo_chat', HomeTab.more, paused: true, before: (t) => row(t, 'Grupo')));
   testWidgets(
     'ajustes del grupo',
     (t) => shot(
       t,
-      '3c_grupo_clave',
+      '15i_grupo_clave',
       HomeTab.more,
       paused: true,
       before: (t) async {
@@ -791,7 +791,7 @@ void main() {
     await t.runAsync(() => Future.wait(plants.plants.take(8).map((p) => photos.photo(p.photoKey))));
     await shot(
       t,
-      '7_saber',
+      '14g_plantas',
       HomeTab.survival,
       before: (t) async {
         await row(t, 'Plantas silvestres');
@@ -803,7 +803,7 @@ void main() {
     'saber: biblioteca',
     (t) => shot(
       t,
-      '7c_biblioteca',
+      '14h_biblioteca',
       HomeTab.survival,
       height: 2400,
       before: (t) async {
@@ -945,7 +945,7 @@ void main() {
   });
 
   // Tema oscuro.
-  testWidgets('oscuro: mundo', (t) => shot(t, '6e_oscuro_mundo', HomeTab.more, dark: true, before: (t) => row(t, 'Mundo')));
+  testWidgets('oscuro: mundo', (t) => shot(t, '15f_mundo_oscuro', HomeTab.more, dark: true, before: (t) => row(t, 'Mundo')));
 
   // Satélite sin cuenta, con teselas falsas (paisaje con una quemada en las
   // escenas «después»): para revisar el diseño sin red.
