@@ -6,14 +6,7 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - run: cd tool/probe && python3 run2.py
-        if: always()
-      - run: cd tool/probe && python3 run3.py
-        if: always()
-      - run: cd tool/probe && python3 run4.py
-        if: always()
-      - run: cd tool/probe && python3 run5.py
-        if: always()
+      - run: cd tool/probe && for f in [a-z].py; do echo "@@@@ $f"; timeout 280 python3 -u $f 2>&1 || true; done

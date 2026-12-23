@@ -1,15 +1,13 @@
 import json,re,urllib.request,gzip,collections,html,sys
 UA='Centinela/1.0 (app de preparacion ante crisis)'
+import subprocess
 def get(u,n=None):
-    try:
-        r=urllib.request.Request(u,headers={'User-Agent':UA,'Accept-Encoding':'gzip'})
-        with urllib.request.urlopen(r,timeout=45) as f:
-            b=f.read(); 
-            if f.headers.get('Content-Encoding')=='gzip': b=gzip.decompress(b)
-            print(f'\n##### {f.status} {len(b)}B {f.headers.get("Last-Modified")} {f.geturl()}')
-            return b.decode('utf-8','replace')
-    except Exception as e:
-        print(f'\n##### ERROR {u} {e}'); return ''
+    r=subprocess.run(['curl','-4','-sL','--compressed','-m','45','-A',UA,'-D','/tmp/h','-w','\n@@%{http_code} %{size_download} %{url_effective}',u],capture_output=True)
+    o=r.stdout.decode('utf-8','replace'); b,_,m=o.rpartition('\n@@')
+    try: lm=re.findall(r'(?im)^(?:last-modified|age|cache-control|access-control-allow-origin):.*$',open('/tmp/h').read())
+    except Exception: lm=''
+    print(f'\n##### {m} rc={r.returncode} {[x.strip() for x in lm][:4]} <- {u}')
+    return b
 def txt(h):
     h=re.sub(r'(?is)<(script|style|noscript|svg|nav|header|footer).*?</\1>',' ',h)
     return re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',h))).strip()
