@@ -107,7 +107,17 @@ screen BEGIN
 check "en marcha" until_ 16 phase active
 check "el sistema confirma el SMS" until_ 30 is "l.get('sentAt',0)>0" True
 check "el SMS está en enviados" until_ 10 more sent "$S0"
-check "el SMS llega al otro móvil" until_ 30 more inbox 0
+if until_ 30 more inbox 0; then ok "el SMS llega al otro móvil"; else
+  # ¿Es cosa nuestra o del emulador? Control sin Centinela: el propio sistema manda
+  # un SMS al mismo número, y la consola mete otro directamente en el segundo móvil.
+  adb shell service call isms 5 i32 1 s16 com.android.shell s16 null s16 $ME s16 null s16 control-1 i32 0 i32 0 i32 1 i64 0 > out/control.txt
+  adb shell service call isms 5 i32 1 s16 com.android.shell s16 null s16 5556 s16 null s16 control-2 i32 0 i32 0 i32 1 i64 0 >> out/control.txt
+  sleep 15; C=$(inbox)
+  adb -s emulator-5556 emu sms send 5554 control-3 >> out/control.txt; sleep 5
+  adb -s emulator-5556 shell content query --uri content://sms --projection address:body:type >> out/control.txt
+  sh_ content query --uri content://sms/sent --projection address:body >> out/control.txt
+  if [ "$C" -gt 0 ]; then bad "el SMS no llega al otro móvil, y uno del sistema sí"; else echo "SIN COMPROBAR el emulador no pasa SMS de uno a otro: tampoco llega uno mandado por el propio Android" >> $R; fi
+fi
 sleep 3; snap 06-marcador
 sh_ content query --uri content://sms/sent --projection address:body > out/sms.txt
 adb -s emulator-5556 shell content query --uri content://sms/inbox --projection address:body > out/recibido.txt
@@ -154,12 +164,20 @@ check "último aviso al 5 %" until_ 60 more sent "$S2"
 adb emu power capacity 80; adb emu power ac on
 
 echo "== Reiniciar el móvil" >> $R
-adb reboot; adb wait-for-device; until_ 120 bash -c '[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]'; sleep 5
+adb reboot; sleep 5; adb wait-for-device; until_ 120 bash -c '[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]'; sleep 5
 adb root; sleep 3; adb wait-for-device; adb logcat -v time >> out/log.txt &
 check "tras reiniciar, la alarma sigue" until_ 120 fg
 check "fase activa" phase active
 sleep 8; adb shell input keyevent 82; adb shell cmd statusbar expand-notifications; sleep 2; snap 09-tras-reiniciar; adb shell cmd statusbar collapse
 sh_ dumpsys activity services $P/$N.SosService | grep -iE "types|isForeground" > out/tipo.txt
+
+adb shell pm grant $P android.permission.ACCESS_BACKGROUND_LOCATION
+adb reboot; sleep 5; adb wait-for-device; until_ 120 bash -c '[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]'; sleep 5
+adb root; sleep 3; adb wait-for-device; adb logcat -v time >> out/log.txt &
+until_ 120 fg; B=$(date +%s)000
+fresh() { adb emu geo fix 4.37171 50.86034 >/dev/null; is "(r.get('fix') or {}).get('at',0)>$B" True; }
+check "con «Permitir siempre», tras reiniciar vuelve a leer la ubicación sin tocar nada" until_ 60 fresh
+sh_ dumpsys activity services $P/$N.SosService | grep -iE "types=" >> out/tipo.txt
 
 echo "== Parar" >> $R
 S3=$(sent); screen STOP; sleep 4; snap 10-confirmar
@@ -177,7 +195,7 @@ S4=$(sent); screen BEGIN
 check "sin contar, empieza al momento" until_ 5 phase active
 check "dice que no ha salido y por qué" until_ 100 is "len(l.get('error',''))>0" True
 echo "      motivo: $(val "l.get('error')")" >> $R
-screen SHOW; sleep 2; snap 11-sin-cobertura
+sleep 3; adb shell input keyevent 4; adb shell input keyevent 4; sleep 1; screen SHOW; sleep 3; snap 11-sin-cobertura
 adb shell cmd connectivity airplane-mode disable
 check "sale sola al volver la cobertura" until_ 200 is "l.get('sentAt',0)>0" True
 stop_all
