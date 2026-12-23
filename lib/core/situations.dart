@@ -264,21 +264,20 @@ class SituationEngine {
     }
   }
 
-  /// Primero lo que pide algo, luego lo que te queda cerca, lo que va a más,
-  /// donde se juntan más capas y lo más reciente.
+  /// Primero lo que pide algo. Después, lo que más pesa: cuántos orígenes
+  /// distintos lo cuentan, cuántas capas se juntan, lo cerca que está y si va
+  /// a más. Una nota local de un solo medio no pasa por delante de una guerra.
   static int compare(Situation a, Situation b) {
-    for (final d in [
-      b.tier.index - a.tier.index,
-      b.reach - a.reach,
-      b.trend - a.trend,
-      b.also.length - a.also.length,
-      b.origins.length - a.origins.length,
-    ]) {
-      if (d != 0) return d;
-    }
+    if (a.tier != b.tier) return b.tier.index - a.tier.index;
+    final d = weightOf(b).compareTo(weightOf(a));
+    if (d != 0) return d;
     final t = b.updatedAt.compareTo(a.updatedAt);
     return t != 0 ? t : a.id.compareTo(b.id);
   }
+
+  /// Lo que pesa una situación en la lista. Ordena; no es una probabilidad.
+  static double weightOf(Situation s) =>
+      math.min(s.origins.length, 8) + 1.5 * s.also.length + 2.0 * s.reach + s.trend + s.confidence.index;
 
   // ── Valorar ──────────────────────────────────────────────────────────
 
@@ -370,6 +369,8 @@ class SituationEngine {
 
     final newest = base.first;
     final stakes = theatre?.stakes ?? theme?.stakes;
+    final couldMean = theatre?.couldMean ?? theme?.couldMean;
+    final impact = [...effect.impact, if (couldMean != null) 'Si va a más: ${couldMean[0].toLowerCase()}${couldMean.substring(1)}'];
     final updated = g.changedAt != null && g.changedAt!.isAfter(last) ? g.changedAt! : last;
     Situation make({SituationOutlook? outlook, String? without}) => Situation(
       id: g.id,
@@ -402,7 +403,7 @@ class SituationEngine {
       ],
       raises: book.raises,
       lowers: book.lowers,
-      impact: effect.impact,
+      impact: impact,
       actions: effect.actions,
       reach: reach,
       trend: trend,
@@ -426,10 +427,15 @@ class SituationEngine {
     final voices = {for (final p in firm) if (!p.evidence.interested) p.evidence.origin};
     final outlets = {for (final p in firm) if (p.evidence.outlet.isNotEmpty) p.evidence.outlet};
     final hard = firm.any((p) => !p.evidence.kind.cheap);
+    final board = theatre != null || theme != null;
     final solid =
         firm.any((p) => p.capWatch || p.authority) ||
-        (hard && (!g.loose || reach == 2 || outlets.length >= 2 || firm.any((p) => p.evidence.kind != EvidenceKind.press && !p.evidence.kind.cheap))) ||
-        (firm.isNotEmpty && voices.length >= 2 && !g.loose);
+        // Medido, costoso u oficial: basta uno.
+        firm.any((p) => p.evidence.kind != EvidenceKind.press && !p.evidence.kind.cheap && !p.evidence.interested) ||
+        // Un tablero estratégico se abre con dos medios; un hecho suelto,
+        // con dos orígenes de verdad distintos, también si es en casa.
+        (hard && (board ? outlets.length >= 2 : voices.length >= 2)) ||
+        (firm.isNotEmpty && voices.length >= 2 && board);
     return (make(outlook: outlook, without: without), solid);
   }
 

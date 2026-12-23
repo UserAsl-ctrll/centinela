@@ -88,8 +88,18 @@ class BaseRate {
     if (!domains.contains(s.domain) && !s.also.any(domains.contains)) return false;
     if (places.isNotEmpty && !s.places.any(places.contains)) return false;
     if (words.isEmpty) return true;
-    final text = ' ${[s.title, s.summary, for (final e in s.evidence) e.title].join(' ').toLowerCase()} ';
-    return words.any((w) => _has(text, w));
+    // De qué va: el título y lo que se juega, sin el último titular. Un
+    // titular suelto entre veinte no convierte la situación en otra cosa.
+    if (speaksOf('${s.title} ${s.summary.split('Lo último:').first}')) return true;
+    final hits = s.evidence.where((e) => speaksOf(e.title)).length;
+    return hits > 0 && (hits >= 2 || s.evidence.length <= 3) && hits * 4 >= s.evidence.length;
+  }
+
+  /// ¿Habla este texto de la pregunta?
+  bool speaksOf(String text) {
+    if (words.isEmpty) return true;
+    final t = ' ${text.toLowerCase()} ';
+    return words.any((w) => _has(t, w));
   }
 
   /// Las palabras cortas, enteras («war» no está en «software»).
@@ -143,7 +153,7 @@ abstract final class BaseRates {
   static const ceiling = 0.90;
 
   /// Tope de lo que pueden mover las señales de ahora (en momios).
-  static const maxRatio = 3.0;
+  static const maxRatio = 2.0;
 
   static List<BaseRate> _table = const [];
   static List<BaseRate> get table => _table;
@@ -178,7 +188,14 @@ abstract final class BaseRates {
   /// independiente cuenta una vez (×1,5 si es oficial, una medición o una
   /// decisión costosa; ×1,2 si es prensa); lo que va en contra resta igual.
   /// Las redes y las declaraciones no mueven nada.
-  static double ratio(Situation s) {
+  ///
+  /// Con [about], solo cuentan las pruebas que hablan de esa pregunta: que el
+  /// GPS falle no dice nada de si se cortará un cable.
+  static double ratio(Situation s, {BaseRate? about}) {
+    final evidence = [
+      for (final e in s.evidence)
+        if (about == null || about.speaksOf(e.title)) e,
+    ];
     double weight(EvidenceKind k) => switch (k) {
       EvidenceKind.official || EvidenceKind.measurement || EvidenceKind.costly => 1.5,
       EvidenceKind.press => 1.2,
@@ -186,7 +203,7 @@ abstract final class BaseRates {
     };
     double side({required bool against}) {
       final byOrigin = <String, double>{};
-      for (final e in s.evidence.where((e) => e.against == against)) {
+      for (final e in evidence.where((e) => e.against == against)) {
         byOrigin[e.origin] = math.max(byOrigin[e.origin] ?? 1, weight(e.kind));
       }
       return byOrigin.values.fold(1.0, (a, b) => a * b);
@@ -194,7 +211,7 @@ abstract final class BaseRates {
 
     // El primer origen es la propia noticia que abre la situación: con uno
     // solo no hay nada que añadir a la frecuencia normal.
-    final origins = {for (final e in s.evidence) if (!e.against && !e.kind.cheap) e.origin};
+    final origins = {for (final e in evidence) if (!e.against && !e.kind.cheap) e.origin};
     final up = origins.length < 2 ? 1.0 : side(against: false);
     return (up / side(against: true)).clamp(1 / maxRatio, maxRatio);
   }
@@ -206,7 +223,7 @@ abstract final class BaseRates {
     final r = rateFor(s);
     if (r == null) return null;
     final e = r.estimate(r.days);
-    final lr = r.adjustable ? ratio(s) : 1.0;
+    final lr = r.adjustable ? ratio(s, about: r) : 1.0;
     double fit(double p) => RatesMath.shift(p, lr).clamp(floor, ceiling);
     final x = lr.toStringAsFixed(1).replaceAll('.', ',');
     return SituationOutlook(
@@ -221,9 +238,9 @@ abstract final class BaseRates {
       basis: [
         'Lo normal: ${r.fact} (${r.source}).',
         if (lr > 1.05)
-          'Sube un poco (×$x en momios) por los orígenes independientes de ahora. Es criterio nuestro, prudente y con tope; aún sin probar.'
+          'La subimos (×$x en momios) por los orígenes independientes que hablan de esto ahora. Es criterio nuestro, con tope y aún sin probar.'
         else if (lr < 0.95)
-          'Baja un poco (×$x en momios) por lo que va en contra. Es criterio nuestro, prudente y con tope; aún sin probar.'
+          'La bajamos (×$x en momios) por lo que va en contra. Es criterio nuestro, con tope y aún sin probar.'
         else
           'Es la frecuencia normal, sin ajustar por lo de ahora.',
         if (r.note.isNotEmpty) r.note,

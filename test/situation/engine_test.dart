@@ -189,11 +189,25 @@ void main() {
       expect(s.evidence, hasLength(2));
     });
 
+    test('una nota local de un solo medio no pasa por delante de una guerra', () {
+      final local = [
+        for (final (i, t) in ['Drones chinos en la policía de Amberes', 'La policía de Amberes defiende sus drones chinos'].indexed)
+          piece(id: 'l$i', title: t, origin: 'Prensa europea en neerlandés', outlet: 'Medio $i', states: {'BE', 'CN'}, domain: SituationDomain.military, ideas: {'weapon'}),
+      ];
+      final war = [
+        for (final o in ['Agencia Reuters', 'Agencia AFP', 'Prensa de EE. UU. en inglés'])
+          piece(origin: o, outlet: o, title: 'Combates en Járkov', states: {'UA', 'RU'}, domain: SituationDomain.military, ideas: {'battle'}),
+      ];
+      final b = run([...local, ...war]);
+      expect(b.situations.first.places, contains('UA'));
+      expect(b.weak.map((s) => s.places), contains(contains('BE')), reason: 'un origen: señal débil hasta que otro lo confirme');
+    });
+
     test('sin nada que te toque, vacío: no tienes que hacer nada', () {
       final s = run([
         for (final o in ['a', 'b']) piece(origin: o, states: {'IN', 'PK'}, domain: SituationDomain.military, ideas: {'kinetic'}),
       ]).situations.single;
-      expect(s.impact, isEmpty);
+      expect(s.impact.single, startsWith('Si va a más: '), reason: 'lo que podría pasar, siempre en condicional');
       expect(s.actions, isEmpty);
     });
 

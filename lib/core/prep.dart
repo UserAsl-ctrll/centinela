@@ -211,8 +211,8 @@ abstract final class Prep {
       ]..sort((a, b) => b.tier.index - a.tier.index);
       if (hit.firstOrNull case final s?) {
         final asks = s.tier.index >= ActionTier.prepare.index;
-        score += asks ? 100 : (s.reach > 0 ? 15 : 0);
-        if (asks || s.reach > 0) {
+        score += asks ? 100 : (s.reach > 0 && s.confidence != Confidence.low ? 15 : 0);
+        if (asks || (s.reach > 0 && s.confidence != Confidence.low)) {
           why = 'Viene bien por una situación abierta: ${s.title}';
           byOpen[t.id] = s.id;
         }

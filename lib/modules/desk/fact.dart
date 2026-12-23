@@ -124,7 +124,11 @@ class FactTrace {
   /// ¿Cuentan lo mismo? Conservador: ante la duda son dos hechos, porque unir
   /// de más esconde el segundo.
   static bool alike(FactTrace a, DeskFact f) {
-    if (!a.byWords || f.families.contains(a.family)) return false; // quien los trae ya los distingue
+    if (!a.byWords) return false;
+    // Quien los trae ya los distingue, salvo que sea el mismo texto otra vez.
+    if (f.families.contains(a.family)) {
+      return a.words.length >= 3 && a.words.length == f.words.length && f.words.containsAll(a.words) && a.countries.length == f.countries.length && f.countries.containsAll(a.countries);
+    }
     final shared = a.words.intersection(f.words);
     final least = a.words.length < f.words.length ? a.words.length : f.words.length;
     final overlap = least == 0 ? 0.0 : shared.length / least;

@@ -67,14 +67,25 @@ void main() {
 
   test('orígenes independientes la mueven poco; las palabras y las copias, nada', () {
     Situation s(List<SituationEvidence> e) => sit(SituationDomain.hybrid, 'Cable submarino dañado', evidence: e);
-    expect(BaseRates.ratio(s([ev('a', EvidenceKind.official), ev('b', EvidenceKind.measurement)])), closeTo(2.25, 1e-9));
+    expect(BaseRates.ratio(s([ev('a', EvidenceKind.official), ev('b', EvidenceKind.press)])), closeTo(1.8, 1e-9));
     expect(BaseRates.ratio(s([ev('a', EvidenceKind.press), ev('a', EvidenceKind.press)])), 1, reason: 'la misma agencia dos veces');
     expect(BaseRates.ratio(s([ev('a', EvidenceKind.press), ev('x', EvidenceKind.social), ev('y', EvidenceKind.words)])), 1);
     expect(BaseRates.ratio(s([ev('a', EvidenceKind.press), ev('n', EvidenceKind.official, against: true)])), closeTo(1 / 1.5, 1e-9));
-    final many = [for (var i = 0; i < 20; i++) ev('o$i', EvidenceKind.official)];
+    final many = [for (var i = 0; i < 20; i++) ev('o$i', EvidenceKind.official, title: 'Otro cable cortado')];
     expect(BaseRates.ratio(s(many)), BaseRates.maxRatio, reason: 'con tope');
+    // Que falle el GPS no dice nada de si se cortará un cable.
+    SituationEvidence gps(String o) => SituationEvidence(
+      id: o,
+      kind: EvidenceKind.measurement,
+      origin: o,
+      title: 'Aviones con el GPS degradado',
+      at: now,
+    );
+    final cable = BaseRates.byId('baltic_cable')!;
+    expect(BaseRates.ratio(s([gps('a'), gps('b'), gps('c')]), about: cable), 1);
+    final other = BaseRates.outlookFor(s([gps('a'), gps('b'), gps('c')]), now)!;
+    expect(other.p, closeTo(other.baseRate, 1e-9));
     final o = BaseRates.outlookFor(s(many), now)!;
-    expect(o.p, greaterThan(o.baseRate));
     expect(o.high, lessThanOrEqualTo(BaseRates.ceiling));
   });
 

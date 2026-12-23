@@ -259,22 +259,6 @@ String fmtAgo(DateTime at, DateTime now) {
   return 'hace ${d.inDays} d';
 }
 
-String _band(int index) => index < 15
-    ? 'Calma'
-    : index < 35
-    ? 'Vigilancia'
-    : index < 60
-    ? 'Tensión'
-    : 'Crisis';
-
-Tone _bandTone(int index) => index < 15
-    ? Tone.green
-    : index < 35
-    ? Tone.blue
-    : index < 60
-    ? Tone.amber
-    : Tone.red;
-
 // ---------------------------------------------------------------- tarjetas --
 
 class _Header extends StatelessWidget {
@@ -359,10 +343,14 @@ class _StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = _bandTone(s.index);
+    final tone = s.items.any((i) => i.level == WorldLevel.critical)
+        ? Tone.red
+        : s.items.any((i) => i.level == WorldLevel.high)
+        ? Tone.amber
+        : Tone.green;
     final checked = s.checkedAt.toLocal();
-    // Una cifra grande y el estado en dos tonos. Lo que te afecta va en la tarjeta
-    // de debajo (antes salía también aquí, en una franja roja).
+    // Sin nota del mundo «sobre 10»: no significaba nada comprobable y chocaba
+    // con lo que dice Hoy. Se cuentan sucesos, y lo que te afecta va debajo.
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -372,23 +360,8 @@ class _StatusCard extends StatelessWidget {
             trailing: s.fromCache ? 'Sin conexión' : 'Revisado a las ${fmtClock(checked)}',
             trailingColor: s.fromCache ? Tone.amber.fg : null,
           ),
-          const SizedBox(height: 18),
-          BigNumber(value: fmt1(s.index / 10), unit: 'sobre 10'),
-          const SizedBox(height: 12),
-          ToneBar(value: s.index / 100, tone: tone),
-          const SizedBox(height: 16),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: '${_band(s.index)}. '),
-                TextSpan(
-                  text: _summary(),
-                  style: TextStyle(color: Ui.sheetGrey),
-                ),
-              ],
-            ),
-            style: Txt.label.copyWith(fontSize: 16, height: 1.4, fontWeight: FontWeight.w600),
-          ),
+          const SizedBox(height: 14),
+          Text(_summary(), style: Txt.label.copyWith(fontSize: 18, height: 1.4, fontWeight: FontWeight.w600)),
           if (s.fromCache) ...[
             const SizedBox(height: 10),
             Text(

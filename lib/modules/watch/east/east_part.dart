@@ -224,6 +224,8 @@ class EastPart implements WatchPart {
         }
         continue;
       }
+      // Una apuesta sobre lo que podría pasar no es un incidente.
+      if (o.tags.contains('market')) continue;
       final src = _sources[o.sourceId];
       final official = o.tags.contains('official') || src?.kind == WatchSourceKind.official;
       final EastIncident? inc;

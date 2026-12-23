@@ -220,6 +220,16 @@ void main() {
     expect(b.merged, ['Nivel de alerta 4: Actuar']);
   });
 
+  test('el mismo texto otra vez, aunque traiga otro número, es el mismo hecho', () {
+    final d = Desk();
+    d.alert('noticias:1', title: 'Gran apagón deja Portugal sin luz', country: 'PT', origins: 2);
+    final again = d.alert('noticias:2', title: 'Gran apagón deja Portugal sin luz', country: 'PT', origins: 2);
+    expect(again.where((x) => x.sound), isEmpty);
+    expect(d.logic.facts, hasLength(1));
+    d.alert('noticias:3', title: 'Gran apagón deja Marruecos sin luz', country: 'MA', origins: 2);
+    expect(d.logic.facts, hasLength(2));
+  });
+
   test('dos hechos distintos no se juntan', () {
     final d = Desk();
     d.alert('watch:dims:kev:CVE-2026-1111', title: 'Fallo ya explotado en software de uso común', official: true, topic: 'cyber');
