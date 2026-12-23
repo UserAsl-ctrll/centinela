@@ -122,9 +122,6 @@ class WorldScreen extends StatelessWidget {
     );
   }
 
-  /// Muestra la ficha de un suceso (fuentes, nivel, por qué).
-  static void showItem(BuildContext context, WorldItem i, DateTime now) => _ItemSheet.show(context, i, now);
-
   /// El análisis de fondo del mundo y de tu país, que antes iba apilado en esta
   /// pestaña: va en el centro de inteligencia, una sola vez.
   static List<Widget> analysis(BuildContext context, Blackboard board, EventBus bus, DateTime Function() now) {
