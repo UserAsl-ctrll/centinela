@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import '../../core/base_rates.dart';
+import '../../core/brain.dart';
 import '../../core/events.dart';
 import '../../core/forecast.dart';
 import '../../core/key_value_store.dart';
@@ -82,6 +83,7 @@ class ForecastModule implements SurvivalModule {
       e is ResolveForecast ||
       e is WorldSnapshot ||
       e is SituationBoard ||
+      e is ThreatBoard ||
       e is EastFlankBoard ||
       e is SourceHealthReport ||
       e is WarningBoard ||
@@ -126,6 +128,8 @@ class ForecastModule implements SurvivalModule {
         if (!e.fromCache) _emit(Emitters.fixed(now, e, logic.hasOpen, east: _eastAlive));
       case SituationBoard():
         _emit(Emitters.situations(e, now, world, logic.hasOpen));
+      case ThreatBoard():
+        _emit(Emitters.threats(e, now, world, logic.hasOpen));
       case EastFlankBoard():
         changed = logic.onEast(e);
       case SourceHealthReport():

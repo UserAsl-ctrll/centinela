@@ -199,7 +199,19 @@ class Threat {
     this.firstAt,
     this.updatedAt,
     this.reach = 0,
+    this.noOutlook,
+    this.unconfirmed = false,
+    this.topics = const {},
   });
+
+  /// Por qué no hay porcentaje (null: lo hay, en [outlook]).
+  final String? noOutlook;
+
+  /// Lo propone la inteligencia y aún no lo respaldan dos orígenes.
+  final bool unconfirmed;
+
+  /// De qué va, para elegir consejos (ver `CrisisTopic`).
+  final Set<String> topics;
   final String id;
   final String title;
   final SituationDomain domain;
@@ -222,6 +234,33 @@ class Threat {
 
   /// 0 lejos, 1 Europa, 2 tu país.
   final int reach;
+}
+
+/// La inteligencia ha leído algo que apunta a un problema que aún no ha pasado.
+/// Entra en el tablero sin confirmar: caduca sola y pide dos orígenes para subir.
+class ThreatProposal extends AppEvent {
+  const ThreatProposal({
+    required super.source,
+    required super.at,
+    required this.title,
+    required this.domain,
+    required this.weakness,
+    required this.quote,
+    required this.evidence,
+    this.countries = const {},
+  });
+  final String title;
+  final SituationDomain domain;
+
+  /// El punto débil que lo haría posible, en una frase.
+  final String weakness;
+
+  /// La frase del texto en la que se apoya, tal cual.
+  final String quote;
+  final List<SituationEvidence> evidence;
+
+  /// Códigos de país (ISO de dos letras).
+  final Set<String> countries;
 }
 
 enum ThreatStage {
