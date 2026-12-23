@@ -45,4 +45,26 @@ void main() {
     expect(Origins.interested('El Pintoresco', null, {'RU'}), isFalse, reason: '«ria» o «trt» dentro de otra palabra no cuentan');
     expect(Origins.of([t('a', 'TASS', 'x y z')])['a'], 'estado:RU');
   });
+
+  test('el catálogo dice en nombre de quién habla cada uno, sea del bando que sea', () {
+    final items = [t('a', 'Casa Blanca', 'uno dos tres'), t('b', 'OMS', 'cuatro cinco seis'), t('c', 'Fluxys', 'siete ocho nueve')];
+    final o = Origins.of(items, hints: const {
+      'a': OriginHint(stake: 'US'),
+      'b': OriginHint(owner: 'who', body: true),
+      'c': OriginHint(stake: 'company'),
+    });
+    expect(o, {'a': 'estado:US', 'b': 'organismo:who', 'c': 'empresa:Fluxys'});
+    expect(Origins.label('estado:NATO'), 'Voz oficial: OTAN');
+    expect(Origins.label('estado:US'), startsWith('Voz del Estado: '));
+    expect(Origins.interestedStake('US', {'RU'}), isTrue);
+    expect(Origins.interestedStake('UA', {'RU'}), isTrue);
+    expect(Origins.interestedStake('NATO', {'RU'}), isTrue);
+    expect(Origins.interestedStake('RU', {'BR'}), isFalse);
+    expect(Origins.interestedStake('company', const {}), isTrue);
+  });
+
+  test('Interfax-Ukraine no es la Interfax de Moscú', () {
+    expect(Origins.stateOf('Interfax', 'https://interfax.ru/1'), 'RU');
+    expect(Origins.stateOf('Interfax-Ukraine', 'https://en.interfax.com.ua/news/1'), isNull);
+  });
 }

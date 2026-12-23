@@ -1,6 +1,7 @@
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/situation.dart';
-import 'package:centinela/core/watch.dart' show SourceHealth, SourceHealthReport;
+import 'package:centinela/core/watch.dart'
+    show Bloc, IntelSource, Reliability, SourceHealth, SourceHealthReport, WatchSourceKind;
 import 'package:centinela/modules/desk/coverage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -109,5 +110,59 @@ void main() {
     final again = CoverageLogic(now: () => now)..load(c.toJson());
     now = t0.add(const Duration(hours: 1));
     expect(again.evaluate().of(SituationDomain.cyber)!.blindSince, t0);
+  });
+
+  group('con cientos de fuentes', () {
+    SourceHealthReport many(int ok, int total, {Set<SituationDomain> layers = const {SituationDomain.political}, Map<String, bool> own = const {}}) =>
+        SourceHealthReport(
+          source: 'watch',
+          at: now,
+          sources: [
+            for (var i = 0; i < total; i++)
+              IntelSource(
+                id: 'news:f$i',
+                name: 'f$i',
+                bloc: Bloc.intl,
+                kind: WatchSourceKind.media,
+                reliability: Reliability.b,
+                url: 'https://f$i.example',
+                layers: layers,
+              ),
+          ],
+          health: {
+            for (var i = 0; i < total; i++)
+              'news:f$i': SourceHealth(sourceId: 'news:f$i', lastOk: i < ok ? now : null, lastTry: now, every: const Duration(minutes: 45)),
+            for (final e in own.entries)
+              e.key: SourceHealth(sourceId: e.key, lastOk: e.value ? now : null, lastTry: now, every: const Duration(minutes: 15)),
+          },
+        );
+
+    test('cada una cuenta en sus capas, y bastan unas cuantas', () {
+      expect(CoverageLogic.needed(3), 1);
+      expect(CoverageLogic.needed(12), 4);
+      expect(CoverageLogic.needed(200), 12);
+      c.onHealth(many(20, 200));
+      final l = c.evaluate().of(SituationDomain.political)!;
+      expect((l.alive, l.expected, l.blind), (20, 200, false));
+      expect(c.evaluate().of(SituationDomain.social), isNull);
+    });
+
+    test('si caen casi todas, se dice', () {
+      c.onHealth(many(5, 200));
+      c.evaluate();
+      now = now.add(const Duration(minutes: 50));
+      c.onHealth(many(5, 200));
+      expect(c.evaluate().of(SituationDomain.political)!.blind, isTrue);
+    });
+
+    test('que la prensa responda no tapa que falten los sensores de radiación', () {
+      final r = many(20, 20, layers: const {SituationDomain.cbrn}, own: const {'cbrn:x': false});
+      c.onHealth(r);
+      c.evaluate();
+      now = now.add(const Duration(minutes: 50));
+      c.onHealth(many(20, 20, layers: const {SituationDomain.cbrn}, own: const {'cbrn:x': false}));
+      final l = c.evaluate().of(SituationDomain.cbrn)!;
+      expect((l.alive, l.expected, l.blind), (0, 1, true));
+    });
   });
 }

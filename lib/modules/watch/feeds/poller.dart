@@ -199,7 +199,7 @@ class FeedPoller {
     }
     // Cuánto lleva esperando, en veces su ritmo: así las lentas no se quedan
     // sin turno cuando los datos van justos. Las nunca leídas, delante.
-    double late(FeedSource f) {
+    double overdue(FeedSource f) {
       final m = _memos[f.id];
       if (m?.next == null) return double.infinity;
       return now.difference(m!.next!).inSeconds / interval(f.level, m, mode: mode).inSeconds;
@@ -207,7 +207,7 @@ class FeedPoller {
 
     for (final l in byBloc.values) {
       l.sort((a, b) {
-        final c = late(b).compareTo(late(a));
+        final c = overdue(b).compareTo(overdue(a));
         return c != 0 ? c : a.level.index.compareTo(b.level.index);
       });
     }
