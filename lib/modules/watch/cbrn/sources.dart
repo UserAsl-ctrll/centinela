@@ -12,7 +12,7 @@ abstract final class CbrnSources {
     url: 'https://www.telerad.be',
     country: 'BE',
     lang: 'nl',
-    license: 'Sin licencia publicada: preguntar a la FANC antes de un uso comercial',
+    license: 'Gratis, citando la fuente y solo para uso personal. Para distribuir o cobrar, pedir permiso a la FANC',
   );
   static const bfs = IntelSource(
     id: 'cbrn-bfs',
@@ -35,8 +35,11 @@ abstract final class CbrnSources {
     country: 'FI',
     license: 'CC BY 4.0 (FMI y STUK)',
   );
+  /// Solo se consulta cuando hay una subida que comprobar, así que casi siempre
+  /// «responde» sin tocar la red. Por eso su id no empieza por `cbrn`: no debe
+  /// contar como que la capa se ve ni como que hay internet.
   static const rain = IntelSource(
-    id: 'cbrn-rain',
+    id: 'aux-rain',
     name: 'Lluvia reciente (Open-Meteo)',
     bloc: Bloc.intl,
     kind: WatchSourceKind.sensor,

@@ -295,6 +295,12 @@ void main() {
       expect(b.silent, ['Telerad (FANC, Bélgica)']);
     });
 
+    test('sin la red belga, Bélgica queda «sin datos», aunque queden lecturas guardadas', () async {
+      final s = calm(now);
+      feed(s, now, {});
+      expect((await Bench(s, part: CbrnPart(telerad: false)).run(now)).radiation, RadiationState.noData);
+    });
+
     test('con estaciones vivas pero lejos no se habla de tu zona', () async {
       final s = calm(now);
       feed(s, now, {});
@@ -643,10 +649,14 @@ void main() {
     final ids = [for (final c in part.collectors) c.id];
     expect(ids.toSet(), hasLength(ids.length));
     for (final c in part.collectors) {
-      expect(c.id, startsWith('cbrn-'));
+      // La lluvia no cuenta para la cobertura: casi nunca toca la red.
+      expect(c.id, c is RainCollector ? 'aux-rain' : startsWith('cbrn-'));
       expect(c.sources.single.license, isNotEmpty);
     }
-    expect(CbrnSources.telerad.license, contains('preguntar'));
+    expect(CbrnSources.telerad.license, contains('uso personal'));
+    final without = CbrnPart(telerad: false);
+    expect(without.collectors.map((c) => c.id), isNot(contains('cbrn-telerad')));
+    expect(without.collectors, hasLength(part.collectors.length - 1));
   });
 
   test('la guía: refugiarse, yodo solo con las autoridades, sin dosis y con fuente fechada', () {

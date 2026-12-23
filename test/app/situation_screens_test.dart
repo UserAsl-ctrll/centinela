@@ -1,3 +1,4 @@
+import 'package:centinela/app/screens/cbrn_screen.dart';
 import 'package:centinela/app/screens/accuracy_screen.dart';
 import 'package:centinela/app/screens/prepare_screen.dart';
 import 'package:centinela/app/screens/quick_settings_screen.dart';
@@ -100,6 +101,23 @@ void main() {
     expect(find.text('No damos una cifra'), findsOneWidget);
     expect(find.text('Ya está pasando.'), findsOneWidget);
     expect(find.text('Abrir el teléfono con el 112'), findsOneWidget);
+  });
+
+  testWidgets('una ficha química enlaza su pantalla; una de otra capa, no', (tester) async {
+    await open(
+      tester,
+      (h) => situation(h, 'sit:plume'),
+      events: [SituationDemo.board(now, situations: [SituationDemo.plume(now), SituationDemo.simple(now, 1)])],
+    );
+    await tester.tap(find.byType(CbrnEntry));
+    await tester.pumpAndSettle();
+    expect(find.byType(CbrnScreen), findsOneWidget);
+    await open(
+      tester,
+      (h) => situation(h, SituationDemo.simple(now, 1).id),
+      events: [SituationDemo.board(now, situations: [SituationDemo.simple(now, 1)])],
+    );
+    expect(find.byType(CbrnEntry), findsNothing);
   });
 
   testWidgets('investigar manda a la IA las pruebas de la situación, no números', (tester) async {

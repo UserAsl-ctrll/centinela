@@ -12,6 +12,7 @@ import '../corrections.dart';
 import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'cbrn_screen.dart';
 import 'emergency_card.dart';
 import 'family_message_sheet.dart';
 import 'investigate_card.dart';
@@ -178,6 +179,10 @@ class _SituationScreenState extends State<SituationScreen> {
         if (!hasTodo && !weak) ...[
           const SizedBox(height: Ui.gap),
           _card('Qué haces tú', [Text('Nada. Lo seguimos y, si llega a pedirte algo, te avisamos.', style: Txt.body.copyWith(fontSize: 15))]),
+        ],
+        if (s.domain == SituationDomain.cbrn || s.also.contains(SituationDomain.cbrn)) ...[
+          const SizedBox(height: Ui.gap),
+          CbrnEntry(board: widget.board),
         ],
         const SizedBox(height: Ui.gap),
         _likelihood(s),

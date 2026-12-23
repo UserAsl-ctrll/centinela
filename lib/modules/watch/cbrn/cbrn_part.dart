@@ -24,15 +24,25 @@ import 'travel.dart';
 /// informa (OIEA, OPAQ, OMS, ECDC, o una alerta lejana) va como
 /// [EvidenceKind.words], para que nunca haga sonar el teléfono por sí solo.
 class CbrnPart implements WatchPart {
-  CbrnPart({List<Collector>? collectors}) : collectors = collectors ?? defaultCollectors();
+  /// [telerad]: la red belga es solo para uso personal. Antes de distribuir la
+  /// app o cobrar por ella, permiso de la FANC o `telerad: false`.
+  CbrnPart({List<Collector>? collectors, this.telerad = true}) : collectors = collectors ?? defaultCollectors(telerad: telerad);
+
+  final bool telerad;
+  late final networks = networksFor(telerad: telerad);
+
+  static List<RadNetwork> networksFor({required bool telerad}) => [
+    for (final n in RadParse.all)
+      if (telerad || n.key != RadParse.telerad.key) n,
+  ];
 
   @override
   String get id => 'cbrn';
   @override
   final List<Collector> collectors;
 
-  static List<Collector> defaultCollectors() => [
-    for (final n in RadParse.all) RadiationCollector(n),
+  static List<Collector> defaultCollectors({bool telerad = true}) => [
+    for (final n in networksFor(telerad: telerad)) RadiationCollector(n),
     RainCollector(),
     CapCollector(),
     NlAlertCollector(),
@@ -95,7 +105,7 @@ class CbrnPart implements WatchPart {
     final here = fix ?? Countries.byCode(run.home)?.center;
 
     // ── Radiación ──
-    final tracks = [for (final n in RadParse.all) ...RadMemory.of(run.store, n.key).tracks(n.label)];
+    final tracks = [for (final n in networks) ...RadMemory.of(run.store, n.key).tracks(n.label)];
     final suspicious = RadRules.suspicious(tracks, now);
     final verdicts = [
       for (final g in RadRules.groups(tracks, now))

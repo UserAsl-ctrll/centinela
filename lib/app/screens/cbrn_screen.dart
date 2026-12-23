@@ -5,6 +5,7 @@ import '../../core/cbrn.dart';
 import '../../core/protect.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'situation_widgets.dart' show LinkRow;
 import 'world_home.dart' show openSource;
 
 Tone radiationTone(RadiationState s) => switch (s) {
@@ -26,6 +27,27 @@ String _ago(DateTime at, DateTime now) {
   if (d.inMinutes < 60) return 'hace ${d.inMinutes.clamp(1, 59)} min';
   if (d.inHours < 48) return 'hace ${d.inHours} h';
   return 'hace ${d.inDays} días';
+}
+
+/// La entrada a [CbrnScreen]: el estado cerca de ti, en una línea. Sin tablero
+/// dice que no hay datos.
+class CbrnEntry extends StatelessWidget {
+  const CbrnEntry({super.key, required this.board});
+  final Blackboard board;
+
+  @override
+  Widget build(BuildContext context) {
+    final state = board.latest<CbrnBoard>()?.radiation ?? RadiationState.noData;
+    return SurfaceCard(
+      padding: const EdgeInsets.symmetric(horizontal: Ui.pad),
+      child: LinkRow(
+        icon: Icons.sensors,
+        title: 'Radiación y riesgo químico',
+        detail: 'Radiación cerca de ti: ${state.label.toLowerCase()}. Avisos oficiales y qué hacer.',
+        onTap: () => CbrnScreen.open(context, board),
+      ),
+    );
+  }
 }
 
 /// «Radiación y riesgo químico»: cómo está cerca de ti, qué dicen las
