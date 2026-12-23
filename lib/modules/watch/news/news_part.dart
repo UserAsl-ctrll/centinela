@@ -123,5 +123,5 @@ class NewsPart implements WatchPart {
     return t < const Duration(hours: 3) ? const Duration(hours: 3) : t;
   }
 
-  static bool _strategic(NewsStory s) => s.refs.any((r) => StrategicFilter.judge(r.title).kept);
+  static bool _strategic(NewsStory s) => s.refs.any((r) => StrategicFilter.judgeBoth(r.title, r.titleEs).kept);
 }

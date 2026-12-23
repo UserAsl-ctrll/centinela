@@ -92,6 +92,10 @@ class TranslateStep {
     s.setPart('translate', translator.cache.toJson());
   }
 
+  /// De la prensa, lo que pasa el filtro o lo que él no puede leer.
+  static bool _worth(Observation o) =>
+      !o.tags.contains('news') || o.tags.contains('estrategica') || o.tags.contains('traducir');
+
   /// Traduce los títulos de lo recién llegado antes del análisis, para que
   /// las alertas y el briefing salgan ya en español. Lo que no cabe en el
   /// tope se queda para [backlog].
@@ -103,7 +107,7 @@ class TranslateStep {
     final out = [...list];
     final order = [
       for (var i = 0; i < out.length; i++)
-        if (out[i].sourceId != 'gdelt' && !out[i].translated && (!out[i].tags.contains('news') || out[i].tags.contains('estrategica'))) i,
+        if (out[i].sourceId != 'gdelt' && !out[i].translated && _worth(out[i])) i,
     ]..sort((a, b) => out[b].at.compareTo(out[a].at));
     var n = 0;
     for (final i in order) {
@@ -245,8 +249,7 @@ class TranslateStep {
     // 2) Lo que llegó y no se ha traducido (lo más nuevo antes).
     // De la prensa, solo lo que pasa el filtro: traducir miles de titulares al
     // día gastaría la batería para nada.
-    bool worth(Observation o) => !o.tags.contains('news') || o.tags.contains('estrategica');
-    final rest = recent.where((o) => !o.translated && worth(o) && Langs.canon(o.lang) != 'es').toList()..sort((a, b) => b.at.compareTo(a.at));
+    final rest = recent.where((o) => !o.translated && _worth(o) && Langs.canon(o.lang) != 'es').toList()..sort((a, b) => b.at.compareTo(a.at));
     for (final o in rest.take(400)) {
       add(o.title, lang: o.lang, obs: o.id);
     }

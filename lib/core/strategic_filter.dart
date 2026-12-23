@@ -212,6 +212,18 @@ abstract final class StrategicFilter {
     return _seen[title] = _judge(title);
   }
 
+  /// Idiomas que entiende el léxico. En los demás hay que traducir antes.
+  static const languages = {'es', 'en', 'fr', 'nl', 'de', 'uk', 'ru', 'pl'};
+
+  /// Con la traducción a mano, vale el mejor de los dos: el léxico sabe más de
+  /// unos idiomas que de otros, y de algunos no sabe nada.
+  static StrategicVerdict judgeBoth(String title, String? spanish) {
+    final v = judge(title);
+    if (spanish == null || v.kept) return v;
+    final e = judge(spanish);
+    return e.gate.index < v.gate.index ? e : v;
+  }
+
   static StrategicVerdict _judge(String title) {
     final c = _concepts(title);
     final states = c['geo']!.difference(organizationCodes);

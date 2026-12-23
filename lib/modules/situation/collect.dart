@@ -129,7 +129,7 @@ class Collector {
   /// Un suceso contado por uno o varios medios.
   void _story(String fact, List<_Line> lines) {
     if (lines.isEmpty) return;
-    final judged = [for (final l in lines) (l, StrategicFilter.judge(l.title))];
+    final judged = [for (final l in lines) (l, StrategicFilter.judgeBoth(l.title, l.titleEs))];
     final passed = [for (final j in judged) if (j.$2.kept) j];
     // Entra si pasan al menos un tercio de los titulares: uno raro entre
     // diez que hablan de fútbol no convierte el fútbol en estrategia.

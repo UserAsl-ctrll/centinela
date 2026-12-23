@@ -376,6 +376,7 @@ class FeedPoller {
           tags: {
             'news',
             if (v.gate != StrategicGate.drop) FeedTags.strategic,
+            if (!StrategicFilter.languages.contains(f.lang)) FeedTags.translate,
             if (f.layers.length == 1 && f.layers.first == SituationDomain.cyber && f.kind == WatchSourceKind.media) 'cyberpress',
           },
         ),
@@ -388,6 +389,9 @@ class FeedPoller {
 abstract final class FeedTags {
   /// Pasó el filtro geoestratégico (o quedó en señal débil).
   static const strategic = 'estrategica';
+
+  /// En un idioma que el filtro no lee: hay que traducirlo para juzgarlo.
+  static const translate = 'traducir';
 }
 
 /// Una pasada del sondeo como recolector del centro. Hay dos: la primera fila,
