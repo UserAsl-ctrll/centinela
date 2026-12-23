@@ -1,6 +1,7 @@
 import '../../core/countries.dart';
 import '../../core/events.dart';
 import '../../core/news.dart';
+import '../../core/rule_quality.dart';
 import '../../core/situation.dart';
 
 /// Lo que se mira de un aviso o de una situación para saber si cuenta un
@@ -56,10 +57,7 @@ class FactTrace {
   );
 
   /// `watch:news:…` → `watch:news`; `world:near:gdacs:…` → `world:gdacs`.
-  static String familyOf(String ruleId) {
-    final p = [for (final x in ruleId.split(':')) if (x != 'near') x];
-    return p.length > 1 && (p.first == 'watch' || p.first == 'world') ? '${p[0]}:${p[1]}' : p.first;
-  }
+  static String familyOf(String ruleId) => RuleQuality.familyOf(ruleId);
 
   static String familyName(String f) => switch (f) {
     'watch:news' => 'Noticias',

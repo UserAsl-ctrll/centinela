@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/event_bus.dart';
+import '../../core/rule_quality.dart';
 import '../../core/watch.dart';
 import '../../core/watch_ai.dart';
 import '../../core/watch_cases.dart';
@@ -486,8 +487,15 @@ class QualityScreen extends StatelessWidget {
           ),
           if (b.noisyAlerts.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text('Alertas marcadas como ruido (sus umbrales se revisan): ${b.noisyAlerts.join(', ')}', style: Txt.bodySoft.copyWith(fontSize: 12)),
+            Text('Marcadas como ruido: ${b.noisyAlerts.join(', ')}', style: Txt.bodySoft.copyWith(fontSize: 12)),
           ],
+          const SizedBox(height: 6),
+          Text(
+            'Si ${RuleVotes.minVotes} votos o más de los últimos 90 días sobre un tipo de aviso son en su mayoría «ruido», baja un nivel y deja de sonar. '
+            'Lo oficial y lo urgente no cambian. '
+            '${b.lowered.isEmpty ? 'Ahora no hay ninguno bajado.' : 'Bajados ahora: ${b.lowered.join(', ')}.'}',
+            style: Txt.bodySoft.copyWith(fontSize: 12),
+          ),
         ],
       ),
     );

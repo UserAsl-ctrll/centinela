@@ -18,6 +18,7 @@ import '../modules/pdr/pdr_module.dart';
 import '../modules/emergency/emergency_module.dart';
 import '../modules/energy/energy_module.dart';
 import '../modules/environment/environment_module.dart';
+import '../modules/forecast/forecast_module.dart';
 import '../modules/intel/intel_module.dart';
 import '../modules/mesh/mesh_module.dart';
 import '../modules/navigation/navigation_module.dart';
@@ -51,6 +52,8 @@ List<SurvivalModule> buildModules() {
   return [
     // El único que decide qué llega a la persona y qué suena.
     DeskModule(store: PrefsStore()),
+    // El libro de pronósticos, antes que quien los hace: no se pierde ninguno.
+    ForecastModule(store: PrefsStore()),
     IntelModule(),
     WatchModule(
       parts: [

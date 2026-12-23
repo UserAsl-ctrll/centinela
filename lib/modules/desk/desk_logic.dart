@@ -3,6 +3,7 @@ import 'dart:math';
 import '../../core/events.dart';
 import '../../core/news.dart';
 import '../../core/origins.dart';
+import '../../core/rule_quality.dart';
 import '../../core/situation.dart';
 import '../../core/watch.dart' show AlertFeedback;
 import 'fact.dart';
@@ -15,6 +16,8 @@ import 'fact.dart';
 ///    después actualiza en silencio, salvo que suba de nivel.
 /// 3. Suena solo lo oficial o lo que sostienen dos orígenes independientes.
 ///    Las palabras solas no suenan nunca, y GDELT es un origen, no muchos.
+///    Una deducción nuestra (lo que *podría* pasar) no suena mientras no haya
+///    demostrado que acierta: ver [RuleQuality].
 /// 4. Lo urgente no tiene cupo. Lo importante, [perDay] al día; lo demás llega
 ///    sin sonido y espera en una cola que se guarda.
 /// 5. Lo que se avisó y se acaba o se desmiente, también se dice.
@@ -169,8 +172,39 @@ class DeskLogic {
     return _originsOf(f) >= (strict ? 3 : 2);
   }
 
-  bool _canSound(DeskFact f) =>
-      f.situationTier.index >= ActionTier.act.index || (f.level >= AlertLevel.warning.index && _backed(f));
+  bool _canSound(DeskFact f) {
+    if (!f.authority && _isLowered(f)) return false;
+    return f.situationTier.index >= ActionTier.act.index || (f.level >= AlertLevel.warning.index && _backed(f) && _proven(f));
+  }
+
+  /// ¿Hay algo más que deducciones nuestras sin demostrar? Lo oficial vale, y
+  /// también que lo cuente otra regla que habla de hechos.
+  bool _proven(DeskFact f) => f.authority || f.official || f.rules.isEmpty || f.rules.any((r) => RuleQuality.of(r).maySound);
+
+  /// Todas las partes que lo traen han bajado por tus votos.
+  static bool _isLowered(DeskFact f) => f.families.isNotEmpty && f.families.every(RuleQuality.loweredFamilies.contains);
+
+  /// Tus votos por familia y aviso (el último de cada aviso).
+  final _votes = <({String family, String key, bool noise, DateTime at})>[];
+
+  void _vote(String family, String key, bool noise, DateTime now) {
+    _votes
+      ..removeWhere((v) => v.family == family && v.key == key)
+      ..add((family: family, key: key, noise: noise, at: now));
+    _countVotes(now);
+  }
+
+  void _countVotes(DateTime now) {
+    _votes.removeWhere((v) => now.difference(v.at) > RuleVotes.keep);
+    RuleQuality.loweredFamilies = {
+      for (final family in {for (final v in _votes) v.family})
+        if (RuleVotes(
+          noise: _votes.where((v) => v.family == family && v.noise).length,
+          total: _votes.where((v) => v.family == family).length,
+        ).lowers)
+          family,
+    };
+  }
 
   /// Sin cupo ni espera.
   bool _urgent(DeskFact f) => f.tier.index >= ActionTier.act.index || f.level >= AlertLevel.critical.index;
@@ -181,7 +215,7 @@ class DeskLogic {
     final critical = f.level >= AlertLevel.critical.index;
     final fromAlerts = f.level < AlertLevel.warning.index || (f.wordsOnly && !f.authority)
         ? ActionTier.watch
-        : !_backed(f)
+        : !_backed(f) || !_proven(f) || (!f.authority && _isLowered(f))
         ? (critical ? ActionTier.prepare : ActionTier.watch)
         : !critical
         ? ActionTier.prepare
@@ -196,6 +230,10 @@ class DeskLogic {
   String? _whySilent(DeskFact f) {
     if (f.level < AlertLevel.warning.index) return null;
     if (f.wordsOnly) return 'Sin sonido: solo hay declaraciones o redes, ningún hecho.';
+    if (!f.authority && _isLowered(f)) {
+      return 'Sin sonido: has marcado avisos como este como ruido ${RuleVotes.minVotes} veces o más.';
+    }
+    if (!_proven(f)) return 'Sin sonido: es una deducción de Centinela. ${RuleQuality.of(f.rules.first).summary}';
     if (f.families.any(_strict.contains)) {
       return 'Sin sonido: de aquí han salido avisos equivocados y ahora se pide un origen más.';
     }
@@ -608,6 +646,16 @@ class DeskLogic {
   void onFeedback(String rated, AlertFeedback v) {
     // La ficha de una situación la llama `situation:<id>`.
     final key = rated.startsWith('situation:') ? rated.substring(10) : rated;
+    final now = _now();
+    final about = [
+      for (final f in facts)
+        if (f.id == key || f.situationId == key || f.rules.contains(key) || f.rules.contains('watch:$key')) f,
+    ];
+    for (final f in about) {
+      for (final family in f.families) {
+        _vote(family, f.id, v == AlertFeedback.noise, now);
+      }
+    }
     for (final f in facts) {
       if (f.id != key && f.situationId != key && !f.rules.contains(key) && !f.rules.contains('watch:$key')) continue;
       f.queuedAt = null; // ya lo ha visto
@@ -646,6 +694,7 @@ class DeskLogic {
   }
 
   void _prune(DateTime now) {
+    _countVotes(now);
     facts.removeWhere((f) => now.difference(f.lastAt) > _keepFacts && f.queuedAt == null);
     ledger.removeWhere((e) => now.difference(e.at) > _keepLedger);
     if (facts.length > 300) facts.removeRange(0, facts.length - 300);
@@ -741,6 +790,9 @@ class DeskLogic {
     'pd': perDay,
     'la': layers.toList(),
     'blind': _blindTold.toList(),
+    'vo': [
+      for (final v in _votes) [v.family, v.key, v.noise, v.at.toIso8601String()],
+    ],
     'out': [
       for (final o in _outbox)
         {
@@ -771,6 +823,13 @@ class DeskLogic {
     perDay = (j['pd'] as num?)?.toInt() ?? perDay;
     layers = {for (final x in list('la')) '$x'};
     _blindTold.addAll([for (final x in list('blind')) '$x']);
+    for (final v in list('vo')) {
+      if (v is! List || v.length != 4) continue;
+      if (DateTime.tryParse('${v[3]}') case final at?) {
+        _votes.add((family: '${v[0]}', key: '${v[1]}', noise: v[2] == true, at: at));
+      }
+    }
+    _countVotes(_now());
     for (final o in list('out')) {
       if (o is! Map) continue;
       final at = DateTime.tryParse('${o['at']}');

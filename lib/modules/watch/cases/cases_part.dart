@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../../../core/rule_quality.dart';
 import '../../../core/watch.dart';
 import '../../../core/watch_cases.dart';
 import '../part.dart';
@@ -368,7 +369,19 @@ class CasesPart implements WatchPart {
         _forecasts[id] = g;
       }
     }
-    // Los que registran otras partes.
+    // Al libro común, si lo hay: lo nuevo y lo que ha cambiado (la primera
+    // vez, también lo que estaba guardado aquí de antes).
+    final book = run.board.latest<ForecastBook>();
+    if (book != null) {
+      final kept = {for (final f in book.all) f.id: f};
+      for (final f in _forecasts.values) {
+        final k = kept[f.id];
+        final same = k != null && k.outcome == f.outcome && k.voided == f.voided && k.history.length == f.history.length;
+        if (!same) run.publish(RegisterForecast.whole(f, source: 'cases', at: run.now));
+      }
+      return;
+    }
+    // Sin libro (en pruebas), los de otras partes se guardan aquí.
     final since = _read == null ? null : run.now.difference(_read!);
     for (final r in run.board.recent<RegisterForecast>(since: since, now: run.now).reversed) {
       final prev = _forecasts[r.id];
@@ -383,8 +396,8 @@ class CasesPart implements WatchPart {
             resolveBy: r.resolveBy,
             history: const [],
           );
-      if (!f.resolved && (f.history.isEmpty || (f.latest - r.probability).abs() >= 0.01)) {
-        f = f.copyWith(history: [...f.history, (at: r.at, p: r.probability)]);
+      if (!f.resolved && (f.history.isEmpty || (f.latest - (r.probability ?? f.latest)).abs() >= 0.01)) {
+        if (r.probability case final p?) f = f.copyWith(history: [...f.history, (at: r.at, p: p)]);
       }
       if (r.outcome != null && !f.resolved) f = f.copyWith(outcome: r.outcome, resolvedAt: r.at);
       _forecasts[r.id] = f;
@@ -393,7 +406,10 @@ class CasesPart implements WatchPart {
   }
 
   QualityBoard _quality(WatchRun run) {
-    final all = _forecasts.values.toList();
+    final all = {
+      for (final f in run.board.latest<ForecastBook>()?.all ?? const <Forecast>[]) f.id: f,
+      ..._forecasts,
+    }.values.toList();
     final s = Scoring.scorable(all);
     final worst = [...s]
       ..sort((a, b) => ((b.p - (b.outcome! ? 1 : 0)).abs()).compareTo((a.p - (a.outcome! ? 1 : 0)).abs()));
@@ -411,6 +427,7 @@ class CasesPart implements WatchPart {
       noise: month.where((f) => f.value == AlertFeedback.noise).length,
       late: month.where((f) => f.value == AlertFeedback.late).length,
       noisyAlerts: {for (final f in month.where((f) => f.value == AlertFeedback.noise)) f.key}.toList(),
+      lowered: RuleQuality.loweredFamilies.toList()..sort(),
     );
   }
 
