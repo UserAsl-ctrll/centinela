@@ -16,29 +16,13 @@ jobs:
       - name: Paquete de IA
         run: |
           P=$(ls -d ~/.pub-cache/hosted/pub.dev/flutter_edge_ai-*); Q=$(ls -d ~/.pub-cache/hosted/pub.dev/flutter_edge_ai_litertlm-*)
-          echo "$P $Q"; ls $P/lib $P/lib/* | head -150
-          grep -rniE "resume|allowPause|retries|etag|range" $P/lib --include=*.dart | cut -c1-240 | head -60
-          grep -rnE "Future<ModelSession|Future<InferenceChat|openChat\(|openSession\(" -A30 $P/lib --include=*.dart | cut -c1-200 | head -120
-          grep -rniE "constrain|jsonSchema|responseFormat|grammar" $P/lib $Q/lib --include=*.dart | cut -c1-220 | head -30
-          grep -rniE "thinking" $P/lib $Q/lib --include=*.dart | cut -c1-200 | head -30
-          grep -rniE "ramMb|minRam|availableMemory|deviceInfo|freeSpace|totalMemory" $P/lib $Q/lib $P/android $Q/android | cut -c1-200 | head -20
-      - name: Modelos
+          echo "@@A"; cat $P/lib/src/structured/response_format.dart | cut -c1-180
+          echo "@@B"; grep -rn "StructuredOutputSupport" $P/lib $Q/lib --include=*.dart | cut -c1-220 | sed "s#$HOME/.pub-cache/hosted/pub.dev/##"
+          echo "@@C"; sed -n 480,560p $P/lib/src/interface.dart; sed -n 640,760p $P/lib/src/interface.dart
+          echo "@@D"; grep -rniE "structured|constrain" $Q/lib --include=*.dart | cut -c1-220 | sed "s#$HOME/.pub-cache/hosted/pub.dev/##" | awk 'NR<=60'
+          echo "@@E"; sed -n 125,200p $P/lib/src/mobile/smart_downloader.dart; sed -n 270,330p $P/lib/src/mobile/smart_downloader.dart
+          echo "@@F"; grep -rnE "qwen3_5_2b|qwen3_5_0_8b|gemma4E2bIt" -A14 $Q/lib --include=*.dart | cut -c1-200 | sed "s#$HOME/.pub-cache/hosted/pub.dev/##" | awk 'NR<=160'
+      - name: GDELT
         run: |
-          for q in "Qwen3.5-0.8B GGUF" "Qwen3.5-2B GGUF" "gemma-4-E2B-it GGUF" "embeddinggemma GGUF"; do
-            echo "== $q"; curl -s -G "https://huggingface.co/api/models" --data-urlencode "search=$q" -d limit=8 -d sort=downloads | python3 -c "import json,sys;[print(m['id'],m.get('downloads')) for m in json.load(sys.stdin)]"
-          done
-          for r in unsloth/Qwen3.5-0.8B-GGUF unsloth/Qwen3.5-2B-GGUF unsloth/gemma-4-E2B-it-GGUF; do
-            echo "== $r"; curl -s "https://huggingface.co/api/models/$r/tree/main" | python3 -c "import json,sys;[print(x['path'],x.get('size')) for x in json.load(sys.stdin)]" || true
-            curl -s "https://huggingface.co/api/models/$r" | python3 -c "import json,sys;d=json.load(sys.stdin);print(d.get('cardData',{}).get('license'), d.get('sha'))" || true
-          done
-          curl -s https://api.github.com/repos/ggml-org/llama.cpp/releases/latest | python3 -c "import json,sys;d=json.load(sys.stdin);print(d['tag_name']);[print(a['name']) for a in d['assets'] if 'ubuntu' in a['name']]"
-      - name: Fuentes
-        run: |
-          nproc; free -g
           UA="Centinela/1.0 (app de preparacion ante crisis)"
-          t(){ echo "== $1"; curl -s -m 30 -A "$UA" -o /tmp/o -w '%{http_code} %{content_type} %{size_download}\n' "$1"; head -c 600 /tmp/o; echo; }
-          t "https://api.gdeltproject.org/api/v2/doc/doc?query=%22nord%20stream%22%20trial%20Hamburg&mode=artlist&format=json&maxrecords=5&timespan=1month"
-          t "https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=sabotaje%20Nord%20Stream&format=json&srlimit=3"
-          t "https://www.wikidata.org/w/api.php?action=wbsearchentities&search=Nord%20Stream&language=es&format=json&limit=2"
-          t "https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=H5N1%20human%20transmission&format=json&pageSize=2"
-          t "https://en.wikipedia.org/robots.txt"
+          for i in 1 2 3; do sleep 20; curl -s -m 30 -A "$UA" -w '%{http_code}\n' "https://api.gdeltproject.org/api/v2/doc/doc?query=%22nord%20stream%22%20Hamburg&mode=artlist&format=json&maxrecords=3&timespan=1month" | head -c 900; done
