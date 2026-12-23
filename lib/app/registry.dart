@@ -62,7 +62,8 @@ List<SurvivalModule> buildModules() {
     WatchModule(
       parts: [
         // Las noticias, lo primero: es lo que se enseña al abrir.
-        NewsPart(),
+        // Cientos de fuentes: 36 MB al día como mucho con wifi, 15 MB sin él.
+        NewsPart(unmetered: NetworkKind().unmetered),
         SweepPart(),
         EastPart(),
         VoicesPart(),

@@ -3,7 +3,7 @@
 
 Uso: python3 -I construir.py CANDIDATAS RESULTADO.json [RESULTADO_ANTERIOR.json…] FEEDS.json FUENTES.md
 Solo entra lo que respondió con algo de los últimos 14 días en la última
-sonda (y en las anteriores que la incluyeran).
+sonda y, si se probó más veces, al menos en dos.
 """
 import collections
 import json
@@ -29,6 +29,32 @@ FUERA = {
     'militarytimes': 'mismo dueño que Defense News', '19fortyfive': 'opinión', 'heritage': 'opinión', 'quincy': 'ya sale Responsible Statecraft',
     'icelandreview': 'poco de lo que se busca', 'aviandiary': 'recopilación de otros', 'virology': 'poco de lo que se busca',
     'newscientist': 'divulgación', 'nejm': 'investigación clínica', 'databreaches': 'recopilación de otros', 'schneier': 'opinión',
+    'technode': '1,9 MB por lectura', 'neftegaz': '1,9 MB por lectura', 'prensalibre': '1 MB por lectura', 'hurriyet-w': 'igual que Hürriyet y pesa más',
+    'bloomberglinea': '0,26 MB por lectura y sin 304', 'firstpost': 'demasiado ruido', 'deccanherald': 'noticias locales', 'scroll-in': 'noticias locales',
+    'medyascope': 'política de casa', 'belsat': 'solo responde en bielorruso', 'sfen': 'casi sin noticias', 'eid': 'casi sin noticias',
+    'wattagnet': 'casi sin noticias', 'newsmedical': 'investigación clínica', 'medrxiv-id': 'estudios sin revisar', 'sciencedaily-id': 'divulgación',
+    'armytech': 'publicidad de proveedores', 'navaltech': 'publicidad de proveedores', 'energylive': 'poco de lo que se busca', 'runrunes': 'política de casa',
+    'fontanka': 'sucesos locales', 'mk-ru': 'sucesos y tabloide', 'businessline': 'bolsa del día', 'et-intl': 'sobra prensa india', 'gov-hk': 'avisos locales',
+    'hespress': 'noticias locales', 'akipress': 'noticias locales', 'ghanaweb': 'noticias locales', 'vanguard-ng': 'noticias locales',
+    'medicalxpress': 'investigación clínica', 'semafor': '0,3 MB por lectura y sin 304', 'amwaj': '0,27 MB por lectura y sin 304', 'siemens': '0,26 MB por lectura y sin 304',
+    'infobae': '0,26 MB por lectura y sin 304', 'lanacion-ar': '0,3 MB por lectura y sin 304', 'news24': 'noticias locales', 'latercera': '0,22 MB por lectura y sin 304',
+    'khaleej': 'noticias locales', 'aerotime': 'poco de lo que se busca', 'nrc': '0,18 MB por lectura y sin 304', 'g1': '0,19 MB por lectura y sin 304',
+    'supplychainbrain': 'mucho artículo patrocinado', 'elcomercio-pe': '0,17 MB por lectura y sin 304', 'huntress': 'publicidad propia', 'proofpoint': 'publicidad propia',
+    'bbc-europe': 'repite BBC News', 'telegraph': 'sobra prensa británica', 'irishtimes': 'noticias locales', 'liberation': 'sobra prensa francesa', 'lefigaro': 'sobra prensa francesa',
+    'faz': 'sobra prensa alemana', 'ntv-de': 'sobra prensa alemana', 'welt': 'mismo dueño que Politico', 'elmundo': 'sobra prensa española', 'rtve': 'sobra prensa española',
+    'corriere': 'sobra prensa italiana', 'dutchnews': 'noticias locales', 'volkskrant': 'mismo dueño que De Morgen', 'rmf24': 'sobra prensa polaca', 'nieuwsblad': 'mismo dueño que De Standaard',
+    'romania-insider': 'ya sale Digi24', 'newsmaker-md': 'ya sale IPN Moldavia', 'czradio': 'ya sale ČTK', 'israelhayom': 'sobra prensa israelí', 'euronews': 'ya sale en español',
+    'bruzz': 'noticias locales', 'ansa': 'ya sale en inglés', 'lemonde': 'ya sale en inglés', 'difesaonline': 'opinión', 'covertshores': 'casi sin noticias',
+    'overtdefense': 'casi sin noticias', 'merics': 'casi sin noticias', 'fiia': 'casi sin noticias', 'prif': 'casi sin noticias', 'disinfolab': '0,4 MB por lectura',
+    'no10': 'ya salen Exteriores y Defensa', 'elysee': 'agenda del presidente', 'moncloa': 'agenda del Gobierno', 'admin-ch': 'casi todo política interna',
+    'wapo': 'sobra prensa de EE. UU.', 'csmonitor': 'sobra prensa de EE. UU.', 'thehill': 'política interna', 'theintercept': 'opinión', 'pbs': 'sobra prensa de EE. UU.',
+    'justsecurity': 'opinión jurídica', 'kff': 'política interna', 'globalnews-ca': 'ya sale CBC', 'airandspace': 'ya hay bastante defensa de EE. UU.', 'gao': 'política interna',
+    'wh-actions': 'repite Casa Blanca', 'dod-releases': 'repite Pentágono', 'af-mil': 'poco de lo que se busca', 'fda': 'retirada de productos en EE. UU.', 'eos': 'divulgación',
+    'nasaspaceflight': 'solo lanzamientos', 'krebs': 'casi sin noticias', 'wired-sec': 'divulgación', 'scmedia': 'sobra prensa ciber', 'google-sec': 'casi sin noticias',
+    'lockheed': 'publicidad propia', 'boeing': 'publicidad propia', 'nvidia': 'publicidad propia', 'solvay': 'publicidad propia', 'syensqo': 'publicidad propia',
+    'cisa-news': 'repite CISA: avisos', 'certfr': 'cientos de avisos de programas; quedan sus alertas', 'incibe': 'cientos de avisos de programas',
+    'cccs': 'cientos de avisos de programas', 'bsi': 'cientos de avisos de programas', 'ncsc-nl': 'cientos de avisos de programas', 'utilitydive': 'política interna',
+    'eetimes': 'poco de lo que se busca', 'semieng': 'poco de lo que se busca', 'carbonbrief': 'divulgación', 'nature-news': 'investigación', 'flutrackers': 'foro',
     'sofiaglobe': 'ya sale Novinite', 'protothema': 'ya sale Kathimerini', 'rigzone': 'poco de lo que se busca',
 }
 IDIOMA = {'osw': 'pl', 'topwar': 'ru', 'mod-ua': 'uk', 'swp': 'de', 'paho': 'es', 'mfa-be': 'nl', 'luminus': 'nl', 'portrotterdam': 'nl'}
@@ -90,7 +116,9 @@ def main():
         if c['id'] in FUERA:
             tally['fuera a mano'] += 1
             continue
-        if not r or not r.get('d14') or any(not o.get('d14') for o in others):
+        runs = [bool((r or {}).get('d14'))] + [bool(o.get('d14')) for o in others]
+        # Tiene que responder ahora y, si se ha probado más veces, en dos al menos.
+        if not runs[0] or (len(runs) > 1 and sum(runs) < 2):
             why = (r or {}).get('tried') or [['', 'sin probar']]
             dead.append((c['name'], 'su robots.txt no lo permite' if any(t[1] == 'robots' for t in why) and not (r or {}).get('ok') else 'no respondió con algo reciente'))
             tally[dead[-1][1]] += 1

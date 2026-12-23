@@ -200,7 +200,19 @@ abstract final class StrategicFilter {
     );
   }
 
+  /// Los últimos veredictos: el mismo titular se mira varias veces (al llegar,
+  /// al ordenar y al armar situaciones) y siempre da lo mismo.
+  static final _seen = <String, StrategicVerdict>{};
+  static const _maxSeen = 8000;
+
   static StrategicVerdict judge(String title) {
+    final known = _seen[title];
+    if (known != null) return known;
+    if (_seen.length >= _maxSeen) _seen.remove(_seen.keys.first);
+    return _seen[title] = _judge(title);
+  }
+
+  static StrategicVerdict _judge(String title) {
     final c = _concepts(title);
     final states = c['geo']!.difference(organizationCodes);
     final orgs = c['geo']!.intersection(organizationCodes);
@@ -355,6 +367,9 @@ abstract final class StrategicFilter {
     if (all.isEmpty) return (SituationDomain.political, const {});
     return (all.first, all.skip(1).toSet()..remove(all.first));
   }
+
+  /// ¿Las palabras no dicen de qué capa es?
+  static bool vague(Set<String> ideas) => !_domains.any((d) => ideas.any(d.$2.contains));
 
   /// Cómo se dice cada idea.
   static const ideaNames = <String, String>{

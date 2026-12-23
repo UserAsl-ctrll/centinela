@@ -10,6 +10,7 @@
 library;
 
 import 'events.dart';
+import 'situation.dart' show SituationDomain;
 
 // ─────────────────────────────────────────────────────────── L0 Fuentes ──
 
@@ -40,7 +41,9 @@ enum WatchSourceKind {
   thinkTank('Centro de análisis'),
   osint('OSINT'),
   sensor('Sensor/datos'),
-  market('Mercado de predicción');
+  market('Mercado de predicción'),
+  company('Empresa'),
+  scientific('Ciencia');
 
   const WatchSourceKind(this.label);
   final String label;
@@ -88,7 +91,11 @@ class IntelSource {
     this.country,
     this.lang = 'en',
     this.license = 'Titular y enlace',
+    this.layers = const {},
   });
+
+  /// Las capas que mira, si se sabe (para decir qué se está viendo).
+  final Set<SituationDomain> layers;
   final String id;
   final String name;
   final Bloc bloc;

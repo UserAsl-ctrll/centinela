@@ -83,12 +83,42 @@ class CoverageLogic {
   }
 
   void onHealth(SourceHealthReport r) {
+    final listed = {for (final s in r.sources) if (s.id.startsWith(_press)) s.id: s.layers};
     for (final e in r.health.entries) {
-      final d = domainsOf(e.key);
+      final press = e.key.startsWith(_press);
+      // Una fuente que ya no está en el catálogo no cuenta como caída.
+      if (press && listed.isNotEmpty && !listed.containsKey(e.key)) {
+        _seen.remove('centro:${e.key}');
+        continue;
+      }
+      final own = listed[e.key];
+      final d = own != null && own.isNotEmpty ? own : domainsOf(e.key);
       if (d.isEmpty) continue;
-      _seen['centro:${e.key}'] = _Pulse(d, e.value.lastOk, e.value.lastTry, e.value.every ?? const Duration(hours: 1));
+      _seen['centro:${e.key}'] = _Pulse(
+        d,
+        e.value.lastOk,
+        e.value.lastTry,
+        e.value.every ?? const Duration(hours: 1),
+        press: press,
+      );
     }
   }
+
+  static const _press = 'news:';
+
+  /// Capas que se miden con aparatos (sismógrafos, radiación, sol, red
+  /// eléctrica). Que la prensa responda no tapa que falten los sensores.
+  static const measured = {
+    SituationDomain.natural,
+    SituationDomain.cbrn,
+    SituationDomain.space,
+    SituationDomain.energy,
+  };
+
+  /// Cuántas tienen que responder. Con pocas, un tercio. Con cientos, pedir un
+  /// tercio diría «a ciegas» viendo decenas: basta con unas cuantas, hasta 12.
+  static int needed(int expected) =>
+      expected <= 12 ? max(1, (expected / 3).ceil()) : min(12, 4 + ((expected - 12) / 10).ceil());
 
   void onWorld(WorldSnapshot s) {
     // Lo guardado, sin ninguna respuesta nueva: el intento es de ahora, aunque
@@ -123,11 +153,12 @@ class CoverageLogic {
     final layers = <LayerCoverage>[];
     final causes = <SituationDomain, BlindCause>{};
     for (final d in SituationDomain.values) {
-      final mine = [for (final p in _seen.values) if (p.domains.contains(d)) p];
+      var mine = [for (final p in _seen.values) if (p.domains.contains(d)) p];
+      if (measured.contains(d) && mine.any((p) => !p.press)) mine = [for (final p in mine) if (!p.press) p];
       if (mine.isEmpty && !CoverageBoard.keyLayers.contains(d)) continue; // esa capa aún no existe
       final alive = mine.where((p) => p.fresh(now)).length;
       final expected = max(mine.length, 1);
-      final enough = alive >= max(1, (expected / 3).ceil());
+      final enough = alive >= needed(expected);
       DateTime? newest;
       for (final p in mine) {
         newest = _later(newest, p.ok);
@@ -172,7 +203,10 @@ class CoverageLogic {
 }
 
 class _Pulse {
-  const _Pulse(this.domains, this.ok, this.tried, this.every);
+  const _Pulse(this.domains, this.ok, this.tried, this.every, {this.press = false});
+
+  /// Un medio o comunicado del catálogo, no un aparato ni un registro.
+  final bool press;
   final Set<SituationDomain> domains;
   final DateTime? ok;
   final DateTime? tried;
