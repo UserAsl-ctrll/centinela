@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../../core/alert_prefs.dart';
 import '../../core/events.dart';
 import '../../core/key_value_store.dart';
 import '../../core/module.dart';
@@ -97,6 +98,7 @@ class DeskModule implements SurvivalModule {
       e is SourceHealthReport ||
       e is WorldSnapshot ||
       e is DeliveryShown ||
+      e is AlertPrefs ||
       e is VigilTick;
 
   void _handle(AppEvent e) {
@@ -118,6 +120,11 @@ class DeskModule implements SurvivalModule {
         _cover();
       case DeliveryShown():
         logic.shown(e.id, e.deliveredAt);
+        _commit(const []);
+      case AlertPrefs():
+        logic
+          ..perDay = e.perDay
+          ..layers = {for (final l in e.layers) l.name};
         _commit(const []);
       case VigilTick():
         _beat();

@@ -56,6 +56,11 @@ class CoverageLogic {
 
   /// Capas que mira un recolector del centro de inteligencia, por su id.
   static Set<SituationDomain> domainsOf(String id) {
+    // Los consejos de viaje y los avisos de vuelo entran con la capa química y
+    // nuclear, pero lo que ven es política y espacio aéreo.
+    if (id.startsWith('cbrn-travel')) return const {SituationDomain.political};
+    if (id == 'cbrn-easa' || id == 'cbrn-jwc') return const {SituationDomain.military};
+    if (id == 'cbrn-who' || id == 'cbrn-ecdc') return const {SituationDomain.health, SituationDomain.cbrn};
     if (id.startsWith('cbrn')) return const {SituationDomain.cbrn};
     if (id.startsWith('imint')) return const {SituationDomain.military};
     if (id == 'east-ais') return const {SituationDomain.hybrid};

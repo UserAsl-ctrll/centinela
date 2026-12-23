@@ -25,8 +25,12 @@ class DeskLogic {
   final DateTime Function(DateTime) _local;
   static DateTime _toLocal(DateTime t) => t.toLocal();
 
-  /// Avisos importantes (no urgentes) que suenan al día.
-  final int perDay;
+  /// Avisos importantes (no urgentes) que suenan al día. Lo elige la persona.
+  int perDay;
+
+  /// Capas que sigue la persona (vacío: todas). Lo de las demás llega sin
+  /// sonido, salvo que sea urgente u oficial: eso no se puede silenciar aquí.
+  Set<String> layers = {};
 
   static const source = 'desk';
 
@@ -197,6 +201,7 @@ class DeskLogic {
   AlertDelivery _decide(DeskFact f, DeliveryKind kind, DateTime now) {
     if (!_canSound(f)) return _emit(f, kind, now, extra: _whySilent(f));
     if (_urgent(f)) return _emit(f, kind, now, sound: true);
+    if (!_follows(f)) return _emit(f, kind, now, extra: 'Sin sonido: has pedido no seguir esta capa.');
     if (_free(now) > 0) {
       _soundedToday++;
       return _emit(f, kind, now, sound: true);
@@ -209,6 +214,8 @@ class DeskLogic {
       extra: 'Sin sonido: hoy ya han sonado $perDay avisos importantes. Queda en cola y saldrá mañana si sigue vigente.',
     );
   }
+
+  bool _follows(DeskFact f) => layers.isEmpty || f.topic == null || layers.contains(f.topic);
 
   int _free(DateTime now) {
     final l = _local(now);
@@ -536,7 +543,7 @@ class DeskLogic {
     _resolve(now);
     _prune(now);
     for (final f in queue) {
-      if (now.difference(f.queuedAt!) > queueLife || f.closed || !_canSound(f)) f.queuedAt = null;
+      if (now.difference(f.queuedAt!) > queueLife || f.closed || !_canSound(f) || !_follows(f)) f.queuedAt = null;
     }
     final q = queue;
     if (q.isEmpty || _free(now) <= 0) return const [];
@@ -593,7 +600,9 @@ class DeskLogic {
   }
 
   /// Tu valoración manda: útil o tarde es que pasó; ruido es un fallo.
-  void onFeedback(String key, AlertFeedback v) {
+  void onFeedback(String rated, AlertFeedback v) {
+    // La ficha de una situación la llama `situation:<id>`.
+    final key = rated.startsWith('situation:') ? rated.substring(10) : rated;
     for (final f in facts) {
       if (f.id != key && f.situationId != key && !f.rules.contains(key) && !f.rules.contains('watch:$key')) continue;
       f.queuedAt = null; // ya lo ha visto
@@ -724,6 +733,8 @@ class DeskLogic {
     'ledger': [for (final e in ledger) e.toJson()],
     'day': _day,
     'n': _soundedToday,
+    'pd': perDay,
+    'la': layers.toList(),
     'blind': _blindTold.toList(),
     'out': [
       for (final o in _outbox)
@@ -752,6 +763,8 @@ class DeskLogic {
     ledger.insertAll(0, [for (final e in list('ledger')) ?LedgerEntry.fromJson(e)]);
     _day = '${j['day'] ?? ''}';
     _soundedToday = (j['n'] as num?)?.toInt() ?? 0;
+    perDay = (j['pd'] as num?)?.toInt() ?? perDay;
+    layers = {for (final x in list('la')) '$x'};
     _blindTold.addAll([for (final x in list('blind')) '$x']);
     for (final o in list('out')) {
       if (o is! Map) continue;

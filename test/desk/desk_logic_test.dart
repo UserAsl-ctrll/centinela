@@ -133,6 +133,27 @@ void main() {
     expect(d.logic.ledger.any((e) => e.factId.startsWith('ya:')), isFalse, reason: 'tu seguridad no entra en la nota');
   });
 
+  test('tú eliges cuántos suenan al día y qué capas; lo urgente suena igual', () {
+    final d = Desk();
+    d.logic
+      ..perDay = 1
+      ..layers = {'cyber'};
+    expect(d.alert('watch:dims:1', official: true, topic: 'cyber').single.sound, isTrue);
+    expect(d.alert('watch:dims:2', official: true, topic: 'cyber').single.sound, isFalse, reason: 'uno al día');
+    final other = d.alert('watch:news:3', title: 'Bolsa', origins: 3, topic: 'economic').single;
+    expect(other.why.last, contains('no seguir esta capa'));
+    expect(d.logic.queue, hasLength(1), reason: 'lo que no sigues no espera turno');
+    expect(d.alert('watch:east:p0:4', level: AlertLevel.critical, official: true, topic: 'military').single.sound, isTrue);
+    final back = Desk(saved: d.logic.toJson());
+    expect((back.logic.perDay, back.logic.layers.single), (1, 'cyber'));
+  });
+
+  test('la valoración de la ficha de una situación llega a su aviso', () {
+    final d = Desk()..board(open: [situation(ActionTier.act)]);
+    d.logic.onFeedback('situation:s1', AlertFeedback.noise);
+    expect(d.logic.score().wrong, 1);
+  });
+
   test('algo grave pero lejos suena sin cupo, y no te manda actuar', () {
     final d = Desk();
     final x = d.alert('world:usgs:1', title: 'Terremoto M8', level: AlertLevel.critical, official: true, reach: 0).single;
