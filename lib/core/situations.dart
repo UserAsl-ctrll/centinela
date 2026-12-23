@@ -13,7 +13,7 @@ import 'dart:math' as math;
 import 'base_rates.dart';
 import 'countries.dart';
 import 'family_plan.dart';
-import 'news.dart';
+import 'origins.dart';
 import 'personal.dart';
 import 'rings.dart';
 import 'situation.dart';
@@ -62,7 +62,7 @@ class _Group {
 
   void add(SignalPiece p) {
     pieces[p.id] = p;
-    if (loose) words.addAll(NewsDesk.words(p.headline ?? p.evidence.title));
+    if (loose) words.addAll(Origins.bag(p.headline ?? p.evidence.title));
   }
 }
 
@@ -132,7 +132,7 @@ class SituationEngine {
   }
 
   _Group? _match(SignalPiece p) {
-    final words = NewsDesk.words(p.headline ?? p.evidence.title);
+    final words = Origins.bag(p.headline ?? p.evidence.title);
     _Group? best;
     var top = 0.0;
     final seen = <_Group>{};
@@ -198,7 +198,8 @@ class SituationEngine {
 
   // ── El tablero ───────────────────────────────────────────────────────
 
-  SituationBoard build(Iterable<SignalPiece> pieces, SituationContext c) {
+  /// [restoring]: solo se enseña lo guardado, sin dar nada por cambiado.
+  SituationBoard build(Iterable<SignalPiece> pieces, SituationContext c, {bool restoring = false}) {
     final now = c.now;
     final sorted = pieces.where((p) => !p.at.isAfter(now.add(const Duration(hours: 1)))).toList()
       ..sort((a, b) => a.at.compareTo(b.at));
@@ -218,15 +219,15 @@ class SituationEngine {
         _forget(g);
         continue;
       }
-      final (s, solid) = _assess(g, c);
+      final (s, solid) = _assess(g, c, restoring: restoring);
       if (s.closed) {
         if (solid) closed.add(s);
       } else {
         (solid ? open : weak).add(s);
       }
     }
-    open.sort((a, b) => compare(a, b, now));
-    weak.sort((a, b) => compare(a, b, now));
+    open.sort((a, b) => compare(a, b));
+    weak.sort((a, b) => compare(a, b));
     closed.sort((a, b) => b.updatedAt.compareTo(a.updatedAt));
     return SituationBoard(
       source: c.source,
@@ -241,6 +242,18 @@ class SituationEngine {
     );
   }
 
+  /// Da por acabadas las piezas que su fuente ya no publica (un aviso que
+  /// caduca, un corte que se arregla). Solo si la fuente respondió: si no
+  /// contesta, no se sabe, y no se toca nada.
+  void retire(bool Function(String id) gone, DateTime now) {
+    for (final g in _groups) {
+      if (g.closedAt != null) continue;
+      for (final id in [for (final p in g.pieces.values) if (p.until == null && gone(p.id)) p.id]) {
+        g.pieces[id] = g.pieces[id]!.endedAt(now.subtract(const Duration(seconds: 1)));
+      }
+    }
+  }
+
   void _forget(_Group g) {
     _groups.remove(g);
     if (_byKey[g.key] == g) _byKey.remove(g.key);
@@ -253,7 +266,7 @@ class SituationEngine {
 
   /// Primero lo que pide algo, luego lo que te queda cerca, lo que va a más,
   /// donde se juntan más capas y lo más reciente.
-  static int compare(Situation a, Situation b, DateTime now) {
+  static int compare(Situation a, Situation b) {
     for (final d in [
       b.tier.index - a.tier.index,
       b.reach - a.reach,
@@ -281,7 +294,7 @@ class SituationEngine {
 
   static const gdelt = 'GDELT (recuento de la prensa mundial)';
 
-  (Situation, bool) _assess(_Group g, SituationContext c) {
+  (Situation, bool) _assess(_Group g, SituationContext c, {bool restoring = false}) {
     final now = c.now;
     // Lo resuelto deja de contar, pero se enseña.
     final ended = <String, DateTime>{
@@ -348,21 +361,24 @@ class SituationEngine {
       tier.name, domain.name, (also.map((d) => d.name).toList()..sort()).join(','), //
       (independentNow.toList()..sort()).join(','), hypotheses.where((h) => h.leading).firstOrNull?.id ?? '', over, reach,
     ].join('|');
-    if (g.digest.isNotEmpty && g.digest != digest) {
-      g.version++;
-      g.changedAt = now;
+    if (!restoring) {
+      if (g.digest.isNotEmpty && g.digest != digest) {
+        g.version++;
+        g.changedAt = now;
+      }
+      g.digest = digest;
     }
-    g.digest = digest;
 
     final newest = base.first;
+    final stakes = theatre?.stakes ?? theme?.stakes;
     final updated = g.changedAt != null && g.changedAt!.isAfter(last) ? g.changedAt! : last;
     Situation make({SituationOutlook? outlook, String? without}) => Situation(
       id: g.id,
       title: _title(g, theatre, theme?.title, base, domain, also, states),
       summary: [
-        ?theatre?.stakes ?? theme?.stakes,
+        ?stakes,
         if (layers >= 2) 'Se juntan $layers capas: ${[domain, ...also].map((d) => d.label.toLowerCase()).join(', ')}.',
-        if (theatre != null || theme != null || base.length > 1)
+        if (stakes != null || base.length > 1)
           'Lo último: «${newest.headline ?? newest.evidence.title}».',
       ].join(' '),
       domain: domain,

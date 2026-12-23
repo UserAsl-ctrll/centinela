@@ -208,7 +208,7 @@ abstract final class HomeEffects {
       if (domains.contains(SituationDomain.health) && here) 'Salud: más contagios cerca y consultas más llenas.',
       if (domain == SituationDomain.natural && here) 'En casa y en la carretera: cortes de luz, caídas de árboles o agua, y transportes parados.',
       if (domain == SituationDomain.space && reach >= 1) 'Comunicaciones: el GPS y la radio pueden fallar unas horas.',
-      if ((domain == SituationDomain.military || domain == SituationDomain.hybrid) && here)
+      if (here && (ideas.contains('sabotage') || ideas.contains('terror') || ideas.contains('airspace')))
         'Seguridad: más controles y presencia policial o militar en $country.',
     ];
     // Lo que depende de ti, con sus caídas en cadena.

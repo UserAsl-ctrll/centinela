@@ -60,6 +60,27 @@ class SignalPiece {
   /// Hasta cuándo vale, si la fuente lo dice.
   final DateTime? until;
 
+  /// La misma pieza, ya caducada.
+  SignalPiece endedAt(DateTime t) => SignalPiece(
+    evidence: evidence,
+    domain: domain,
+    fact: fact,
+    also: also,
+    states: states,
+    organizations: organizations,
+    chokepoints: chokepoints,
+    ideas: ideas,
+    headline: headline,
+    lat: lat,
+    lon: lon,
+    weak: weak,
+    authority: authority,
+    urgent: urgent,
+    resolved: resolved,
+    capWatch: capWatch,
+    until: t,
+  );
+
   String get id => evidence.id;
   DateTime get at => evidence.at;
   Set<SituationDomain> get domains => {domain, ...also};

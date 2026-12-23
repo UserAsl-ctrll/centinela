@@ -2,6 +2,7 @@
 library;
 
 import 'news.dart';
+import 'strategic_filter.dart';
 import 'watch.dart';
 
 /// Un titular con lo justo para saber de quién sale.
@@ -114,6 +115,13 @@ abstract final class Origins {
     return null;
   }
 
+  /// Las palabras que cuentan de un titular, también en cirílico.
+  static Set<String> bag(String title) => {
+    ...NewsDesk.words(title),
+    for (final t in StrategicFilter.tokens(title))
+      if (t.length > 4 && t.codeUnitAt(0) >= 0x430) t.substring(0, 5),
+  };
+
   /// Parecido de dos titulares por sus palabras (0–1).
   static double likeness(Set<String> a, Set<String> b) {
     if (a.isEmpty || b.isEmpty) return 0;
@@ -148,7 +156,7 @@ abstract final class Origins {
       for (final i in items) if (cited.containsKey(i.id)) i,
       for (final i in items) if (!cited.containsKey(i.id)) i,
     ]) {
-      final words = NewsDesk.words(x.title);
+      final words = bag(x.title);
       var origin = cited[x.id];
       if (origin == null) {
         if (words.length >= 4) {

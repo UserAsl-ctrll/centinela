@@ -113,9 +113,10 @@ G7: g7, g20, brics, opec, opep, opep*
 /// Lugares por los que pasa media economía o media tensión del mundo.
 const strategicChokepoints = r'''
 baltic: baltic*, baltico, baltique, oostzee*, ostsee*, baltyk*, baltyc*, балт*, gulf of finland, golfo de finlandia, suwalki*
-blacksea: black sea, mar negro, mer noire, zwarte zee, schwarz* meer*, morz* czarn*, чорн* мор*, черн* мор*
+blacksea: black sea, mar negro, mer noire, zwarte zee, schwarz* meer*, morz* czarn*, чорн* мор*, черн* мор*, bosphor*, bosforo
 hormuz: hormuz, ormuz, ормуз*, persian gulf, golfo persico, golfe persique
-redsea: red sea, mar rojo, mer rouge, rode zee, rot* meer*, morz* czerwon*, красн* мор*, червон* мор*, bab el mandeb, suez*, bosphor*, bosforo, canal de panama, panama canal
+redsea: red sea, mar rojo, mer rouge, rode zee, rot* meer*, morz* czerwon*, красн* мор*, червон* мор*, bab el mandeb, suez*
+panama: canal de panama, panama canal
 scs: south china sea, mar de china meridional, mar del sur de china, mer de chine, zuid chinese zee, sudchinesisch* meer*, южно китайск* мор*, південно китайськ* мор*, taiwan strait, estrecho de taiwan
 arctic: arctic, artico, arctique, arktis*, арктик*
 eastflank: eastern flank, flanco este, flanco oriental, flanc est, oostflank*, ostflanke*, wschodni* flank*, східн* фланг*, восточн* фланг*
