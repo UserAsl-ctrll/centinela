@@ -81,7 +81,7 @@ List<SurvivalModule> buildModules() {
       // solo la IA local si la hay.
       translator: translator,
     ),
-    // Centro de inteligencia: canales OSINT de Telegram, situados en el mapa.
+    // Centro de inteligencia: canales OSINT de Telegram, con el sitio del que hablan.
     ChannelsModule(translator: translator),
     EnergyModule(),
     EnvironmentModule(),

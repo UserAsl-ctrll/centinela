@@ -2,7 +2,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/ai.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
@@ -13,31 +12,43 @@ import '../../core/track_record.dart';
 import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
-import 'ai_sheet.dart';
 import 'cbrn_screen.dart';
 import 'world_future.dart';
 import 'world_home.dart';
 import 'world_personal.dart';
 import 'world_tension.dart';
 import 'world_warning.dart';
-import 'intel_hub.dart';
-import 'intel_screen.dart' show openChannels;
-import 'press_screen.dart';
 import 'watch_brief.dart';
 import 'satellite_sheet.dart';
 
-/// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
-/// cifra, mapa de lo que pasa, lo nuevo, el pulso de la prensa y las fuentes.
+/// El mundo, en una pantalla (se abre desde Más): cómo está, qué hay cerca de
+/// ti, lo esencial redactado, lo que puede venir y lo que pasa.
 class WorldScreen extends StatelessWidget {
   const WorldScreen({super.key, required this.board, required this.bus, this.now = DateTime.now});
   final Blackboard board;
   final EventBus bus;
   final DateTime Function() now;
 
-  static const title = 'Vigía mundial';
-
-  /// Máximo de filas en "Activo ahora" (el resto, en el mapa).
+  /// Máximo de filas en «Lo que pasa».
   static const activeRows = 12;
+
+  static Future<void> open(
+    BuildContext context, {
+    required Blackboard board,
+    required EventBus bus,
+    DateTime Function() now = DateTime.now,
+  }) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        backgroundColor: Ui.bg,
+        appBar: AppBar(title: const Text('Mundo'), backgroundColor: Ui.bg),
+        body: ListenableBuilder(
+          listenable: board,
+          builder: (_, _) => WorldScreen(board: board, bus: bus, now: now),
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -56,7 +67,7 @@ class WorldScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, Ui.navClearance),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           _Header(
             onRefresh: () => bus.publish(WorldRefresh(source: 'ui', at: now())),
@@ -105,24 +116,7 @@ class WorldScreen extends StatelessWidget {
             ),
           ],
           const SizedBox(height: Ui.gap),
-          // 6. El porqué, todo junto: satélite, Flanco Este, casos, voces, tu país, fuentes…
-          IntelHubEntry(board: board, bus: bus, now: now),
-          const SizedBox(height: Ui.gap),
-          EntryTile(
-            icon: Icons.radar_rounded,
-            title: 'Canales en directo',
-            detail: 'Lo que cuentan ahora los canales públicos, en el mapa y traducido.',
-            onTap: () => openChannels(context, board, bus, now: now),
-          ),
-          const SizedBox(height: Ui.gap),
           CbrnEntry(board: board),
-          const SizedBox(height: Ui.gap),
-          EntryTile(
-            icon: Icons.newspaper_rounded,
-            title: 'Prensa leída',
-            detail: 'Los titulares crudos, sin filtrar.',
-            onTap: () => PressScreen.open(context, board: board, bus: bus, now: now),
-          ),
         ],
       ),
     );
@@ -146,7 +140,6 @@ class WorldScreen extends StatelessWidget {
       if (snap.impacts.isNotEmpty) ...[HomeImpactSection(snapshot: snap, now: t), gap()],
       if (board.latest<TensionReport>() case final tr?) ...[TensionCard(report: tr, board: board, bus: bus, now: now), gap()],
       if (snap.home != null) ...[PersonalCard(board: board, bus: bus, now: now, home: snap.home?.name), gap()],
-      if (board.latest<AiState>() != null) ...[AiCard(board: board, bus: bus, now: now), gap()],
       if (snap.home != null) ...[BriefCard(snapshot: snap), gap()],
       if (snap.pulse != null || snap.headlines.isNotEmpty) ...[_PulseCard(snap, t), gap()],
       if (snap.home != null) ...[DiscoveriesSection(snapshot: snap, now: t), gap()],
@@ -271,11 +264,7 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [
-          Icon(Icons.public_rounded, size: 22, color: Ui.ink),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(WorldScreen.title, style: Txt.title.copyWith(fontSize: 19), overflow: TextOverflow.ellipsis),
-          ),
+          Expanded(child: Text('Lo que pasa ahora, lejos y cerca de ti.', style: Txt.body.copyWith(fontSize: 15))),
           RoundOutlineButton(icon: Icons.refresh_rounded, tooltip: 'Actualizar', onPressed: onRefresh),
         ],
       ),

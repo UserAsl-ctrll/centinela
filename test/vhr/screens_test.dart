@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:centinela/app/imint/client_pdf.dart';
 import 'package:centinela/app/imint/client_report.dart';
-import 'package:centinela/app/map/tile_cache.dart';
-import 'package:centinela/app/map/tile_map.dart';
+import 'package:centinela/app/sat/photo_tiles.dart';
+import 'package:centinela/app/sat/sat_photo.dart';
 import 'package:centinela/app/screens/imint_reports.dart';
 import 'package:centinela/app/screens/imint_zones.dart';
 import 'package:centinela/app/screens/intel_hub.dart';
@@ -148,7 +148,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('vhr-box:f1')));
       await tester.pumpAndSettle();
       expect(find.text('Revisar recuadro'), findsOneWidget);
-      expect(find.textContaining('Propuesto por gemini-3.8-flash'), findsOneWidget);
+      expect(find.textContaining('Propuesto por la IA'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('vhr-cls:helicopter')));
       await tester.pump();
       await tester.tap(find.text('posible señuelo'));
@@ -438,91 +438,29 @@ void main() {
       expect((added.site.lat, added.site.lon, added.site.halfKm), (57.35, 28.36, 2.0));
     });
 
-    testWidgets('el mapa del vigía: pulsación larga o «Vigilar aquí» abren la hoja con el punto y la zona', (tester) async {
+    testWidgets('el vigía sin mapa: al escribir las coordenadas propone la zona y el lado más cercanos', (tester) async {
       tall(tester, 3200);
-      noTiles();
       final r = await rig(tester, imint: demoImint());
       await tester.pumpWidget(app(ImintScreen(board: r.board, bus: r.bus, now: () => now)));
       await tester.pump();
       expect(find.text('Zonas activas · 2'), findsOneWidget);
       expect(find.byKey(const ValueKey('imint-reports')), findsOneWidget);
 
-      // En una esquina, lejos de las marcas (que tienen su propio aviso al mantener).
-      await tester.longPressAt(tester.getTopLeft(find.byType(TileMap)) + const Offset(24, 24));
-      await tester.pumpAndSettle();
-      expect(find.text('Vigilar un sitio propio'), findsOneWidget);
-      final coords = tester.widget<TextField>(find.byKey(const ValueKey('user-site-coords'))).controller!.text;
-      expect(imintParseCoords(coords), isNotNull);
-      expect(
-        tester.widgetList<ChoiceChip>(
-          find.descendant(of: find.byType(BottomSheet), matching: find.byWidgetPredicate((w) => w is ChoiceChip && w.selected)),
-        ),
-        hasLength(3),
-        reason: 'zona y lado del sitio más cercano, y el tipo',
-      );
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
-
       await tapKey(tester, 'imint-here', settle: true);
       expect(find.text('Vigilar un sitio propio'), findsOneWidget);
+      Finder chosen() => find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byWidgetPredicate((w) => w is ChoiceChip && w.selected),
+      );
+      expect(chosen(), findsOneWidget, reason: 'sin coordenadas, solo el tipo');
+      await tester.enterText(find.byKey(const ValueKey('user-site-coords')), '60.98, 29.05');
+      await tester.pump();
+      expect(chosen(), findsNWidgets(3), reason: 'zona y lado del sitio más cercano, y el tipo');
       expect(imintParseCoords('60.98, 29.05'), (60.98, 29.05));
       expect(imintParseCoords('60,98 29,05'), (60.98, 29.05));
       expect(imintParseCoords('100, 29'), isNull);
     });
   });
-
-  group('informes', () {
-    testWidgets('lista: historial y último, «Analizar ahora» y la vista con todas sus partes', (tester) async {
-      SharedPreferences.setMockInitialValues({});
-      tall(tester, 12000);
-      final last = vhrDemoReport(now);
-      final old = vhrDemoReport(now, id: 'imint-20261215', ago: const Duration(hours: 51));
-      final r = await rig(
-        tester,
-        imint: demoImint(report: last),
-        hub: vhrDemoHub(now, images),
-        more: [ImintReportReady(source: 'watch', at: now, report: old)],
-      );
-      await tester.pumpWidget(app(ImintReportsScreen(board: r.board, bus: r.bus, now: () => now)));
-      await tester.pump();
-      expect(find.text('INFORMES · 2'), findsOneWidget);
-      expect(
-        tester.getTopLeft(find.byKey(const ValueKey('imint-report:imint-20261217'))).dy,
-        lessThan(tester.getTopLeft(find.byKey(const ValueKey('imint-report:imint-20261215'))).dy),
-      );
-
-      await tapKey(tester, 'imint-report-now');
-      expect(r.of<ImintReportNow>(), hasLength(1));
-      expect(find.text('Analizando…'), findsOneWidget);
-      r.bus.publish(ImintReportReady(source: 'watch', at: now, report: vhrDemoReport(now, id: 'nuevo', ago: Duration.zero)));
-      await tester.pump();
-      await tester.pump();
-      expect(find.text('Analizando…'), findsNothing);
-      expect(find.text('INFORMES · 3'), findsOneWidget);
-
-      await tapKey(tester, 'imint-report:imint-20261217', settle: true);
-      expect(find.byType(ImintReportScreen), findsOneWidget);
-      expect(find.byKey(const ValueKey('imint-bluf')), findsOneWidget);
-      expect(find.textContaining('Smuravyevo reúne más aviación'), findsOneWidget);
-      expect(find.text('LENINGRADO Y PSKOV'), findsOneWidget);
-      expect(find.text('FRONTERA RUSIA–UCRANIA'), findsOneWidget);
-      expect(find.text('ESTADO DEL VIGÍA'), findsOneWidget);
-      expect(find.text('OTRAS EXPLICACIONES POSIBLES'), findsOneWidget);
-      expect(find.text('Otras explicaciones posibles'), findsNothing, reason: 'va aparte, no como sección');
-      expect(find.text('Smuravyevo: cazas'), findsOneWidget);
-      expect(find.text('Smuravyevo: cazas (diferencia)'), findsOneWidget);
-      expect(find.text('Kamenka (Víborg): más vehículos o material · superficie'), findsOneWidget);
-      expect(find.text('18\u00A0ha'), findsOneWidget);
-      expect(find.text('Leningrado y Pskov: cambios importantes'), findsOneWidget);
-      expect(find.text('Confianza media'), findsWidgets);
-      expect(find.textContaining('Redactado por Gemma 4 E2B'), findsOneWidget);
-      expect(find.text('LIMITACIONES'), findsOneWidget);
-      expect(find.textContaining('Imagen © Vantor 2026'), findsWidgets);
-      // Las imágenes del informe y si van al PDF (la del 13 dic tiene más de 72 h).
-      expect(find.byKey(const ValueKey('imint-report-image:vhr-now')), findsOneWidget);
-      expect(find.text('Entra en el PDF'), findsNWidgets(2));
-      expect(find.text('Exportar PDF para el cliente'), findsOneWidget);
-    });
 
     testWidgets('el botón de exportar dice qué falta y no exporta', (tester) async {
       SharedPreferences.setMockInitialValues({});

@@ -550,168 +550,110 @@ class _DotsPainter extends CustomPainter {
   bool shouldRepaint(_DotsPainter old) => old.color != color;
 }
 
-/// Barra de navegación flotante: píldora oscura, el activo en un círculo claro.
-class FloatingNavBar extends StatelessWidget {
-  const FloatingNavBar({super.key, required this.items, required this.index, required this.onSelect});
+/// Barra inferior: cada pestaña con su icono y su nombre siempre a la vista, y
+/// al final un hueco para lo que tiene que estar siempre a mano.
+class HomeNavBar extends StatelessWidget {
+  const HomeNavBar({super.key, required this.items, required this.index, required this.onSelect, this.trailing});
+
   final List<({IconData icon, String label})> items;
   final int index;
   final ValueChanged<int> onSelect;
+  final Widget? trailing;
+
+  static const height = 62.0;
 
   @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: Ui.palette.navBar,
-        borderRadius: BorderRadius.circular(99),
-        boxShadow: Ui.shadowOf(0.12, 24, 8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Tooltip(
-              message: items[i].label,
-              child: Semantics(
-                selected: i == index,
-                button: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onSelect(i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOut,
-                    width: 48,
-                    height: 44,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    decoration: BoxDecoration(
-                      color: i == index ? Ui.palette.navActive : Colors.transparent,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: Icon(
-                      items[i].icon,
-                      size: 21,
-                      color: i == index ? Ui.palette.navOnActive : Ui.palette.navIcon,
-                    ),
-                  ),
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Acceso a otra pantalla en media anchura: icono, nombre y una línea de lo que hay.
-/// Dos, lado a lado, ocupan lo que antes ocupaba una tarjeta de entrada.
-class EntryTile extends StatelessWidget {
-  const EntryTile({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.detail,
-    required this.onTap,
-    this.tone = Tone.blue,
-  });
-  final IconData icon;
-  final String title;
-  final String detail;
-  final VoidCallback onTap;
-  final Tone tone;
-
-  @override
-  Widget build(BuildContext context) => SurfaceCard(
-    padding: const EdgeInsets.all(16),
-    onTap: onTap,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+  Widget build(BuildContext context) => ColoredBox(
+    color: Ui.palette.navBar,
+    child: SafeArea(
+      top: false,
+      child: SizedBox(
+        height: height,
+        child: Row(
           children: [
-            IconSquare(icon: icon, color: tone.bg, iconColor: tone.fg, size: 34),
-            const Spacer(),
-            Icon(Icons.chevron_right_rounded, color: Ui.inkFaint),
+            for (final (i, item) in items.indexed) Expanded(child: _tab(i, item)),
+            if (trailing case final t?) Padding(padding: const EdgeInsets.symmetric(horizontal: 6), child: t),
           ],
         ),
-        const SizedBox(height: 14),
-        Text(title, style: Txt.label.copyWith(fontSize: 15, fontWeight: FontWeight.w600)),
-        const SizedBox(height: 4),
-        Text(detail, style: Txt.bodySoft.copyWith(fontSize: 12), maxLines: 3, overflow: TextOverflow.ellipsis),
-      ],
+      ),
     ),
   );
-}
 
-/// Barra inferior: la pestaña abierta es una píldora con su nombre; las demás,
-/// iconos. Cinco huecos caben de sobra en un móvil de 360 dp.
-class HomeNavBar extends StatelessWidget {
-  const HomeNavBar({super.key, required this.items, required this.index, required this.onSelect});
-
-  final List<({IconData icon, String label})> items;
-  final int index;
-  final ValueChanged<int> onSelect;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(5),
-      decoration: BoxDecoration(
-        color: Ui.palette.navBar,
-        borderRadius: BorderRadius.circular(99),
-        boxShadow: Ui.shadowOf(0.12, 24, 8),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (var i = 0; i < items.length; i++)
-            Tooltip(
-              message: items[i].label,
-              child: Semantics(
-                selected: i == index,
-                button: true,
-                child: GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => onSelect(i),
-                  child: AnimatedContainer(
-                    // Flutter no anima de ancho libre (píldora con texto) a ancho fijo.
-                    key: ValueKey(i == index),
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOut,
-                    width: i == index ? null : 48,
-                    height: 44,
-                    padding: i == index ? const EdgeInsets.symmetric(horizontal: 16) : null,
-                    margin: const EdgeInsets.symmetric(horizontal: 2),
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: i == index ? Ui.palette.navActive : Colors.transparent,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                    child: i == index
-                        ? Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(items[i].icon, size: 20, color: Ui.palette.navOnActive),
-                              const SizedBox(width: 7),
-                              Text(
-                                items[i].label,
-                                style: Txt.label.copyWith(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w600,
-                                  color: Ui.palette.navOnActive,
-                                ),
-                              ),
-                            ],
-                          )
-                        : Icon(items[i].icon, size: 21, color: Ui.palette.navIcon),
+  Widget _tab(int i, ({IconData icon, String label}) item) {
+    final on = i == index;
+    return Semantics(
+      selected: on,
+      button: true,
+      label: item.label,
+      excludeSemantics: true,
+      child: InkWell(
+        key: ValueKey('pestana:${item.label}'),
+        onTap: () => onSelect(i),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 3),
+              decoration: BoxDecoration(
+                color: on ? Ui.palette.navActive : Colors.transparent,
+                borderRadius: BorderRadius.circular(99),
+              ),
+              child: Icon(item.icon, size: 22, color: on ? Ui.palette.navOnActive : Ui.palette.navIcon),
+            ),
+            const SizedBox(height: 4),
+            // El nombre entero siempre: con letra grande se ajusta al hueco.
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 3),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  item.label,
+                  maxLines: 1,
+                  style: Txt.label.copyWith(
+                    fontSize: 12,
+                    fontWeight: on ? FontWeight.w700 : FontWeight.w500,
+                    color: on ? Ui.ink : Ui.palette.navIcon,
                   ),
                 ),
               ),
             ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+/// El botón de emergencia: rojo, pequeño y siempre en el mismo sitio. No llama
+/// ni avisa a nadie por sí solo: abre la pantalla.
+class SosButton extends StatelessWidget {
+  const SosButton({super.key, required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: 'Emergencia',
+    excludeSemantics: true,
+    child: Material(
+      color: Tone.red.bg,
+      shape: StadiumBorder(side: BorderSide(color: Tone.red.fg, width: 1.5)),
+      child: InkWell(
+        key: const Key('sos'),
+        customBorder: const StadiumBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          width: 56,
+          height: 48,
+          child: Center(
+            child: FittedBox(
+              child: Text('SOS', style: Txt.label.copyWith(fontSize: 15, fontWeight: FontWeight.w700)),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 /// Selector de dos o más opciones en píldora (Patrulla / Ahorro).

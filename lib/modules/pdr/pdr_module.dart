@@ -22,9 +22,9 @@ class PlatformAccelSource implements AccelSource {
 /// interferencias), sigue la posición contando pasos con el acelerómetro y
 /// el rumbo de la brújula, desde la última posición buena.
 ///
-/// Solo funciona con la brújula encendida (mapa abierto): así no gasta
+/// Solo funciona con la brújula encendida (su pantalla abierta): así no gasta
 /// batería el resto del tiempo. Publica [LocationFix] con source `pdr` y una
-/// precisión que crece con lo andado, para que el mapa y el camino de vuelta
+/// precisión que crece con lo andado, para que la flecha y el camino de vuelta
 /// la usen sabiendo que es una estima.
 class PdrModule implements SurvivalModule {
   PdrModule({AccelSource? accel}) : _accel = accel ?? PlatformAccelSource();

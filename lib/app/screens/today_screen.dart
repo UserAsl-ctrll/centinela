@@ -1,33 +1,31 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/alert_prefs.dart';
 import '../../core/blackboard.dart';
+import '../../core/brain.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/module_host.dart';
 import '../../core/situation.dart';
 import '../../core/today.dart';
 import '../../core/watch.dart';
-import '../../core/watch_brief.dart';
+import '../advice_done.dart';
 import '../speaker.dart';
 import '../today_visit.dart';
 import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
-import 'accuracy_screen.dart';
-import 'cbrn_screen.dart';
+import 'brain_card.dart';
+import 'day_screen.dart';
 import 'emergency_card.dart';
 import 'family_message_sheet.dart';
-import 'health_screen.dart';
-import 'press_screen.dart';
-import 'quick_settings_screen.dart';
 import 'situation_screen.dart';
 import 'situation_widgets.dart';
-import 'watch_brief.dart';
+import 'threat_widgets.dart';
+import 'threats_screen.dart';
 
-/// Pestaña «Hoy»: contesta en diez segundos «¿tengo que hacer algo?». Después,
-/// qué no se ve, qué ha cambiado y las situaciones abiertas. Los titulares
-/// están en «Prensa leída», no aquí.
+/// Pestaña «Hoy»: el día de un vistazo. Una frase, qué ha pasado, qué amenaza
+/// y qué hacer; todo en la primera pantalla de un móvil pequeño. El resto,
+/// detrás de «Ver más». Sin datos o a ciegas se dice: nunca se finge calma.
 class TodayScreen extends StatefulWidget {
   const TodayScreen({
     super.key,
@@ -43,24 +41,25 @@ class TodayScreen extends StatefulWidget {
   /// Abre el marcador con el número puesto; no llama.
   final void Function(String number) dial;
 
-  /// Situaciones a la vista; el resto, en «Ver todas».
-  static const shown = 5;
+  /// Filas de cada parte: tres caben sin desplazar.
+  static const rows = 3;
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
 }
 
 class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
-  SituationDomain? _layer;
-  bool _weakOpen = false;
-
   Blackboard get _board => widget.host.blackboard;
   EventBus get _bus => widget.host.bus;
+
+  /// Marcados en esta visita: siguen a la vista, por si hay que deshacer.
+  final _justDone = <String>{};
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    AdviceDone.load(widget.now()).ignore();
     TodayVisit.load().then((_) {
       if (mounted) setState(() {});
     }).ignore();
@@ -82,15 +81,6 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     }
   }
 
-  TodayModel _model() => TodayModel.of(
-    board: _board.latest<SituationBoard>(),
-    deliveries: _board.recent<AlertDelivery>(),
-    prefs: _board.latest<AlertPrefs>(),
-    coverage: _board.latest<CoverageBoard>()?.layers,
-    seen: TodayVisit.base,
-    now: widget.now(),
-  );
-
   void _refresh() => _bus
     ..publish(WatchRefresh(source: 'ui', at: widget.now()))
     ..publish(WorldRefresh(source: 'ui', at: widget.now()));
@@ -98,33 +88,28 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
   void _open(String id) =>
       SituationScreen.open(context, id, board: _board, bus: _bus, now: widget.now, share: widget.share, dial: widget.dial);
 
-  void _listen(TodayModel m) {
+  void _more() => DayScreen.open(context, widget.host, now: widget.now, share: widget.share, dial: widget.dial);
+
+  void _listen(TodayModel m, Glance g) {
     if (Speaker.instance.speaking.value) {
       Speaker.instance.stop();
       return;
     }
-    Speaker.instance.say(m.spoken(es: Translations.es));
+    Speaker.instance.say(m.spoken(es: Translations.es, line: g.line));
   }
 
-  /// Lo que más pide; si nada pide, que hoy no hay que hacer nada.
-  void _tellFamily(TodayModel m) => FamilyMessageSheet.show(
-    context,
-    board: _board,
-    bus: _bus,
-    now: widget.now,
-    situation: m.asking.firstOrNull,
-    partial: m.partial,
-    share: widget.share,
-  );
-
-  void _imFine() => FamilyMessageSheet.showFine(context, board: _board, bus: _bus, now: widget.now, share: widget.share);
+  void _mark(Advice a, bool done) {
+    _justDone.add(a.id);
+    AdviceDone.mark(a, widget.now(), done: done).ignore();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final m = _model();
-    final layer = _layer;
-    final open = m.board?.situations.where((s) => !s.closed).toList() ?? const <Situation>[];
-    final list = layer == null ? m.shown : [for (final s in open) if (s.domain == layer || s.also.contains(layer)) s];
+    final m = todayModel(_board, widget.now());
+    final g = Glance.of(m, digest: _board.latest<DayDigest>(), threats: _board.latest<ThreatBoard>());
+    final brain = _board.latest<BrainState>();
+    final brainOn = BrainText.on(brain?.phase);
+    final act = m.ask == TodayAsk.act;
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
@@ -133,78 +118,146 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
           await Future<void>.delayed(const Duration(seconds: 1));
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, Ui.navClearance),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
-            _bar(m),
-            const SizedBox(height: 18),
-            _Verdict(model: m, onOpen: m.asking.isEmpty ? null : () => _open(m.asking.first.id)),
-            if (m.ask == TodayAsk.act) ...[const SizedBox(height: Ui.gap), _urgentButtons(m)],
-            if (m.blindText case final b?) ...[const SizedBox(height: 16), _Blind(text: b, all: m.ask == TodayAsk.blind)],
-            if (m.seen != null && m.board != null) _changes(m),
-            if (m.board != null) ...[
-              const BlockTitle('Qué estamos mirando'),
-              _Layers(layers: m.layers, selected: layer, onTap: (d) => setState(() => _layer = _layer == d ? null : d)),
-              BlockTitle(
-                layer == null ? 'Situaciones abiertas' : 'Abiertas: ${domainShort(layer)}',
-                trailing: layer == null
-                    ? null
-                    : TextButton(onPressed: () => setState(() => _layer = null), child: const Text('Quitar filtro')),
-              ),
-              if (layer == SituationDomain.cbrn) ...[CbrnEntry(board: _board), const SizedBox(height: 8)],
-              if (list.isEmpty) _empty(m, layer),
-              for (final s in list.take(TodayScreen.shown)) ...[
-                SituationRow(key: ValueKey('sit:${s.id}'), situation: s, now: m.now, onTap: () => _open(s.id)),
-                const SizedBox(height: 8),
-              ],
-              if (layer == null && m.muted > 0)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-                  child: Text(
-                    m.muted == 1 ? 'Hay 1 más en capas que no sigues.' : 'Hay ${m.muted} más en capas que no sigues.',
-                    style: Txt.body,
-                  ),
-                ),
-              if (list.length > TodayScreen.shown || (layer == null && m.muted > 0))
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: TextButton(
-                    onPressed: () => SituationsScreen.open(context, board: _board, now: widget.now, onOpen: _open),
-                    child: Text('Ver todas (${layer == null ? open.length : list.length})'),
-                  ),
-                ),
-              if (m.board!.weak.isNotEmpty) ...[const SizedBox(height: 8), _weak(m)],
+            if (act) ...[
+              const SizedBox(height: 4),
+              _ActNow(model: m, onOpen: m.asking.isEmpty ? null : () => _open(m.asking.first.id)),
+              const SizedBox(height: Ui.gap),
+              _urgentButtons(m),
+            ] else
+              _head(m, g),
+            _status(m, brainOn ? brain : null),
+            if (m.blind.isNotEmpty) _blind(m),
+            if (!brainOn) ...[
+              const SizedBox(height: 8),
+              BrainCard(board: _board, bus: _bus, now: widget.now),
             ],
-            if (m.ask != TodayAsk.act) ...[const BlockTitle('Los tuyos'), _familyButtons(m)],
-            const BlockTitle('Más'),
-            _more(m),
+            const _Section('Qué ha pasado'),
+            if (g.happened.isEmpty) _Nothing(g.noNews),
+            for (final d in g.happened.take(TodayScreen.rows))
+              _HappenedRow(item: d, onTap: d.situationId == null ? _more : () => _open(d.situationId!)),
+            const _Section('Amenazas'),
+            if (g.threats.isEmpty) _Nothing(g.noThreats),
+            for (final t in g.threats.take(TodayScreen.rows))
+              ThreatRow(
+                key: ValueKey('amenaza:${t.id}'),
+                threat: t,
+                onTap: () => ThreatScreen.open(context, t.id, board: _board, bus: _bus, now: widget.now),
+              ),
+            const _Section('Qué te recomiendo'),
+            _advice(g),
+            const SizedBox(height: 4),
+            TextButton(
+              key: const Key('hoy-ver-mas'),
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: _more,
+              child: const Text('Ver más'),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _bar(TodayModel m) => Row(
+  Widget _head(TodayModel m, Glance g) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Expanded(
-        child: Text('Hoy', style: Txt.title.copyWith(color: Ui.inkSoft)),
-      ),
-      if (m.board != null || m.notices.isNotEmpty) ...[
-        ValueListenableBuilder(
-          valueListenable: Speaker.instance.speaking,
-          builder: (context, on, _) => RoundOutlineButton(
-            icon: on ? Icons.stop_rounded : Icons.volume_up_outlined,
-            tooltip: on ? 'Parar' : 'Escuchar',
-            onPressed: () => _listen(m),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
+          child: Semantics(
+            header: true,
+            liveRegion: true,
+            child: Text(g.line, style: Txt.headline.copyWith(fontSize: 23, height: 1.18, letterSpacing: -0.6)),
           ),
         ),
-        const SizedBox(width: 8),
-      ],
-      RoundOutlineButton(
-        icon: Icons.tune_rounded,
-        tooltip: 'Ajustes rápidos',
-        onPressed: () => QuickSettingsScreen.open(context, widget.host, now: widget.now),
       ),
+      if (m.board != null)
+        ValueListenableBuilder(
+          valueListenable: Speaker.instance.speaking,
+          builder: (context, on, _) => IconButton(
+            tooltip: on ? 'Parar' : 'Escuchar',
+            onPressed: () => _listen(m, g),
+            icon: Icon(on ? Icons.stop_rounded : Icons.volume_up_outlined, color: Ui.ink),
+          ),
+        ),
     ],
+  );
+
+  /// Cuándo se miró y, con la inteligencia activa, qué está haciendo.
+  Widget _status(TodayModel m, BrainState? brain) {
+    final b = m.board;
+    final text = [
+      if (b == null)
+        m.watching
+      else if (m.stale)
+        m.watching
+      else
+        'Visto ${SituationText.ago(b.at, m.now)}.',
+      if (brain != null) '${BrainText.line(brain).replaceAll(RegExp(r'[.…]+$'), '')}.',
+    ].join(' ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+      child: Text(text, style: Txt.bodySoft),
+    );
+  }
+
+  /// Lo que no se ve, en una línea; al tocar, el detalle.
+  Widget _blind(TodayModel m) {
+    final all = m.blind.length == m.layers.length || m.ask == TodayAsk.blind;
+    final names = [for (final c in m.blind.take(2)) domainShort(c.domain).toLowerCase()].join(' y ');
+    final more = m.blind.length - 2;
+    return InkWell(
+      onTap: _more,
+      borderRadius: BorderRadius.circular(Ui.rInner),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
+          children: [
+            Icon(Icons.visibility_off_outlined, size: 18, color: Tone.amber.fg),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                all
+                    ? 'Vigilando a ciegas en todo'
+                    : 'Vigilando a ciegas en $names${more > 0 ? ' y $more más' : ''}',
+                style: Txt.body.copyWith(fontWeight: FontWeight.w600),
+              ),
+            ),
+            Icon(Icons.chevron_right_rounded, color: Ui.inkSoft),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _advice(Glance g) => ValueListenableBuilder(
+    valueListenable: AdviceDone.marks,
+    builder: (context, _, _) {
+      final now = widget.now();
+      final list = [
+        for (final a in g.advice)
+          if (_justDone.contains(a.id) || !AdviceDone.isDone(a, now)) a,
+      ].take(TodayScreen.rows).toList();
+      return SurfaceCard(
+        padding: EdgeInsets.symmetric(horizontal: 14, vertical: list.isEmpty ? 14 : 2),
+        child: SizedBox(
+          width: double.infinity,
+          child: list.isEmpty
+              ? Text(g.noAdvice, style: Txt.body.copyWith(fontSize: 15))
+              : Column(
+                  children: [
+                    for (final (i, a) in list.indexed) ...[
+                      if (i > 0) Divider(height: 1, color: Ui.line),
+                      AdviceRow(advice: a, done: AdviceDone.isDone(a, now), onDone: (v) => _mark(a, v)),
+                    ],
+                  ],
+                ),
+        ),
+      );
+    },
   );
 
   Widget _urgentButtons(TodayModel m) {
@@ -220,200 +273,95 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
         ),
         const SizedBox(height: 4),
         Text('Solo si hay peligro para la vida. No llama hasta que tú pulses.', style: Txt.body),
-        const SizedBox(height: 10),
-        _familyButtons(m),
-      ],
-    );
-  }
-
-  Widget _familyButtons(TodayModel m) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: Ui.card),
-        onPressed: () => _tellFamily(m),
-        icon: const Icon(Icons.family_restroom_rounded),
-        label: const Text('Avisar a mi familia'),
-      ),
-      const SizedBox(height: 8),
-      OutlinedButton.icon(
-        style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: Ui.card),
-        onPressed: _imFine,
-        icon: const Icon(Icons.check_rounded),
-        label: const Text('Estoy bien'),
-      ),
-    ],
-  );
-
-  Widget _changes(TodayModel m) {
-    final since = SituationText.ago(m.seen!.at, m.now);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const BlockTitle('Desde que miraste'),
-        if (m.changes.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            child: Text(
-              m.partial ? 'No hemos visto cambios ($since), pero no lo vemos todo.' : 'Nada ha cambiado ($since).',
-              style: Txt.body.copyWith(fontSize: 15),
-            ),
-          )
-        else
-          SurfaceCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            child: Column(
-              children: [
-                for (final c in m.changes.take(6))
-                  InkWell(
-                    onTap: c.situationId == null ? null : () => _open(c.situationId!),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Icon(_changeIcon(c.kind), size: 17, color: Ui.inkSoft),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text.rich(
-                              TextSpan(
-                                children: [
-                                  TextSpan(
-                                    text: '${c.kind.label}: ',
-                                    style: const TextStyle(fontWeight: FontWeight.w600),
-                                  ),
-                                  TextSpan(text: Translations.es(c.title)),
-                                  if (c.detail.isNotEmpty) TextSpan(text: ' (${c.detail})', style: TextStyle(color: Ui.inkSoft)),
-                                ],
-                              ),
-                              style: Txt.body.copyWith(fontSize: 15),
-                              maxLines: 5,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: Ui.card),
+          onPressed: () => FamilyMessageSheet.show(
+            context,
+            board: _board,
+            bus: _bus,
+            now: widget.now,
+            situation: m.asking.firstOrNull,
+            partial: m.partial,
+            share: widget.share,
           ),
-      ],
-    );
-  }
-
-  static IconData _changeIcon(ChangeKind k) => switch (k) {
-    ChangeKind.fresh => Icons.add_rounded,
-    ChangeKind.up => Icons.north_east_rounded,
-    ChangeKind.down => Icons.south_east_rounded,
-    ChangeKind.updated => Icons.update_rounded,
-    ChangeKind.over => Icons.check_rounded,
-    ChangeKind.corrected => Icons.edit_outlined,
-  };
-
-  Widget _empty(TodayModel m, SituationDomain? layer) {
-    final blind = layer != null && m.blind.any((c) => c.domain == layer);
-    return SurfaceCard(
-      child: Text(
-        blind
-            ? 'Esta capa va a ciegas: no sabemos si hay algo.'
-            : layer != null
-            ? 'No hay ninguna situación abierta en esta capa.'
-            : m.partial
-            ? 'No hay ninguna situación abierta en lo que vemos.'
-            : 'No hay ninguna situación abierta. Una noticia suelta no abre una: hace falta que cambie lo que puede pasar.',
-        style: Txt.body.copyWith(fontSize: 15),
-      ),
-    );
-  }
-
-  Widget _weak(TodayModel m) {
-    final weak = m.board!.weak;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Semantics(
-          button: true,
-          expanded: _weakOpen,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Ui.rInner),
-            onTap: () => setState(() => _weakOpen = !_weakOpen),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text('Señales débiles (${weak.length})', style: Txt.label.copyWith(fontSize: 15)),
-                  ),
-                  Icon(_weakOpen ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: Ui.ink),
-                ],
-              ),
-            ),
-          ),
+          icon: const Icon(Icons.family_restroom_rounded),
+          label: const Text('Avisar a mi familia'),
         ),
-        if (_weakOpen) ...[
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
-            child: Text(
-              'Cosas raras y sin confirmar. La mayoría quedan en nada. No avisan ni piden nada: no las reenvíes como si fueran ciertas.',
-              style: Txt.body,
-            ),
-          ),
-          for (final s in weak.take(10)) ...[
-            SituationRow(situation: s, now: m.now, weak: true, onTap: () => _open(s.id)),
-            const SizedBox(height: 8),
-          ],
-        ],
+        const SizedBox(height: 8),
       ],
-    );
-  }
-
-  Widget _more(TodayModel m) {
-    final hour = m.prefs?.briefHour ?? AlertPrefs.defaultBriefHour;
-    final b = m.board;
-    return SurfaceCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      child: Column(
-        children: [
-          LinkRow(
-            icon: Icons.wb_twilight_rounded,
-            title: 'Resumen de la mañana, a las $hour:00',
-            detail: b == null ? 'Todavía no hay situaciones que resumir.' : MorningText.of(b, m.now, prefs: m.prefs, es: Translations.es),
-            onTap: () => _board.latest<DailyBriefing>() == null
-                ? QuickSettingsScreen.open(context, widget.host, now: widget.now)
-                : BriefingScreen.open(context, board: _board, now: m.now),
-          ),
-          LinkRow(
-            icon: Icons.fact_check_outlined,
-            title: '¿Acierta Centinela?',
-            detail: 'Avisos y pronósticos, con sus fallos a la vista.',
-            onTap: () => AccuracyScreen.open(context, board: _board, bus: _bus, now: widget.now),
-          ),
-          LinkRow(
-            icon: Icons.newspaper_rounded,
-            title: 'Prensa leída',
-            detail: b == null || b.read == 0 ? 'Los titulares crudos.' : '${b.read} titulares leídos, ${b.kept} pasaron el filtro.',
-            onTap: () => PressScreen.open(context, board: _board, bus: _bus, now: widget.now),
-          ),
-          LinkRow(
-            icon: Icons.monitor_heart_outlined,
-            title: 'Salud de Centinela',
-            detail: 'Qué pieza funciona y cuál no.',
-            onTap: () => HealthScreen.open(context, widget.host, now: widget.now),
-          ),
-        ],
-      ),
     );
   }
 }
 
-/// La respuesta. Sin nada que hacer, es solo la frase sobre el fondo; si hay
-/// que actuar, se convierte en el único bloque de color de la pantalla.
-class _Verdict extends StatelessWidget {
-  const _Verdict({required this.model, this.onOpen});
+/// Título de una parte de la portada: pequeño, que lo importante son las filas.
+class _Section extends StatelessWidget {
+  const _Section(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 12, 4, 2),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: Ui.inkSoft)),
+    ),
+  );
+}
+
+class _Nothing extends StatelessWidget {
+  const _Nothing(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
+    child: Text(text, style: Txt.body.copyWith(fontSize: 15)),
+  );
+}
+
+/// Algo que ha pasado, en una línea, y su efecto para ti debajo.
+class _HappenedRow extends StatelessWidget {
+  const _HappenedRow({required this.item, required this.onTap});
+  final DigestItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Ui.rInner),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+        alignment: Alignment.centerLeft,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              Translations.es(item.text),
+              style: Txt.body.copyWith(fontSize: 15, height: 1.3, fontWeight: FontWeight.w600),
+              maxLines: compactLines(context),
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (item.effect.isNotEmpty)
+              Text(
+                Translations.es(item.effect),
+                style: Txt.bodySoft.copyWith(height: 1.3),
+                maxLines: compactLines(context),
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Hay que hacer algo ya: el único bloque de color de la pantalla.
+class _ActNow extends StatelessWidget {
+  const _ActNow({required this.model, required this.onOpen});
   final TodayModel model;
   final VoidCallback? onOpen;
 
@@ -427,202 +375,57 @@ class _Verdict extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = model;
-    final act = m.ask == TodayAsk.act;
-    final prepare = m.ask == TodayAsk.prepare;
-    final ink = act ? Ui.onAccent : Ui.ink;
-    final head = Semantics(
-      header: true,
-      liveRegion: true,
-      child: Text(m.headline, style: Txt.specimen.copyWith(fontSize: act ? 36 : 32, height: 1.1, color: ink)),
-    );
-    if (!act && !prepare) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [head, const SizedBox(height: 12), Text(m.watching, style: Txt.body.copyWith(fontSize: 15))],
-        ),
-      );
-    }
     final s = m.asking.firstOrNull;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Material(
-          color: act ? Tone.red.fg : Tone.amber.bg,
-          borderRadius: const BorderRadius.all(Radius.circular(Ui.rCard)),
-          child: InkWell(
-            borderRadius: const BorderRadius.all(Radius.circular(Ui.rCard)),
-            onTap: onOpen,
-            child: Padding(
-              padding: const EdgeInsets.all(Ui.pad),
-              child: SizedBox(
-                width: double.infinity,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    head,
-                    const SizedBox(height: 14),
-                    for (final (i, step) in m.steps.indexed)
-                      PointRow(
-                        step,
-                        // Un solo paso no lleva número.
-                        number: act && m.steps.length > 1 ? i + 1 : null,
-                        icon: Icons.arrow_forward_rounded,
-                        iconSize: 18,
-                        color: ink,
-                        style: Txt.body.copyWith(fontSize: 17, height: 1.35, fontWeight: FontWeight.w500, color: ink),
-                      ),
-                    if (s != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        'Por: ${Translations.es(s.title)}. ${_who(s)}',
-                        style: Txt.body.copyWith(color: ink),
-                      ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'Ver por qué y qué más hacer',
-                              style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: ink),
-                            ),
-                          ),
-                          Icon(Icons.chevron_right_rounded, size: 20, color: ink),
-                        ],
-                      ),
-                    ] else if (m.notices.isNotEmpty)
-                      Text(
-                        '${m.notices.first.title}. ${m.notices.first.tier == ActionTier.official ? 'Aviso de las autoridades, ' : 'Avisado '}${SituationText.ago(m.notices.first.at, m.now)}.',
-                        style: Txt.body.copyWith(color: ink),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Text(m.watching, style: Txt.body),
-        ),
-      ],
-    );
-  }
-}
-
-/// Lo que no se ve. Siempre a la vista: el silencio no es calma.
-class _Blind extends StatelessWidget {
-  const _Blind({required this.text, required this.all});
-  final String text;
-  final bool all;
-
-  @override
-  Widget build(BuildContext context) => DecoratedBox(
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(Ui.rInner),
-      border: Border.all(color: Tone.amber.fg, width: 1.5),
-    ),
-    child: Padding(
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(Icons.visibility_off_outlined, size: 20, color: Ui.ink),
-          const SizedBox(width: 10),
-          Expanded(
+    const ink = Ui.onAccent;
+    return Material(
+      color: Tone.red.fg,
+      borderRadius: const BorderRadius.all(Radius.circular(Ui.rCard)),
+      child: InkWell(
+        borderRadius: const BorderRadius.all(Radius.circular(Ui.rCard)),
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: SizedBox(
+            width: double.infinity,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  all ? 'Vigilando a ciegas en todo' : 'Vigilando a ciegas',
-                  style: Txt.label.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
+                Semantics(
+                  header: true,
+                  liveRegion: true,
+                  child: Text(m.headline, style: Txt.headline.copyWith(height: 1.1, color: ink)),
                 ),
-                const SizedBox(height: 4),
-                Text(text, style: Txt.body),
-              ],
-            ),
-          ),
-        ],
-      ),
-    ),
-  );
-}
-
-/// Las capas, una al lado de otra: icono, nombre y estado con palabras.
-class _Layers extends StatelessWidget {
-  const _Layers({required this.layers, required this.selected, required this.onTap});
-  final List<LayerState> layers;
-  final SituationDomain? selected;
-  final void Function(SituationDomain d) onTap;
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    scrollDirection: Axis.horizontal,
-    clipBehavior: Clip.none,
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        for (final l in layers)
-          Padding(
-            padding: const EdgeInsets.only(right: 8),
-            child: _chip(l, selected == l.domain),
-          ),
-      ],
-    ),
-  );
-
-  Widget _chip(LayerState l, bool on) {
-    final fg = on ? Ui.onInk : Ui.ink;
-    return Semantics(
-      button: true,
-      selected: on,
-      label: '${l.domain.label}: ${l.label}',
-      excludeSemantics: true,
-      child: Material(
-        color: on ? Ui.ink : Ui.card,
-        borderRadius: BorderRadius.circular(Ui.rInner),
-        child: InkWell(
-          key: ValueKey('capa:${l.domain.name}'),
-          borderRadius: BorderRadius.circular(Ui.rInner),
-          onTap: () => onTap(l.domain),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 14, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(domainLook(l.domain), size: 16, color: fg),
-                    const SizedBox(width: 6),
-                    Text(domainShort(l.domain), style: Txt.label.copyWith(fontSize: 14, color: fg)),
-                  ],
-                ),
-                const SizedBox(height: 5),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      l.blind
-                          ? Icons.visibility_off_outlined
-                          : l.open > 0
-                          ? Icons.adjust_rounded
-                          : l.known
-                          ? Icons.visibility_outlined
-                          : Icons.help_outline_rounded,
-                      size: 14,
-                      color: on
-                          ? fg
-                          : l.blind
-                          ? Tone.amber.fg
-                          : Ui.inkSoft,
-                    ),
-                    const SizedBox(width: 6),
-                    Text(l.label, style: Txt.bodySoft.copyWith(color: on ? fg : null)),
-                  ],
-                ),
+                const SizedBox(height: 12),
+                for (final (i, step) in m.steps.indexed)
+                  PointRow(
+                    step,
+                    // Un solo paso no lleva número.
+                    number: m.steps.length > 1 ? i + 1 : null,
+                    icon: Icons.arrow_forward_rounded,
+                    iconSize: 18,
+                    color: ink,
+                    style: Txt.body.copyWith(fontSize: 17, height: 1.35, fontWeight: FontWeight.w500, color: ink),
+                  ),
+                if (s != null) ...[
+                  const SizedBox(height: 2),
+                  Text('Por: ${Translations.es(s.title)}. ${_who(s)}', style: Txt.body.copyWith(color: ink)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Ver por qué y qué más hacer',
+                          style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: ink),
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, size: 20, color: ink),
+                    ],
+                  ),
+                ] else if (m.notices.isNotEmpty)
+                  Text(
+                    '${m.notices.first.title}. ${m.notices.first.tier == ActionTier.official ? 'Aviso de las autoridades, ' : 'Avisado '}${SituationText.ago(m.notices.first.at, m.now)}.',
+                    style: Txt.body.copyWith(color: ink),
+                  ),
               ],
             ),
           ),
@@ -630,48 +433,4 @@ class _Layers extends StatelessWidget {
       ),
     );
   }
-}
-
-/// Todas las abiertas y las que se han cerrado hace poco.
-class SituationsScreen extends StatelessWidget {
-  const SituationsScreen({super.key, required this.board, required this.now, required this.onOpen});
-  final Blackboard board;
-  final DateTime Function() now;
-  final void Function(String id) onOpen;
-
-  static Future<void> open(
-    BuildContext context, {
-    required Blackboard board,
-    required DateTime Function() now,
-    required void Function(String id) onOpen,
-  }) => Navigator.of(context).push(
-    MaterialPageRoute<void>(builder: (_) => SituationsScreen(board: board, now: now, onOpen: onOpen)),
-  );
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Ui.bg,
-    appBar: AppBar(title: const Text('Situaciones'), backgroundColor: Ui.bg),
-    body: ListenableBuilder(
-      listenable: board,
-      builder: (context, _) {
-        final b = board.latest<SituationBoard>();
-        final t = now();
-        final open = [for (final s in b?.situations ?? const <Situation>[]) if (!s.closed) s];
-        final closed = b?.closed ?? const <Situation>[];
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-          children: [
-            BlockTitle('Abiertas (${open.length})'),
-            for (final s in open) ...[SituationRow(situation: s, now: t, onTap: () => onOpen(s.id)), const SizedBox(height: 8)],
-            if (closed.isNotEmpty) const BlockTitle('Cerradas hace poco'),
-            for (final s in closed) ...[
-              SituationRow(situation: s, now: t, weak: true, onTap: () => onOpen(s.id)),
-              const SizedBox(height: 8),
-            ],
-          ],
-        );
-      },
-    ),
-  );
 }

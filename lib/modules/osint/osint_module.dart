@@ -1512,7 +1512,7 @@ class OsintModule implements SurvivalModule {
           ruleId: 'world:more',
           level: AlertLevel.warning,
           title: more == 1 ? 'Y 1 aviso más en el mundo' : 'Y $more avisos más en el mundo',
-          body: 'Ábrelos en la pestaña Mundo.',
+          body: 'Ábrelos en Más, Mundo.',
           why: [for (final (i, _) in hot.skip(shown).take(5)) alertTitle(i)],
           official: hot.skip(shown).any((e) => e.$1.claim == Claim.fact && officialFeeds.contains(e.$1.feed)),
           originKeys: const {'varios'},

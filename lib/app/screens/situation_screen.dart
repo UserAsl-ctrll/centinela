@@ -1,26 +1,25 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/ai.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
-import '../../core/sanctions.dart';
 import '../../core/situation.dart';
 import '../../core/today.dart';
 import '../../core/watch.dart';
+import '../advice_done.dart';
 import '../corrections.dart';
 import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'analysis_cards.dart';
 import 'cbrn_screen.dart';
 import 'emergency_card.dart';
 import 'family_message_sheet.dart';
-import 'investigate_card.dart';
 import 'situation_widgets.dart';
-import 'world_home.dart' show openSource;
 
 /// Una situación entera, en el orden en que se necesita: qué haces tú (si hay
-/// algo), qué pasa, cómo de probable, cómo de seguros, qué más puede ser, qué
+/// algo), el análisis (qué pasa, en qué coinciden, cada versión) o, si aún no
+/// hay, qué pasa; después cómo de probable, cómo de seguros, qué más puede ser, qué
 /// no vemos, qué lo cambiaría, y al final las pruebas.
 class SituationScreen extends StatefulWidget {
   const SituationScreen({
@@ -70,6 +69,7 @@ class _SituationScreenState extends State<SituationScreen> {
   @override
   void initState() {
     super.initState();
+    AdviceDone.load(widget.now()).ignore();
     CorrectionStore.load().then((c) {
       if (mounted) setState(() => _corrections = c);
     }).ignore();
@@ -123,6 +123,7 @@ class _SituationScreenState extends State<SituationScreen> {
     final pro = [for (final e in s.evidence) if (!e.against) e];
     final con = [for (final e in s.evidence) if (e.against) e];
     final todo = _todo(s, urgent: urgent);
+    final analysis = analysisOf(widget.board, s.id);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
       children: [
@@ -169,39 +170,45 @@ class _SituationScreenState extends State<SituationScreen> {
         ),
         const SizedBox(height: 18),
         if (hasTodo && !weak && !s.closed && !gone) ...[todo, const SizedBox(height: Ui.gap)],
-        _card('Qué pasa', [
-          TrText(s.summary.isEmpty ? s.title : s.summary, style: Txt.body.copyWith(fontSize: 15)),
-          const SizedBox(height: 12),
-          Text('Cómo te toca', style: Txt.label),
-          const SizedBox(height: 6),
-          if (s.impact.isEmpty) Text(SituationText.touch(s), style: Txt.body.copyWith(fontSize: 15)),
-          for (final i in s.impact) PointRow(i),
-        ]),
-        if (!hasTodo && !weak) ...[
-          const SizedBox(height: Ui.gap),
-          _card('Qué haces tú', [Text('Nada. Lo seguimos y, si llega a pedirte algo, te avisamos.', style: Txt.body.copyWith(fontSize: 15))]),
+        if (analysis != null)
+          AnalysisSection(analysis: analysis, situation: s, now: widget.now)
+        else ...[
+          SheetCard('Qué pasa', [
+            TrText(s.summary.isEmpty ? s.title : s.summary, style: Txt.body.copyWith(fontSize: 15)),
+            const SizedBox(height: 12),
+            Text('Cómo te toca', style: Txt.label),
+            const SizedBox(height: 6),
+            if (s.impact.isEmpty) Text(SituationText.touch(s), style: Txt.body.copyWith(fontSize: 15)),
+            for (final i in s.impact) PointRow(i),
+          ]),
+          if (!hasTodo && !weak) ...[
+            const SizedBox(height: Ui.gap),
+            SheetCard('Qué haces tú', [Text('Nada. Lo seguimos y, si llega a pedirte algo, te avisamos.', style: Txt.body.copyWith(fontSize: 15))]),
+          ],
         ],
+        const SizedBox(height: Ui.gap),
+        ResearchCard(board: widget.board, bus: widget.bus, now: widget.now, situation: s),
         if (s.domain == SituationDomain.cbrn || s.also.contains(SituationDomain.cbrn)) ...[
           const SizedBox(height: Ui.gap),
           CbrnEntry(board: widget.board),
         ],
         const SizedBox(height: Ui.gap),
-        _likelihood(s),
+        LikelihoodCard(outlook: s.outlook, why: s.noOutlook),
         const SizedBox(height: Ui.gap),
-        _card('Cómo de seguros estamos', [
+        SheetCard('Cómo de seguros estamos', [
           Text('Confianza ${s.confidence.label.toLowerCase()}', style: Txt.title.copyWith(fontSize: 18)),
           const SizedBox(height: 8),
           for (final w in SituationText.confidenceWhy(s, coverage: coverage)) PointRow(w),
         ]),
         if (s.hypotheses.isNotEmpty) ...[
           const SizedBox(height: Ui.gap),
-          _card('Qué puede ser', [
+          SheetCard('Qué puede ser', [
             for (final h in _ordered(s.hypotheses)) _Hypothesis(h),
             Text('Los orígenes que apoyan cada explicación no son una probabilidad.', style: Txt.bodySoft),
           ]),
         ],
         const SizedBox(height: Ui.gap),
-        _card('Qué no vemos', [
+        SheetCard('Qué no vemos', [
           if (coverage?.blindSince case final at?)
             PointRow(
               'La capa «${s.domain.label}» va a ciegas desde ${SituationText.clock(at, now)}. Que no salga nada nuevo no significa calma.',
@@ -215,28 +222,20 @@ class _SituationScreenState extends State<SituationScreen> {
         ]),
         if (s.raises.isNotEmpty || s.lowers.isNotEmpty) ...[
           const SizedBox(height: Ui.gap),
-          _card('Qué nos haría cambiar de idea', [
+          SheetCard('Qué nos haría cambiar de idea', [
             for (final r in s.raises) PointRow('Subiría si: $r', icon: Icons.north_east_rounded, iconSize: 16),
             for (final l in s.lowers) PointRow('Bajaría si: $l', icon: Icons.south_east_rounded, iconSize: 16),
           ]),
         ],
         BlockTitle('Pruebas a favor (${pro.length})'),
         if (pro.isEmpty) const BlockNote('Ninguna todavía.'),
-        for (final e in _allEvidence ? pro : pro.take(_evidenceShown)) ...[_Evidence(evidence: e, now: now), const SizedBox(height: 8)],
+        for (final e in _allEvidence ? pro : pro.take(_evidenceShown)) ...[EvidenceCard(evidence: e, now: now), const SizedBox(height: 8)],
         if (!_allEvidence && pro.length > _evidenceShown)
           TextButton(onPressed: () => setState(() => _allEvidence = true), child: Text('Ver las ${pro.length}')),
         BlockTitle('Pruebas en contra (${con.length})'),
         if (con.isEmpty) const BlockNote('No hemos encontrado ninguna. Eso no la confirma.'),
-        for (final e in con) ...[_Evidence(evidence: e, now: now), const SizedBox(height: 8)],
+        for (final e in con) ...[EvidenceCard(evidence: e, now: now), const SizedBox(height: 8)],
         const SizedBox(height: 14),
-        InvestigateCard(
-          board: widget.board,
-          bus: widget.bus,
-          now: widget.now,
-          storyId: s.id,
-          evidence: _notes(s),
-          about: 'esta situación',
-        ),
         const SizedBox(height: Ui.gap),
         _history(s, now),
         const SizedBox(height: Ui.gap),
@@ -256,17 +255,6 @@ class _SituationScreenState extends State<SituationScreen> {
 
   static List<SituationHypothesis> _ordered(List<SituationHypothesis> h) =>
       [...h]..sort((a, b) => a.leading != b.leading ? (a.leading ? -1 : 1) : b.support - a.support);
-
-  /// Las pruebas, como notas numeradas para la IA del móvil.
-  static List<AiEvidence> _notes(Situation s) => [
-    for (final (i, e) in s.evidence.take(14).indexed)
-      AiEvidence(
-        ref: 'N${i + 1}',
-        text: '${e.outlet.isEmpty || e.outlet == e.origin ? e.origin : '${e.outlet} (origen: ${e.origin})'}, '
-            '${e.kind.label.toLowerCase()}${e.against ? ', en contra' : ''}: ${e.title}',
-        url: e.url,
-      ),
-  ];
 
   Widget _todo(Situation s, {required bool urgent}) {
     final number = widget.board.latest<EmergencyInfo>()?.contact.number ?? '112';
@@ -329,50 +317,12 @@ class _SituationScreenState extends State<SituationScreen> {
     );
   }
 
-  Widget _likelihood(Situation s) {
-    final o = s.outlook;
-    if (o == null) {
-      return _card('Cómo de probable', [
-        Text('No damos una cifra', style: Txt.title.copyWith(fontSize: 18)),
-        const SizedBox(height: 8),
-        Text(
-          s.noOutlook ?? 'No hay historial de casos parecidos con el que calcularla de forma honesta.',
-          style: Txt.body.copyWith(fontSize: 15),
-        ),
-      ]);
-    }
-    final often = SituationText.often(o.p);
-    return _card('Cómo de probable', [
-      TrText(o.question, style: Txt.body.copyWith(fontSize: 15)),
-      const SizedBox(height: 10),
-      Text('${often[0].toUpperCase()}${often.substring(1)}', style: Txt.title),
-      const SizedBox(height: 4),
-      Text(
-        '${SituationText.percent(o.p)}, entre ${SituationText.percent(o.low)} y ${SituationText.percent(o.high)}, '
-        '${SituationText.horizon(o.horizon)}.',
-        style: Txt.body.copyWith(fontSize: 15),
-      ),
-      const SizedBox(height: 14),
-      _RangeBar(outlook: o),
-      const SizedBox(height: 12),
-      PointRow(SituationText.versusNormal(o)),
-      if (o.basis.isNotEmpty) PointRow(o.basis),
-      PointRow(
-        o.scored == 0
-            ? 'Todavía no se ha comprobado ningún pronóstico de esta clase: tómalo con cautela.'
-            : o.scored == 1
-            ? 'Se ha comprobado 1 pronóstico de esta clase: aún es muy poco.'
-            : 'Se han comprobado ${o.scored} pronósticos de esta clase${o.scored < 20 ? ': aún son pocos' : ''}.',
-      ),
-    ]);
-  }
-
   Widget _history(Situation s, DateTime now) {
     final sent = [
       for (final d in widget.board.recent<AlertDelivery>())
         if (d.situationId == s.id) d,
     ];
-    return _card('Historia', [
+    return SheetCard('Historia', [
       Fact(icon: Icons.flag_outlined, text: 'Se abrió ${SituationText.ago(s.firstAt, now)}.'),
       for (final d in sent.reversed) ...[
         const SizedBox(height: 8),
@@ -401,7 +351,7 @@ class _SituationScreenState extends State<SituationScreen> {
 
   Widget _feedback(Situation s) {
     final mine = [for (final c in _corrections) if (c.situationId == s.id) c];
-    return _card('¿Te sirve?', [
+    return SheetCard('¿Te sirve?', [
       Wrap(
         spacing: 8,
         runSpacing: 4,
@@ -433,85 +383,6 @@ class _SituationScreenState extends State<SituationScreen> {
       ],
     ]);
   }
-
-  static Widget _card(String title, List<Widget> children) => SizedBox(
-    width: double.infinity,
-    child: SurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Semantics(header: true, child: Text(title, style: Txt.label.copyWith(fontSize: 14, color: Ui.inkSoft))),
-          const SizedBox(height: 10),
-          ...children,
-        ],
-      ),
-    ),
-  );
-}
-
-/// El intervalo entero, el punto central y la marca de lo normal, de 0 a 100 %.
-class _RangeBar extends StatelessWidget {
-  const _RangeBar({required this.outlook});
-  final SituationOutlook outlook;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label:
-        'De 0 a 100 %: entre ${SituationText.percent(outlook.low)} y ${SituationText.percent(outlook.high)}. '
-        'Lo normal, ${SituationText.percent(outlook.baseRate)}.',
-    excludeSemantics: true,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          height: 22,
-          width: double.infinity,
-          child: CustomPaint(
-            painter: _RangePainter(outlook, track: Ui.track, range: Ui.inkSoft, point: Ui.ink, normal: Tone.blue.fg),
-          ),
-        ),
-        const SizedBox(height: 6),
-        Wrap(
-          spacing: 14,
-          runSpacing: 4,
-          children: [
-            const Fact(icon: Icons.circle, text: 'Ahora, con su margen'),
-            Fact(icon: Icons.height_rounded, text: 'Lo normal: ${SituationText.percent(outlook.baseRate)}'),
-          ],
-        ),
-      ],
-    ),
-  );
-}
-
-class _RangePainter extends CustomPainter {
-  _RangePainter(this.o, {required this.track, required this.range, required this.point, required this.normal});
-  final SituationOutlook o;
-  final Color track, range, point, normal;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    const pad = 7.0;
-    final y = size.height / 2;
-    double x(double p) => pad + p.clamp(0.0, 1.0) * (size.width - 2 * pad);
-    final line = Paint()
-      ..strokeCap = StrokeCap.round
-      ..strokeWidth = 8;
-    canvas
-      ..drawLine(Offset(x(0), y), Offset(x(1), y), line..color = track)
-      ..drawLine(Offset(x(o.low), y), Offset(x(o.high), y), line..color = range.withValues(alpha: 0.45))
-      ..drawLine(
-        Offset(x(o.baseRate), 1),
-        Offset(x(o.baseRate), size.height - 1),
-        Paint()
-          ..strokeWidth = 2.5
-          ..color = normal,
-      )
-      ..drawCircle(Offset(x(o.p), y), 7, Paint()..color = point);
-  }
-
-  @override
-  bool shouldRepaint(_RangePainter old) => old.o != o || old.track != track || old.point != point;
 }
 
 class _Hypothesis extends StatelessWidget {
@@ -538,41 +409,6 @@ class _Hypothesis extends StatelessWidget {
       ],
     ),
   );
-}
-
-class _Evidence extends StatelessWidget {
-  const _Evidence({required this.evidence, required this.now});
-  final SituationEvidence evidence;
-  final DateTime now;
-
-  @override
-  Widget build(BuildContext context) {
-    final e = evidence;
-    // Los medios sancionados en la UE no se enlazan.
-    final url = EuSanctions.isBlockedUrl(e.url) ? null : e.url;
-    return SurfaceCard(
-      padding: const EdgeInsets.all(16),
-      onTap: url == null ? null : () => openSource(url),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TrText(e.title, style: Txt.body.copyWith(fontSize: 15, fontWeight: FontWeight.w500)),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 14,
-            runSpacing: 6,
-            children: [
-              Fact(icon: Icons.call_split_rounded, text: 'Origen: ${e.origin}'),
-              if (e.outlet.isNotEmpty && e.outlet != e.origin) Fact(icon: Icons.article_outlined, text: 'Leído en ${e.outlet}'),
-              Fact(icon: Icons.fact_check_outlined, text: e.kind.label),
-              Fact(icon: Icons.schedule_rounded, text: SituationText.ago(e.at, now)),
-              if (url != null) const Fact(icon: Icons.open_in_new_rounded, text: 'Abrir la fuente'),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 class _CorrectionDialog extends StatefulWidget {

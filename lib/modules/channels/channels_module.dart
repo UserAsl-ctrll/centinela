@@ -52,7 +52,7 @@ class MemoryChannelDisk implements ChannelDisk {
 }
 
 /// Centro de inteligencia: lee los canales públicos de Telegram que sigues
-/// (t.me/s/canal, sin cuenta), sitúa cada mensaje en el mapa por las
+/// (t.me/s/canal, sin cuenta), sitúa cada mensaje por las
 /// coordenadas o los lugares que nombra, lo traduce al español en el móvil y
 /// avisa de los sitios de los que de pronto se habla mucho.
 ///
@@ -96,7 +96,7 @@ class ChannelsModule implements SurvivalModule {
   @override
   String get name => 'Canales OSINT';
   @override
-  String get description => 'Canales públicos de Telegram de todas las partes, situados en el mapa';
+  String get description => 'Canales públicos de Telegram de todas las partes, con el sitio del que hablan';
   @override
   EnergyCost get energyCost => EnergyCost.medium;
 
