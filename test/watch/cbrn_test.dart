@@ -6,7 +6,6 @@ import 'package:centinela/core/blackboard.dart';
 import 'package:centinela/core/cbrn.dart';
 import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
-import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/protect.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/watch.dart';

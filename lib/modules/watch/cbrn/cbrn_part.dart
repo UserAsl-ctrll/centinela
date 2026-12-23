@@ -7,7 +7,6 @@ import '../../../core/geo.dart';
 import '../../../core/situation.dart';
 import '../../../core/watch.dart';
 import '../part.dart';
-import '../store.dart';
 import 'costly.dart';
 import 'notices.dart';
 import 'radiation.dart';

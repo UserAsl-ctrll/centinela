@@ -9,7 +9,7 @@ las condiciones. Antes de cobrar por la app hay que revisar las originales.
 
 | Fuente | Dirección | Formato | Se pide | Última fecha vista | Licencia | ¿Vale para cobrar? |
 |---|---|---|---|---|---|---|
-| Telerad (FANC, Bélgica), 247 estaciones | `services2.arcgis.com/u7PyKqO7hEPx3GAs/…/Station_WebProj2_1_PROD/FeatureServer/0/query` | JSON | 1 h (dato por hora) | 23/12/2026 07:00 UTC | Es la capa pública de su mapa web. **Sin licencia publicada ni documentación** | **Preguntar a la FANC** |
+| Telerad (FANC, Bélgica), 247 puntos (12 miden agua y no se usan) | `services2.arcgis.com/u7PyKqO7hEPx3GAs/…/Station_WebProj2_1_PROD/FeatureServer/0/query` | JSON | 1 h (dato por hora) | 23/12/2026 07:00 UTC | Es la capa pública de su mapa web. **Sin licencia publicada ni documentación** | **Preguntar a la FANC** |
 | Red ODL (BfS, Alemania), 1.678 estaciones | `www.imis.bfs.de/ogc/opendata/ows` · `odlinfo_odl_1h_latest` | GeoJSON (WFS) | 1 h (dato por hora) | 23/12/2026 06:00 UTC | Datos abiertos; sus condiciones citan dl-de/by-2-0 | Sí, citando |
 | STUK (Finlandia), 244 estaciones | `opendata.fmi.fi/wfs` · `stuk::observations::external-radiation::latest` | XML (WFS) | 1 h (dato cada 10 min) | 23/12/2026 06:50 UTC | CC BY 4.0 | Sí, citando |
 | Lluvia de las últimas 4 h (Open-Meteo) | `api.open-meteo.com/v1/forecast?past_hours=4` | JSON | Solo si un grupo de estaciones ha subido | 23/12/2026 | CC BY 4.0; servicio gratuito no comercial | **No sin plan de pago** |
@@ -36,7 +36,7 @@ Gasto aproximado: 4 o 5 MB al día, casi la mitad la red alemana.
 |---|---|
 | EURDEP / REMon (Comisión Europea) | Todo el servicio cerrado hasta el 4 de enero («temporary unavailability»). Además, sus datos piden permiso de cada país |
 | Téléray (ASNR, Francia) | Solo una aplicación web; sin datos abiertos ni condiciones publicadas |
-| RIVM (Países Bajos) | Su servicio de mapas solo tiene una capa de radiación de 2011; la web de la red no responde |
+| RIVM (Países Bajos) | Su servicio de mapas solo tiene una capa de radiación de 2011; no encontramos datos actuales abiertos |
 | NADAM (Suiza) | No está en el catálogo federal de datos abiertos consultado |
 | Safecast | Medidas de aficionados; la última cerca de Bruselas era de febrero |
 | Página propia de BE-Alert (`publicalerts.be`) | No responde desde fuera; los avisos llegan por el servidor de KDE |
