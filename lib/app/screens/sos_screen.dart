@@ -196,7 +196,7 @@ class SosHoldButton extends StatefulWidget {
 }
 
 class _SosHoldButtonState extends State<SosHoldButton> with SingleTickerProviderStateMixin {
-  late final _fill = AnimationController(vsync: this, duration: SosHoldButton.hold)
+  late final AnimationController _fill = AnimationController(vsync: this, duration: SosHoldButton.hold)
     ..addStatusListener((st) {
       if (st != AnimationStatus.completed) return;
       _fill.value = 0;

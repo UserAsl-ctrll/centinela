@@ -1,7 +1,5 @@
 import 'package:centinela/core/brain.dart';
-import 'package:centinela/core/emergency.dart';
 import 'package:centinela/core/events.dart';
-import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/modules/sos/sos_module.dart';
 import 'package:flutter/services.dart';
