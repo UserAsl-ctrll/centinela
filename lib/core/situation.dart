@@ -370,7 +370,7 @@ class AlertDelivery extends AppEvent {
   final bool immediate;
 
   /// Va por el canal fuerte.
-  bool get loud => sound && (immediate || tier.index >= ActionTier.act.index);
+  bool get loud => sound && tier.index >= ActionTier.act.index;
 
   /// El mismo mientras sea el mismo hecho: una actualización sustituye a la
   /// notificación anterior.

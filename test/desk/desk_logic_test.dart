@@ -130,6 +130,8 @@ void main() {
     expect((sos.sound, sos.immediate, sos.loud), (true, true, true));
     final again = d.alert('peer:Ana:SOS', title: 'Ana: SOS', level: AlertLevel.critical, bypass: true).single;
     expect(again.sound, isTrue, reason: 'un SOS repetido vuelve a sonar');
+    final back = d.alert('return_warning', title: 'Piensa en volver', bypass: true).single;
+    expect((back.sound, back.loud), (true, false), reason: 'suena siempre, pero sin tono de alarma');
     expect(d.logic.ledger.any((e) => e.factId.startsWith('ya:')), isFalse, reason: 'tu seguridad no entra en la nota');
   });
 

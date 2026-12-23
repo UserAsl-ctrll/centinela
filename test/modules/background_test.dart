@@ -62,7 +62,7 @@ void main() {
       ..publish(delivery('actuar', tier: ActionTier.act, sound: true))
       ..publish(delivery('importante', tier: ActionTier.prepare, sound: true))
       ..publish(delivery('callado', tier: ActionTier.act))
-      ..publish(delivery('sos', sound: true, immediate: true))
+      ..publish(delivery('sos', tier: ActionTier.act, sound: true, immediate: true))
       ..publish(
         MeshMessage(source: 't', at: at, id: '1', fromNode: 'n', fromName: 'Ana', text: 'hola', hops: 1, outgoing: false),
       )

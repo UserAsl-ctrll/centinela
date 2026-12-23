@@ -86,8 +86,13 @@ class DeskLogic {
       source: source,
       at: now,
       id: 'ya:${a.ruleId}',
-      // Lo que cancela un SOS llega como informativo: se oye, pero no manda actuar.
-      tier: a.level == AlertLevel.info ? ActionTier.watch : ActionTier.act,
+      // Suena siempre, pero el tono de alarma es solo para lo crítico: «piensa en
+      // volver» o un SOS cancelado se oyen con el sonido normal.
+      tier: switch (a.level) {
+        AlertLevel.critical => ActionTier.act,
+        AlertLevel.warning => ActionTier.prepare,
+        AlertLevel.info => ActionTier.watch,
+      },
       title: a.title,
       body: a.body,
       sound: true,
