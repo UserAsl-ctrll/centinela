@@ -14,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/situation_demo.dart';
+
 void main() {
   setUpAll(() => SaberScreen.preload(PlantBook.parse(File('assets/saber/plantas.json').readAsStringSync())));
   setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
@@ -65,6 +67,21 @@ void main() {
     await tester.tap(find.text('Canales en directo'));
     await tester.pumpAndSettle();
     expect(find.text('Leyendo los canales…'), findsOneWidget);
+  });
+
+  testWidgets('tocar una notificación abre su ficha', (tester) async {
+    final now = DateTime.utc(2026, 12, 23, 9);
+    final host = ModuleHost(modules: []);
+    host.bus.publish(SituationDemo.board(now, situations: [SituationDemo.storm(now)]));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: HomePage(host: host, now: () => now, tapped: () async => SituationDemo.storm(now).id),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Situación'), findsOneWidget);
+    expect(find.textContaining(SituationDemo.storm(now).title), findsWidgets);
   });
 
   testWidgets('las pantallas pintan datos reales del bus (con Radar, Grupo y Mapa encendidos)', (tester) async {

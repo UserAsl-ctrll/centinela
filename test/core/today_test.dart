@@ -66,6 +66,27 @@ void main() {
       expect(outside.headline, 'Hoy no tienes que hacer nada', reason: 'la cobertura puede venir de otra pieza');
     });
 
+    test('lo inmediato manda en portada media hora, no toda la mañana', () {
+      TodayAsk after(Duration d) => TodayModel.of(
+        board: SituationDemo.board(now, situations: const []),
+        deliveries: [
+          AlertDelivery(
+            source: 'desk',
+            at: now.subtract(d),
+            id: 'ya:sos',
+            tier: ActionTier.act,
+            title: 'SOS de Ana',
+            body: 'Pide ayuda.',
+            sound: true,
+            immediate: true,
+          ),
+        ],
+        now: now,
+      ).ask;
+      expect(after(const Duration(minutes: 5)), TodayAsk.act);
+      expect(after(const Duration(minutes: 45)), TodayAsk.nothing);
+    });
+
     test('preparar y actuar, con sus pasos', () {
       final p = TodayModel.of(board: SituationDemo.board(now, situations: [SituationDemo.storm(now)]), now: now);
       expect(p.headline, 'Conviene preparar una cosa');

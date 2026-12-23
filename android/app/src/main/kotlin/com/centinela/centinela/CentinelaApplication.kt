@@ -64,6 +64,7 @@ class CentinelaApplication : Application() {
                             call.argument<String>("title") ?: "",
                             call.argument<String>("body") ?: "",
                             call.argument<String>("channel") ?: "",
+                            call.argument<String>("opens"),
                         )
                         result.success(null)
                     }

@@ -154,10 +154,21 @@ void main() {
     expect(find.text('Aún no hay bastantes avisos comprobados'), findsOneWidget);
     expect(find.textContaining('Llevamos 4 de los 20'), findsOneWidget);
     expect(find.textContaining('Predecir una guerra'), findsOneWidget);
-    host.bus.publish(ActionScore(source: 't', at: now, sounded: 20, confirmed: 18, wrong: 2));
+    host.bus.publish(ActionScore(source: 't', at: now, sounded: 20, confirmed: 18, wrong: 2, log: [
+        SoundedAlert(
+          id: 'a',
+          title: 'Corte de cable en el Báltico',
+          at: now,
+          tier: ActionTier.prepare,
+          family: 'Noticias',
+          outcome: SoundedOutcome.wrong,
+          reason: 'Lo desmintió la operadora.',
+        ),
+      ]));
     await tester.pumpAndSettle();
     expect(find.text('De cada 100 avisos que sonaron, 90 eran ciertos'), findsOneWidget);
     expect(find.textContaining('No llega al objetivo del 95 %'), findsOneWidget);
+    expect(find.textContaining('Equivocado: Lo desmintió la operadora.'), findsOneWidget, reason: 'los fallos se enseñan');
   });
 
   testWidgets('ajustes rápidos: capas, cupo y hora se publican y se guardan', (tester) async {

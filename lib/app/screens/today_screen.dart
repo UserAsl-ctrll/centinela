@@ -85,6 +85,7 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     board: _board.latest<SituationBoard>(),
     deliveries: _board.recent<AlertDelivery>(),
     prefs: _board.latest<AlertPrefs>(),
+    coverage: _board.latest<CoverageBoard>()?.layers,
     seen: TodayVisit.base,
     now: widget.now(),
   );

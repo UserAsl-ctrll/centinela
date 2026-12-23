@@ -43,23 +43,20 @@ class _AccuracyScreenState extends State<AccuracyScreen> {
       listenable: widget.board,
       builder: (context, _) {
         final now = widget.now();
-        final sounded = [
-          for (final d in widget.board.recent<AlertDelivery>())
-            if (d.sound) d,
-        ];
+        final log = widget.board.latest<ActionScore>()?.log ?? const <SoundedAlert>[];
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
           children: [
             _score(widget.board.latest<ActionScore>()),
             const BlockTitle('Avisos que sonaron'),
-            if (sounded.isEmpty)
-              const BlockNote('Ninguno desde que se abrió la app.')
+            if (log.isEmpty)
+              const BlockNote('Todavía no ha sonado ninguno.')
             else
               SurfaceCard(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final d in sounded.take(12))
+                    for (final d in log.take(12))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 10),
                         child: Column(
@@ -67,17 +64,13 @@ class _AccuracyScreenState extends State<AccuracyScreen> {
                           children: [
                             Text(d.title, style: Txt.body.copyWith(fontSize: 15)),
                             Text(
-                              '${d.tier.label}, ${SituationText.ago(d.at, now)}${d.kind == DeliveryKind.correction
-                                  ? '. Corregido'
-                                  : d.kind == DeliveryKind.allClear
-                                  ? '. Se acabó'
-                                  : ''}',
+                              '${d.tier.label}, ${SituationText.ago(d.at, now)}. ${d.outcome.label}'
+                              '${d.reason.isEmpty ? '' : ': ${d.reason}'}',
                               style: Txt.bodySoft,
                             ),
                           ],
                         ),
                       ),
-                    Text('Aquí salen los de esta sesión; la nota de arriba los cuenta todos.', style: Txt.bodySoft),
                   ],
                 ),
               ),

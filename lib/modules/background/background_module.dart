@@ -35,7 +35,7 @@ abstract class KeepAlive {
   Future<void> update(String status);
 
   /// Con el mismo [id], la nueva sustituye a la que hubiera.
-  Future<void> notify(String title, String body, {required String id, required NoticeChannel channel});
+  Future<void> notify(String title, String body, {required String id, required NoticeChannel channel, String? opens});
   Future<void> stop();
   Future<bool> requestNotificationPermission();
 
@@ -57,8 +57,8 @@ class _AndroidKeepAlive implements KeepAlive {
   @override
   Future<void> update(String status) => _service.invokeMethod('update', {'status': status});
   @override
-  Future<void> notify(String title, String body, {required String id, required NoticeChannel channel}) =>
-      _service.invokeMethod('notify', {'title': title, 'body': body, 'id': id, 'channel': channel.name});
+  Future<void> notify(String title, String body, {required String id, required NoticeChannel channel, String? opens}) =>
+      _service.invokeMethod('notify', {'title': title, 'body': body, 'id': id, 'channel': channel.name, 'opens': opens});
   @override
   Future<void> stop() => _service.invokeMethod('stop');
   @override
@@ -168,7 +168,7 @@ class BackgroundModule implements SurvivalModule {
     if (!_shown.add('${d.id}@${d.at.microsecondsSinceEpoch}@${d.sound}')) return;
     if (_shown.length > 500) _shown.remove(_shown.first);
     try {
-      await _keepAlive.notify(d.title, d.body, id: d.id, channel: NoticeChannel.of(d));
+      await _keepAlive.notify(d.title, d.body, id: d.id, channel: NoticeChannel.of(d), opens: d.situationId);
       ctx.bus.publish(DeliveryShown(source: id, at: ctx.now(), id: d.id, deliveredAt: d.at));
     } catch (_) {
       // No consta como enseñada: el mostrador la guarda y la repite al volver.

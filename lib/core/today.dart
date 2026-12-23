@@ -214,6 +214,10 @@ class TodayModel {
   /// Un aviso suelto (sin situación) sigue en portada este tiempo.
   static const noticeFor = Duration(hours: 3);
 
+  /// Lo inmediato (batería crítica, un SOS del grupo) manda en portada un rato,
+  /// no toda la mañana.
+  static const immediateFor = Duration(minutes: 30);
+
   final SituationBoard? board;
   final DateTime now;
   final AlertPrefs? prefs;
@@ -273,7 +277,7 @@ class TodayModel {
       for (final d in last.values)
         if (d.tier.index >= ActionTier.act.index &&
             (d.kind == DeliveryKind.fresh || d.kind == DeliveryKind.update) &&
-            now.difference(d.at) < noticeFor &&
+            now.difference(d.at) < (d.immediate ? immediateFor : noticeFor) &&
             (d.situationId == null || board?.of(d.situationId!) == null))
           d,
     ]..sort((a, b) => b.at.compareTo(a.at));

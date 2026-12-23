@@ -114,7 +114,8 @@ class _SituationScreenState extends State<SituationScreen> {
 
   Widget _page(BuildContext context, Situation s, SituationBoard? b, {required bool gone}) {
     final now = widget.now();
-    final coverage = b?.coverage.where((c) => c.domain == s.domain).firstOrNull;
+    final coverage =
+        widget.board.latest<CoverageBoard>()?.of(s.domain) ?? b?.coverage.where((c) => c.domain == s.domain).firstOrNull;
     final urgent = s.tier.index >= ActionTier.act.index;
     final weak = b?.weak.any((w) => w.id == s.id) ?? false;
     final hasTodo = s.actions.isNotEmpty || s.tier.index >= ActionTier.prepare.index;

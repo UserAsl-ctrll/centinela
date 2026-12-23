@@ -64,12 +64,17 @@ object Notifications {
         nm.createNotificationChannel(NotificationChannel(CH_MESSAGES, "Mensajes del grupo", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
-    private fun builder(ctx: Context, channel: String): Notification.Builder {
+    /** Con [opens], tocarla abre esa situación; sin él, la app. */
+    private fun builder(ctx: Context, channel: String, opens: String? = null): Notification.Builder {
         ensureChannels(ctx)
         @Suppress("DEPRECATION")
         val b = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) Notification.Builder(ctx, channel) else Notification.Builder(ctx)
         val open = PendingIntent.getActivity(
-            ctx, 0, Intent(ctx, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK),
+            // Un número distinto por situación: si no, todas abrirían la última.
+            ctx, opens?.hashCode() ?: 0,
+            Intent(ctx, MainActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(MainActivity.EXTRA_OPENS, opens),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         return b.setSmallIcon(R.drawable.ic_stat_centinela).setContentIntent(open)
@@ -95,9 +100,9 @@ object Notifications {
         ctx.getSystemService(NotificationManager::class.java).notify(STATUS_ID, status(ctx, text))
     }
 
-    fun alert(ctx: Context, id: String, title: String, body: String, channel: String) {
+    fun alert(ctx: Context, id: String, title: String, body: String, channel: String, opens: String? = null) {
         val ch = if (channel in listOf(CH_ACT, CH_IMPORTANT, CH_MESSAGES)) channel else CH_QUIET
-        val b = builder(ctx, ch)
+        val b = builder(ctx, ch, opens)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(Notification.BigTextStyle().bigText(body))
