@@ -2,17 +2,17 @@
 
 <!-- Generado por tool/feeds/construir.py: no se edita a mano. -->
 
-398 fuentes comprobadas en vivo el 2026-12-23: cada una respondió, se pudo leer y tenía algo de los últimos 14 días. De cada noticia se guarda el titular, una entradilla corta y el enlace; nunca el texto. Si el robots.txt de una web no permite leer su feed, no se lee. Los medios sancionados en la UE no entran (ver `lib/core/sanctions.dart`).
+391 fuentes comprobadas en vivo el 2026-12-23: cada una respondió, se pudo leer y tenía algo de los últimos 14 días. De cada noticia se guarda el titular, una entradilla corta y el enlace; nunca el texto. Si el robots.txt de una web no permite leer su feed, no se lee. Los medios sancionados en la UE no entran (ver `lib/core/sanctions.dart`).
 
-La comprobación se hizo desde los servidores de GitHub. Una web que rechace esos servidores puede funcionar desde un móvil, pero como no se ha podido comprobar, no está.
+Después el motor de la propia app leyó el catálogo entero tres veces (`tool/feeds/en_vivo_test.dart`), y se quitaron las que lo rechazaron las tres. La comprobación se hizo desde los servidores de GitHub. Una web que rechace esos servidores puede funcionar desde un móvil, pero como no se ha podido comprobar, no está.
 
 ## Equilibrio
 
 | Bloque | Fuentes | |
 |---|---:|---:|
-| Europa y OTAN | 155 | 39 % |
-| EE. UU. y Canadá | 72 | 18 % |
-| Asia-Pacífico | 31 | 8 % |
+| Europa y OTAN | 150 | 38 % |
+| EE. UU. y Canadá | 71 | 18 % |
+| Asia-Pacífico | 30 | 8 % |
 | Rusia | 22 | 6 % |
 | Internacional | 21 | 5 % |
 | Mundo árabe | 18 | 5 % |
@@ -27,23 +27,23 @@ El número no es el peso: al contar orígenes, todos los medios de un mismo bloq
 
 | Tipo | Fuentes |
 |---|---:|
-| Medio | 231 |
-| Oficial | 80 |
+| Medio | 229 |
+| Oficial | 76 |
 | Centro de análisis | 30 |
 | Agencia | 27 |
-| Empresa | 22 |
+| Empresa | 21 |
 | Ciencia | 8 |
 
 | Capa | Fuentes que la miran |
 |---|---:|
-| Política | 220 |
-| Militar | 142 |
-| Social | 87 |
-| Economía | 77 |
-| Ciber | 35 |
+| Política | 217 |
+| Militar | 141 |
+| Social | 86 |
+| Economía | 74 |
+| Ciber | 34 |
 | Salud | 16 |
-| Energía | 16 |
 | Híbrido | 15 |
+| Energía | 15 |
 | Química y nuclear | 14 |
 | Naturaleza | 9 |
 | Espacio | 4 |
@@ -52,11 +52,11 @@ El número no es el peso: al contar orígenes, todos los medios de un mismo bloq
 
 | Situación | MB al día | Lecturas | Veces al día: alta | normal | baja |
 |---|---:|---:|---:|---:|---:|
-| Wifi, modo normal | 36 | 2963 | 39 | 7 | 1,0 |
-| Datos móviles | 15 | 1232 | 22 | 2 | 0,5 |
-| Batería baja | 10 | 814 | 12 | 2 | 0,0 |
-| Si no hubiera tope | 60 | 4698 | 39 | 14 | 3,6 |
-| Sin tope ni «sin cambios» (304) | 77 | 4698 | 39 | 14 | 3,6 |
+| Wifi, modo normal | 36 | 2947 | 40 | 7 | 1,0 |
+| Datos móviles | 15 | 1216 | 22 | 2 | 0,5 |
+| Batería baja | 10 | 814 | 13 | 2 | 0,0 |
+| Si no hubiera tope | 60 | 4619 | 40 | 14 | 3,6 |
+| Sin tope ni «sin cambios» (304) | 77 | 4619 | 40 | 14 | 3,6 |
 
 Es una simulación con los tamaños y las horas de publicación reales de la sonda (`tool/feeds/gasto.py`), no una medida en un móvil. Cuenta 5 kB por abrir cada conexión. El tope lo hace cumplir la app: 36 MB al día con wifi, 15 con datos móviles y 10 con batería baja; en modo vigilancia se permite el doble.
 
@@ -81,7 +81,6 @@ Fiabilidad (escala A–F, la misma vara para todos): A, organismo técnico; B, r
 | [bne IntelliNews](https://www.intellinews.com) | DE | en | Medio | Economía, Política | B | Normal |  | titular |
 | [De Morgen](https://www.demorgen.be) | BE | nl | Medio | Política, Social | B | Normal | dueño: dpg | titular |
 | [De Standaard](https://www.standaard.be) | BE | nl | Medio | Política, Social | B | Normal | dueño: mediahuis | titular |
-| [De Tijd](https://www.tijd.be) | BE | nl | Medio | Economía | B | Normal | dueño: mediafin | titular |
 | [Defence Industry Europe](https://defence-industry.eu) | PL | en | Medio | Militar | B | Normal |  | titular |
 | [Defence24](https://defence24.pl) | PL | pl | Medio | Militar, Híbrido | B | Alta | dueño: defence24 | titular |
 | [Der Spiegel](https://www.spiegel.de) | DE | de | Medio | Política, Social | B | Normal |  | titular |
@@ -111,7 +110,6 @@ Fiabilidad (escala A–F, la misma vara para todos): A, organismo técnico; B, r
 | [La Libre](https://www.lalibre.be) | BE | fr | Medio | Política, Social | B | Baja | dueño: ipm | titular |
 | [La Repubblica](https://www.repubblica.it) | IT | it | Medio | Política, Social | B | Normal |  | titular |
 | [Le Monde (inglés)](https://www.lemonde.fr/en/) | FR | en | Medio | Política, Social | B | Normal | dueño: lemonde | titular |
-| [Le Soir](https://www.lesoir.be) | BE | fr | Medio | Política, Social | B | Normal | dueño: rossel | titular |
 | [LNG Prime](https://lngprime.com) | HR | en | Medio | Energía | B | Normal |  | titular |
 | [LRT English](https://www.lrt.lt/en/news-in-english) | LT | en | Medio | Política, Social | B | Alta | pública: LT | titular |
 | [LSM (Letonia)](https://eng.lsm.lv) | LV | en | Medio | Política, Social | B | Alta | pública: LV | titular |
@@ -186,7 +184,6 @@ Fiabilidad (escala A–F, la misma vara para todos): A, organismo técnico; B, r
 | [EUvsDisinfo](https://euvsdisinfo.eu) | EU | en | Oficial | Híbrido | C | Baja | parte: EU | oficial |
 | [Frontex](https://www.frontex.europa.eu) | EU | en | Oficial | Híbrido, Social | B | Baja | parte: EU | ue |
 | [Fuerzas de Defensa de Estonia](https://mil.ee/en/) | EE | et | Oficial | Militar | B | Normal | parte: EE | oficial |
-| [Gobierno de Bélgica (news.belgium)](https://news.belgium.be/en) | BE | en | Oficial | Política | B | Alta | parte: BE | oficial |
 | [Gobierno de Noruega](https://www.regjeringen.no/en/) | NO | en | Oficial | Política | B | Normal | parte: NO | oficial |
 | [Ministerio de Defensa alemán](https://www.bmvg.de) | DE | de | Oficial | Militar | B | Normal | parte: DE | oficial |
 | [Ministerio de Defensa británico](https://www.gov.uk/government/organisations/ministry-of-defence) | GB | en | Oficial | Militar | B | Normal | parte: GB; dueño: gov-uk | ogl |
@@ -198,7 +195,6 @@ Fiabilidad (escala A–F, la misma vara para todos): A, organismo técnico; B, r
 | [Ministerio de Exteriores italiano](https://www.esteri.it/en/) | IT | en | Oficial | Política | B | Normal | parte: IT | oficial |
 | [NCSC (Reino Unido)](https://www.ncsc.gov.uk) | GB | en | Oficial | Ciber | A | Normal |  | ogl |
 | [Parlamento Europeo](https://www.europarl.europa.eu/news/en) | EU | en | Oficial | Política | B | Normal | parte: EU | ue |
-| [Presidencia de Ucrania](https://www.president.gov.ua/en) | UA | en | Oficial | Militar, Política | C | Normal | parte: UA | oficial |
 | [Protección Civil alemana (BBK)](https://www.bbk.bund.de) | DE | de | Oficial | Naturaleza | B | Baja |  | oficial |
 | [Protección Civil UE (ECHO)](https://civil-protection-humanitarian-aid.ec.europa.eu) | EU | en | Oficial | Naturaleza | B | Baja |  | ue |
 | [Regulador nuclear británico (ONR)](https://www.onr.org.uk) | GB | en | Oficial | Química y nuclear | A | Baja |  | oficial |
@@ -216,7 +212,6 @@ Fiabilidad (escala A–F, la misma vara para todos): A, organismo técnico; B, r
 | [Puerto de Róterdam](https://www.portofrotterdam.com/en) | NL | nl | Empresa | Economía | B | Baja | la propia empresa o sector | prensa |
 | [Sekoia](https://blog.sekoia.io) | FR | en | Empresa | Ciber | B | Baja | la propia empresa o sector | prensa |
 | [SNCB](https://press.sncb.be) | BE | en | Empresa | Economía | B | Baja | la propia empresa o sector | prensa |
-| [SWIFT](https://www.swift.com) | BE | en | Empresa | Economía | B | Baja | la propia empresa o sector | prensa |
 | [Chatham House](https://www.chathamhouse.org) | GB | en | Centro de análisis | Política, Militar | B | Baja |  | titular |
 | [ECFR](https://ecfr.eu) | DE | en | Centro de análisis | Política, Militar | B | Baja |  | titular |
 | [ICDS (Tallin)](https://icds.ee/en/) | EE | en | Centro de análisis | Militar | B | Baja |  | titular |
@@ -270,7 +265,6 @@ Fiabilidad (escala A–F, la misma vara para todos): A, organismo técnico; B, r
 | [CDC: avisos de viaje](https://wwwnc.cdc.gov/travel/notices) | US | en | Oficial | Salud | B | Baja | dueño: cdc | eeuu |
 | [CISA: avisos](https://www.cisa.gov/news-events/cybersecurity-advisories) | US | en | Oficial | Ciber | A | Baja | dueño: cisa | eeuu |
 | [Departamento de Justicia de EE. UU.](https://www.justice.gov/news) | US | en | Oficial | Híbrido | C | Baja | parte: US | eeuu |
-| [EIA](https://www.eia.gov) | US | en | Oficial | Energía, Economía | A | Baja |  | eeuu |
 | [Ministerio de Exteriores de Canadá](https://www.canada.ca/en/global-affairs.html) | CA | en | Oficial | Política | B | Normal | parte: CA | oficial |
 | [Pentágono: noticias](https://www.war.gov) | US | en | Oficial | Militar | C | Normal | parte: US; dueño: dod | eeuu |
 | [Registro Federal: control de exportaciones](https://www.federalregister.gov) | US | en | Oficial | Economía | C | Baja | parte: US | eeuu |
@@ -333,7 +327,6 @@ Fiabilidad (escala A–F, la misma vara para todos): A, organismo técnico; B, r
 | [Kazinform](https://qazinform.com) | KZ | en | Agencia | Política, Economía | C | Baja | parte: KZ | titular |
 | [Yonhap](https://en.yna.co.kr) | KR | en | Agencia | Política, Economía | B | Normal | pública: KR; dueño: yonhap | titular |
 | [Yonhap: Corea del Norte](https://en.yna.co.kr/northkorea/index) | KR | en | Agencia | Militar | B | Normal | pública: KR; dueño: yonhap | titular |
-| [ACSC (Australia)](https://www.cyber.gov.au) | AU | en | Oficial | Ciber | A | Baja |  | oficial |
 | [JPCERT](https://www.jpcert.or.jp/english/) | JP | en | Oficial | Ciber | A | Baja |  | oficial |
 | [Samsung](https://news.samsung.com/global/) | KR | en | Empresa | Economía | B | Baja | la propia empresa o sector | prensa |
 | [ASPI The Strategist](https://www.aspistrategist.org.au) | AU | en | Centro de análisis | Militar, Política | B | Baja |  | titular |

@@ -6,6 +6,12 @@
 /// Para conocer la posición rusa se usan fuentes no sancionadas
 /// (Kremlin, Ministerio de Exteriores, Ministerio de Defensa, TASS,
 /// Interfax…). Revisar esta lista con cada paquete de sanciones.
+///
+/// Comprobado el 23-12-2026: ni el paquete 21 (Reglamento 2026/1848, julio de
+/// 2026) ni el 22 (Reglamento 2026/2846, diciembre de 2026) tocan el anexo XV,
+/// así que no añaden medios. Visto en los anexos publicados en el Diario
+/// Oficial: https://www.boe.es/doue/2026/1848/L00001-00077.pdf y
+/// https://www.boe.es/doue/2026/2846/L00001-00073.pdf
 library;
 
 abstract final class EuSanctions {

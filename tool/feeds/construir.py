@@ -94,6 +94,9 @@ FUERA = {
     'science-news': 'poco de lo que se busca', 'process': 'poco de lo que se busca', 'khaama': 'poco de lo que se busca',
     'abna': 'poco de lo que se busca', 'telesur': 'poco de lo que se busca', 'worldbank': 'poco de lo que se busca',
     'newarab': 'pesa mucho y aporta poco', 'thenational': 'pesa mucho y aporta poco', 'zamaneh': 'pesa mucho y aporta poco',
+    # Respondieron a la sonda, pero no al motor de la app en tres pruebas seguidas.
+    'lesoir': 'rechaza a la app (403)', 'detijd': 'rechaza a la app (403)', 'president-ua': 'rechaza a la app (403)', 'eia': 'rechaza a la app (403)',
+    'belgium-news': 'rechaza a la app (403)', 'swift': 'rechaza a la app (403)', 'acsc': 'no contesta a tiempo a la app',
     'sofiaglobe': 'ya sale Novinite', 'protothema': 'ya sale Kathimerini', 'rigzone': 'poco de lo que se busca',
 }
 IDIOMA = {'osw': 'pl', 'topwar': 'ru', 'mod-ua': 'uk', 'swp': 'de', 'paho': 'es', 'mfa-be': 'nl', 'luminus': 'nl', 'portrotterdam': 'nl'}
@@ -207,6 +210,7 @@ def documento(items, dead, result, titles):
         f'{n} fuentes comprobadas en vivo el {at}: cada una respondió, se pudo leer y tenía algo de los últimos 14 días. '
         'De cada noticia se guarda el titular, una entradilla corta y el enlace; nunca el texto. '
         'Si el robots.txt de una web no permite leer su feed, no se lee. Los medios sancionados en la UE no entran (ver `lib/core/sanctions.dart`).', '',
+        'Después el motor de la propia app leyó el catálogo entero tres veces (`tool/feeds/en_vivo_test.dart`), y se quitaron las que lo rechazaron las tres. '
         'La comprobación se hizo desde los servidores de GitHub. Una web que rechace esos servidores puede funcionar desde un móvil, '
         'pero como no se ha podido comprobar, no está.', '',
         '## Equilibrio', '', '| Bloque | Fuentes | |', '|---|---:|---:|',
