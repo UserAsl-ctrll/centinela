@@ -53,7 +53,7 @@ class _AccuracyScreenState extends State<AccuracyScreen> {
             _score(widget.board.latest<ActionScore>()),
             const BlockTitle('Avisos que sonaron'),
             if (sounded.isEmpty)
-              Text('Ninguno desde que se abrió la app.', style: Txt.body)
+              const BlockNote('Ninguno desde que se abrió la app.')
             else
               SurfaceCard(
                 child: Column(
@@ -146,7 +146,7 @@ class _AccuracyScreenState extends State<AccuracyScreen> {
   /// Hueco de los pronósticos. Lee [QualityBoard]; cuando haya un registro
   /// único de pronósticos, basta con cambiar de dónde salen estas cifras.
   Widget _forecasts(QualityBoard? q) {
-    if (q == null) return Text('Todavía no se ha apuntado ninguno.', style: Txt.body);
+    if (q == null) return const BlockNote('Todavía no se ha apuntado ninguno.');
     final n = q.resolvedCount;
     final skill = q.brierSkill;
     final enough = n >= ActionScore.minN;
@@ -192,7 +192,7 @@ class _AccuracyScreenState extends State<AccuracyScreen> {
           ),
         ),
         const BlockTitle('Los errores más grandes'),
-        if (worst.isEmpty) Text('Todavía no hay ninguno comprobado.', style: Txt.body),
+        if (worst.isEmpty) const BlockNote('Todavía no hay ninguno comprobado.'),
         for (final f in worst.take(5)) ...[
           SizedBox(
             width: double.infinity,

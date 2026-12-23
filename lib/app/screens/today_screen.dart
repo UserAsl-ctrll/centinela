@@ -414,6 +414,13 @@ class _Verdict extends StatelessWidget {
   final TodayModel model;
   final VoidCallback? onOpen;
 
+  /// Quién lo dice: una orden de las autoridades no es lo mismo que nuestra lectura.
+  static String _who(Situation s) => s.tier == ActionTier.official
+      ? 'Aviso de las autoridades.'
+      : s.kinds.contains(EvidenceKind.official)
+      ? 'Hay una fuente oficial; el consejo es de Centinela.'
+      : 'Lo dice Centinela, no es un aviso oficial.';
+
   @override
   Widget build(BuildContext context) {
     final m = model;
@@ -453,10 +460,12 @@ class _Verdict extends StatelessWidget {
                   children: [
                     head,
                     const SizedBox(height: 14),
-                    for (final step in m.steps)
+                    for (final (i, step) in m.steps.indexed)
                       PointRow(
                         step,
-                        icon: Icons.check_box_outline_blank_rounded,
+                        // Un solo paso no lleva número.
+                        number: act && m.steps.length > 1 ? i + 1 : null,
+                        icon: Icons.arrow_forward_rounded,
                         iconSize: 18,
                         color: ink,
                         style: Txt.body.copyWith(fontSize: 17, height: 1.35, fontWeight: FontWeight.w500, color: ink),
@@ -464,7 +473,7 @@ class _Verdict extends StatelessWidget {
                     if (s != null) ...[
                       const SizedBox(height: 4),
                       Text(
-                        'Por: ${Translations.es(s.title)}. ${s.tier == ActionTier.official ? 'Aviso de las autoridades.' : 'Lo dice Centinela, no es un aviso oficial.'}',
+                        'Por: ${Translations.es(s.title)}. ${_who(s)}',
                         style: Txt.body.copyWith(color: ink),
                       ),
                       const SizedBox(height: 8),

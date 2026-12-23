@@ -215,12 +215,12 @@ class _SituationScreenState extends State<SituationScreen> {
           ]),
         ],
         BlockTitle('Pruebas a favor (${pro.length})'),
-        if (pro.isEmpty) Text('Ninguna todavía.', style: Txt.body),
+        if (pro.isEmpty) const BlockNote('Ninguna todavía.'),
         for (final e in _allEvidence ? pro : pro.take(_evidenceShown)) ...[_Evidence(evidence: e, now: now), const SizedBox(height: 8)],
         if (!_allEvidence && pro.length > _evidenceShown)
           TextButton(onPressed: () => setState(() => _allEvidence = true), child: Text('Ver las ${pro.length}')),
         BlockTitle('Pruebas en contra (${con.length})'),
-        if (con.isEmpty) Text('No hemos encontrado ninguna. Eso no la confirma.', style: Txt.body),
+        if (con.isEmpty) const BlockNote('No hemos encontrado ninguna. Eso no la confirma.'),
         for (final e in con) ...[_Evidence(evidence: e, now: now), const SizedBox(height: 8)],
         const SizedBox(height: 14),
         InvestigateCard(

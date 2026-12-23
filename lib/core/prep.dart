@@ -191,6 +191,7 @@ abstract final class Prep {
     final from = weekStart(now);
     final finished = <PrepPick>[];
     final pending = <(int, int, PrepPick)>[];
+    final byOpen = <String, String>{};
     for (final (i, t) in tasks.indexed) {
       if (!_applies(t, profile)) continue;
       final at = done[t.id];
@@ -211,7 +212,10 @@ abstract final class Prep {
       if (hit.firstOrNull case final s?) {
         final asks = s.tier.index >= ActionTier.prepare.index;
         score += asks ? 100 : (s.reach > 0 ? 15 : 0);
-        if (asks || s.reach > 0) why = 'Viene bien por una situación abierta: ${s.title}';
+        if (asks || s.reach > 0) {
+          why = 'Viene bien por una situación abierta: ${s.title}';
+          byOpen[t.id] = s.id;
+        }
       }
       final dep = [for (final d in Dependency.values) if (t.deps.contains(d) && profile.deps.contains(d)) d].firstOrNull;
       if (dep != null) {
@@ -227,7 +231,15 @@ abstract final class Prep {
     pending.sort((a, b) => a.$1 != b.$1 ? b.$1 - a.$1 : a.$2 - b.$2);
     finished.sort((a, b) => a.doneAt!.compareTo(b.doneAt!));
     final left = perWeek - finished.length;
-    return [...finished.take(perWeek), if (left > 0) ...pending.take(left).map((p) => p.$3)];
+    // La misma situación se nombra una vez; las demás tareas la dan por dicha.
+    final said = <String?>{};
+    final chosen = [
+      for (final p in pending.take(left > 0 ? left : 0))
+        byOpen[p.$3.task.id] == null || said.add(byOpen[p.$3.task.id])
+            ? p.$3
+            : PrepPick(task: p.$3.task, why: 'Viene bien por la misma situación'),
+    ];
+    return [...finished.take(perWeek), ...chosen];
   }
 
   /// Lo que ya tienes al día y cuándo toca revisarlo.

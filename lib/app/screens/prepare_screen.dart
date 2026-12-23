@@ -119,7 +119,7 @@ class _PrepareScreenState extends State<PrepareScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'Para aguantar tres días en casa sin ayuda, que es lo que piden Bélgica y la Unión Europea. Sin prisa.',
+                  'Para aguantar tres días en casa sin ayuda, que es lo que aconsejan Bélgica y la Unión Europea. Sin prisa.',
                   style: Txt.body.copyWith(fontSize: 15),
                 ),
               ],

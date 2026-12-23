@@ -106,8 +106,11 @@ class Fact extends StatelessWidget {
 
 /// Frase con viñeta de icono; el texto parte de línea sin meterse debajo.
 class PointRow extends StatelessWidget {
-  const PointRow(this.text, {super.key, this.icon = Icons.circle, this.iconSize = 5, this.color, this.style});
+  const PointRow(this.text, {super.key, this.icon = Icons.circle, this.iconSize = 5, this.color, this.style, this.number});
   final String text;
+
+  /// En vez de icono, un número: cosas que se hacen en orden.
+  final int? number;
   final IconData icon;
   final double iconSize;
   final Color? color;
@@ -124,11 +127,13 @@ class PointRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           SizedBox(
-            width: 24,
+            width: number == null ? 24 : MediaQuery.textScalerOf(context).scale(20),
             height: line,
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Icon(icon, size: iconSize, color: color ?? Ui.inkSoft),
+              child: number == null
+                  ? Icon(icon, size: iconSize, color: color ?? Ui.inkSoft)
+                  : Text('$number', maxLines: 1, style: st.copyWith(fontWeight: FontWeight.w700)),
             ),
           ),
           Expanded(child: Text(text, style: st)),
@@ -243,5 +248,17 @@ class BlockTitle extends StatelessWidget {
         ?trailing,
       ],
     ),
+  );
+}
+
+/// Una frase suelta sobre el fondo, alineada con los títulos de bloque.
+class BlockNote extends StatelessWidget {
+  const BlockNote(this.text, {super.key});
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 4),
+    child: Text(text, style: Txt.body.copyWith(fontSize: 15)),
   );
 }
