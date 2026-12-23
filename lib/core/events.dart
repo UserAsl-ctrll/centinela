@@ -123,7 +123,37 @@ class Alert extends AppEvent {
     this.origins = 1,
     this.country,
     this.bypass = false,
+    this.originKeys = const {},
+    this.refs = const [],
+    this.topic,
+    this.reach,
+    this.wordsOnly = false,
+    this.authority = false,
+    this.retracts = false,
   });
+
+  /// Quién lo dice de verdad («gdelt», «usgs», «agencia:reuters»…): al juntar
+  /// el mismo hecho llegado por dos caminos se suman los distintos.
+  final Set<String> originKeys;
+
+  /// Ids o enlaces de lo que lo sostiene: si dos avisos comparten uno, son el
+  /// mismo hecho.
+  final List<String> refs;
+
+  /// Tema, con el nombre de una capa (`SituationDomain.name`).
+  final String? topic;
+
+  /// 0 lejos, 1 Europa, 2 tu país o tu zona (null: no se sabe).
+  final int? reach;
+
+  /// Solo hay palabras (redes, declaraciones): nunca suena.
+  final bool wordsOnly;
+
+  /// Aviso de las autoridades para el sitio donde estás.
+  final bool authority;
+
+  /// Desmiente algo de lo que ya se avisó.
+  final bool retracts;
 
   /// En qué se basa, con sus fuentes.
   final List<String> why;
@@ -145,6 +175,27 @@ class Alert extends AppEvent {
 
   /// 0–1. Sube cuando varias fuentes independientes coinciden.
   final double confidence;
+}
+
+// -------------------------------------------------------------- vigilancia --
+
+/// Android ha despertado a la app para que mire si toca una vuelta (con la
+/// pantalla apagada los temporizadores se paran).
+class VigilTick extends AppEvent {
+  const VigilTick({required super.source, required super.at});
+
+  @override
+  bool get keepHistory => false;
+}
+
+/// Un módulo empieza ([busy]) o acaba una vuelta: mientras dura, el móvil no
+/// debe dormirse a medias.
+class VigilWork extends AppEvent {
+  const VigilWork({required super.source, required super.at, required this.busy});
+  final bool busy;
+
+  @override
+  bool get keepHistory => false;
 }
 
 // ------------------------------------------------------------------- malla --

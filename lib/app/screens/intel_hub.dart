@@ -8,7 +8,7 @@ import '../../core/watch_cases.dart';
 import '../../core/watch_east.dart';
 import '../../core/watch_sweep.dart';
 import '../../core/watch_voices.dart';
-import '../battery_exemption.dart';
+import '../battery_row.dart';
 import '../keys/keys_screen.dart';
 import '../translate/languages_screen.dart';
 import '../ui/components.dart';
@@ -164,7 +164,8 @@ class IntelHubScreen extends StatelessWidget {
                     onChanged: (on) => bus.publish(WatchVigilance(source: 'ui', at: now(), on: on)),
                   ),
                   const Divider(),
-                  const _BatteryRow(),
+                  const SizedBox(height: 8),
+                  const BatteryRow(),
                 ],
               ),
             ),
@@ -188,46 +189,6 @@ class IntelHubScreen extends StatelessWidget {
     DimensionsSection(board: board, now: now),
     const SizedBox(height: Ui.gap),
   ];
-}
-
-class _BatteryRow extends StatefulWidget {
-  const _BatteryRow();
-
-  @override
-  State<_BatteryRow> createState() => _BatteryRowState();
-}
-
-class _BatteryRowState extends State<_BatteryRow> {
-  bool? _ok;
-
-  @override
-  void initState() {
-    super.initState();
-    BatteryExemption.granted().then((v) {
-      if (mounted) setState(() => _ok = v);
-    }).ignore();
-  }
-
-  @override
-  Widget build(BuildContext context) => ListTile(
-    contentPadding: EdgeInsets.zero,
-    leading: Icon(_ok == true ? Icons.battery_charging_full_rounded : Icons.battery_alert_outlined),
-    title: Text('Trabajar con la pantalla apagada', style: Txt.title),
-    subtitle: Text(
-      _ok == true
-          ? 'Android deja a Centinela trabajar sin recortes.'
-          : 'Android puede retrasar los barridos para ahorrar batería. Toca para pedir que no lo haga.',
-      style: Txt.bodySoft.copyWith(fontSize: 12),
-    ),
-    onTap: _ok == true
-        ? null
-        : () async {
-            await BatteryExemption.request();
-            await Future<void>.delayed(const Duration(seconds: 2));
-            final v = await BatteryExemption.granted();
-            if (mounted) setState(() => _ok = v);
-          },
-  );
 }
 
 /// Fuentes, su bloque, su fiabilidad y si responden.

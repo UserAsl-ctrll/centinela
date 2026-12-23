@@ -168,9 +168,9 @@ abstract final class Briefing {
     return {for (final s in BriefSection.values) s: ?by[s]};
   }
 
-  /// Edición del día en hora local (el briefing "de hoy" sale a las 07:00).
-  static String edition(DateTime nowLocal) {
-    final d = nowLocal.hour < 7 ? nowLocal.subtract(const Duration(days: 1)) : nowLocal;
+  /// Edición del día en hora local (el briefing "de hoy" sale a las [hour]).
+  static String edition(DateTime nowLocal, {int hour = 7}) {
+    final d = nowLocal.hour < hour ? nowLocal.subtract(const Duration(days: 1)) : nowLocal;
     return '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
   }
 }

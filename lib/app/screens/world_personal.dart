@@ -150,7 +150,7 @@ class _PersonalSheetState extends State<PersonalSheet> {
       PersonalProfileChanged(
         source: 'ui',
         at: widget.now(),
-        profile: PersonalProfile(domains: _domains, countries: _countries, deps: _deps, onlyMine: _onlyMine),
+        profile: widget.profile.copyWith(domains: _domains, countries: _countries, deps: _deps, onlyMine: _onlyMine),
       ),
     );
     Navigator.of(context).pop();

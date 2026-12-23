@@ -503,7 +503,7 @@ class AlertFeedbackButtons extends StatelessWidget {
 
   void _send(BuildContext context, AlertFeedback f) {
     bus.publish(IntelAlertFeedback(source: 'ui', at: now(), key: alertKey, feedback: f));
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Gracias: se usa para ajustar los umbrales')));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Gracias: queda apuntado en la nota de los avisos')));
   }
 
   @override

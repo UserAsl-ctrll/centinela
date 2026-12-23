@@ -1,5 +1,6 @@
 import '../../../core/countries.dart';
 import '../../../core/news.dart';
+import '../../../core/origins.dart';
 import '../../../core/watch.dart';
 import '../dims/feed.dart';
 import '../net.dart';
@@ -176,6 +177,19 @@ class NewsPart implements WatchPart {
     );
   }
 
+  /// El país del que más hablan sus titulares (el tuyo, si te toca).
+  static String? _country(WatchRun run, NewsStory s) {
+    if (s.reach == NewsReach.home) return run.home;
+    final votes = <String, int>{};
+    for (final r in s.refs) {
+      for (final c in Countries.mentionedIn(r.title)) {
+        votes[c.code] = (votes[c.code] ?? 0) + 1;
+      }
+    }
+    if (votes.isEmpty) return null;
+    return (votes.entries.toList()..sort((a, b) => b.value.compareTo(a.value))).first.key;
+  }
+
   /// Avisa una sola vez por suceso, y solo de lo gordo y reciente. En la
   /// primera vuelta no avisa: todo parecería nuevo.
   void _alert(WatchRun run, List<NewsStory> stories, String home) {
@@ -193,15 +207,33 @@ class NewsPart implements WatchPart {
       final known = s.refs.any((r) => seen.contains(r.id));
       seen.addAll(s.refs.map((r) => r.id));
       if (known || first) continue;
+      final origins = Origins.ofNews(s.refs);
       run.alert(
         IntelAlert(
           source: 'watch',
           at: run.now,
           key: 'news:${s.id}',
           priority: IntelPriority.p1,
+          origins: origins.length,
+          originKeys: origins,
+          country: _country(run, s),
+          topic: switch (s.topic) {
+            NewsTopic.war => 'military',
+            NewsTopic.cyber => 'cyber',
+            NewsTopic.disaster => 'natural',
+            NewsTopic.health => 'health',
+            NewsTopic.economy => 'economic',
+            NewsTopic.politics => 'political',
+            NewsTopic.tech || NewsTopic.other => null,
+          },
+          reach: s.reach.index,
           title: s.title,
           what: 'Lo cuentan ${s.outlets.length} medios: ${s.outlets.take(4).join(', ')}.',
-          why: ['${s.outlets.length} medios de ${s.blocs.length} bloques', s.topic.label],
+          why: [
+            '${s.outlets.length} medios de ${s.blocs.length} bloques, que cuentan como '
+                '${origins.length} ${origins.length == 1 ? 'origen' : 'orígenes independientes'}',
+            s.topic.label,
+          ],
           meaning: NewsDesk.why(s, home),
           actions: [NewsDesk.action(s)],
           basis: [for (final r in s.refs.take(8)) r.id],

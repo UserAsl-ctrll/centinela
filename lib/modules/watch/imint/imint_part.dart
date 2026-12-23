@@ -1334,6 +1334,8 @@ class ImintPart implements WatchPart, WatchListener {
       at: now,
       key: alertKey(c.id),
       priority: c.level == ChangeLevel.warning ? IntelPriority.p1 : IntelPriority.p2,
+      originKeys: const {'satelite'},
+      topic: 'military',
       title: up
           ? 'Sube a «${c.level.label.toLowerCase()}»: ${c.kind.label.toLowerCase()} en ${s.name}'
           : '${c.kind.label} en ${s.name}',
