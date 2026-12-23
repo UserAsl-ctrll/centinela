@@ -1,0 +1,20 @@
+{
+ "weakness": [
+  {"title": "Winter outlook: Belgium may lack 900 MW of reserve on cold evenings", "text": "The grid operator says the margin will be tight in January if two reactors stay offline. It warns of a shortage of reserve capacity on cold evenings without wind.", "outlet": "Elia", "found": true},
+  {"title": "Critical flaw found in widely used VPN appliances", "text": "Researchers say thousands of hospitals and town halls still run unpatched devices. The vendor has published a fix, but most customers have not installed it.", "outlet": "CERT", "found": true},
+  {"title": "Escasez de amoxicilina en varios países europeos", "text": "La agencia del medicamento advierte de existencias bajas de amoxicilina pediátrica hasta marzo. Dos fábricas concentran la mayor parte de la producción.", "outlet": "EMA", "found": true},
+  {"title": "Rapport: l'Europe dépend d'un seul fournisseur pour les transformateurs", "text": "Le rapport souligne que le délai de remplacement d'un grand transformateur dépasse deux ans et que les stocks sont insuffisants.", "outlet": "AIE", "found": true},
+  {"title": "El museo de Bellas Artes reabre tras tres años de obras", "text": "La ampliación añade dos salas y una cafetería. La entrada será gratuita el primer domingo de cada mes.", "outlet": "Prensa", "found": false},
+  {"title": "Gas storage in the EU reaches 95 percent ahead of winter", "text": "Operators say stocks are comfortable and above the five-year average. No supply problems are expected.", "outlet": "GIE", "found": false}
+ ],
+ "plan": [
+  "¿Quién saboteó el Nord Stream?",
+  "¿Hay riesgo de apagón en Bélgica este invierno?",
+  "¿Se contagia la gripe aviar H5N1 entre personas?",
+  "¿Por qué se retiró Rusia de Kiev en 2022?",
+  "¿Qué pasa con los cables del Báltico?",
+  "¿China va a bloquear Taiwán?",
+  "¿Está usando Rusia barcos para interferir el GPS?",
+  "¿Faltan medicamentos en Europa?"
+ ]
+}

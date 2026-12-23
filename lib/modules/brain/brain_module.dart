@@ -35,7 +35,7 @@ class BrainModule implements SurvivalModule {
     DeviceProbe? device,
     BrainNet? net,
     Future<bool> Function()? unmetered,
-    Future<Map<String, String>> Function()? keys,
+    this._keys,
     Future<String> Function(String path)? loadAsset,
     this.every = const Duration(minutes: 3),
     this.gdeltGap = const Duration(seconds: 6),
@@ -43,7 +43,6 @@ class BrainModule implements SurvivalModule {
        _device = device ?? PlatformDeviceProbe(),
        _net = net ?? HttpBrainNet(),
        _unmetered = unmetered ?? (() async => false),
-       _keys = keys,
        _loadAsset = loadAsset ?? rootBundle.loadString;
 
   final KeyValueStore _store;
@@ -104,7 +103,7 @@ class BrainModule implements SurvivalModule {
   bool _busy = false;
   final _asks = <ResearchRequest>[];
   final _weakReports = <WeaknessReport>[];
-  final _cache = <String, List<Claim>>{};
+  final _cache = <String, List<SourceClaim>>{};
   final _pages = <String, String>{};
   final _failedAt = <String, DateTime>{};
   DayDigest? _digest;
@@ -202,7 +201,7 @@ class BrainModule implements SurvivalModule {
       if (e.value.status == AiModelStatus.ready || e.value.status == AiModelStatus.working) e.key,
   };
 
-  bool get _hasWriter => BrainPlan.strong.isNotEmpty && (_ai?.active[AiTask.intel]) != null;
+  bool get _hasWriter => _ai?.active[AiTask.intel] != null;
   bool get _ready => _on && (_ai?.supported ?? false) && _hasWriter;
 
   void _onAi(AiState s) {
@@ -360,14 +359,42 @@ class BrainModule implements SurvivalModule {
     for (final s in b.situations) {
       final d = _done[s.id];
       final keep = d != null && d.a.byAi && d.tier == s.tier.index && _ready;
-      if (keep || (d != null && d.a.situationVersion == s.version && d.sig == sig(s))) continue;
-      if (d != null && d.a.byAi && d.tier == s.tier.index && d.sig == sig(s)) continue;
+      if (d != null && (keep || (d.a.byAi && d.tier == s.tier.index && d.sig == sig(s)))) {
+        _freshAdvice(s, d);
+        continue;
+      }
+      if (d != null && d.a.situationVersion == s.version && d.sig == sig(s)) continue;
       final a = BrainRules.analysis(s, _profile, _ctx.now(), interests: _interest);
       _done[s.id] = (a: a, sig: sig(s), at: _ctx.now(), tier: s.tier.index);
       _ctx.bus.publish(a);
     }
     _rulesDigest();
     unawaited(_pump());
+  }
+
+  /// El análisis vale, pero los consejos dependen de la hora y del perfil.
+  void _freshAdvice(Situation s, ({SituationAnalysis a, String sig, DateTime at, int tier}) d) {
+    final advice = BrainRules.advice([s], _profile, _ctx.now());
+    if ([for (final x in advice) x.id].join('|') == [for (final x in d.a.advice) x.id].join('|')) return;
+    final a = SituationAnalysis(
+      source: d.a.source,
+      at: d.a.at,
+      situationId: d.a.situationId,
+      situationVersion: d.a.situationVersion,
+      what: d.a.what,
+      agreed: d.a.agreed,
+      disputed: d.a.disputed,
+      versions: d.a.versions,
+      matters: d.a.matters,
+      next: d.a.next,
+      advice: advice,
+      gaps: d.a.gaps,
+      evidence: d.a.evidence,
+      unverified: d.a.unverified,
+      byAi: d.a.byAi,
+    );
+    _done[s.id] = (a: a, sig: d.sig, at: d.at, tier: d.tier);
+    _ctx.bus.publish(a);
   }
 
   /// Qué cambia el día: los asuntos que se enseñan, su nivel y el tramo

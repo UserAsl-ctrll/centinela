@@ -39,8 +39,8 @@ class SourceNote {
 }
 
 /// Algo que afirma alguien, con la frase de donde sale.
-class Claim {
-  const Claim({required this.side, required this.text, required this.note, this.quote = '', this.denies = false});
+class SourceClaim {
+  const SourceClaim({required this.side, required this.text, required this.note, this.quote = '', this.denies = false});
   final String side;
 
   /// En español, en una frase.
@@ -53,12 +53,12 @@ class Claim {
 /// Afirmaciones que dicen lo mismo, vengan de quien vengan.
 class ClaimGroup {
   ClaimGroup(this.claims);
-  final List<Claim> claims;
+  final List<SourceClaim> claims;
 
   /// Grupos con los que choca.
   final clashes = <ClaimGroup>{};
 
-  Claim get head => claims.reduce((a, b) => Seal.weight(b) > Seal.weight(a) ? b : a);
+  SourceClaim get head => claims.reduce((a, b) => Seal.weight(b) > Seal.weight(a) ? b : a);
   Set<String> get sides => {for (final c in claims) c.side};
   Set<String> get notes => {for (final c in claims) c.note.id};
 }
@@ -87,7 +87,7 @@ abstract final class Seal {
   /// 4 sentencia · 3 medición u organismo que no es parte · 2 acusación
   /// formal, decisión costosa o alguien que reconoce algo · 1 prensa · 0 solo
   /// su palabra.
-  static int weight(Claim c) {
+  static int weight(SourceClaim c) {
     final n = c.note;
     final f = NewsDesk.fold(n.text);
     if (n.interested || n.kind.cheap) return c.denies ? 0 : (_admits.hasMatch(NewsDesk.fold('${c.quote} ${c.text}')) ? 2 : 0);

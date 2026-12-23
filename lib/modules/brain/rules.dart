@@ -56,7 +56,7 @@ abstract final class BrainRules {
         Seal.of(
           ClaimGroup([
             for (final x in notesOf)
-              if (!x.interested && !x.against) Claim(side: x.side ?? BrainChain.fact, text: s.title, note: x),
+              if (!x.interested && !x.against) SourceClaim(side: x.side ?? BrainChain.fact, text: s.title, note: x),
           ]),
           text: BrainText.dot(BrainText.neutral(s.title)),
         ),
@@ -96,7 +96,7 @@ abstract final class BrainRules {
             interest: interests?.call(e.key, s.title) ?? '',
             claims: [
               for (final x in e.value.take(2))
-                Seal.of(ClaimGroup([Claim(side: e.key, text: x.title, note: x)]), text: '«${x.title}»'),
+                Seal.of(ClaimGroup([SourceClaim(side: e.key, text: x.title, note: x)]), text: '«${x.title}»'),
             ],
           ),
       ],

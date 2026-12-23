@@ -57,7 +57,7 @@ abstract final class BrainPrompts {
     'rel': {'type': 'string', 'enum': relations},
   });
 
-  static String compare(Claim a, Claim b) =>
+  static String compare(SourceClaim a, SourceClaim b) =>
       'A) ${a.side}: ${a.text}\n'
       'B) ${b.side}: ${b.text}\n'
       'Si las dos fueran verdad a la vez y contaran el mismo hecho: "lo mismo". '

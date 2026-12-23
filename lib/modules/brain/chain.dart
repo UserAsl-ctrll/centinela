@@ -45,7 +45,7 @@ class BrainChain {
   final ChainStats stats;
 
   /// Lo ya leído, por id de prueba: una versión nueva solo lee lo nuevo.
-  final Map<String, List<Claim>>? cache;
+  final Map<String, List<SourceClaim>>? cache;
 
   /// Pregunta con forma obligada: si no vale, un reintento corto y nada más.
   Future<T?> askJson<T>({
@@ -77,13 +77,13 @@ class BrainChain {
 
   // ── 1. Leer ──────────────────────────────────────────────────────────
 
-  Future<List<Claim>> read(SourceNote n, {String? question}) async {
+  Future<List<SourceClaim>> read(SourceNote n, {String? question}) async {
     final key = '${n.id}|${n.text.length}|${question ?? ''}';
     if (cache?[key] case final known?) return known;
     final safe = BrainText.safe(n.text);
     stats.injected += safe.dropped;
     if (safe.text.length < 12) return const [];
-    final got = await askJson<List<Claim>>(
+    final got = await askJson<List<SourceClaim>>(
       system: BrainPrompts.extractSystem,
       prompt: BrainPrompts.extract(n, safe.text, question: question),
       schema: BrainPrompts.extractSchema,
@@ -96,10 +96,10 @@ class BrainChain {
   }
 
   /// Valida lo leído: en español, con cita real, sin cifras nuevas.
-  List<Claim>? claims(Map<String, Object?> j, SourceNote n, String text) {
+  List<SourceClaim>? claims(Map<String, Object?> j, SourceNote n, String text) {
     final list = j['claims'];
     if (list is! List) return null;
-    final out = <Claim>[];
+    final out = <SourceClaim>[];
     var spanish = true;
     for (final x in list.take(3)) {
       if (x is! Map) continue;
@@ -122,7 +122,7 @@ class BrainChain {
         stats.dropped++;
         continue;
       }
-      out.add(Claim(side: _sideOf('${x['who'] ?? ''}', n), text: says, note: n, quote: quote, denies: x['denies'] == true));
+      out.add(SourceClaim(side: _sideOf('${x['who'] ?? ''}', n), text: says, note: n, quote: quote, denies: x['denies'] == true));
     }
     if (out.isEmpty && !spanish) return null;
     final seen = <String>{};
@@ -148,16 +148,16 @@ class BrainChain {
   static const fact = 'Lo publicado';
 
   /// Sin modelo: el titular, tal cual, de quien habla.
-  static List<Claim> fallback(SourceNote n) {
+  static List<SourceClaim> fallback(SourceNote n) {
     final denies = RegExp(r'\b(?:niega|desmient|rechaza|deny|denies|denied|reject|dement|nie |opro|отриц|запереч)', caseSensitive: false).hasMatch(n.title);
-    return [Claim(side: n.side ?? fact, text: BrainText.neutral(n.title), note: n, denies: denies)];
+    return [SourceClaim(side: n.side ?? fact, text: BrainText.neutral(n.title), note: n, denies: denies)];
   }
 
   // ── 2 y 3. Agrupar y comparar ────────────────────────────────────────
 
   static final _denyWords = RegExp(r'\b(?:no|niega|niegan|rechaza|rechazan|desmiente|desmienten|falso|falsa|ningun|ninguna)\b');
 
-  Future<List<ClaimGroup>> compare(List<Claim> all) async {
+  Future<List<ClaimGroup>> compare(List<SourceClaim> all) async {
     if (all.length < 2) return [for (final c in all) ClaimGroup([c])];
     double Function(int, int)? sim;
     try {
@@ -216,10 +216,10 @@ class BrainChain {
     return groups.values.toList();
   }
 
-  static bool _denies(Claim c) => c.denies || _denyWords.hasMatch(NewsDesk.fold(c.text));
+  static bool _denies(SourceClaim c) => c.denies || _denyWords.hasMatch(NewsDesk.fold(c.text));
 
   /// 0 lo mismo, 1 chocan, 2 distintas.
-  Future<int> relation(Claim a, Claim b) async {
+  Future<int> relation(SourceClaim a, SourceClaim b) async {
     final rel = await askJson<int>(
       system: BrainPrompts.compareSystem,
       prompt: BrainPrompts.compare(a, b),
@@ -258,7 +258,7 @@ class BrainChain {
   /// Lo que dice cada parte, con lo que gana y lo que se calla. Mismo trato
   /// para todas: mismo tope de frases y mismo orden de cálculo.
   List<SideVersion> versions(List<ClaimGroup> groups, String about) {
-    final bySide = <String, List<(ClaimGroup, Claim)>>{};
+    final bySide = <String, List<(ClaimGroup, SourceClaim)>>{};
     for (final g in groups) {
       for (final c in g.claims) {
         if (c.side == fact) continue;
@@ -283,7 +283,7 @@ class BrainChain {
     ];
   }
 
-  static List<(ClaimGroup, Claim)> _distinct(List<(ClaimGroup, Claim)> l) {
+  static List<(ClaimGroup, SourceClaim)> _distinct(List<(ClaimGroup, SourceClaim)> l) {
     final seen = <ClaimGroup>{};
     return [for (final x in l) if (seen.add(x.$1)) x];
   }
@@ -375,7 +375,7 @@ class BrainChain {
   }) async {
     final picked = pick(notes, maxNotes);
     if (picked.isEmpty) return null;
-    final claims = <Claim>[];
+    final claims = <SourceClaim>[];
     for (final n in picked) {
       claims.addAll(await read(n));
     }

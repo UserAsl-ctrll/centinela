@@ -564,7 +564,7 @@ class Researcher {
       );
     }
     final picked = BrainChain.pick(got.notes, 7);
-    final claims = <Claim>[];
+    final claims = <SourceClaim>[];
     for (final n in picked) {
       claims.addAll(await chain.read(n, question: r.question));
     }
