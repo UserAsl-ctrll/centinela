@@ -329,17 +329,17 @@ class BrainChain {
       [...g]..sort((a, b) => Seal.judge(a).$1.index.compareTo(Seal.judge(b).$1.index));
 
   static final _attributes = RegExp(
-    r'segun|version(?:es)?|no esta probado|sin probar|no hay prueba|no se ha probado|no se sabe|se desconoce|falta|'
-    r'(?:dice|dicen|dijo|dijeron|afirm|sostien|sostuv|asegur|acus|nieg|nega|nego|atribuy|consider|aleg|insist|rechaz|presenta|presento|'
-    r'defiend|defend|apunta|cree|creen|describ|calific|explic|denunci|pide|piden|pidio|exig|declar|senal|concluy|anunci|advier|'
+    r'\bsegun\b|\bversion(?:es)?\b|no esta probado|sin probar|no hay prueba|no se ha probado|no se sabe|se desconoce|\bfalta\b|'
+    r'\b(?:dice|dicen|dijo|dijeron|afirm|sostien|sostuv|asegur|acus|nieg|nega|nego|atribuy|consider|aleg|insist|rechaz|presenta|presento|'
+    r'defiend|defend|apunta|cree\b|creen\b|describ|calific|explic|denunci|pide|piden|pidio|exig|declar|senal|concluy|anunci|advier|'
     r'advirt|inform|report|reconoc|admit|indic|documentos)',
   );
 
   /// Echar la culpa a alguien sin decir quién lo dice.
   static final _blames = RegExp(
-    r'(?:es|son|fue|fueron) (?:la |el |los |las )?(?:responsable|culpable|autor)|esta(?:n|ba|ban)? detras|condenad',
+    r'\b(?:es|son|fue|fueron) (?:la |el |los |las )?(?:responsable|culpable|autor)|\besta(?:n|ba|ban)? detras|\bcondenad',
   );
-  static final _negates = RegExp(r'(?:no|ni|niega|niegan|nego|negaron|rechaza|rechazan|rechazo|desmiente|desmintio|sin|falso|falsa|descarta|descarto)');
+  static final _negates = RegExp(r'\b(?:no|ni|niega|niegan|nego|negaron|rechaza|rechazan|rechazo|desmiente|desmintio|sin|falso|falsa|descarta|descarto)\b');
 
   /// Frases que no pueden quedarse: juzgan, traen cifras nuevas, no están en
   /// español o dan por hecho lo que no está probado.
