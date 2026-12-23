@@ -350,6 +350,7 @@ class _SituationScreenState extends State<SituationScreen> {
       _RangeBar(outlook: o),
       const SizedBox(height: 12),
       PointRow(SituationText.versusNormal(o)),
+      if (o.basis.isNotEmpty) PointRow(o.basis),
       PointRow(
         o.scored == 0
             ? 'Todavía no se ha comprobado ningún pronóstico de esta clase: tómalo con cautela.'
@@ -415,7 +416,7 @@ class _SituationScreenState extends State<SituationScreen> {
       const SizedBox(height: 6),
       Text(
         _voted == null
-            ? 'Queda apuntado en «¿Acierta Centinela?». No cambia el nivel ni la probabilidad.'
+            ? 'Queda apuntado en «¿Acierta Centinela?». No cambia la probabilidad; con cinco votos y mayoría de ruido, este tipo de aviso deja de sonar.'
             : 'Apuntado en «¿Acierta Centinela?».',
         style: Txt.bodySoft,
       ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/blackboard.dart';
+import '../../core/rule_quality.dart';
 import '../../core/situation.dart';
 import '../../core/today.dart';
 import '../../core/watch_cases.dart';
@@ -82,7 +83,7 @@ class _AccuracyScreenState extends State<AccuracyScreen> {
                 ),
               ),
             const BlockTitle('Pronósticos'),
-            _forecasts(widget.board.latest<QualityBoard>()),
+            _forecasts(widget.board.latest<ForecastBook>(), widget.board.latest<QualityBoard>()),
             if (_corrections.isNotEmpty) ...[
               const BlockTitle('Lo que has corregido'),
               SurfaceCard(
@@ -143,14 +144,13 @@ class _AccuracyScreenState extends State<AccuracyScreen> {
     );
   }
 
-  /// Hueco de los pronósticos. Lee [QualityBoard]; cuando haya un registro
-  /// único de pronósticos, basta con cambiar de dónde salen estas cifras.
-  Widget _forecasts(QualityBoard? q) {
-    if (q == null) return const BlockNote('Todavía no se ha apuntado ninguno.');
-    final n = q.resolvedCount;
-    final skill = q.brierSkill;
-    final enough = n >= ActionScore.minN;
-    final worst = [for (final f in q.worst) if (f.outcome != null) f];
+  /// Los pronósticos salen del libro común ([ForecastBook]); tus votos y las
+  /// cuentas de los casos, de [QualityBoard].
+  Widget _forecasts(ForecastBook? b, QualityBoard? q) {
+    if (b == null || b.all.isEmpty) return const BlockNote('Todavía no se ha apuntado ninguno.');
+    final waiting = b.waiting(widget.now());
+    final worst = [...b.scored]..sort((x, y) => _miss(y).compareTo(_miss(x)));
+    final lately = [for (final f in b.all) if (f.resolved && f.emitter != 'base') f];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -160,59 +160,100 @@ class _AccuracyScreenState extends State<AccuracyScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  !enough || skill == null
-                      ? 'Aún no hay bastantes: $n comprobados de ${ActionScore.minN}'
-                      : skill > 0
-                      ? 'Aciertan algo más que decir «lo de siempre»'
-                      : 'No aciertan más que decir «lo de siempre»',
-                  style: Txt.title.copyWith(fontSize: 18),
-                ),
+                Text(b.enough ? 'La nota de los pronósticos' : 'Aún sin nota', style: Txt.title.copyWith(fontSize: 18)),
+                const SizedBox(height: 8),
+                Text(b.status, style: Txt.body),
                 const SizedBox(height: 8),
                 Text(
-                  '${q.open} abiertos y $n comprobados. Cada uno se apunta antes de saber qué pasa, con su plazo y su regla.',
+                  '${b.open.length} abiertos, ${b.resolved.length} comprobados y ${b.voided.length} anulados. '
+                  'Cada uno se apunta antes de saber qué pasa, con su plazo y su regla.',
                   style: Txt.body,
                 ),
-                if (enough && skill != null) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    skill > 0
-                        ? 'Se equivocan un ${(skill * 100).round()} % menos que la costumbre.'
-                        : 'Mientras sea así, fíate más de lo normal que de la cifra que damos.',
-                    style: Txt.body,
-                  ),
-                ],
-                if (q.useful + q.noise + q.late > 0) ...[
+                if (b.enough)
+                  for (final c in b.calibration.where((c) => c.enough))
+                    PointRow(
+                      'Cuando dijimos entre ${(c.low * 100).round()} y ${(c.high * 100).round()} %, '
+                      'pasó el ${(c.frequency * 100).round()} % de las veces (${c.n} casos).',
+                    ),
+                const SizedBox(height: 8),
+                Text(
+                  'Muchos son preguntas fijas sobre cosas frecuentes, como terremotos o tormentas solares. '
+                  'Acertar en esas no demuestra que acertemos en las raras.',
+                  style: Txt.bodySoft,
+                ),
+                if (q != null && q.useful + q.noise + q.late > 0) ...[
                   const SizedBox(height: 8),
                   Text('Tus notas de este mes: ${q.useful} útiles, ${q.noise} ruido, ${q.late} tarde.', style: Txt.body),
                 ],
-                TextButton(onPressed: () => QualityScreen.open(context, q), child: const Text('Ver las cuentas completas')),
+                if (q != null)
+                  TextButton(onPressed: () => QualityScreen.open(context, q), child: const Text('Ver las cuentas completas')),
               ],
             ),
           ),
         ),
+        if (waiting.isNotEmpty) ...[
+          const BlockTitle('Vencidos por comprobar'),
+          for (final f in waiting.take(5)) _forecast(f.question, 'La app no puede comprobarlo sola. Si nadie lo hace, se anula.'),
+        ],
         const BlockTitle('Los errores más grandes'),
         if (worst.isEmpty) const BlockNote('Todavía no hay ninguno comprobado.'),
-        for (final f in worst.take(5)) ...[
-          SizedBox(
-            width: double.infinity,
-            child: SurfaceCard(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(f.question, style: Txt.body.copyWith(fontSize: 15)),
-                  const SizedBox(height: 4),
-                  Text('Dijimos ${SituationText.percent(f.p)} y ${f.outcome! ? 'pasó' : 'no pasó'}.', style: Txt.bodySoft),
-                ],
-              ),
+        for (final f in worst.take(5))
+          _forecast(f.question, 'Dijimos ${SituationText.percent(f.p)} y ${f.outcome! ? 'pasó' : 'no pasó'}.'),
+        if (lately.isNotEmpty) ...[
+          const BlockTitle('Los últimos comprobados'),
+          for (final f in lately.take(5))
+            _forecast(
+              f.question,
+              '${f.calibrated ? 'Dijimos ${SituationText.percent(f.p)}' : 'Dijimos «${(f.word ?? 'sin cifra').toLowerCase()}», sin calibrar,'} '
+              'y ${f.outcome! ? 'pasó' : 'no pasó'}.',
             ),
-          ),
-          const SizedBox(height: 8),
         ],
+        const BlockTitle('Reglas que intentan adelantarse'),
+        SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Probadas con crisis y falsas alarmas del pasado. Ninguna llega al ${(RuleQuality.target * 100).round()} %, así que no suenan solas.',
+                style: Txt.body,
+              ),
+              const SizedBox(height: 8),
+              for (final (label, id) in const [
+                ('Escalada «posible» en un país', 'foresight:possible'),
+                ('Escalada «probable» en un país', 'foresight:likely'),
+                ('Embajada que manda salir a su gente', 'signal:evacuation'),
+              ])
+                if (RuleQuality.of(id) case final r when r.n > 0)
+                  PointRow(
+                    '$label: acertó ${r.hits} de ${r.n}. Con tan pocos casos, el valor real puede estar '
+                    'entre ${(r.low! * 100).round()} y ${(r.high! * 100).round()} %.',
+                  ),
+            ],
+          ),
+        ),
       ],
     );
   }
+
+  static double _miss(Forecast f) => (f.p - (f.outcome! ? 1 : 0)).abs();
+
+  Widget _forecast(String question, String text) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: SizedBox(
+      width: double.infinity,
+      child: SurfaceCard(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(question, style: Txt.body.copyWith(fontSize: 15)),
+            const SizedBox(height: 4),
+            Text(text, style: Txt.bodySoft),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _limits() => SurfaceCard(
     child: Column(

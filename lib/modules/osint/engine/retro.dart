@@ -173,7 +173,7 @@ abstract final class Retro {
       ..writeln('- **Son pocos casos.** El margen es ancho a propósito: con 1 de 1 no se sabe casi nada.')
       ..writeln('- **La muestra no es completa ni al azar.** Las crisis se eligieron por conocidas y las salidas de embajadas, porque encontramos su fecha. La proporción real de falsas alarmas puede ser otra.')
       ..writeln('- **Casi todo es fuera de Europa.** No sirve para calcular la probabilidad de una guerra en Bélgica.')
-      ..writeln('- **Hay reglas sin medir**: la tensión social, el barrido de prensa, el «cambio de régimen» del flanco este y los impactos personales. No hay archivo con el que reproducirlas, así que tampoco suenan por sí solas.')
+      ..writeln('- **Hay reglas sin medir**: la tensión social, el «cambio de régimen» del flanco este y los impactos personales. No hay archivo con el que reproducirlas, así que tampoco suenan por sí solas.')
       ..writeln()
       ..writeln('## Las crisis')
       ..writeln()

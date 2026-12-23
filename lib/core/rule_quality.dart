@@ -92,7 +92,7 @@ class RuleQuality {
     'family:4': 'foresight:very_likely',
   };
 
-  static const _inference = {'foresight', 'signal', 'family', 'personal', 'tension', 'watch:sweep'};
+  static const _inference = {'foresight', 'signal', 'family', 'personal', 'tension'};
   static const _authority = {'world:cap', 'mesh', 'battery_critical', 'battery_low', 'return_critical', 'return_warning'};
 
   /// Familias que han bajado por tus votos (las pone al día el mostrador).
