@@ -184,9 +184,10 @@ void main() {
     test('la parte interesada se enseña y no suma', () {
       final s = run([
         piece(origin: 'Agencia AFP', states: {'UA'}, domain: SituationDomain.military, ideas: {'weapon', 'kinetic'}),
-        piece(origin: 'Voz del Estado: Rusia', kind: EvidenceKind.words, interested: true, states: {'UA'}, domain: SituationDomain.military, ideas: {'weapon'}),
+        piece(origin: 'Voz del Estado: Rusia', title: 'Propaganda de última hora', hours: 0.1, kind: EvidenceKind.words, interested: true, states: {'UA'}, domain: SituationDomain.military, ideas: {'weapon'}),
       ]).weak.single;
       expect(s.origins, {'Agencia AFP'});
+      expect(s.summary, isNot(contains('Propaganda de última hora')), reason: '«lo último» lo cuenta alguien sin parte');
       expect(s.evidence, hasLength(2));
     });
 

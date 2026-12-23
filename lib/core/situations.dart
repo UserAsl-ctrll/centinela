@@ -367,7 +367,12 @@ class SituationEngine {
       g.digest = digest;
     }
 
-    final newest = base.first;
+    // «Lo último» es lo último que cuenta alguien sin parte en el asunto: la
+    // propaganda se enseña en las pruebas, no como resumen.
+    final newest =
+        base.where((p) => !p.evidence.kind.cheap && !p.evidence.interested && !p.weak).firstOrNull ??
+        base.where((p) => !p.evidence.interested).firstOrNull ??
+        base.first;
     final stakes = theatre?.stakes ?? theme?.stakes;
     final couldMean = theatre?.couldMean ?? theme?.couldMean;
     final impact = [...effect.impact, if (couldMean != null) 'Si va a más: ${couldMean[0].toLowerCase()}${couldMean.substring(1)}'];
