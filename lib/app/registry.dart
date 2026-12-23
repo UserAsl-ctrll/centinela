@@ -24,6 +24,7 @@ import '../modules/mesh/mesh_module.dart';
 import '../modules/navigation/navigation_module.dart';
 import '../modules/osint/osint_module.dart';
 import '../modules/situation/situation_module.dart';
+import '../modules/sos/sos_module.dart';
 import '../modules/watch/brief/brief_part.dart';
 import '../modules/watch/cases/cases_part.dart';
 import '../modules/watch/cbrn/cbrn_part.dart';
@@ -88,6 +89,8 @@ List<SurvivalModule> buildModules() {
     // En pausa hasta la siguiente fase (ver features.dart).
     if (Features.radar) RadarBleModule(hub: bleHub),
     if (Features.group) MeshModule(hub: bleHub),
+    // Antes que la ubicación y el número del país: los guarda para la alarma.
+    SosModule(),
     NavigationModule(),
     EmergencyModule(),
     CompassModule(),
