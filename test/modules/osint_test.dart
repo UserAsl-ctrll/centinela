@@ -544,7 +544,8 @@ void main() {
       await m2.sweep();
       await pumpEventQueue();
       final a = after.singleWhere((a) => a.ruleId == 'family:2');
-      expect((a.official, a.why), (true, isNotEmpty));
+      expect(a.official, isTrue);
+      expect(a.why, isNotEmpty);
       expect(a.refs, contains('gdacs:EQ:2'), reason: 'el mostrador lo junta con el aviso del propio suceso');
       await host2.dispose();
 
@@ -725,8 +726,13 @@ void main() {
         clock = now.add(const Duration(minutes: 30));
         await m.sweep();
         await pumpEventQueue();
-        expect(alerts.last.title, 'Empeora: Aviso de vientos de nivel amarillo en tu zona');
-        expect(alerts.last.level, AlertLevel.critical, reason: 'naranja donde estás = FLASH');
+        // Detrás va el nivel de tu familia, que sale de este mismo aviso.
+        final worse = alerts.lastWhere((a) => a.ruleId.startsWith('world:'));
+        expect(worse.title, 'Empeora: Aviso de vientos de nivel amarillo en tu zona');
+        expect(worse.level, AlertLevel.critical, reason: 'naranja donde estás = FLASH');
+        expect(worse.authority, isTrue);
+        expect(alerts.last.ruleId, 'family:3');
+        expect(alerts.last.refs, contains(worse.refs.first), reason: 'el mostrador los junta en una entrega');
         await host.dispose();
       });
 

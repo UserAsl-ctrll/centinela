@@ -186,6 +186,17 @@ void main() {
     expect(d.logic.ledger, hasLength(1));
   });
 
+  test('el aviso rojo de tu zona y el nivel de familia que sale de él suenan una vez', () {
+    final d = Desk();
+    final a = d
+        .alert('world:near:cap:7', title: 'Viento rojo en tu zona', level: AlertLevel.critical, official: true, authority: true, refs: ['cap:7'])
+        .single;
+    final b = d.alert('family:4', title: 'Nivel de alerta 4: Actuar', level: AlertLevel.critical, official: true, authority: true, refs: ['cap:7']).single;
+    expect((a.sound, a.tier), (true, ActionTier.official));
+    expect((b.id, b.sound, b.title), (a.id, false, 'Viento rojo en tu zona'));
+    expect(b.merged, ['Nivel de alerta 4: Actuar']);
+  });
+
   test('dos hechos distintos no se juntan', () {
     final d = Desk();
     d.alert('watch:dims:kev:CVE-2026-1111', title: 'Fallo ya explotado en software de uso común', official: true, topic: 'cyber');
@@ -346,7 +357,8 @@ void main() {
       expect(s.note, contains('se exige un origen independiente más para que suene: Noticias'));
       d.now = t0.add(const Duration(days: 30));
       final two = d.alert('watch:news:90', title: 'Incendio en Namur', origins: 2).single;
-      expect((two.sound, two.why.last), (false, contains('ahora se pide un origen más')));
+      expect(two.sound, isFalse);
+      expect(two.why.last, contains('ahora se pide un origen más'));
       expect(d.alert('watch:news:91', title: 'Apagón general en Lieja', origins: 3).single.sound, isTrue);
       expect(d.alert('watch:dims:ccb:91', title: 'Otro del CCB', official: true).single.sound, isTrue, reason: 'esa no ha fallado');
     });

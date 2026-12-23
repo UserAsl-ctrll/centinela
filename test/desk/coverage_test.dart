@@ -54,7 +54,8 @@ void main() {
       ..onHealth(health(all))
       ..onWorld(world({'gdacs': true, 'usgs': true}));
     final b = c.evaluate();
-    expect((b.blind, b.online, b.line), (isEmpty, true, null));
+    expect(b.blind, isEmpty);
+    expect((b.online, b.line), (true, null));
     expect(b.of(SituationDomain.cyber)!.expected, 3);
     expect(b.of(SituationDomain.space), isNull, reason: 'una capa sin fuentes propias no se inventa');
   });
