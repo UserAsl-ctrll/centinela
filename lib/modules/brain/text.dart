@@ -192,7 +192,7 @@ abstract final class BrainText {
     final w = [for (final m in RegExp(r'\p{L}+', unicode: true).allMatches(t.toLowerCase())) m.group(0)!];
     if (w.length < 5) return true;
     final es = w.where(_es.contains).length, other = w.where(_other.contains).length;
-    return es > other && es / w.length >= 0.15;
+    return es > other && es / w.length >= 0.1;
   }
 
   /// La cita está en el texto y es corta (15 palabras como mucho).

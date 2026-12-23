@@ -5,14 +5,14 @@ import '../../core/news.dart';
 /// gobierno.
 abstract final class Sides {
   static const _names = <String, List<String>>{
-    'Rusia': ['rusia', 'ruso', 'rusa', 'russia', 'russian', 'kremlin', 'moscu', 'moscow', 'putin', 'lavrov', 'peskov', 'zajarova', 'tass'],
-    'Ucrania': ['ucrania', 'ucraniano', 'ucraniana', 'ukraine', 'ukrainian', 'kiev', 'kyiv', 'zelenski', 'zelensky', 'zelenskyy'],
+    'Rusia': ['rusia', 'ruso', 'rusa', 'russia', 'russian', 'kremlin', 'moscu', 'moscow', 'putin', 'lavrov', 'peskov', 'zajarova', 'tass', 'росси', 'росі', 'кремл', 'москв', 'росатом'],
+    'Ucrania': ['ucrania', 'ucraniano', 'ucraniana', 'ukraine', 'ukrainian', 'kiev', 'kyiv', 'zelenski', 'zelensky', 'zelenskyy', 'украин', 'україн', 'киев', 'київ'],
     'Estados Unidos': [
       'estados unidos', 'ee. uu.', 'ee.uu.', 'eeuu', 'united states', 'u.s.', 'us', 'usa', 'washington', 'casa blanca', //
       'white house', 'pentagono', 'pentagon', 'estadounidense', 'estadounidenses',
     ],
     'China': ['china', 'chino', 'pekin', 'beijing', 'chinese', 'xinhua'],
-    'Unión Europea': ['union europea', 'ue', 'eu', 'european union', 'comision europea', 'bruselas', 'consejo europeo'],
+    'Unión Europea': ['union europea', 'ue', 'eu', 'european union', 'comision europea', 'european commission', 'bruselas', 'consejo europeo'],
     'OTAN': ['otan', 'nato', 'alianza atlantica'],
     'Irán': ['iran', 'irani', 'teheran', 'tehran', 'iranian'],
     'Israel': ['israel', 'israeli', 'netanyahu', 'fdi', 'idf'],
@@ -25,7 +25,7 @@ abstract final class Sides {
     'Reino Unido': ['reino unido', 'londres', 'united kingdom', 'uk', 'britain', 'british', 'britanico'],
     'Bélgica': ['belgica', 'belga', 'belgium', 'belgian'],
     'Países Bajos': ['paises bajos', 'netherlands', 'holanda', 'dutch', 'la haya'],
-    'España': ['espana', 'madrid', 'spain', 'spanish', 'moncloa'],
+    'España': ['espana', 'espanol', 'espanola', 'madrid', 'spain', 'spanish', 'moncloa'],
     'Finlandia': ['finlandia', 'helsinki', 'finland', 'finnish'],
     'Suecia': ['suecia', 'estocolmo', 'sweden', 'swedish'],
     'Dinamarca': ['dinamarca', 'copenhague', 'denmark', 'danish'],
@@ -78,14 +78,15 @@ abstract final class Sides {
     final t = raw.replaceAll(RegExp(r'[«»"“”*]'), '').trim();
     if (t.isEmpty) return '';
     final f = NewsDesk.fold(t);
-    if (_institution.hasMatch(f)) return _cap(t);
+    if (RegExp(r'asamblea general|general assembly|^onu$|^un$|naciones unidas|united nations').hasMatch(f)) return 'ONU';
+    if (_institution.hasMatch(f)) return _spanish(t, f);
     String? best;
     var at = 1 << 20;
     for (final e in _names.entries) {
       for (final n in e.value) {
-        final m = RegExp('(^|[^a-z0-9])${RegExp.escape(n)}([^a-z0-9]|\$)').firstMatch(f);
-        if (m != null && m.start < at) {
-          at = m.start;
+        final i = _find(n, f);
+        if (i >= 0 && i < at) {
+          at = i;
           best = e.key;
         }
       }
@@ -93,8 +94,68 @@ abstract final class Sides {
     return best ?? _cap(t);
   }
 
+  static final _words = <String, RegExp>{};
+
+  /// Dónde sale [name] en [folded] (−1: no sale). En cirílico, la raíz.
+  static int _find(String name, String folded) => name.codeUnitAt(0) >= 0x400
+      ? folded.indexOf(name)
+      : ((_words[name] ??= RegExp('(?:^|[^a-z0-9])${RegExp.escape(name)}(?![a-z0-9])')).firstMatch(folded)?.start ?? -1);
+
+  /// ¿El texto nombra de verdad a [side]? El modelo a veces pone en boca de
+  /// alguien que ni aparece.
+  static bool mentioned(String side, String text) {
+    final f = NewsDesk.fold(text);
+    if (_names[side] case final names?) return names.any((n) => _find(n, f) >= 0);
+    final s = NewsDesk.fold(side);
+    for (final (a, b) in _pairs) {
+      if (a.hasMatch(s)) return b.hasMatch(f);
+    }
+    return s.split(RegExp(r'[^\p{L}0-9]+', unicode: true)).any((w) => w.length > 3 && f.contains(w.length > 6 ? w.substring(0, 6) : w));
+  }
+
+  /// La misma institución, como la dice el modelo y como sale en el original.
+  static final _pairs = <(RegExp, RegExp)>[
+    (RegExp('fiscal|prosecut'), RegExp('fiscal|prosecut|parquet|anklage|bundesanwalt|прокур')),
+    (RegExp('tribunal|corte|court|juez'), RegExp('tribunal|corte|court|judge|juez|rechtbank|gericht|cour |суд')),
+    (RegExp(r'\bonu\b|naciones unidas|asamblea general|general assembly'), RegExp(r'\bonu\b|\bun\b|naciones unidas|united nations|assembly|оон')),
+    (RegExp('oiea|iaea'), RegExp('oiea|iaea|atomic energy|магатэ')),
+    (RegExp(r'\boms\b|\bwho\b|organizacion mundial de la salud'), RegExp(r'\boms\b|\bwho\b|world health')),
+  ];
+
+  /// La primera parte que nombra una frase: de quién se habla.
+  static String? subject(String text) {
+    final f = NewsDesk.fold(text);
+    String? best;
+    var at = 1 << 20;
+    for (final e in _names.entries) {
+      for (final n in e.value) {
+        final i = _find(n, f);
+        if (i >= 0 && i < at) {
+          at = i;
+          best = e.key;
+        }
+      }
+    }
+    return best;
+  }
+
   /// ¿Se reconoce como Estado, alianza o autoridad?
   static bool known(String side) => _names.containsKey(side);
+
+  /// Las fiscalías y tribunales que el modelo deja en inglés o en francés.
+  static String _spanish(String t, String f) {
+    if (RegExp('prosecut|parquet').hasMatch(f)) {
+      final c = _country(f);
+      return c == null ? 'Fiscalía' : 'Fiscalía de $c';
+    }
+    if (RegExp(r'\bcourt\b').hasMatch(f)) {
+      final c = _country(f);
+      return c == null ? 'Tribunal' : 'Tribunal de $c';
+    }
+    return _cap(t);
+  }
+
+  static String? _country(String f) => _names.entries.where((e) => e.value.any((n) => _find(n, f) >= 0)).firstOrNull?.key;
 
   static String _cap(String t) {
     final s = t.replaceFirst(RegExp(r'^(?:el|la|los|las|the)\s+', caseSensitive: false), '');

@@ -54,7 +54,7 @@ abstract final class BrainTasks {
               _ => h.text,
             },
             effect: switch (got.items[i + 1]) {
-              (_, final e) when e.length >= 5 && ok(e) => e,
+              (_, final e) when e.length >= 5 && list[i].impact.isNotEmpty && ok(e) => e,
               _ => h.effect,
             },
             situationId: h.situationId,

@@ -1,6 +1,7 @@
 import '../../core/brain.dart';
 import '../../core/news.dart';
 import '../../core/situation.dart';
+import 'sides.dart';
 
 /// Lo que se sabe de una fuente antes de leerla.
 class SourceNote {
@@ -91,6 +92,9 @@ abstract final class Seal {
     final n = c.note;
     final f = NewsDesk.fold(n.text);
     if (n.interested || n.kind.cheap) return c.denies ? 0 : (_admits.hasMatch(NewsDesk.fold('${c.quote} ${c.text}')) ? 2 : 0);
+    // Lo que alega una parte y recoge un documento oficial sigue siendo su
+    // palabra.
+    if (c.denies && c.side != 'Lo publicado' && !Sides.institution(c.side)) return 0;
     if (n.kind == EvidenceKind.official && _verdict.hasMatch(f)) return 4;
     if (n.kind == EvidenceKind.measurement) return 3;
     if (n.kind == EvidenceKind.official) return _charge.hasMatch(f) ? 2 : 3;
@@ -110,7 +114,7 @@ abstract final class Seal {
     final kinds = {for (final c in firm) c.note.kind};
     final rivals = [for (final r in g.clashes) ...r.claims];
     final against = rivals.map(weight).fold(0, (a, b) => a > b ? a : b);
-    final measured = g.claims.any((c) => weight(c) >= 3 && _measured.hasMatch(NewsDesk.fold(c.note.text)));
+    final measured = g.claims.any((c) => weight(c) >= 3 && (c.note.kind == EvidenceKind.measurement || _measured.hasMatch(NewsDesk.fold(c.note.text))));
 
     if (against >= 3 && own <= 1) {
       return (ClaimStanding.contradicted, 'Hay una prueba independiente que dice lo contrario.');

@@ -5,7 +5,7 @@ import 'seal.dart';
 /// su forma de respuesta. Lo que decide el código no se le pregunta al modelo.
 abstract final class BrainPrompts {
   /// Sube cuando cambian: se apunta en docs/INTELIGENCIA.md con sus medidas.
-  static const version = 'b1';
+  static const version = 'b2';
 
   static Map<String, Object?> _obj(Map<String, Object?> props) => {
     'type': 'object',
@@ -41,12 +41,12 @@ abstract final class BrainPrompts {
       '<<<\n$text\n>>>\n'
       '${n.side != null ? 'Lo publica un medio que habla por ${n.side}.\n' : n.outlet.isEmpty ? '' : 'Lo publica ${n.outlet}.\n'}'
       'Apunta de una a tres afirmaciones, las más importantes, cada una distinta:\n'
-      '- who: el país, gobierno, tribunal u organismo que lo afirma. Si es un hecho que cuenta el propio medio, pon "hecho".\n'
-      '- says: qué afirma, en una frase corta en español, con sujeto. Sin adjetivos.\n'
+      '- who: quién lo dice, en español: un país, una fiscalía, un tribunal o un organismo que salga en el texto. Si nadie lo dice y es un hecho, pon "hecho".\n'
+      '- says: qué afirma, en una frase corta y completa en español, con su sujeto y sin repetir quién lo dice. Si niega algo, la frase lleva «no». Sin adjetivos.\n'
       '- denies: true si niega o rechaza algo; false si afirma.\n'
       '- quote: entre 4 y 12 palabras seguidas copiadas tal cual del texto, en su idioma.\n'
-      'Ejemplo de respuesta: {"claims":[{"who":"Gobierno de A","says":"El barco de B cortó el cable","denies":false,"quote":"the ship from B cut the cable"},'
-      '{"who":"B","says":"Su barco no cortó el cable","denies":true,"quote":"B denied any role"}]}';
+      'Ejemplo (de otra noticia): {"claims":[{"who":"Noruega","says":"Un barco islandés rompió la red de pesca","denies":false,"quote":"an Icelandic ship broke the net"},'
+      '{"who":"Islandia","says":"Su barco no rompió la red","denies":true,"quote":"Iceland denied any role"}]}';
 
   // ── 2. ¿Dicen lo mismo o chocan? ─────────────────────────────────────
 
@@ -89,7 +89,7 @@ abstract final class BrainPrompts {
       'Escribe:\n'
       '- what: qué pasa, en dos o tres frases. Primero lo probado; después, qué dice cada parte, con la misma extensión.\n'
       '- matters: una frase sobre por qué le importa a alguien que vive en $home. Si no le afecta, dilo.\n'
-      '- next: de uno a tres caminos posibles, frases cortas que empiecen por «Que…» o «Si…», sin cifras ni probabilidades.\n'
+      '- next: de uno a tres hechos concretos que podrían venir ahora (una sentencia, un acuerdo, un corte), no deseos. Empiezan por «Que…». Sin cifras ni probabilidades.\n'
       'Ejemplo de forma: {"what":"…","matters":"…","next":["…","…"]}';
 
   // ── 4. Criticar ──────────────────────────────────────────────────────
@@ -131,7 +131,7 @@ abstract final class BrainPrompts {
 
   static String digest(List<String> notes, String home) =>
       'Vive en $home. Lo de hoy, de más a menos importante:\n${notes.join('\n')}\n\n'
-      'Escribe:\n- line: una sola frase, de 25 palabras como mucho, que diga cómo está el día para esa persona.\n'
+      'Escribe:\n- line: una sola frase, de 25 palabras como mucho, con lo más importante de hoy para esa persona, dicho en concreto (qué y cuándo). Nada de generalidades.\n'
       '- items: una por nota, con su número n; text: qué ha pasado, en una frase; '
       'effect: qué supone para esa persona, en menos de 12 palabras. Si la nota no dice que le afecte, pon "Nada por ahora".\n'
       'Ejemplo de forma: {"line":"…","items":[{"n":1,"text":"…","effect":"…"}]}';

@@ -71,9 +71,11 @@ class BrainPlan {
   final String? problem;
 
   int get bytes => models.fold(0, (s, m) => s + m.sizeBytes);
-  AiModelSpec? get writer => models.where((m) => m.task == AiTask.intel).firstOrNull;
+  AiModelSpec? get writer => models.where((m) => m.task != AiTask.search).firstOrNull;
 
-  static const strong = 'qwen3.5-2b';
+  /// Medido con los casos dorados (docs/INTELIGENCIA.md): el que mejor cita y
+  /// redacta, y además el más rápido.
+  static const strong = AiCatalog.visionModel;
   static const light = 'qwen3.5-0.8b';
   static const embeddings = 'embeddinggemma-270m';
 

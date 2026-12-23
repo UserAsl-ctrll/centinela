@@ -100,6 +100,7 @@ class BrainModule implements SurvivalModule {
   DateTime? _retryAt;
   int _retries = 0;
   bool _requested = false;
+  String? _requestedId;
   bool _busy = false;
   final _asks = <ResearchRequest>[];
   final _weakReports = <WeaknessReport>[];
@@ -235,7 +236,7 @@ class BrainModule implements SurvivalModule {
     }
     final missing = [
       for (final m in _plan.models)
-        if (!installed.contains(m.id) && !(m.task == AiTask.intel && _hasWriter)) m,
+        if (!installed.contains(m.id) && !(m.task != AiTask.search && _hasWriter)) m,
     ];
     if (missing.isEmpty) {
       _requested = false;
@@ -283,10 +284,12 @@ class BrainModule implements SurvivalModule {
     if (!_wifi && !_mobile) {
       return _say(BrainPhase.paused, 'Esperando al wifi para descargar ${gb(left)}.', progress: pct, bytes: total);
     }
-    if (_requested && failing == null) return; // pedida: aún no ha contestado
+    final want = failing ?? missing.first;
+    if (_requested && failing == null && _requestedId == want.id) return; // pedida: aún no ha contestado
     _requested = true;
+    _requestedId = want.id;
     _say(BrainPhase.downloading, 'Descargando. Faltan ${gb(left)}.', progress: pct, bytes: total);
-    _ctx.bus.publish(AiInstallRequest(source: id, at: now, modelId: missing.first.id));
+    _ctx.bus.publish(AiInstallRequest(source: id, at: now, modelId: want.id));
   }
 
   /// El fallo, para una persona.
@@ -440,8 +443,8 @@ class BrainModule implements SurvivalModule {
   void _onReport(WeaknessReport r) {
     if (r.source == id || _reports.contains(r.id) || _weakReports.any((w) => w.id == r.id)) return;
     _weakReports.insert(0, r);
-    if (!_ready) {
-      // Sin IA: lo que digan las reglas, ya.
+    if (!_ready || !_writes) {
+      // Sin IA que sepa leerlos: lo que digan las reglas, ya.
       final p = BrainTasks.weaknessByRule(r, _ctx.now());
       if (p != null) _ctx.bus.publish(p);
     }
@@ -465,9 +468,13 @@ class BrainModule implements SurvivalModule {
     ),
     interests: _interest,
     cache: _cache,
-    // El modelo pequeño lee menos fuentes: tarda parecido y se lía menos.
-    maxNotes: _ai?.active[AiTask.intel] == BrainPlan.light ? 5 : 8,
+    prose: _writes,
   );
+
+  /// Solo el modelo bueno redacta, resume el día, juzga señales y lee
+  /// informes. Con los demás eso sale de las reglas: medido, se inventaban
+  /// demasiado.
+  bool get _writes => _ai?.active[AiTask.intel] == BrainPlan.strong;
 
   void _working(String line) => _say(BrainPhase.working, line, progress: 100);
 
@@ -511,7 +518,7 @@ class BrainModule implements SurvivalModule {
         final b = _board;
         final urgentDay = b != null && BrainRules.today(b, _ctx.now()).any(_urgent);
         if (_hold(urgent: false, asked: false) != null && !urgentDay) break;
-        if (b != null && _digestKey != _aiDigestKey && (_digest?.happened.isNotEmpty ?? false)) {
+        if (_writes && b != null && _digestKey != _aiDigestKey && (_digest?.happened.isNotEmpty ?? false)) {
           await _writeDigest(b, urgent: urgentDay);
           did = true;
           continue;
@@ -523,6 +530,7 @@ class BrainModule implements SurvivalModule {
           did = true;
           continue;
         }
+        if (!_writes) break;
         if (_weakReports.isNotEmpty) {
           await _weakness(_weakReports.removeAt(0));
           did = true;

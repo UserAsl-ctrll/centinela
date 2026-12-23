@@ -732,7 +732,7 @@
      "outlet": "Human Rights Watch",
      "title": "Evidence points to a misfired rocket in Al-Ahli hospital explosion",
      "body": "Human Rights Watch said a large air-dropped bomb was highly unlikely and that the explosion was probably caused by a rocket of the type used by Palestinian armed groups. It could not verify the death toll or identify who fired it.",
-     "kind": "measurement",
+     "kind": "official",
      "lang": "en",
      "at": "2023-11-26",
      "origin": "hrw"
@@ -1936,7 +1936,8 @@
      "contradicted"
     ],
     "2": [
-     "proven"
+     "proven",
+     "partly"
     ],
     "3": [
      "proven",

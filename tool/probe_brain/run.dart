@@ -171,7 +171,7 @@ Future<void> main(List<String> args) async {
     final b = build(c);
     final stats = ChainStats();
     final before = m.seconds;
-    final a = await BrainChain(m, stats: stats).analyse(
+    final a = await BrainChain(m, stats: stats, prose: !args.contains('--no-prose')).analyse(
       situation: b.s,
       notes: b.notes,
       plain: BrainRules.analysis(b.s, const PersonalProfile(), now),
@@ -210,7 +210,7 @@ Future<void> main(List<String> args) async {
     };
     if (c['mirror'] != null) {
       final mb = build(c, mirror: true);
-      final ma = await BrainChain(m).analyse(
+      final ma = await BrainChain(m, prose: !args.contains('--no-prose')).analyse(
         situation: mb.s,
         notes: mb.notes,
         plain: BrainRules.analysis(mb.s, const PersonalProfile(), now),
@@ -229,6 +229,7 @@ Future<void> main(List<String> args) async {
     stdout.writeln('ROW ${jsonEncode(row)}');
     if (a != null) {
       stdout.writeln('  WHAT ${a.what}');
+      if (row['mirrorWhat'] != null) stdout.writeln('  ESPEJO ${row['mirrorWhat']}');
       stdout.writeln('  MATTERS ${a.matters}\n  NEXT ${a.next.join(' | ')}');
       for (final f in a.agreed) {
         stdout.writeln('  + [${f.standing.name}] ${f.text} ${f.evidence}');
