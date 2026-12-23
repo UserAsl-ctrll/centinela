@@ -171,12 +171,14 @@ check "fase activa" phase active
 sleep 8; adb shell input keyevent 82; adb shell cmd statusbar expand-notifications; sleep 2; snap 09-tras-reiniciar; adb shell cmd statusbar collapse
 sh_ dumpsys activity services $P/$N.SosService | grep -iE "types|isForeground" > out/tipo.txt
 
-adb shell pm grant $P android.permission.ACCESS_BACKGROUND_LOCATION
+adb shell pm grant $P android.permission.ACCESS_BACKGROUND_LOCATION; sleep 15 # Android tarda en guardar el permiso en disco
 adb reboot; sleep 5; adb wait-for-device; until_ 120 bash -c '[ "$(adb shell getprop sys.boot_completed | tr -d "\r")" = 1 ]'; sleep 5
 adb root; sleep 3; adb wait-for-device; adb logcat -v time >> out/log.txt &
 until_ 120 fg; B=$(date +%s)000
 fresh() { adb emu geo fix 4.37171 50.86034 >/dev/null; is "(r.get('fix') or {}).get('at',0)>$B" True; }
 check "con «Permitir siempre», tras reiniciar vuelve a leer la ubicación sin tocar nada" until_ 60 fresh
+sh_ dumpsys package $P | grep -m2 -E "ACCESS_BACKGROUND_LOCATION: granted" >> out/tipo.txt
+sh_ logcat -d -s centinela.sos >> out/tipo.txt
 sh_ dumpsys activity services $P/$N.SosService | grep -iE "types=" >> out/tipo.txt
 
 echo "== Parar" >> $R
