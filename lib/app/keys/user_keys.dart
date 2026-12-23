@@ -118,6 +118,15 @@ abstract final class UserKeySpecs {
       help: 'Opcional: cortes de internet y ciberataques por país.',
     ),
     KeySpec(
+      id: 'brave',
+      service: 'Brave Search',
+      label: 'API key',
+      url: 'https://api-dashboard.search.brave.com',
+      help:
+          'Opcional: que la inteligencia busque en toda la web. Sin ella usa Wikipedia, GDELT y lo ya leído. Puede '
+          'tener coste según tu cuenta: míralo antes de crearla.',
+    ),
+    KeySpec(
       id: 'agsi',
       service: 'GIE AGSI+',
       label: 'Clave',

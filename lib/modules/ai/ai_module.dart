@@ -6,6 +6,8 @@ import 'dart:typed_data';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../../core/ai.dart';
+import '../../core/brain.dart';
+import '../../core/brain_work.dart';
 import '../../core/events.dart';
 import '../../core/imint.dart';
 import '../../core/imint_explain.dart';
@@ -127,6 +129,7 @@ class AiModule implements SurvivalModule {
       ..add(ctx.bus.on<AiWarmUp>().listen(_warmUp))
       ..add(ctx.bus.on<AiExtractRequest>().listen((e) => unawaited(extract(e))))
       ..add(ctx.bus.on<AiTranslateRequest>().listen((e) => unawaited(translate(e))))
+      ..add(ctx.bus.on<AiTextRequest>().listen((e) => unawaited(write(e))))
       ..add(ctx.bus.on<AiGroupRequest>().listen((e) => unawaited(group(e))))
       ..add(ctx.bus.on<AiCenterEvalRequest>().listen((e) => unawaited(evaluate(e))))
       // La segunda opinión en la nube (cloud) la atiende la app, no la IA local.
@@ -298,7 +301,7 @@ class AiModule implements SurvivalModule {
     final now = _ctx.now();
     final dg = digest(world, tension);
     if (!force) {
-      if (_ctx.energyMode.value == EnergyMode.saver) return null;
+      if (_brainOn || _ctx.energyMode.value == EnergyMode.saver) return null;
       if (_lastBrief != null && now.difference(_lastBrief!) < autoEvery) return null;
       if (dg == _lastDigest) return null;
     }
@@ -355,9 +358,16 @@ class AiModule implements SurvivalModule {
   final _investigated = <String, int>{};
   bool _autoStory = false;
 
+  /// La inteligencia ya hace este trabajo y a su ritmo: que no se haga dos
+  /// veces por libre. Lo que pide la persona sigue funcionando.
+  bool get _brainOn => switch (_ctx.blackboard.latest<BrainState>()?.phase) {
+    BrainPhase.ready || BrainPhase.working || BrainPhase.paused => true,
+    _ => false,
+  };
+
   /// Sin que nadie lo pida: los tres sucesos que más importan, de uno en uno.
   Future<void> _investigateTop(NewsBoard b) async {
-    if (_autoStory || !_supported || _active[AiTask.intel] == null) return;
+    if (_brainOn || _autoStory || !_supported || _active[AiTask.intel] == null) return;
     if (_ctx.energyMode.value == EnergyMode.saver) return;
     _autoStory = true;
     try {
@@ -437,7 +447,7 @@ class AiModule implements SurvivalModule {
     if (!_supported || modelId == null || _polishQueued) return null;
     final now = _ctx.now();
     if (!force) {
-      if (_ctx.energyMode.value == EnergyMode.saver) return null;
+      if (_brainOn || _ctx.energyMode.value == EnergyMode.saver) return null;
       if (b.digest == _polishedDigest) return null;
       if (_polishedAt != null && now.difference(_polishedAt!) < const Duration(hours: 1)) return null;
     }
@@ -633,6 +643,60 @@ class AiModule implements SurvivalModule {
       }
     }
     return pub(AiExtractResult(source: id, at: _ctx.now(), requestId: e.id, modelId: modelId, answers: answers));
+  }
+
+  /// Escribe lo que pide la inteligencia ([AiTextRequest]). Con forma
+  /// obligada si el motor sabe; si falla así, una vez más sin obligar.
+  Future<AiTextResult> write(AiTextRequest e) async {
+    final modelId = _active[AiTask.intel];
+    final started = DateTime.now();
+    AiTextResult pub({String text = '', String? failed}) {
+      final r = AiTextResult(
+        source: id,
+        at: _ctx.now(),
+        requestId: e.id,
+        text: text,
+        modelId: modelId,
+        seconds: DateTime.now().difference(started).inSeconds,
+        failed: failed,
+      );
+      _ctx.bus.publish(r);
+      return r;
+    }
+
+    if (!_supported || modelId == null) return pub(failed: 'Sin modelo de inteligencia.');
+    try {
+      final text = await scheduler.run(e.asked ? AiPriority.answer : AiPriority.background, () async {
+        _working(modelId, true);
+        Future<String> go(Stream<String> tokens) async {
+          final buf = StringBuffer();
+          await tokens.timeout(timeout).forEach(buf.write);
+          return buf.toString();
+        }
+
+        Stream<String> free() => _rt.generate(modelId, system: e.system, prompt: e.prompt, maxOutputTokens: e.maxTokens);
+        try {
+          final rt = _rt;
+          final schema = e.schema;
+          if (schema == null || rt is! ShapedRuntime) return await go(free());
+          try {
+            return await go(
+              (rt as ShapedRuntime).generateShaped(modelId, system: e.system, prompt: e.prompt, schema: schema, maxOutputTokens: e.maxTokens),
+            );
+          } on TimeoutException {
+            rethrow;
+          } catch (_) {
+            return await go(free());
+          }
+        } finally {
+          _working(modelId, false);
+          _chatUsed();
+        }
+      });
+      return pub(text: text);
+    } catch (err) {
+      return pub(failed: err is TimeoutException ? 'Tardó demasiado.' : 'Falló: $err');
+    }
   }
 
   /// Traduce al español lo que el móvil no sabe traducir (idiomas sin

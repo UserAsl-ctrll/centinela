@@ -273,10 +273,10 @@ class Researcher {
 
   static DateTime? _seen(Object? s) {
     final m = RegExp(r'^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})').firstMatch('${s ?? ''}');
-    return m == null ? null : DateTime.utc(for5(m, 1), for5(m, 2), for5(m, 3), for5(m, 4), for5(m, 5));
+    return m == null ? null : DateTime.utc(_part(m, 1), _part(m, 2), _part(m, 3), _part(m, 4), _part(m, 5));
   }
 
-  static int for5(RegExpMatch m, int i) => int.parse(m.group(i)!);
+  static int _part(RegExpMatch m, int i) => int.parse(m.group(i)!);
 
   Future<List<SourceNote>> wikipedia(Query q) async {
     final host = '${q.lang}.wikipedia.org';
