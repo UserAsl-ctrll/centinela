@@ -36,12 +36,16 @@ typedef Interests = String Function(String side, String about);
 /// criticar. Cada paso es una pregunta corta; si uno falla, sigue con lo que
 /// hay, y en último caso con las reglas.
 class BrainChain {
-  BrainChain(this.model, {this.interests, this.maxNotes = 8, this.maxPairs = 10, ChainStats? stats, this.cache}) : stats = stats ?? ChainStats();
+  BrainChain(this.model, {this.interests, this.maxNotes = 8, this.maxPairs = 10, this.prose = true, ChainStats? stats, this.cache}) : stats = stats ?? ChainStats();
 
   final BrainModel model;
   final Interests? interests;
   final int maxNotes;
   final int maxPairs;
+
+  /// ¿Se fía de lo que redacta este modelo? Si no, el texto lo monta el
+  /// código con las frases ya selladas.
+  final bool prose;
   final ChainStats stats;
 
   /// Lo ya leído, por id de prueba: una versión nueva solo lee lo nuevo.
@@ -112,9 +116,9 @@ class BrainChain {
       stats.quotes++;
       final quote = BrainText.quote(x['quote'], text);
       if (quote.isNotEmpty) stats.quotesReal++;
-      // Sin cita real no se tira, pero tiene que parecerse al texto o venir
-      // de un texto en otro idioma con los mismos nombres.
-      if (quote.isEmpty && !_grounded(says, text)) {
+      // Sin cita real no se tira, pero tiene que parecerse al texto. Al
+      // modelo que no redacta bien se le exige siempre la cita.
+      if (quote.isEmpty && (!prose || !_grounded(says, text))) {
         stats.dropped++;
         continue;
       }
@@ -138,10 +142,12 @@ class BrainChain {
   /// de ese Estado.
   static String _sideOf(String who, SourceNote n) {
     final w = NewsDesk.fold(who).trim();
-    if (w.isEmpty || w == 'hecho' || w == 'el medio' || w == 'medio' || w == 'null' || w == NewsDesk.fold(n.outlet)) {
-      return n.side ?? fact;
-    }
-    return Sides.of(who);
+    // Lo que cuenta un organismo es cosa suya, no un hecho sin dueño.
+    final own = n.side ?? (n.kind == EvidenceKind.official || n.kind == EvidenceKind.measurement ? Sides.of(n.outlet) : '');
+    final mine = own.isEmpty ? fact : own;
+    if (w.isEmpty || w == 'hecho' || w == 'el medio' || w == 'medio' || w == 'null' || w == NewsDesk.fold(n.outlet)) return mine;
+    final s = Sides.of(who);
+    return Sides.mentioned(s, '${n.text} ${n.outlet}') ? s : mine;
   }
 
   /// La parte de lo que cuenta un medio como hecho.
@@ -150,7 +156,8 @@ class BrainChain {
   /// Sin modelo: el titular, tal cual, de quien habla.
   static List<SourceClaim> fallback(SourceNote n) {
     final denies = RegExp(r'\b(?:niega|desmient|rechaza|deny|denies|denied|reject|dement|nie |opro|отриц|запереч)', caseSensitive: false).hasMatch(n.title);
-    return [SourceClaim(side: n.side ?? fact, text: BrainText.neutral(n.title), note: n, denies: denies)];
+    final t = BrainText.spanish(n.title) ? BrainText.neutral(n.title) : '«${n.title}»';
+    return [SourceClaim(side: n.side ?? fact, text: t, note: n, denies: denies)];
   }
 
   // ── 2 y 3. Agrupar y comparar ────────────────────────────────────────
@@ -184,7 +191,7 @@ class BrainChain {
         final s = near(i, j);
         final opposed = all[i].denies != all[j].denies || _denies(all[i]) != _denies(all[j]);
         // Casi iguales y sin que una niegue: lo mismo, sin gastar modelo.
-        if (Origins.likeness(bags[i], bags[j]) >= 0.7 && !opposed) {
+        if (Origins.likeness(bags[i], bags[j]) >= 0.7 && !opposed && _sameSubject(all[i], all[j])) {
           parent[root(j)] = root(i);
           continue;
         }
@@ -218,6 +225,12 @@ class BrainChain {
 
   static bool _denies(SourceClaim c) => c.denies || _denyWords.hasMatch(NewsDesk.fold(c.text));
 
+  static bool _sameSubject(SourceClaim a, SourceClaim b) {
+    String? who(SourceClaim c) => Sides.subject(c.text) ?? (Sides.known(c.side) ? c.side : null);
+    final x = who(a), y = who(b);
+    return x == null || y == null || x == y;
+  }
+
   /// 0 lo mismo, 1 chocan, 2 distintas.
   Future<int> relation(SourceClaim a, SourceClaim b) async {
     final rel = await askJson<int>(
@@ -233,6 +246,9 @@ class BrainChain {
     // El código manda en lo evidente: si una niega y la otra afirma, «lo
     // mismo» no puede ser; y la misma parte no choca consigo misma.
     if (rel == 0 && _denies(a) != _denies(b)) return a.side == b.side ? 2 : 1;
+    // «A disparó primero» y «B disparó primero» se parecen mucho y son lo
+    // contrario.
+    if (rel == 0 && !_sameSubject(a, b)) return a.side == b.side || a.side == fact || b.side == fact ? 2 : 1;
     if (rel == 1 && a.side == b.side) return 2;
     return rel ?? 2;
   }
@@ -288,15 +304,14 @@ class BrainChain {
     return [for (final x in l) if (seen.add(x.$1)) x];
   }
 
-  /// Algo probado (del todo o en parte) que otros cuentan y esta parte, en lo
-  /// leído, ni menciona ni discute. Las instituciones no «callan».
+  /// Algo probado que otros cuentan y esta parte, en lo
+  /// leído, ni menciona ni discute. Solo para Estados y alianzas.
   static String _omits(String side, List<ClaimGroup> groups) {
-    if (Sides.institution(side)) return '';
+    if (!Sides.known(side)) return '';
     final mine = [for (final g in groups) if (g.sides.contains(side)) g];
     for (final g in groups) {
       if (g.sides.contains(side) || mine.any((m) => m.clashes.contains(g))) continue;
-      final (st, _) = Seal.judge(g);
-      if (st == ClaimStanding.proven || (st == ClaimStanding.partly && g.claims.any((c) => Seal.weight(c) >= 2))) {
+      if (Seal.judge(g).$1 == ClaimStanding.proven && !g.claims.every((c) => c.denies)) {
         return 'En lo leído no menciona esto: ${BrainText.dot(BrainText.lowerFirst(g.head.text))}';
       }
     }
@@ -314,10 +329,17 @@ class BrainChain {
       [...g]..sort((a, b) => Seal.judge(a).$1.index.compareTo(Seal.judge(b).$1.index));
 
   static final _attributes = RegExp(
-    r'\b(?:segun|dice|dicen|afirma|afirman|sostiene|sostienen|asegura|aseguran|acusa|acusan|niega|niegan|atribuye|atribuyen|'
-    r'considera|consideran|alega|alegan|insiste|rechaza|rechazan|presento|presenta|defiende|defienden|no esta probado|sin probar|'
-    r'no hay prueba|no se ha probado|no se sabe|falta|apunta|cree|creen|describe|califica|explica|denuncia|denuncian|pide|declara|declaro|dijo|habla|señala|senala|versiones)\b',
+    r'segun|version(?:es)?|no esta probado|sin probar|no hay prueba|no se ha probado|no se sabe|se desconoce|falta|'
+    r'(?:dice|dicen|dijo|dijeron|afirm|sostien|sostuv|asegur|acus|nieg|nega|nego|atribuy|consider|aleg|insist|rechaz|presenta|presento|'
+    r'defiend|defend|apunta|cree|creen|describ|calific|explic|denunci|pide|piden|pidio|exig|declar|senal|concluy|anunci|advier|'
+    r'advirt|inform|report|reconoc|admit|indic|documentos)',
   );
+
+  /// Echar la culpa a alguien sin decir quién lo dice.
+  static final _blames = RegExp(
+    r'(?:es|son|fue|fueron) (?:la |el |los |las )?(?:responsable|culpable|autor)|esta(?:n|ba|ban)? detras|condenad',
+  );
+  static final _negates = RegExp(r'(?:no|ni|niega|niegan|nego|negaron|rechaza|rechazan|rechazo|desmiente|desmintio|sin|falso|falsa|descarta|descarto)');
 
   /// Frases que no pueden quedarse: juzgan, traen cifras nuevas, no están en
   /// español o dan por hecho lo que no está probado.
@@ -325,15 +347,23 @@ class BrainChain {
     if (BrainText.judging(s).isNotEmpty) return 'usa palabras que toman partido';
     if (BrainText.newNumbers(s, given).isNotEmpty) return 'da una cifra que no está en las fuentes';
     if (!BrainText.spanish(s)) return 'no está en español';
-    if (_attributes.hasMatch(NewsDesk.fold(s))) return null;
+    final f = NewsDesk.fold(s);
     final w = NewsDesk.words(s);
+    // Cada frase tiene que salir de las notas: sus palabras están en ellas.
+    final known = {for (final x in given) ...NewsDesk.words(x)};
+    final near = w.where((x) => known.contains(x) || (x.length > 5 && known.any((k) => k.length > 5 && k.substring(0, 5) == x.substring(0, 5)))).length;
+    if (w.length >= 3 && near / w.length < 0.55) return 'da datos que no están en las fuentes';
+    final twisted = _twists(f, groups);
+    if (twisted != null) return twisted;
+    if (_attributes.hasMatch(f)) return null;
+    if (_blames.hasMatch(f) && !groups.any((g) => Seal.judge(g).$1 == ClaimStanding.proven && g.claims.any((c) => _covers(c, w) >= 0.6))) {
+      return 'da por culpable a alguien sin decir quién lo dice';
+    }
     ClaimGroup? best;
     var top = 0.0;
     for (final g in groups) {
       for (final c in g.claims) {
-        final cw = NewsDesk.words(c.text);
-        if (cw.length < 3) continue;
-        final v = cw.where(w.contains).length / cw.length;
+        final v = _covers(c, w);
         if (v > top) {
           top = v;
           best = g;
@@ -346,6 +376,76 @@ class BrainChain {
       if (st == ClaimStanding.partly && best.clashes.isNotEmpty) return 'da por hecho algo discutido';
     }
     return null;
+  }
+
+  static double _covers(SourceClaim c, Set<String> words) {
+    final cw = NewsDesk.words(c.text);
+    return cw.length < 3 ? 0 : cw.where(words.contains).length / cw.length;
+  }
+
+  /// «Rusia dice que fue su misil», cuando lo que dice es que no lo fue: si
+  /// una parte solo niega algo, la frase que habla por ella tiene que negar.
+  static String? _twists(String folded, List<ClaimGroup> groups) {
+    for (final part in folded.split(RegExp(r'[;,]| mientras | pero | y (?=[a-z]+ (?:dice|afirma|sostiene|niega|asegura))|(?<=[a-z]{3})\. '))) {
+      final m = RegExp(r'^\W*(?:el gobierno de |las autoridades de )?(.{3,30}?) (?:dice|afirma|sostiene|asegura|reconoce|admite)n? que ').firstMatch(part.trim());
+      if (m == null) continue;
+      final side = Sides.of(m.group(1)!);
+      final mine = [for (final g in groups) for (final c in g.claims) if (c.side == side) c];
+      if (mine.isEmpty) {
+        if (Sides.known(side)) return 'da a alguien una afirmación que no se ha leído';
+        continue;
+      }
+      final words = NewsDesk.words(part);
+      final best = mine.reduce((a, b) => _covers(b, words) > _covers(a, words) ? b : a);
+      if (_denies(best) && !_negates.hasMatch(part)) return 'da la vuelta a lo que dijo una parte';
+    }
+    return null;
+  }
+
+  // ── El resumen montado por el código ─────────────────────────────────
+
+  static final _speaks = RegExp(
+    r'^(?:niega|niegan|acusa|acusan|dice|dicen|afirma|afirman|rechaza|rechazan|pide|piden|invoca|descarta|descartan|asegura|sostiene|'
+    r'exige|exigen|concluye|concluyo|reconoce|admite|considera|denuncia|califica|advierte|propone|insta|cree|responsabiliza|atribuye)\b',
+  );
+
+  /// «Rusia sostiene que…», sin repetir el nombre ni el verbo.
+  static String said(SourceClaim c) {
+    final t = c.text.replaceAll(RegExp(r'[.\s]+$'), '');
+    if (c.side == fact) return '${BrainText.upperFirst(t)}.';
+    if (t.startsWith('«')) return '${c.side}: $t.';
+    final f = NewsDesk.fold(t);
+    if (_speaks.hasMatch(f)) return '${c.side} ${t[0].toLowerCase()}${t.substring(1)}.';
+    if (RegExp(r'^\W*(?:\S+ ){1,6}?(?:dice|dicen|afirma|afirman|niega|niegan|acusa|asegura|sostiene|rechaza|considera|denuncia|reconoce|admite|pide)\b').hasMatch(f) &&
+        Sides.subject(t) == c.side) {
+      return '${BrainText.upperFirst(t)}.';
+    }
+    return '${c.side} sostiene que ${BrainText.lowerFirst(t)}.';
+  }
+
+  /// Primero lo probado; después una frase por parte, de la misma forma.
+  static String compose(List<ClaimGroup> groups, String title) {
+    final done = <ClaimGroup>{};
+    final out = <String>[];
+    final proven = [for (final g in groups) if (Seal.judge(g).$1 == ClaimStanding.proven) g];
+    for (final g in proven.take(2)) {
+      done.add(g);
+      out.add(out.isEmpty ? 'Probado: ${BrainText.dot(BrainText.lowerFirst(g.head.text))}' : BrainText.dot(BrainText.upperFirst(g.head.text)));
+    }
+    if (proven.isEmpty) out.add('Aún no hay nada probado del todo.');
+    final sides = <String>{};
+    final rest = [for (final g in _ordered(groups)) if (!done.contains(g)) for (final c in g.claims) if (c.side != fact) (g, c)];
+    // Primero una acusación formal o un organismo; luego, los Estados.
+    for (final (_, c) in rest) {
+      if (sides.length >= 4) break;
+      if (sides.add(c.side)) out.add(said(c));
+    }
+    if (sides.isEmpty) {
+      for (final g in _ordered(groups).where((g) => !done.contains(g)).take(2)) {
+        out.add('Según la prensa, ${BrainText.dot(BrainText.lowerFirst(g.head.text))}');
+      }
+    }
+    return out.join(' ');
   }
 
   /// Números de las frases que el modelo no encuentra apoyadas.
@@ -384,7 +484,9 @@ class BrainChain {
     final lines = noteLines(groups);
     final given = [for (final n in picked) n.text, situation.title, ...lines, ...situation.impact, ...situation.raises, ...situation.lowers];
 
-    final w = await askJson<({String what, String matters, List<String> next})>(
+    final w = !prose
+        ? null
+        : await askJson<({String what, String matters, List<String> next})>(
       system: BrainPrompts.writeSystem,
       prompt: BrainPrompts.write(
         title: BrainText.safe(situation.title, max: 160).text,
@@ -410,7 +512,7 @@ class BrainChain {
     );
 
     final unverified = <String>[];
-    var what = plain.what, matters = plain.matters, next = plain.next;
+    var what = compose(groups, situation.title), matters = plain.matters, next = plain.next;
     if (w != null) {
       final kept = <String>[];
       for (final s in BrainText.sentences(w.what).take(5)) {
@@ -430,12 +532,23 @@ class BrainChain {
         stats.notes.add('crítica: ${kept[i]}');
       }
       final good = [for (final (i, s) in kept.indexed) if (!bad.contains(i)) s];
-      if (good.isNotEmpty) {
-        what = good.take(4).join(' ');
+      // Vale si no se deja a ninguna parte: o salen todas las que discuten o
+      // se usa el resumen del código, que las trata igual.
+      final text = good.take(5).join(' ');
+      final must = {
+        for (final g in groups)
+          if (Seal.judge(g).$1 != ClaimStanding.proven)
+            for (final c in g.claims) if (Sides.known(c.side) && c.note.interested) c.side,
+      };
+      final missing = [for (final x in must) if (!Sides.mentioned(x, text)) x];
+      if (good.length >= 2 && (missing.isEmpty || must.length > 3 && missing.length <= must.length ~/ 3)) {
+        what = text;
         stats.wroteByAi = true;
+      } else {
+        stats.notes.add('se usa el resumen del código (faltan: ${missing.join(', ')})');
       }
       bool ok(String s) => s.isNotEmpty && fault(s, groups, given) == null;
-      if (ok(w.matters)) matters = BrainText.dot(w.matters);
+      if (situation.impact.isNotEmpty && ok(w.matters)) matters = BrainText.dot(w.matters);
       final paths = [for (final s in w.next) if (ok(s) && !_certain.hasMatch(NewsDesk.fold(s))) s];
       if (paths.isNotEmpty) next = paths;
     }

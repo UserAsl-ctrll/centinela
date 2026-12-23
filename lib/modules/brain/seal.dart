@@ -1,6 +1,7 @@
 import '../../core/brain.dart';
 import '../../core/news.dart';
 import '../../core/situation.dart';
+import 'sides.dart';
 
 /// Lo que se sabe de una fuente antes de leerla.
 class SourceNote {
@@ -91,6 +92,9 @@ abstract final class Seal {
     final n = c.note;
     final f = NewsDesk.fold(n.text);
     if (n.interested || n.kind.cheap) return c.denies ? 0 : (_admits.hasMatch(NewsDesk.fold('${c.quote} ${c.text}')) ? 2 : 0);
+    // Lo que alega una parte y recoge un documento oficial sigue siendo su
+    // palabra.
+    if (c.denies && c.side != 'Lo publicado' && !Sides.institution(c.side)) return 0;
     if (n.kind == EvidenceKind.official && _verdict.hasMatch(f)) return 4;
     if (n.kind == EvidenceKind.measurement) return 3;
     if (n.kind == EvidenceKind.official) return _charge.hasMatch(f) ? 2 : 3;

@@ -100,7 +100,7 @@ class Rig {
 
 const ready = AiModelState(status: AiModelStatus.ready);
 const absent = AiModelState(status: AiModelStatus.absent);
-const both = {'qwen3.5-2b': ready, 'embeddinggemma-270m': ready};
+const both = {BrainPlan.strong: ready, 'embeddinggemma-270m': ready};
 
 Situation sit(DateTime at, {ActionTier tier = ActionTier.watch, int version = 1}) => Situation(
   id: 's1',
@@ -133,19 +133,19 @@ void main() {
   test('activar descarga todo de seguido, con un solo progreso y sin nombres', () async {
     final r = Rig();
     await r.start();
-    r.ai({'qwen3.5-2b': absent, 'embeddinggemma-270m': absent});
+    r.ai({BrainPlan.strong: absent, 'embeddinggemma-270m': absent});
     await r.settle();
     expect(r.all<BrainState>().last.phase, BrainPhase.off);
     expect(r.all<BrainState>().last.downloadBytes, greaterThan(2000000000));
     r.bus.publish(BrainActivate(source: 'ui', at: r.now));
     await r.settle();
     expect(r.all<AiInstallRequest>().single.modelId, 'embeddinggemma-270m');
-    r.ai({'qwen3.5-2b': absent, 'embeddinggemma-270m': const AiModelState(status: AiModelStatus.downloading, progress: 50)});
+    r.ai({BrainPlan.strong: absent, 'embeddinggemma-270m': const AiModelState(status: AiModelStatus.downloading, progress: 50)});
     await r.settle();
-    r.ai({'qwen3.5-2b': absent, 'embeddinggemma-270m': ready});
+    r.ai({BrainPlan.strong: absent, 'embeddinggemma-270m': ready});
     await r.settle();
-    expect(r.all<AiInstallRequest>().last.modelId, 'qwen3.5-2b');
-    r.ai({'qwen3.5-2b': const AiModelState(status: AiModelStatus.downloading, progress: 50), 'embeddinggemma-270m': ready});
+    expect(r.all<AiInstallRequest>().last.modelId, BrainPlan.strong);
+    r.ai({BrainPlan.strong: const AiModelState(status: AiModelStatus.downloading, progress: 50), 'embeddinggemma-270m': ready});
     await r.settle();
     expect(r.all<BrainState>().last.progress, inInclusiveRange(50, 60));
     r.ai(both);
@@ -162,11 +162,11 @@ void main() {
   test('si se corta la descarga lo dice claro y sigue sola', () async {
     final r = Rig();
     await r.start();
-    r.ai({'qwen3.5-2b': absent, 'embeddinggemma-270m': ready});
+    r.ai({BrainPlan.strong: absent, 'embeddinggemma-270m': ready});
     await r.settle();
     r.bus.publish(BrainActivate(source: 'ui', at: r.now));
     await r.settle();
-    r.ai({'qwen3.5-2b': const AiModelState(status: AiModelStatus.error, error: 'SocketException: Connection reset'), 'embeddinggemma-270m': ready});
+    r.ai({BrainPlan.strong: const AiModelState(status: AiModelStatus.error, error: 'SocketException: Connection reset'), 'embeddinggemma-270m': ready});
     await r.settle();
     expect(r.all<BrainState>().last.phase, BrainPhase.failed);
     expect(r.all<BrainState>().last.line, contains('Sigue sola'));
@@ -181,7 +181,7 @@ void main() {
   test('sin wifi no gasta datos si no se le ha dicho', () async {
     final r = Rig(wifi: false);
     await r.start();
-    r.ai({'qwen3.5-2b': absent, 'embeddinggemma-270m': absent});
+    r.ai({BrainPlan.strong: absent, 'embeddinggemma-270m': absent});
     r.bus.publish(BrainActivate(source: 'ui', at: r.now));
     await r.settle();
     expect(r.all<AiInstallRequest>(), isEmpty);

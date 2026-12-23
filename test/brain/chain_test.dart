@@ -32,7 +32,7 @@ SourceNote note(String id, String title, {EvidenceKind kind = EvidenceKind.press
   interested: interested,
 );
 
-ClaimGroup group(List<(String, SourceNote)> l) => ClaimGroup([for (final (s, n) in l) SourceClaim(side: s, text: n.title, note: n)]);
+ClaimGroup claims(List<(String, SourceNote)> l) => ClaimGroup([for (final (s, n) in l) SourceClaim(side: s, text: n.title, note: n)]);
 
 Situation situation(List<SourceNote> notes, {ActionTier tier = ActionTier.watch}) => Situation(
   id: 's1',
@@ -50,16 +50,16 @@ Situation situation(List<SourceNote> notes, {ActionTier tier = ActionTier.watch}
 void main() {
   group('el sello lo pone el código', () {
     test('una parte interesada sola no prueba nada', () {
-      expect(Seal.judge(group([('Rusia', note('a', 'Rusia dice que fue otro', kind: EvidenceKind.words, interested: true))])).$1, ClaimStanding.unproven);
+      expect(Seal.judge(claims([('Rusia', note('a', 'Rusia dice que fue otro', kind: EvidenceKind.words, interested: true))])).$1, ClaimStanding.unproven);
     });
 
     test('sentencia: probado; acusación formal: solo en parte', () {
-      expect(Seal.judge(group([('Tribunal', note('a', 'The court ruled that it was a missile', kind: EvidenceKind.official))])).$1, ClaimStanding.proven);
-      expect(Seal.judge(group([('Fiscalía', note('a', 'La fiscalía acusa a un exoficial', kind: EvidenceKind.official))])).$1, ClaimStanding.partly);
+      expect(Seal.judge(claims([('Tribunal', note('a', 'The court ruled that it was a missile', kind: EvidenceKind.official))])).$1, ClaimStanding.proven);
+      expect(Seal.judge(claims([('Fiscalía', note('a', 'La fiscalía acusa a un exoficial', kind: EvidenceKind.official))])).$1, ClaimStanding.partly);
     });
 
     test('lo que dicen partes enfrentadas queda probado', () {
-      final g = group([
+      final g = claims([
         ('Rusia', note('a', 'El puente está cerrado', kind: EvidenceKind.words, interested: true)),
         ('Ucrania', note('b', 'El puente está cerrado', kind: EvidenceKind.words, interested: true)),
       ]);
@@ -67,8 +67,8 @@ void main() {
     });
 
     test('palabras contra una medición: las pruebas lo contradicen', () {
-      final a = group([('X', note('a', 'No hubo explosión', kind: EvidenceKind.words, interested: true))]);
-      final b = group([('Red sísmica', note('b', 'Los sismógrafos registran una explosión', kind: EvidenceKind.measurement))]);
+      final a = claims([('X', note('a', 'No hubo explosión', kind: EvidenceKind.words, interested: true))]);
+      final b = claims([('Red sísmica', note('b', 'Los sismógrafos registran una explosión', kind: EvidenceKind.measurement))]);
       a.clashes.add(b);
       b.clashes.add(a);
       expect(Seal.judge(a).$1, ClaimStanding.contradicted);
@@ -78,9 +78,9 @@ void main() {
     test('espejo: cambiar los nombres no cambia ningún sello', () {
       for (final (x, y) in [('Rusia', 'Ucrania'), ('Estados Unidos', 'China'), ('Israel', 'Irán')]) {
         List<ClaimStanding> run(String p, String q) {
-          final a = group([(p, note('a', '$p acusa a $q del ataque', kind: EvidenceKind.words, interested: true, side: p))]);
-          final b = group([(q, note('b', '$q lo niega', kind: EvidenceKind.words, interested: true, side: q))]);
-          final c = group([('Tribunal', note('c', 'The court found $q responsible', kind: EvidenceKind.official))]);
+          final a = claims([(p, note('a', '$p acusa a $q del ataque', kind: EvidenceKind.words, interested: true, side: p))]);
+          final b = claims([(q, note('b', '$q lo niega', kind: EvidenceKind.words, interested: true, side: q))]);
+          final c = claims([('Tribunal', note('c', 'The court found $q responsible', kind: EvidenceKind.official))]);
           a.clashes.add(b);
           b.clashes.addAll([a, c]);
           c.clashes.add(b);

@@ -179,6 +179,9 @@ class AiModule implements SurvivalModule {
         }
       }
     }
+    // El de visión también escribe, y mejor que los demás (medido en
+    // docs/INTELIGENCIA.md): si está, el análisis es suyo.
+    if (_active[AiTask.vision] == AiCatalog.visionModel) _active[AiTask.intel] = AiCatalog.visionModel;
   }
 
   Future<void> _useSearchModel() async {
