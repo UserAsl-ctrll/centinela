@@ -97,16 +97,19 @@ void feed(WatchStore s, DateTime t, Map<int, int> high) {
 
 class Bench {
   Bench(this.store, {CbrnPart? part, GeoPoint? here}) : part = part ?? CbrnPart() {
+    // El tablero primero: escucha el bus desde que nace.
+    board = Blackboard(bus);
     if (here != null) bus.publish(LocationFix(source: 't', at: now, point: here, accuracyM: 50));
   }
   final WatchStore store;
   final CbrnPart part;
   final bus = EventBus();
-  late final Blackboard board = Blackboard(bus);
+  late final Blackboard board;
   final events = <AppEvent>[];
 
   Future<CbrnBoard> run(DateTime t) async {
     events.clear();
+    await Future<void>.delayed(Duration.zero);
     await part.analyze(
       WatchRun(now: t, store: store, home: 'BE', board: board, publish: events.add, alert: (_) => fail('esta parte no avisa sola')),
     );
