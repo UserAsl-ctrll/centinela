@@ -118,7 +118,26 @@ class Alert extends AppEvent {
     required this.title,
     required this.body,
     this.confidence = 1.0,
+    this.why = const [],
+    this.official = false,
+    this.origins = 1,
+    this.country,
+    this.bypass = false,
   });
+
+  /// En qué se basa, con sus fuentes.
+  final List<String> why;
+
+  /// Lo dice una fuente oficial.
+  final bool official;
+
+  /// Orígenes independientes que lo sostienen.
+  final int origins;
+  final String? country;
+
+  /// Seguridad inmediata (SOS, batería crítica, caída): suena siempre, sin
+  /// cupo ni espera.
+  final bool bypass;
   final String ruleId;
   final AlertLevel level;
   final String title;
