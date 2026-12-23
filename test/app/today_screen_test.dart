@@ -90,6 +90,9 @@ void main() {
   testWidgets('al filtrar la capa química y nuclear aparece su pantalla; en las demás, no', (tester) async {
     await open(tester, board: SituationDemo.board(now));
     expect(find.text('Radiación y riesgo químico'), findsNothing);
+    // La fila de capas se desliza: esta queda fuera de la vista.
+    await tester.ensureVisible(find.byKey(const ValueKey('capa:cbrn')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('capa:cbrn')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Radiación cerca de ti: sin datos'), findsOneWidget);

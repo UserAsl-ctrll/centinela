@@ -1,5 +1,5 @@
-import 'package:centinela/app/screens/cbrn_screen.dart';
 import 'package:centinela/app/screens/accuracy_screen.dart';
+import 'package:centinela/app/screens/cbrn_screen.dart';
 import 'package:centinela/app/screens/prepare_screen.dart';
 import 'package:centinela/app/screens/quick_settings_screen.dart';
 import 'package:centinela/app/screens/situation_screen.dart';
