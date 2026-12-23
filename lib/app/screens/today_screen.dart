@@ -390,7 +390,7 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
             icon: Icons.fact_check_outlined,
             title: '¿Acierta Centinela?',
             detail: 'Avisos y pronósticos, con sus fallos a la vista.',
-            onTap: () => AccuracyScreen.open(context, board: _board, now: widget.now),
+            onTap: () => AccuracyScreen.open(context, board: _board, bus: _bus, now: widget.now),
           ),
           LinkRow(
             icon: Icons.newspaper_rounded,

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/blackboard.dart';
+import '../../core/event_bus.dart';
 import '../../core/rule_quality.dart';
 import '../../core/situation.dart';
 import '../../core/today.dart';
@@ -14,12 +15,21 @@ import 'watch_cases.dart';
 /// «¿Acierta Centinela?»: los avisos que sonaron, los pronósticos y sus notas,
 /// con los errores más grandes a la vista. Y lo que la app no puede hacer.
 class AccuracyScreen extends StatefulWidget {
-  const AccuracyScreen({super.key, required this.board, this.now = DateTime.now});
+  const AccuracyScreen({super.key, required this.board, this.bus, this.now = DateTime.now});
   final Blackboard board;
+
+  /// Para contestar los pronósticos que la app no sabe comprobar sola.
+  final EventBus? bus;
   final DateTime Function() now;
 
-  static Future<void> open(BuildContext context, {required Blackboard board, DateTime Function() now = DateTime.now}) =>
-      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => AccuracyScreen(board: board, now: now)));
+  static Future<void> open(
+    BuildContext context, {
+    required Blackboard board,
+    EventBus? bus,
+    DateTime Function() now = DateTime.now,
+  }) => Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => AccuracyScreen(board: board, bus: bus, now: now)));
 
   @override
   State<AccuracyScreen> createState() => _AccuracyScreenState();
@@ -185,8 +195,9 @@ class _AccuracyScreenState extends State<AccuracyScreen> {
           ),
         ),
         if (waiting.isNotEmpty) ...[
-          const BlockTitle('Vencidos por comprobar'),
-          for (final f in waiting.take(5)) _forecast(f.question, 'La app no puede comprobarlo sola. Si nadie lo hace, se anula.'),
+          const BlockTitle('¿Pasó esto?'),
+          const BlockNote('La app no puede comprobarlo sola. Contesta solo si lo sabes: si no, se anula y no cuenta.'),
+          for (final f in waiting.take(5)) _forecast(f.question, f.criterion, actions: _answers(f)),
         ],
         const BlockTitle('Los errores más grandes'),
         if (worst.isEmpty) const BlockNote('Todavía no hay ninguno comprobado.'),
@@ -230,7 +241,22 @@ class _AccuracyScreenState extends State<AccuracyScreen> {
 
   static double _miss(Forecast f) => (f.p - (f.outcome! ? 1 : 0)).abs();
 
-  Widget _forecast(String question, String text) => Padding(
+  /// «No lo sé» no hace falta: sin respuesta se anula solo.
+  Widget? _answers(Forecast f) {
+    final bus = widget.bus;
+    if (bus == null) return null;
+    void say(bool happened) =>
+        bus.publish(ResolveForecast(source: 'ui', at: widget.now(), id: f.id, happened: happened));
+    return Wrap(
+      spacing: 8,
+      children: [
+        OutlinedButton(onPressed: () => say(true), child: const Text('Sí, pasó')),
+        OutlinedButton(onPressed: () => say(false), child: const Text('No pasó')),
+      ],
+    );
+  }
+
+  Widget _forecast(String question, String text, {Widget? actions}) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: SizedBox(
       width: double.infinity,
@@ -242,6 +268,7 @@ class _AccuracyScreenState extends State<AccuracyScreen> {
             Text(question, style: Txt.body.copyWith(fontSize: 15)),
             const SizedBox(height: 4),
             Text(text, style: Txt.bodySoft),
+            if (actions != null) ...[const SizedBox(height: 8), actions],
           ],
         ),
       ),

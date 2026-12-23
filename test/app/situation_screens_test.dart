@@ -189,6 +189,32 @@ void main() {
     expect(find.textContaining('Equivocado: Lo desmintió la operadora.'), findsOneWidget, reason: 'los fallos se enseñan');
   });
 
+  testWidgets('¿pasó esto?: lo que la app no sabe comprobar lo contesta la persona', (tester) async {
+    final host = await open(tester, (h) => AccuracyScreen(board: h.blackboard, bus: h.bus, now: () => now), events: [
+      ForecastBook(
+        source: 't',
+        at: now,
+        all: [
+          Forecast(
+            id: 'f1',
+            question: '¿Cerrará un aeropuerto belga por drones?',
+            criterion: 'Sí, si lo confirma Skeyes.',
+            refClass: 'drones',
+            createdAt: now.subtract(const Duration(days: 31)),
+            resolveBy: now.subtract(const Duration(days: 1)),
+            history: [(at: now.subtract(const Duration(days: 31)), p: 0.2)],
+          ),
+        ],
+      ),
+    ]);
+    final said = <ResolveForecast>[];
+    host.bus.on<ResolveForecast>().listen(said.add);
+    expect(find.text('Sí, si lo confirma Skeyes.'), findsOneWidget);
+    await tester.tap(find.text('No pasó'));
+    await tester.pump();
+    expect((said.single.id, said.single.happened), ('f1', false));
+  });
+
   testWidgets('ajustes rápidos: capas, cupo y hora se publican y se guardan', (tester) async {
     final host = await open(tester, (h) => QuickSettingsScreen(host: h, now: () => now));
     expect(find.text('Bélgica'), findsOneWidget);
