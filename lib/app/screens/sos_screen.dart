@@ -260,13 +260,20 @@ class _SosHoldButtonState extends State<SosHoldButton> with SingleTickerProvider
                     children: [
                       Icon(Icons.notifications_active_rounded, size: 52, color: Colors.white),
                       SizedBox(height: 6),
-                      Text(
-                        'Pedir ayuda',
-                        style: TextStyle(
-                          fontFamily: Ui.font,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                      // El círculo no crece: con letra grande, el texto se ajusta a él.
+                      SizedBox(
+                        width: 140,
+                        height: 32,
+                        child: FittedBox(
+                          child: Text(
+                            'Pedir ayuda',
+                            style: TextStyle(
+                              fontFamily: Ui.font,
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
                     ],
@@ -466,6 +473,8 @@ class _ReadyCard extends StatelessWidget {
 
     // Lo que impide que funcione y lo que solo lo mejora van aparte.
     final must = <Widget>[
+      if (s.settings.texted.isEmpty)
+        const _Need(title: 'Alguien a quien avisar', why: 'Añade un contacto aquí abajo. Sin nadie, solo se abre el teléfono.'),
       if (!can.telephony)
         const _Need(title: 'Este móvil no puede enviar SMS', why: 'Solo se abrirá el teléfono y WhatsApp.')
       else if (!can.sim)

@@ -123,7 +123,7 @@ class SosChannel(private val ctx: Context, messenger: BinaryMessenger) {
             .put("sim", ctx.getSystemService(TelephonyManager::class.java).simState == TelephonyManager.SIM_STATE_READY)
             .put("locationOn", ctx.getSystemService(LocationManager::class.java).isLocationEnabled)
             .put("battery", ctx.getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(ctx.packageName))
-            .put("whatsapp", SosActivity.WHATSAPPS.any { installed(it) })
+            .put("whatsapp", SosActivity.whatsappPackage(ctx) != null)
             .put("widget", widgets() > 0)
             .put("number", SosStore.emergencyNumber(ctx))
         return JSONObject()
@@ -136,13 +136,6 @@ class SosChannel(private val ctx: Context, messenger: BinaryMessenger) {
     private fun widgets(): Int = AppWidgetManager.getInstance(ctx)?.let { m ->
         listOf(SosWidget::class.java, SosWidgetWide::class.java).sumOf { m.getAppWidgetIds(ComponentName(ctx, it)).size }
     } ?: 0
-
-    private fun installed(p: String) = try {
-        ctx.packageManager.getPackageInfo(p, 0)
-        true
-    } catch (_: PackageManager.NameNotFoundException) {
-        false
-    }
 
     private fun normalize(raw: String): String? = normalize(ctx, raw)
 
