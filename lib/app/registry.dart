@@ -53,14 +53,11 @@ List<SurvivalModule> buildModules() {
   return [
     // El único que decide qué llega a la persona y qué suena.
     DeskModule(store: PrefsStore()),
-<<<<<<< HEAD
     // Junta todas las capas en unas pocas situaciones estratégicas. Antes que
     // las que recogen: enseña al momento lo último que se sabía.
     SituationModule(store: PrefsStore()),
-=======
     // El libro de pronósticos, antes que quien los hace: no se pierde ninguno.
     ForecastModule(store: PrefsStore()),
->>>>>>> ea375af00e1af997bc777c4c2ebffb6ea2d41c78
     IntelModule(),
     WatchModule(
       parts: [
