@@ -31,6 +31,30 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        Vigil.screenVisible = true
+    }
+
+    /**
+     * Con la app delante, Android deja arrancar el servicio siempre: si estaba
+     * parado vuelve, y si arrancó solo al encender el móvil recupera la ubicación.
+     */
+    override fun onResume() {
+        super.onResume()
+        if (!Vigil.wanted(this)) return
+        try {
+            Vigil.start(this)
+        } catch (_: Exception) {
+            Notifications.askToOpen(this)
+        }
+    }
+
+    override fun onStop() {
+        Vigil.screenVisible = false
+        super.onStop()
+    }
+
     /** El motor sobrevive a la actividad: soltamos el canal para no retenerla. */
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "centinela/activity").setMethodCallHandler(null)

@@ -1,7 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math';
 
 import '../../core/events.dart';
+import '../../core/key_value_store.dart';
 import '../../core/module.dart';
 import '../../core/translate.dart';
 import '../../core/watch.dart';
@@ -38,14 +40,22 @@ class WatchModule implements SurvivalModule {
     this.saveEvery = const Duration(minutes: 10),
     this.parallel = 8,
     this.autoStart = true,
+    this.cycleCap = maxCycle,
+    KeyValueStore? marks,
     Translator? translator,
   }) : net = net ?? HttpWatchNet(),
        disk = disk ?? MemoryWatchDisk(),
+       marks = marks ?? MemoryStore(),
        translate = translator == null ? null : TranslateStep(translator);
 
   final List<WatchPart> parts;
   final WatchNet net;
   final WatchDisk disk;
+
+  /// Las marcas de «ya avisado», aparte del estado grande (que se guarda cada
+  /// [saveEvery]): estas van al momento, para que un cierre no repita avisos.
+  final KeyValueStore marks;
+  static const _marksKey = 'watch.alerted.v1';
   final WatchKeys keys;
   final String home;
 
@@ -78,12 +88,21 @@ class WatchModule implements SurvivalModule {
     store: store,
     publish: (e) => _ctx.bus.publish(e),
     source: id,
+    onMark: _saveMarks,
     render: translate == null ? null : (t) => _ctx.blackboard.latest<TranslationBook>()?.render(t).text ?? t,
   );
   final _subs = <StreamSubscription<dynamic>>[];
   Timer? _timer;
   bool _running = false;
   DateTime? _saved;
+
+  /// Número de la vuelta en curso. Una vuelta que se pasó de [maxCycle] sigue
+  /// viva por detrás (Dart no puede cortarla), pero ya no es la suya: ni
+  /// publica, ni avisa, ni guarda encima de la nueva.
+  int _gen = 0;
+
+  /// Qué piezas del análisis fallan ahora (van en la salud).
+  final _broken = <String, SourceHealth>{};
 
   List<Collector> get collectors => [for (final p in parts) ...p.collectors];
 
@@ -96,10 +115,14 @@ class WatchModule implements SurvivalModule {
     try {
       final b = await disk.read();
       if (b != null) store = WatchStore.decode(b);
-    } catch (_) {}
+    } catch (e) {
+      _trouble('memoria', e);
+    }
+    await _loadMarks();
     translate?.start(ctx, () => store);
     translate?.onIdle = save;
     _subs
+      ..add(ctx.bus.on<VigilTick>().where((_) => autoStart).listen((_) => unawaited(cycle())))
       ..add(ctx.bus.on<WatchRefresh>().listen((e) => unawaited(cycle(force: true, full: e.full))))
       ..add(
         ctx.bus.on<WatchVigilance>().listen((e) {
@@ -121,7 +144,7 @@ class WatchModule implements SurvivalModule {
       l.attach(WatchListenContext(bus: ctx.bus, readStore: () => store, net: net, now: ctx.now));
     }
     // Lo guardado, al momento (sin esperar a la red).
-    await _analyze(const [], full: false);
+    await _analyze(const [], full: false, gen: _gen);
     _publishHealth();
     if (autoStart) {
       _timer = Timer.periodic(tick, (_) => unawaited(cycle()));
@@ -151,6 +174,9 @@ class WatchModule implements SurvivalModule {
   /// sola vuelta colgada dejaba antes el vigía parado hasta reiniciar la app.
   static const maxCycle = Duration(minutes: 12);
 
+  /// El tope que se aplica (más corto en pruebas).
+  final Duration cycleCap;
+
   /// Cada cuánto se analiza lo llegado mientras la vuelta sigue.
   static const partialEvery = Duration(seconds: 20);
 
@@ -165,16 +191,36 @@ class WatchModule implements SurvivalModule {
   Future<void> cycle({bool force = false, bool full = false}) async {
     if (_running) return;
     _running = true;
+    final gen = ++_gen;
+    var worked = false;
     try {
-      await _cycle(force: force, full: full).timeout(maxCycle);
+      await _cycle(
+        force: force,
+        full: full,
+        gen: gen,
+        onWork: () {
+          worked = true;
+          _ctx.bus.publish(VigilWork(source: id, at: _ctx.now(), busy: true));
+        },
+      ).timeout(cycleCap);
+      _broken.remove('vuelta');
     } on TimeoutException {
       _stuck++;
+      _trouble('vuelta', 'La vuelta pasó de ${cycleCap.inMinutes} minutos y se cortó.');
     } finally {
+      // La vieja, si sigue viva, deja de contar desde ya.
+      if (_gen == gen) _gen++;
       _running = false;
+      if (worked) _ctx.bus.publish(VigilWork(source: id, at: _ctx.now(), busy: false));
     }
   }
 
-  Future<void> _cycle({required bool force, required bool full}) async {
+  Future<void> _cycle({
+    required bool force,
+    required bool full,
+    required int gen,
+    required void Function() onWork,
+  }) async {
     final now = _ctx.now();
     final due = [
       for (final c in collectors)
@@ -189,13 +235,16 @@ class WatchModule implements SurvivalModule {
       final s = a.speed.index.compareTo(b.speed.index);
       return s != 0 ? s : order[a]!.compareTo(order[b]!);
     });
+    if (due.isNotEmpty) onWork();
+    final before = {for (final c in due) c.id: store.health[c.id]?.failures ?? 0};
     final k = due.isEmpty ? const <String, String>{} : await keys.read();
     final fresh = <Observation>[];
     final sw = Stopwatch()..start();
     var shown = false;
     for (var i = 0; i < due.length; i += parallel) {
       final batch = due.sublist(i, min(i + parallel, due.length));
-      final got = await Future.wait([for (final c in batch) _collect(c, now, k)]);
+      final got = await Future.wait([for (final c in batch) _collect(c, now, k, gen)]);
+      if (gen != _gen) return;
       for (final g in got) {
         fresh.addAll(store.add(g));
       }
@@ -212,13 +261,18 @@ class WatchModule implements SurvivalModule {
         fresh.clear();
         // Se enseña tal cual y se traduce por detrás: la traducción entra en
         // la pantalla en cuanto está, sin retrasar la noticia.
-        await _analyze(part, full: false);
+        await _analyze(part, full: false, gen: gen);
+        if (gen != _gen) return;
         translate?.afterCycle();
         await save();
+        if (gen != _gen) return;
       }
     }
     final ready = translate == null ? fresh : await translate!.fresh(fresh);
-    await _analyze(ready, full: full);
+    if (gen != _gen) return;
+    await _analyze(ready, full: full, gen: gen);
+    if (gen != _gen) return;
+    _forgiveOffline(due, before);
     store.prune(now);
     _publishHealth();
     translate?.afterCycle();
@@ -227,12 +281,33 @@ class WatchModule implements SurvivalModule {
     }
   }
 
-  Future<List<Observation>> _collect(Collector c, DateTime now, Map<String, String> k) async {
+  /// Si en una vuelta no contesta nadie, lo que falta es internet: que las
+  /// fuentes no carguen con la culpa. Antes, tras unas horas sin red, cada una
+  /// esperaba hasta un día entero para volver a probar.
+  void _forgiveOffline(List<Collector> due, Map<String, int> before) {
+    if (due.length < 3 || due.any((c) => (store.health[c.id]?.failures ?? 0) == 0)) return;
+    for (final c in due) {
+      final h = store.health[c.id];
+      if (h == null) continue;
+      store.health[c.id] = SourceHealth(
+        sourceId: h.sourceId,
+        lastOk: h.lastOk,
+        lastTry: h.lastTry,
+        lastError: h.lastError,
+        failures: min(before[c.id] ?? 0, 1),
+        observations24h: h.observations24h,
+        every: h.every,
+      );
+    }
+  }
+
+  Future<List<Observation>> _collect(Collector c, DateTime now, Map<String, String> k, int gen) async {
     final prev = store.health[c.id];
     try {
       final got = await c
           .collect(CollectContext(net: net, now: now, store: store, home: home, keys: k))
           .timeout(collectTimeout);
+      if (gen != _gen) return const [];
       final day = now.subtract(const Duration(hours: 24));
       store.health[c.id] = SourceHealth(
         sourceId: c.id,
@@ -240,9 +315,11 @@ class WatchModule implements SurvivalModule {
         lastTry: now,
         failures: 0,
         observations24h: got.where((o) => o.at.isAfter(day)).length,
+        every: c.speed.every,
       );
       return got;
     } catch (e) {
+      if (gen != _gen) return const [];
       store.health[c.id] = SourceHealth(
         sourceId: c.id,
         lastOk: prev?.lastOk,
@@ -250,27 +327,48 @@ class WatchModule implements SurvivalModule {
         lastError: e is TimeoutException ? 'Tiempo agotado' : '$e',
         failures: (prev?.failures ?? 0) + 1,
         observations24h: prev?.observations24h ?? 0,
+        every: c.speed.every,
       );
       return const [];
     }
   }
 
-  Future<void> _analyze(List<Observation> fresh, {required bool full}) async {
+  /// Apunta que una pieza falla, para que se vea en la salud.
+  void _trouble(String part, Object error) {
+    final prev = _broken[part];
+    _broken[part] = SourceHealth(
+      sourceId: part,
+      lastTry: _ctx.now(),
+      lastOk: prev?.lastOk,
+      lastError: '$error',
+      failures: (prev?.failures ?? 0) + 1,
+    );
+  }
+
+  Future<void> _analyze(List<Observation> fresh, {required bool full, required int gen}) async {
     final run = WatchRun(
       now: _ctx.now(),
       store: store,
       home: home,
       board: _ctx.blackboard,
-      publish: _ctx.bus.publish,
-      alert: (a) => desk.propose(a),
+      // Una vuelta caducada puede seguir calculando, pero no hablar.
+      publish: (e) {
+        if (gen == _gen) _ctx.bus.publish(e);
+      },
+      alert: (a) {
+        if (gen == _gen) desk.propose(a);
+      },
       fresh: fresh,
       full: full,
     );
     for (final p in parts) {
+      if (gen != _gen) return;
       try {
         await p.analyze(run);
-      } catch (_) {
-        // Una parte que falla no tumba a las demás.
+        _broken.remove(p.id);
+      } catch (e) {
+        // Una parte que falla no tumba a las demás, pero deja rastro.
+        _trouble(p.id, e);
       }
     }
   }
@@ -282,6 +380,7 @@ class WatchModule implements SurvivalModule {
       sources: [for (final c in collectors) ...c.sources],
       health: Map.of(store.health),
       notes: {for (final e in SourceRoutes.read(store).entries) e.key: e.value.describe()},
+      parts: Map.of(_broken),
     ),
   );
 
@@ -290,7 +389,44 @@ class WatchModule implements SurvivalModule {
       translate?.persist();
       await disk.write(store.encode());
       _saved = _ctx.now();
-    } catch (_) {}
+      _broken.remove('guardar');
+    } catch (e) {
+      _trouble('guardar', e);
+    }
+  }
+
+  /// Escrituras en fila: la última marca es la que queda.
+  Future<void> _marking = Future.value();
+
+  void _saveMarks() {
+    final json = jsonEncode({
+      for (final e in store.alerted.entries) e.key: {'l': e.value.level, 'at': e.value.at.toIso8601String()},
+    });
+    _marking = _marking.then((_) async {
+      // Primero que el mostrador lo reciba y lo guarde: si la app se cierra
+      // justo aquí, es mejor repetir (él quita repetidos) que perder.
+      await Future<void>.delayed(Duration.zero);
+      try {
+        await marks.write(_marksKey, json).timeout(const Duration(seconds: 5));
+      } catch (e) {
+        _trouble('marcas de avisos', e);
+      }
+    });
+  }
+
+  Future<void> _loadMarks() async {
+    try {
+      final raw = await marks.read(_marksKey).timeout(const Duration(seconds: 5));
+      if (raw == null) return;
+      for (final e in (jsonDecode(raw) as Map<String, dynamic>).entries) {
+        final at = DateTime.tryParse('${(e.value as Map)['at']}');
+        final level = ((e.value as Map)['l'] as num?)?.toInt() ?? 0;
+        if (at == null || (store.alerted[e.key]?.level ?? -1) >= level) continue;
+        store.alerted[e.key] = (level: level, at: at);
+      }
+    } catch (e) {
+      _trouble('marcas de avisos', e);
+    }
   }
 
   @override
@@ -304,6 +440,7 @@ class WatchModule implements SurvivalModule {
       await l.detach();
     }
     await save();
+    await _marking;
     await translate?.stop();
   }
 }

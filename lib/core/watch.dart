@@ -556,7 +556,24 @@ class IntelAlert extends AppEvent {
     this.basis = const [],
     this.url,
     this.level = 0,
+    this.official = false,
+    this.origins = 1,
+    this.originKeys = const {},
+    this.country,
+    this.topic,
+    this.reach,
+    this.wordsOnly = false,
   });
+
+  /// Lo mismo que en [Alert]: con qué respaldo cuenta, para que el mostrador
+  /// decida si suena.
+  final bool official;
+  final int origins;
+  final Set<String> originKeys;
+  final String? country;
+  final String? topic;
+  final int? reach;
+  final bool wordsOnly;
 
   /// Para no repetir: misma clave y mismo nivel = no se vuelve a avisar.
   final String key;
@@ -587,7 +604,11 @@ class SourceHealth {
     this.lastError,
     this.failures = 0,
     this.observations24h = 0,
+    this.every,
   });
+
+  /// Cada cuánto se espera algo de ella (null: no se sabe).
+  final Duration? every;
   final String sourceId;
   final DateTime? lastOk;
   final DateTime? lastTry;
@@ -607,7 +628,12 @@ class SourceHealthReport extends AppEvent {
     required this.sources,
     required this.health,
     this.notes = const {},
+    this.parts = const {},
   });
+
+  /// Piezas del análisis que están fallando («news», «guardar»…), con su
+  /// error: un análisis roto no puede parecer calma. Vacío: todo bien.
+  final Map<String, SourceHealth> parts;
   final List<IntelSource> sources;
   final Map<String, SourceHealth> health;
 

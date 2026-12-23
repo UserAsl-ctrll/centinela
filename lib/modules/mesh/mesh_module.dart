@@ -713,9 +713,11 @@ class MeshModule implements SurvivalModule {
           source: id,
           at: now,
           ruleId: 'mesh:checkin',
-          level: AlertLevel.warning,
+          // Quedan diez minutos para un SOS automático: que se oiga de verdad.
+          level: AlertLevel.critical,
           title: 'Confirma que estás bien',
           body: 'Si no confirmas antes de las ${_clock(deadline)}, se enviará un SOS automático al grupo.',
+          bypass: true,
         ),
       );
     }
