@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sos_short">Emergencia</string>
+    <string name="sos_long">Pedir ayuda (se puede cancelar)</string>
+    <string name="sos_widget_desc">Abre una cuenta atrás y avisa a tus contactos con tu ubicación.</string>
+</resources>

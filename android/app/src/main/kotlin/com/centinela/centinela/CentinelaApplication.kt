@@ -2,6 +2,7 @@ package com.centinela.centinela
 
 import android.app.Application
 import android.content.Intent
+import com.centinela.centinela.sos.SosChannel
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -18,9 +19,13 @@ class CentinelaApplication : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // El botón de emergencia vive en su propio proceso (`:sos`) y no necesita
+        // a Flutter: allí no se carga, para que se abra al instante.
+        if (getProcessName() != packageName) return
         val engine = FlutterEngine(this)
         registerKeepAliveChannel(engine)
         Compass(this).register(engine.dartExecutor.binaryMessenger)
+        SosChannel(this, engine.dartExecutor.binaryMessenger)
         aware = WifiAwareMesh(this, engine.dartExecutor.binaryMessenger)
         engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())
         FlutterEngineCache.getInstance().put(ENGINE_ID, engine)
