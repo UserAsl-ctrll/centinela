@@ -58,6 +58,7 @@ def sanctioned(dart):
 def get(url, accept=ACCEPT, extra=None, timeout=15):
     """(estado, url final, cabeceras, bytes por el cable, cuerpo, segundos)"""
     t = time.time()
+    url = urllib.parse.quote(url, safe="%/:=&?~#+!$,;'@()*[]|")
     req = urllib.request.Request(url, headers={'User-Agent': UA, 'Accept': accept, 'Accept-Encoding': 'gzip', **(extra or {})})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
@@ -278,12 +279,19 @@ def probe(c, bad):
             if best and best['d14']:
                 break
     if not best or not best['d14']:
-        for u in [s for s in robots(c['site'])[1] if 'news' in s.lower()][:2]:
+        for u in [urllib.parse.urljoin(c['site'], s) for s in robots(c['site'])[1] if 'news' in s.lower()][:2]:
             r = attempt(u)
             if r and r['d14'] and r['wire'] < 400_000 and (best is None or r['d14'] > best['d14']):
                 best = r
                 break
     return {**{k: v for k, v in c.items() if k != 'feeds'}, 'tried': tried, **({'ok': True, **best} if best else {'ok': False})}
+
+
+def safe_probe(c, bad):
+    try:
+        return probe(c, bad)
+    except Exception as e:  # noqa: BLE001 - una rara no tumba la sonda
+        return {**{k: v for k, v in c.items() if k != 'feeds'}, 'ok': False, 'tried': [('', repr(e))]}
 
 
 def conditional(r):
@@ -304,7 +312,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     t = time.time()
     with cf.ThreadPoolExecutor(40) as ex:
-        res = list(ex.map(lambda c: probe(c, bad), cands))
+        res = list(ex.map(lambda c: safe_probe(c, bad), cands))
         print(f'primera pasada: {time.time() - t:.0f} s')
         time.sleep(60)
         list(ex.map(conditional, res))
