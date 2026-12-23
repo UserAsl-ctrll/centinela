@@ -1,3 +1,4 @@
+import 'package:centinela/app/screens/cbrn_screen.dart';
 import 'package:centinela/app/screens/today_screen.dart';
 import 'package:centinela/app/today_visit.dart';
 import 'package:centinela/app/ui/tokens.dart';
@@ -84,6 +85,20 @@ void main() {
     expect(find.text('Viendo'), findsNWidgets(SituationDomain.values.length));
     expect(find.text('1840 titulares leídos, 37 pasaron el filtro.'), findsOneWidget, reason: 'la prensa, en su pantalla aparte');
     expect(find.textContaining('112'), findsNothing);
+  });
+
+  testWidgets('al filtrar la capa química y nuclear aparece su pantalla; en las demás, no', (tester) async {
+    await open(tester, board: SituationDemo.board(now));
+    expect(find.text('Radiación y riesgo químico'), findsNothing);
+    // La fila de capas se desliza: esta queda fuera de la vista.
+    await tester.ensureVisible(find.byKey(const ValueKey('capa:cbrn')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('capa:cbrn')));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Radiación cerca de ti: sin datos'), findsOneWidget);
+    await tester.tap(find.text('Radiación y riesgo químico'));
+    await tester.pumpAndSettle();
+    expect(find.byType(CbrnScreen), findsOneWidget);
   });
 
   testWidgets('con capas a ciegas: dice cuáles y nunca «todo tranquilo»', (tester) async {

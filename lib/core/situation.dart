@@ -483,3 +483,40 @@ class ActionScore extends AppEvent {
   @override
   bool get keepHistory => false;
 }
+
+/// Una prueba suelta que aporta otra parte de la app (radiación, química,
+/// salud, energía…). El módulo de situaciones la une a lo que ya hay en ese
+/// lugar y esa capa; quien la publica no avisa por su cuenta.
+class StrategicSignal extends AppEvent {
+  const StrategicSignal({
+    required super.source,
+    required super.at,
+    required this.id,
+    required this.domain,
+    required this.evidence,
+    this.places = const {},
+    this.lat,
+    this.lon,
+    this.resolved = false,
+    this.headline,
+  });
+
+  /// Estable: la misma señal puesta al día lleva el mismo id.
+  final String id;
+  final SituationDomain domain;
+  final SituationEvidence evidence;
+
+  /// Códigos de país (ISO de dos letras).
+  final Set<String> places;
+  final double? lat;
+  final double? lon;
+
+  /// Ya pasó: la señal vuelve a lo normal.
+  final bool resolved;
+
+  /// Título propuesto si abre una situación por sí sola.
+  final String? headline;
+
+  @override
+  bool get keepHistory => true;
+}
