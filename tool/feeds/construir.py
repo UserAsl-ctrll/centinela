@@ -55,9 +55,42 @@ FUERA = {
     'cisa-news': 'repite CISA: avisos', 'certfr': 'cientos de avisos de programas; quedan sus alertas', 'incibe': 'cientos de avisos de programas',
     'cccs': 'cientos de avisos de programas', 'bsi': 'cientos de avisos de programas', 'ncsc-nl': 'cientos de avisos de programas', 'utilitydive': 'política interna',
     'eetimes': 'poco de lo que se busca', 'semieng': 'poco de lo que se busca', 'carbonbrief': 'divulgación', 'nature-news': 'investigación', 'flutrackers': 'foro',
+    'rfi-en': 'repite a otra del mismo dueño', 'franceinfo': 'repite a otra del mismo dueño', 'lecho': 'repite a otra del mismo dueño',
+    'nu': 'repite a otra del mismo dueño', 'bbc-ru': 'repite a otra del mismo dueño', 'defence24-en': 'repite a otra del mismo dueño',
+    'ynet': 'repite a otra del mismo dueño', 'bloomberg-mk': 'repite a otra del mismo dueño', 'volexity': 'repite a otra del mismo dueño',
+    'certfr-cti': 'repite a otra del mismo dueño',
+    'orf': 'ya hay bastante de ese país', 'rtp': 'ya hay bastante de ese país', 'sz': 'ya hay bastante de ese país',
+    'kyivpost': 'ya hay bastante de ese país', 'nv-ua': 'ya hay bastante de ese país', 'censor': 'ya hay bastante de ese país',
+    'unn': 'ya hay bastante de ese país', 'charter97': 'ya hay bastante de ese país', 'defensacom': 'ya hay bastante de ese país',
+    'esut': 'ya hay bastante de ese país', 'analisidifesa': 'ya hay bastante de ese país', 'bundesreg': 'ya hay bastante de ese país',
+    'smh': 'ya hay bastante de ese país', 'mainichi': 'ya hay bastante de ese país', 'philstar': 'ya hay bastante de ese país',
+    'inquirer': 'ya hay bastante de ese país', 'rnz': 'ya hay bastante de ese país', 'iraqinews': 'ya hay bastante de ese país',
+    'gulfbusiness': 'ya hay bastante de ese país', 'timesofoman': 'ya hay bastante de ese país', 'ng-ru': 'ya hay bastante de ese país',
+    'verstka': 'ya hay bastante de ese país', 'dakaractu': 'ya hay bastante de ese país', 'eswatini': 'ya hay bastante de ese país',
+    '14ymedio': 'ya hay bastante de ese país', 'stimson': 'ya hay bastante de ese país', 'smallwars': 'ya hay bastante de ese país',
+    'mwi': 'ya hay bastante de ese país', 'cepa': 'ya hay bastante de ese país', 'defensescoop': 'ya hay bastante de ese país',
+    'defenseone': 'ya hay bastante de ese país', 'gnw-fr': 'ya hay bastante de ese país', 'gnw-de': 'ya hay bastante de ese país',
+    'seatrade': 'ya hay bastante de ese país',
+    'navylookout': 'poco de lo que se busca', 'defence-blog': 'poco de lo que se busca', 'grandcontinent': 'poco de lo que se busca',
+    'gcsp': 'poco de lo que se busca', 'armadaint': 'poco de lo que se busca', 'iris-fr': 'poco de lo que se busca',
+    'dassault': 'poco de lo que se busca', 'bollore': 'poco de lo que se busca', 'nokia': 'poco de lo que se busca',
+    'biontech': 'poco de lo que se busca', 'eenews': 'poco de lo que se busca', 'ea-gb': 'poco de lo que se busca',
+    'totaltele': 'poco de lo que se busca', 'powertech': 'poco de lo que se busca', 'balkangreen': 'poco de lo que se busca',
+    'cleanenergywire': 'poco de lo que se busca', 'pvmag': 'poco de lo que se busca', 'voxeu': 'poco de lo que se busca',
+    'hellenicship': 'poco de lo que se busca', 'eba': 'poco de lo que se busca', 'severeweather': 'poco de lo que se busca',
+    'chinadigital': 'poco de lo que se busca', 'sinocism': 'poco de lo que se busca', 'supplychaindive': 'poco de lo que se busca',
+    'foodsafety': 'poco de lo que se busca', 'contagion': 'poco de lo que se busca', 'powermag': 'poco de lo que se busca',
+    'ogj': 'poco de lo que se busca', 'lightreading': 'poco de lo que se busca', 'gnw-pharma': 'poco de lo que se busca',
+    'timesca': 'poco de lo que se busca', 'astanatimes': 'poco de lo que se busca', 'navalgr': 'poco de lo que se busca',
+    'kun-uz': 'poco de lo que se busca', 'valor': 'poco de lo que se busca', 'naval-br': 'poco de lo que se busca',
+    'haitilibre': 'poco de lo que se busca', 'sixthtone': 'poco de lo que se busca',
+    'security-affairs': 'ya hay bastante ciber', 'infosecmag': 'ya hay bastante ciber', 'sophos': 'ya hay bastante ciber',
+    'arstechnica': 'ya hay bastante ciber', 'recordedfuture': 'ya hay bastante ciber', 'sentinellabs': 'ya hay bastante ciber',
     'sofiaglobe': 'ya sale Novinite', 'protothema': 'ya sale Kathimerini', 'rigzone': 'poco de lo que se busca',
 }
 IDIOMA = {'osw': 'pl', 'topwar': 'ru', 'mod-ua': 'uk', 'swp': 'de', 'paho': 'es', 'mfa-be': 'nl', 'luminus': 'nl', 'portrotterdam': 'nl'}
+# Pesan demasiado para mirarlas cada cuarto de hora.
+NIVEL = {'twz': 'normal', 'cisa-adv': 'normal', 'whitehouse': 'normal', 'yonhap': 'normal', 'cgtn': 'normal'}
 NOMBRE = {'oecd': 'OCDE (blog de economía)'}
 # Medios públicos con independencia de redacción: se dice quién los paga, pero
 # no se les trata como la voz de su gobierno. El mismo criterio para todos.
@@ -126,8 +159,8 @@ def main():
         pub = c['id'] in PUBLICOS
         x = {
             'id': c['id'], 'name': NOMBRE.get(c['id'], c['name']), 'url': r['feed'], 'web': c['site'], 'lang': IDIOMA.get(c['id'], c['lang']),
-            'bloc': c['bloc'], 'cc': c['cc'], 'type': c['type'], 'layers': c['layers'].split(','), 'rel': c['rel'], 'level': c['lvl'],
-            'lic': licencia({**c}), 'kb': max(1, round(r['wire'] / 1024)), 'c304': r.get('cond') == 304,
+            'bloc': c['bloc'], 'cc': c['cc'], 'type': c['type'], 'layers': c['layers'].split(','), 'rel': c['rel'], 'level': NIVEL.get(c['id'], c['lvl']),
+            'lic': licencia({**c}), 'kb': max(1, round(r['wire'] / 1024)), 'n': r['n'], 'c304': r.get('cond') == 304, 'top': bool(r.get('sorted')),
         }
         if c.get('owner'):
             x['owner'] = c['owner']

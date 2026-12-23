@@ -60,10 +60,10 @@ enum FeedMode {
   normal(36, 1),
 
   /// Datos móviles.
-  metered(15, 2),
+  metered(15, 3),
 
   /// Batería baja: solo lo importante, y más despacio.
-  saver(10, 4);
+  saver(10, 6);
 
   const FeedMode(this.megabytes, this.slower);
 
@@ -143,9 +143,9 @@ class FeedPoller {
 
   /// ¿Va por encima de lo que toca a esta hora? Se deja gastar una quinta
   /// parte de golpe: la primera vuelta del día se lo lleva casi todo entero.
-  bool _over(DateTime now, FeedMode mode) {
+  bool _over(DateTime now, int cap) {
     final part = 0.2 + 0.8 * (now.hour * 60 + now.minute) / 1440;
-    return _spent > mode.megabytes * 1024 * 1024 * part;
+    return _spent > cap * part;
   }
 
   /// El ritmo actual de una fuente.
@@ -157,13 +157,17 @@ class FeedPoller {
     }
     var t = base * (level == FeedLevel.critical && vigilant ? 1 : m.stretch);
     if (t > level.atMost) t = level.atMost;
-    if (level != FeedLevel.critical) t *= mode.slower;
-    if (level == FeedLevel.critical && mode == FeedMode.saver) t *= 2;
-    return t;
+    if (level != FeedLevel.critical) return t * mode.slower;
+    // La primera fila también afloja, pero menos.
+    return switch (mode) {
+      FeedMode.normal => t,
+      FeedMode.metered => vigilant ? t : t * 2,
+      FeedMode.saver => t * (vigilant ? 2 : 4),
+    };
   }
 
-  /// Las que tocan ahora: primero las de primera fila, luego las que más
-  /// llevan esperando, alternando bloques para que ninguno se quede atrás.
+  /// Las que tocan ahora: las que más llevan esperando primero, alternando
+  /// bloques para que ninguno se quede atrás.
   List<FeedSource> due(
     FeedCatalog all,
     WatchStore store,
@@ -171,12 +175,14 @@ class FeedPoller {
     required bool Function(FeedSource f) pick,
     FeedMode mode = FeedMode.normal,
     bool force = false,
+    bool vigilant = false,
   }) {
     _load(store);
     _today(now);
     if (!force && _quiet != null && now.isBefore(_quiet!)) return const [];
-    final over = _over(now, mode);
-    final cap = mode.megabytes * 1024 * 1024;
+    // En modo vigilancia (una crisis) se permite gastar el doble.
+    final cap = mode.megabytes * 1024 * 1024 * (vigilant ? 2 : 1);
+    final over = _over(now, cap);
     final byBloc = <Bloc, List<FeedSource>>{};
     for (final f in all.sources) {
       if (!pick(f)) continue;
@@ -191,9 +197,19 @@ class FeedPoller {
       if (at != null && at.isAfter(now) && !again) continue;
       (byBloc[f.bloc] ??= []).add(f);
     }
-    int when(FeedSource f) => _memos[f.id]?.next?.millisecondsSinceEpoch ?? 0;
+    // Cuánto lleva esperando, en veces su ritmo: así las lentas no se quedan
+    // sin turno cuando los datos van justos. Las nunca leídas, delante.
+    double late(FeedSource f) {
+      final m = _memos[f.id];
+      if (m?.next == null) return double.infinity;
+      return now.difference(m!.next!).inSeconds / interval(f.level, m, mode: mode).inSeconds;
+    }
+
     for (final l in byBloc.values) {
-      l.sort((a, b) => a.level != b.level ? a.level.index.compareTo(b.level.index) : when(a).compareTo(when(b)));
+      l.sort((a, b) {
+        final c = late(b).compareTo(late(a));
+        return c != 0 ? c : a.level.index.compareTo(b.level.index);
+      });
     }
     final out = <FeedSource>[];
     for (var i = 0; byBloc.values.any((l) => l.length > i); i++) {
@@ -201,8 +217,7 @@ class FeedPoller {
         if (i < l.length) out.add(l[i]);
       }
     }
-    // Estable: dentro del mismo nivel se conserva la alternancia.
-    return [for (final l in FeedLevel.values) for (final f in out) if (f.level == l) f];
+    return out;
   }
 
   /// Lee [list] sin pasar de [budget] en total. Lo que no dé tiempo sigue
@@ -228,7 +243,13 @@ class FeedPoller {
         final m = _memos[f.id] ??= FeedMemo();
         try {
           final r = await net
-              .conditional(Uri.parse(f.url), etag: m.etag, modified: m.modified, timeout: timeout)
+              .conditional(
+                Uri.parse(f.url),
+                etag: m.etag,
+                modified: m.modified,
+                timeout: timeout,
+                enough: (b) => _enough(f, b, store, now),
+              )
               .timeout(timeout + const Duration(seconds: 1));
           _spent += r.wire + overhead;
           ok++;
@@ -275,6 +296,26 @@ class FeedPoller {
     return out;
   }
 
+  /// ¿Basta con lo que ha llegado? Sí con el tope de entradas o, en los feeds
+  /// que van de nuevo a viejo, tras tres seguidas que ya se tienen o que son
+  /// demasiado viejas. Ahorra casi todo lo que pesan los que mandan el
+  /// artículo entero.
+  bool _enough(FeedSource f, List<int> body, WatchStore store, DateTime now) {
+    final got = FeedScan.parse(FeedScan.decode(body), max: maxEntries, whole: true);
+    if (got.length >= maxEntries) return true;
+    if (!f.newestFirst) return false;
+    var known = 0;
+    for (final e in got) {
+      final at = e.at;
+      final old = at == null || now.difference(at) > window;
+      known = old || store.observation(_idOf(f, e)) != null ? known + 1 : 0;
+      if (known >= 3) return true;
+    }
+    return false;
+  }
+
+  static String _idOf(FeedSource f, FeedItem e) => stableId('n:${f.id}', e.link.isEmpty ? e.title : e.link);
+
   /// Un poco antes o después según la fuente, para que no toquen todas juntas.
   static Duration _spread(String id, Duration d) {
     final h = int.parse(stableId('', id).replaceAll(RegExp('[^0-9a-f]'), '').padLeft(4, '0').substring(0, 4), radix: 16);
@@ -312,7 +353,8 @@ class FeedPoller {
   /// De un feed a observaciones: titular, entradilla corta y enlace.
   static List<Observation> parse(FeedSource f, String text, DateTime now, {int max = 40}) {
     final out = <Observation>[];
-    for (final e in FeedScan.parse(text, max: max)) {
+    // La última puede venir cortada: no se adivina lo que falta.
+    for (final e in FeedScan.parse(text, max: max, whole: true)) {
       final at = e.at;
       if (at == null || now.difference(at) > window || e.title.length < 12) continue;
       final link = e.link.isEmpty ? null : e.link;
@@ -320,7 +362,7 @@ class FeedPoller {
       final v = StrategicFilter.judge(e.title);
       out.add(
         Observation(
-          id: stableId('n:${f.id}', link ?? e.title),
+          id: _idOf(f, e),
           sourceId: f.sourceId,
           at: at.isAfter(now) ? now : at,
           title: e.title,
@@ -387,8 +429,10 @@ class FeedSweep implements SelfTimed {
   @override
   Future<List<Observation>> collect(CollectContext c) async {
     _all = await load();
+    // Las que ya no están en el catálogo dejan de contar.
+    c.store.health.removeWhere((k, _) => k.startsWith('news:') && !_all.byId.containsKey(k));
     final mode = await _mode(c.saving);
-    final list = poller.due(_all, c.store, c.now, pick: _mine, mode: mode, force: c.force);
+    final list = poller.due(_all, c.store, c.now, pick: _mine, mode: mode, force: c.force, vigilant: c.vigilant);
     return poller.read(
       _all,
       list,

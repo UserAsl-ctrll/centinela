@@ -45,8 +45,14 @@ abstract class WatchNet {
   }
 
   /// Un feed con «¿ha cambiado desde…?»: si no hay nada nuevo, la web contesta
-  /// 304 sin mandarlo. Sin validadores (o en pruebas) se baja entero.
-  Future<FeedReply> conditional(Uri uri, {String? etag, String? modified, Duration timeout = const Duration(seconds: 8)}) async {
+  /// 304 sin mandarlo. Sin validadores (o en pruebas) se baja entero. Si
+  /// [enough] dice que ya basta con lo que ha llegado, se corta ahí.
+  Future<FeedReply> conditional(Uri uri, {
+    String? etag,
+    String? modified,
+    Duration timeout = const Duration(seconds: 8),
+    bool Function(List<int> soFar)? enough,
+  }) async {
     final b = await bytes(uri, accept: feedAccept);
     return FeedReply(body: b, wire: b.length);
   }
@@ -118,7 +124,13 @@ class HttpWatchNet extends WatchNet {
   static const maxFeedText = 6 * 1024 * 1024;
 
   @override
-  Future<FeedReply> conditional(Uri uri, {String? etag, String? modified, Duration timeout = const Duration(seconds: 8)}) async {
+  Future<FeedReply> conditional(
+    Uri uri, {
+    String? etag,
+    String? modified,
+    Duration timeout = const Duration(seconds: 8),
+    bool Function(List<int> soFar)? enough,
+  }) async {
     WatchNet.guard(uri);
     final client = _feeds ??= HttpClient()
       ..userAgent = userAgent
@@ -143,16 +155,33 @@ class HttpWatchNet extends WatchNet {
         await res.drain<void>();
         throw WatchNetError('Error ${res.statusCode}', status: res.statusCode);
       }
-      final b = BytesBuilder(copy: false);
+      // Se abre según llega: si ya se ve algo conocido, no hace falta el resto.
+      final text = _Capped(maxFeedText);
+      ByteConversionSink? unzip;
+      var wire = 0, checked = 0;
       await for (final chunk in res) {
-        b.add(chunk);
-        if (b.length > maxFeedWire) throw const WatchNetError('Respuesta demasiado grande');
+        if (wire == 0 && chunk.length > 1 && chunk[0] == 0x1f && chunk[1] == 0x8b) {
+          unzip = gzip.decoder.startChunkedConversion(text);
+        }
+        wire += chunk.length;
+        if (wire > maxFeedWire) throw const WatchNetError('Respuesta demasiado grande');
+        unzip == null ? text.add(chunk) : unzip.add(chunk);
+        if (enough != null && wire - checked >= 12 * 1024) {
+          checked = wire;
+          if (enough(text.bytes.toBytes())) {
+            return FeedReply(
+              body: text.bytes.takeBytes(),
+              wire: wire,
+              etag: res.headers.value(HttpHeaders.etagHeader),
+              modified: res.headers.value(HttpHeaders.lastModifiedHeader),
+            );
+          }
+        }
       }
-      final raw = b.takeBytes();
-      final zipped = raw.length > 2 && raw[0] == 0x1f && raw[1] == 0x8b;
+      unzip?.close();
       return FeedReply(
-        body: zipped ? _unzip(raw) : raw,
-        wire: raw.length,
+        body: text.bytes.takeBytes(),
+        wire: wire,
         etag: res.headers.value(HttpHeaders.etagHeader),
         modified: res.headers.value(HttpHeaders.lastModifiedHeader),
       );
@@ -172,15 +201,6 @@ class HttpWatchNet extends WatchNet {
     } on FormatException {
       throw const WatchNetError('Respuesta rota');
     }
-  }
-
-  /// Abre por trozos y corta si no acaba nunca (un gzip trampa).
-  static Uint8List _unzip(Uint8List raw) {
-    final out = _Capped(maxFeedText);
-    gzip.decoder.startChunkedConversion(out)
-      ..add(raw)
-      ..close();
-    return out.bytes.takeBytes();
   }
 
   @override
@@ -240,10 +260,24 @@ class SharedNet extends WatchNet {
   }
 
   @override
-  Future<FeedReply> conditional(Uri uri, {String? etag, String? modified, Duration timeout = const Duration(seconds: 8)}) async {
+  Future<FeedReply> conditional(
+    Uri uri, {
+    String? etag,
+    String? modified,
+    Duration timeout = const Duration(seconds: 8),
+    bool Function(List<int> soFar)? enough,
+  }) async {
     final k = '$uri';
-    final r = await inner.conditional(uri, etag: etag, modified: modified, timeout: timeout);
-    if (!_asked.contains(k)) return r;
+    // Si alguien más lee esta dirección, hace falta entera.
+    final shared = _asked.contains(k);
+    final r = await inner.conditional(
+      uri,
+      etag: etag,
+      modified: modified,
+      timeout: timeout,
+      enough: shared ? null : enough,
+    );
+    if (!shared) return r;
     if (r.fresh) {
       _kept.remove(k);
       _kept[k] = (at: now(), body: Uint8List.fromList(r.body));

@@ -6,7 +6,7 @@ import '../../../core/watch.dart';
 
 /// Cada cuánto se mira una fuente.
 enum FeedLevel {
-  critical(Duration(minutes: 15), Duration(minutes: 30)),
+  critical(Duration(minutes: 15), Duration(minutes: 45)),
   normal(Duration(minutes: 45), Duration(hours: 3)),
   slow(Duration(hours: 4), Duration(hours: 12));
 
@@ -39,6 +39,7 @@ class FeedSource {
     this.license = '',
     this.kb = 0,
     this.validators = false,
+    this.newestFirst = false,
   });
   final String id;
   final String name;
@@ -67,6 +68,10 @@ class FeedSource {
 
   /// Contesta «sin cambios» (304) sin mandar nada.
   final bool validators;
+
+  /// Va de lo más nuevo a lo más viejo: se puede dejar de leer al llegar a lo
+  /// que ya se tiene.
+  final bool newestFirst;
 
   String get sourceId => 'news:$id';
 
@@ -140,6 +145,7 @@ class FeedCatalog {
           license: '${licenses[x['lic']] ?? ''}',
           kb: (x['kb'] as num?)?.toInt() ?? 0,
           validators: x['c304'] == true,
+          newestFirst: x['top'] == true,
         ),
       );
     }

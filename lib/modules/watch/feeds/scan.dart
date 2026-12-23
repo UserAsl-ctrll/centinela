@@ -15,7 +15,8 @@ abstract final class FeedScan {
   static const maxTitle = 220;
   static const maxSummary = 240;
 
-  static List<FeedItem> parse(String text, {int max = 40}) {
+  /// Con [whole] solo cuentan las entradas que han llegado enteras.
+  static List<FeedItem> parse(String text, {int max = 40, bool whole = false}) {
     final map = text.substring(0, text.length < 3000 ? text.length : 3000).contains('<urlset');
     final names = map ? const ['url'] : const ['item', 'entry'];
     final out = <FeedItem>[];
@@ -25,7 +26,10 @@ abstract final class FeedScan {
       if (open == null) break;
       final close = '</${open.name}>';
       var end = text.indexOf(close, open.end);
-      if (end < 0) end = text.length;
+      if (end < 0) {
+        if (whole) break;
+        end = text.length;
+      }
       final item = _item(text.substring(open.end, end), map: map);
       if (item != null) out.add(item);
       i = end + close.length;

@@ -254,6 +254,11 @@ def probe(c, bad):
             'd45': sum(a <= 45 for a in age), 'newest': round(min(age), 2) if age else None,
             'lang_seen': language([e[0] for e in ents[:40]]),
         }
+        # ¿Va de lo más nuevo a lo más viejo? Entonces se puede dejar de leer al
+        # llegar a lo ya visto.
+        ds = [e[2] for e in ents if e[2]]
+        falls = sum(a >= b for a, b in zip(ds, ds[1:]))
+        r['sorted'] = len(ds) > 3 and max(ds) in ds[:2] and falls >= 0.95 * (len(ds) - 1)
         r['titles'] = [
             {'t': e[0][:240], 'u': e[1], 'd': e[2].strftime('%Y-%m-%dT%H:%MZ') if e[2] else None}
             for e in sorted(ents, key=lambda e: e[2] or dt.datetime(1970, 1, 1, tzinfo=dt.timezone.utc), reverse=True)[:40]
