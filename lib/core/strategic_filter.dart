@@ -257,6 +257,7 @@ abstract final class StrategicFilter {
         states.length >= 2 ||
         orgs.length >= 2 ||
         (orgs.isNotEmpty && states.any((s) => !onlyEu || !euMembers.contains(s)));
+    final war = states.any(strategicWarZones.contains);
     final court = noise.contains('soft_court');
     final crime = noise.contains('soft_crime');
     final scam = noise.contains('soft_scam');
@@ -269,7 +270,7 @@ abstract final class StrategicFilter {
 
     // 1. Indicadores que ya se vigilan.
     if (has({'seabed', 'gnss', 'shadowfleet'}) ||
-        (has({'airspace'}) && (placed || military)) ||
+        (has({'airspace'}) && (placed || military || has({'violation'}))) ||
         (has({'disinfo'}) && (states.isNotEmpty || orgs.isNotEmpty)) ||
         (has({'sabotage'}) && (placed || has({'infra', 'arms', 'energysup'})))) {
       return (keep, StrategicRule.movesIndicator);
@@ -287,7 +288,18 @@ abstract final class StrategicFilter {
     if (!crime && has({'weapon'}) && (placed || has({'kinetic', 'troops', 'arms', 'airspace', 'infra', 'ship'}))) {
       return (keep, StrategicRule.crossesBorders);
     }
-    if (!crime && has({'troops', 'arms'}) && placed) return (keep, StrategicRule.changesPower);
+    if (!crime && !court && has({'arms'}) && placed) return (keep, StrategicRule.changesPower);
+    // La tropa por sí sola es la vida del cuartel: hace falta que pase algo.
+    if (!crime &&
+        !court &&
+        has({'troops'}) &&
+        placed &&
+        (many || has({'kinetic', 'violation', 'interstate', 'meet', 'threat', 'state', 'law', 'massive', 'infra', 'diplo', 'migration'}))) {
+      return (keep, StrategicRule.changesPower);
+    }
+    if (!crime && !court && war && has({'kinetic', 'violation', 'battle', 'migration'})) {
+      return (keep, StrategicRule.crossesBorders);
+    }
     if (!court && has({'terror'}) && placed) return (keep, StrategicRule.crossesBorders);
     if (has({'ship'}) && has({'kinetic', 'seized', 'weapon'})) return (keep, StrategicRule.crossesBorders);
     if (!crime &&
@@ -303,6 +315,8 @@ abstract final class StrategicFilter {
     // 3. Sistemas de los que dependen muchos.
     final system =
         has({'vuln', 'finance', 'spacewx'}) ||
+        (has({'edgeware'}) && has({'cyber', 'kinetic'})) ||
+        (has({'chips'}) && placed && has({'trade', 'law', 'sanction', 'threat', 'seized', 'paralyse'})) ||
         (!court &&
             has({'cyber'}) &&
             (many ||
@@ -311,7 +325,7 @@ abstract final class StrategicFilter {
         (has({'outage'}) && (placed || has({'massive', 'infra'}))) ||
         (has({'energysup'}) &&
             (states.isNotEmpty || orgs.isNotEmpty || chokes.isNotEmpty) &&
-            has({'kinetic', 'paralyse', 'massive', 'threat', 'interstate', 'weapon', 'trade'})) ||
+            has({'kinetic', 'paralyse', 'massive', 'threat', 'interstate', 'weapon', 'trade', 'violation', 'emergency'})) ||
         (has({'laborstrike'}) && has({'infra', 'paralyse'})) ||
         (has({'infra'}) && has({'paralyse'}) && placed) ||
         (has({'plague'}) && (placed || has({'healthsys'}))) ||
@@ -319,11 +333,11 @@ abstract final class StrategicFilter {
     if (system) return (keep, StrategicRule.harmsSystem);
 
     if (has({'battle'}) && states.isNotEmpty && !court && !crime) return (keep, StrategicRule.crossesBorders);
-    if (has({'migration'}) && many) return (keep, StrategicRule.crossesBorders);
+    if (has({'migration'}) && many && !court) return (keep, StrategicRule.crossesBorders);
     if (states.length + orgs.length >= 3 && ideas.isNotEmpty && !soft) return (keep, StrategicRule.crossesBorders);
     if (chokes.isNotEmpty && has({'interstate', 'threat', 'paralyse'})) return (keep, StrategicRule.harmsSystem);
     if (many &&
-        has({'interstate', 'threat', 'state'}) &&
+        has({'interstate', 'meet', 'threat', 'state'}) &&
         !court &&
         !crime &&
         !noise.contains('soft_politics')) {
@@ -336,19 +350,22 @@ abstract final class StrategicFilter {
           'quake', 'disaster', 'plague', 'battle', 'migration', 'outage', 'outbreak', 'cyber', 'weapon', 'terror', //
           'sabotage', 'spy', 'threat',
         }) ||
-        (has({'kinetic'}) && placed);
+        (has({'kinetic'}) && placed) ||
+        // Dos países, una guerra abierta o un paso estratégico, sin una palabra
+        // que se reconozca: no se tira, queda como señal débil.
+        (noise.isEmpty && (many || war || chokes.isNotEmpty));
     return odd ? (StrategicGate.weak, StrategicRule.odd) : (StrategicGate.drop, StrategicRule.noise);
   }
 
   static const _domains = <(SituationDomain, Set<String>)>[
     (SituationDomain.cbrn, {'cbrn'}),
-    (SituationDomain.cyber, {'cyber', 'vuln'}),
+    (SituationDomain.cyber, {'cyber', 'vuln', 'edgeware'}),
     (SituationDomain.hybrid, {'seabed', 'gnss', 'shadowfleet', 'sabotage', 'spy', 'disinfo'}),
     (SituationDomain.military, {'airspace', 'mobilize', 'nucpost', 'drills', 'weapon', 'troops', 'arms', 'battle', 'terror'}),
     (SituationDomain.space, {'spacewx'}),
     (SituationDomain.health, {'plague', 'outbreak'}),
     (SituationDomain.energy, {'outage', 'energysup'}),
-    (SituationDomain.economic, {'trade', 'finance'}),
+    (SituationDomain.economic, {'trade', 'finance', 'chips'}),
     (SituationDomain.social, {'laborstrike'}),
     (SituationDomain.natural, {'quake', 'disaster'}),
     (SituationDomain.military, {'kinetic'}),
@@ -374,6 +391,10 @@ abstract final class StrategicFilter {
   /// Cómo se dice cada idea.
   static const ideaNames = <String, String>{
     'seabed': 'cables submarinos',
+    'violation': 'violación de fronteras o derribos',
+    'edgeware': 'programas que usa todo el mundo',
+    'chips': 'chips',
+    'meet': 'encuentros entre gobiernos',
     'gnss': 'interferencias de GPS',
     'airspace': 'espacio aéreo',
     'shadowfleet': 'flota fantasma',

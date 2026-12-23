@@ -15,9 +15,8 @@ import '../part.dart';
 /// producto: ni avisa ni entra en el resumen del día por su cuenta. Alimenta
 /// al motor de situaciones, que junta orígenes y capas y decide.
 class NewsPart implements WatchPart {
-  NewsPart({FeedCatalog? catalog, Future<String> Function(String asset)? load, this.unmetered, FeedPoller? poller})
-    : _catalog = catalog,
-      _loadText = load ?? rootBundle.loadString,
+  NewsPart({this._catalog, Future<String> Function(String asset)? load, this.unmetered, FeedPoller? poller})
+    : _loadText = load ?? rootBundle.loadString,
       poller = poller ?? FeedPoller();
 
   /// ¿Wifi? Con datos móviles se gasta menos de la mitad.
