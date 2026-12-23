@@ -716,6 +716,7 @@ class MeshModule implements SurvivalModule {
           level: AlertLevel.warning,
           title: 'Confirma que estás bien',
           body: 'Si no confirmas antes de las ${_clock(deadline)}, se enviará un SOS automático al grupo.',
+          bypass: true,
         ),
       );
     }

@@ -2,7 +2,6 @@ package com.centinela.centinela
 
 import android.app.Application
 import android.content.Intent
-import android.os.Build
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.embedding.engine.FlutterEngineCache
 import io.flutter.embedding.engine.dart.DartExecutor
@@ -15,6 +14,7 @@ import io.flutter.plugin.common.MethodChannel
  */
 class CentinelaApplication : Application() {
     private var aware: WifiAwareMesh? = null
+    private var keepAlive: MethodChannel? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -26,17 +26,31 @@ class CentinelaApplication : Application() {
         FlutterEngineCache.getInstance().put(ENGINE_ID, engine)
     }
 
+    /** La alarma periódica ha despertado el móvil: que Dart mire si toca una vuelta. */
+    fun tick() {
+        keepAlive?.invokeMethod("tick", null)
+    }
+
     private fun registerKeepAliveChannel(engine: FlutterEngine) {
-        MethodChannel(engine.dartExecutor.binaryMessenger, "centinela/keepalive").setMethodCallHandler { call, result ->
+        val channel = MethodChannel(engine.dartExecutor.binaryMessenger, "centinela/keepalive")
+        keepAlive = channel
+        channel.setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
                     "start" -> {
                         // Ya no hace falta Bluetooth ni ubicación: el servicio usa el tipo
                         // «specialUse» (Android 14+) para la vigilancia de noticias.
-                        val intent = Intent(this, KeepAliveService::class.java)
-                            .putExtra(KeepAliveService.EXTRA_STATUS, call.argument<String>("status") ?: "")
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent) else startService(intent)
-                        result.success(null)
+                        // Se apunta antes de intentarlo: si Android no deja ahora,
+                        // la comprobación periódica lo volverá a probar.
+                        Vigil.setWanted(this, true)
+                        Notifications.updateStatus(this, call.argument<String>("status") ?: "")
+                        // Si ya lo levantó el arranque del móvil, no se toca:
+                        // Android podría no dejar volver a arrancarlo desde el fondo.
+                        if (Vigil.ensure(this)) {
+                            result.success(null)
+                        } else {
+                            result.error("keepalive", "Android no deja vigilar en segundo plano hasta que abras Centinela.", null)
+                        }
                     }
                     "update" -> {
                         // Solo refresca el texto: no reinicia el servicio.
@@ -46,13 +60,24 @@ class CentinelaApplication : Application() {
                     "notify" -> {
                         Notifications.alert(
                             this,
+                            call.argument<String>("id") ?: "aviso",
                             call.argument<String>("title") ?: "",
                             call.argument<String>("body") ?: "",
-                            call.argument<Boolean>("urgent") ?: false,
+                            call.argument<String>("channel") ?: "",
                         )
                         result.success(null)
                     }
+                    "hold" -> {
+                        Vigil.hold(this)
+                        result.success(null)
+                    }
+                    "release" -> {
+                        Vigil.release()
+                        result.success(null)
+                    }
                     "stop" -> {
+                        Vigil.setWanted(this, false)
+                        Vigil.release()
                         stopService(Intent(this, KeepAliveService::class.java))
                         result.success(null)
                     }

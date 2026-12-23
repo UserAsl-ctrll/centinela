@@ -460,9 +460,10 @@ void main() {
         ..['api.gdeltproject.orgTimelineVol'] = volume(List<double>.filled(288, 1.0));
     });
 
-    Future<(ModuleHost, OsintModule, List<WorldSnapshot>, List<Alert>)> boot() async {
+    Future<(ModuleHost, OsintModule, List<WorldSnapshot>, List<Alert>)> boot({WorldStore? personal}) async {
       final m = OsintModule(
         fetcher: net,
+        personalStore: personal,
         earlyWarning: false,
         store: store,
         gdeltGap: Duration.zero,
@@ -519,6 +520,41 @@ void main() {
       await pumpEventQueue();
       expect(alerts, hasLength(2));
       await host.dispose();
+    });
+
+    test('si el nivel de la familia subió con la app cerrada, avisa al reabrir (y no repite)', () async {
+      final personal = MemoryWorldStore();
+      final fix = LocationFix(source: 't', at: now, point: const GeoPoint(10.5, 10.5), accuracyM: 10);
+      final (host, m, _, before) = await boot(personal: personal);
+      host.bus.publish(fix);
+      await pumpEventQueue();
+      await m.sweep();
+      await pumpEventQueue();
+      expect(before.where((a) => a.ruleId.startsWith('family:')), isEmpty);
+      await host.dispose();
+
+      // Con la app cerrada, algo grave cerca.
+      net.responses['www.gdacs.org'] = gdacs([
+        {'id': 2, 'level': 'Orange', 'lat': 10.0, 'lon': 10.0, 'country': 'Chad'},
+      ]);
+      clock = now.add(const Duration(hours: 5));
+      final (host2, m2, _, after) = await boot(personal: personal);
+      host2.bus.publish(fix);
+      await pumpEventQueue();
+      await m2.sweep();
+      await pumpEventQueue();
+      final a = after.singleWhere((a) => a.ruleId == 'family:2');
+      expect((a.official, a.why), (true, isNotEmpty));
+      expect(a.refs, contains('gdacs:EQ:2'), reason: 'el mostrador lo junta con el aviso del propio suceso');
+      await host2.dispose();
+
+      final (host3, m3, _, again) = await boot(personal: personal);
+      host3.bus.publish(fix);
+      await pumpEventQueue();
+      await m3.sweep();
+      await pumpEventQueue();
+      expect(again.where((a) => a.ruleId.startsWith('family:')), isEmpty);
+      await host3.dispose();
     });
 
     test('cerca de mi posición avisa con más prioridad y lo dice', () async {

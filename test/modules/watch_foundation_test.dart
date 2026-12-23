@@ -84,19 +84,23 @@ void main() {
     expect(back.length, 0);
   });
 
-  test('la mesa: histéresis, presupuesto de P1 y P2 sin sonar', () {
+  // El cupo de P1 ya no vive aquí sino en el mostrador (test/desk): la mesa
+  // daba por avisado lo que pasaba del cupo sin que hubiera sonado nunca.
+  test('la mesa: histéresis, todo lo importante pasa al mostrador y P2 se queda en la lista', () {
     final s = WatchStore();
     final out = <AppEvent>[];
-    final d = AlertDesk(store: s, publish: out.add, p1PerDay: 2);
+    var marks = 0;
+    final d = AlertDesk(store: s, publish: out.add, onMark: () => marks++);
     IntelAlert a(String k, IntelPriority p, {int level = 1}) =>
         IntelAlert(source: 't', at: now, key: k, priority: p, title: k, what: 'w', why: const [], level: level);
     expect(d.propose(a('a', IntelPriority.p1)), isTrue);
     expect(d.propose(a('a', IntelPriority.p1)), isFalse, reason: 'mismo nivel');
     expect(d.propose(a('a', IntelPriority.p1, level: 2)), isTrue, reason: 'sube');
-    expect(d.propose(a('b', IntelPriority.p1)), isFalse, reason: 'presupuesto agotado');
+    expect(d.propose(a('b', IntelPriority.p1)), isTrue, reason: 'el cupo lo lleva el mostrador');
     expect(d.propose(a('c', IntelPriority.p0)), isTrue);
     expect(d.propose(a('d', IntelPriority.p2)), isFalse);
-    expect(out.whereType<Alert>(), hasLength(3));
+    expect(out.whereType<Alert>().map((x) => x.ruleId), ['watch:a', 'watch:a', 'watch:b', 'watch:c']);
+    expect(marks, 5, reason: 'cada marca se guarda al momento');
     expect(out.whereType<IntelAlert>(), hasLength(5));
   });
 
