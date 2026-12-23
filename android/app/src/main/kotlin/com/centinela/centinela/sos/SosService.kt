@@ -28,6 +28,7 @@ import android.telephony.SmsManager
 import android.telephony.SmsMessage
 import android.telephony.SubscriptionManager
 import android.telephony.TelephonyManager
+import android.util.Log
 import java.time.ZoneId
 
 /**
@@ -51,6 +52,9 @@ class SosService : Service(), SosWorld, LocationListener {
     /** Android no nos deja leer la ubicación hasta que alguien abra la pantalla. */
     var needsTouch = false
         private set
+
+    /** Android nos ha concedido el tipo «ubicación». */
+    private var locating = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -92,7 +96,9 @@ class SosService : Service(), SosWorld, LocationListener {
             return
         }
         val background = checkSelfPermission(Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED
-        needsTouch = !background
+        // Se mira lo que Android ha concedido de verdad, no solo el permiso: si no
+        // deja el tipo «ubicación», se dice (y se quita en cuanto llegue un punto).
+        needsTouch = !background || !locating
         machine.onFix(lastKnown() ?: return)
     }
 
@@ -168,7 +174,8 @@ class SosService : Service(), SosWorld, LocationListener {
 
     private fun foreground(): Boolean {
         val n = SosNotifs.build(this, machine, needsTouch)
-        if (hasLocation() && start(n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)) return true
+        locating = hasLocation() && start(n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION)
+        if (locating) return true
         // Sin permiso, o desde el fondo, Android niega el tipo «ubicación»: que
         // al menos sigan saliendo los SMS con lo último que se sepa.
         val spare = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE else 0
@@ -178,7 +185,8 @@ class SosService : Service(), SosWorld, LocationListener {
     private fun start(n: android.app.Notification, type: Int): Boolean = try {
         if (type != 0) startForeground(SosNotifs.ID, n, type) else startForeground(SosNotifs.ID, n)
         true
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        Log.w("centinela.sos", "Primer plano de tipo $type denegado: ${e.message}")
         false
     }
 
