@@ -316,7 +316,6 @@ class SituationEngine {
     final states = {for (final p in base) ...p.states};
     final orgs = {for (final p in base) ...p.organizations};
     final chokes = {for (final p in base) ...p.chokepoints};
-    final ideas = {for (final p in base) ...p.ideas};
     final theatre = g.key.startsWith('t:') ? Theatres.byId(g.key.substring(2)) : null;
     final theme = g.key.startsWith('m:') ? Theatres.themes[g.key.substring(2)] : null;
     final book = Playbook.of(domain);
