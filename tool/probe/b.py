@@ -1,21 +1,14 @@
 from cbrn2 import *
-C=dict(UA='oekraine',RU='rusland',BY='belarus',MD='moldavie',PL='polen',LT='litouwen',LV='letland',EE='estland',FI='finland',RO='roemenie',GE='georgie',IL='israel',IR='iran',TR='turkije',TW='taiwan',LB='libanon',RS='servie',AM='armenie',FR='frankrijk',AE='verenigde-arabische-emiraten')
-x=get('https://diplomatie.belgium.be/sitemap.xml'); L=[(a,b) for a,b in re.findall(r'(?s)<loc>(https://diplomatie.belgium.be/nl/landen/[^<]*/laatste-update[^<]*)</loc>.*?<lastmod>(.*?)</lastmod>',x)]; print(len(L)); 
-for k,s in C.items():
-    m=[l for l in L if f'/landen/{s}/' in l[0]]; print('\n>>',k,m or [l for l in re.findall(r'<loc>([^<]*)</loc>',x) if s[:6] in l][:4])
-    if m and k in('UA','RU','BY','PL','EE','IL','IR','TR','LB','RS','MD','GE','AM'): 
-        t=txt(get(m[0][0])); i=t.find('Laatst bijgewerkt'); print(t[i:i+700])
-h=get('https://lmalloyds.com/specialist-areas/underwriting/listed-areas/'); print(txt(h)[:2500]); print(links(h,'jwla|listed'))
-print(txt(get('https://lmalloyds.com/note-for-software-developers/'))[:2500])
-h=get('https://alerts.kde.org/sources/status'); print(txt(h)[:6000])
-print(get('https://publicalerts.be/')[:800])
-h=get('https://data.overheid.nl/data/api/3/action/package_search?q=gammastraling&rows=5'); print([ (r['title'],r.get('license_id'),r.get('modified'),[q['url'] for q in r['resources']][:3]) for r in json.loads(h)['result']['results']] if h.startswith('{') else h[:200])
-h=get('https://cat.ingv.it/en/'); print(links(h,'tsunami-alert|event|bullet|rss|atom')[10:60])
-h=get('https://vaac.meteo.fr/'); print(re.findall(r'(?i)(?:href|src|url)[=:"\' ]+([^"\' >]+(?:xml|json|vaa|txt|php|advis)[^"\' >]*)',h)[:30]); print(txt(h)[:600])
-print(re.findall(r'href="([^"]+)"',get('https://api.vedur.is/'))); print(txt(get('https://en.vedur.is/volcanoes/'))[:800])
-x=get('https://www.gov.uk/alerts/feed.atom'); print(re.findall(r'<title>(.*?)</title>\s*<updated>(.*?)<',x)[-6:]); i=x.rfind('<entry>'); print(x[i:i+1600])
-a=[]; o=0
-while o<400:
-    p=json.loads(get(f'https://opendata.nederlandwereldwijd.nl/v2/sources/nederlandwereldwijd/infotypes/traveladvice?output=json&rows=200&offset={o}')); a+=p; o+=200
-    if len(p)<200: break
-print(len(a),len(set(i['id'] for i in a))); col=lambda s:re.findall(r'(?i)\b(groen|geel|oranje|rood)\w*',txt(s)); print(collections.Counter(tuple(col(i['introduction'])) for i in a).most_common(30)); print([(i['id'],txt(i['introduction'])[:260],i['lastmodified']) for i in a if i['id'] in('ISR','RUS','BLR','TUR','UKR','POL','MDA','GEO','LBN','SRB')]); print([(i['id'],txt(i['introduction'])[:200]) for i in a if not col(i['introduction'])][:5])
+print(txt(get('https://en.ilmatieteenlaitos.fi/open-data-licence'))[:900])
+u=json.loads(get('https://cadataapi.state.gov/api/TravelAdvisories')); print(json.dumps({**u[0],'Summary':u[0]['Summary'][:80]})); print([re.sub(r'.*/','',i['Link']) for i in u if not re.search(r'destination\.[a-z]{3}\.html$',i['Link'])][:40]); print([i['Title'] for i in u if not re.search(r'Level \d',i['Title'])]); print([ (re.search(r'destination\.([a-z]{3})',i['Link']) or [0,'?'])[1]+i['Title'][-34:] for i in u if re.search('Ukraine|Russia|Belarus|Israel|Poland|Estonia|Belgium',i['Title'])])
+d=json.loads(get('https://www.auswaertiges-amt.de/opendata/travelwarning'))['response']; print(json.dumps({v['iso3CountryCode']:v['countryCode'] for v in d.values() if isinstance(v,dict)}))
+print(txt(get('https://www.auswaertiges-amt.de/de/open-data-schnittstelle/736118'))[:1500])
+a=json.loads(get('https://opendata.nederlandwereldwijd.nl/v2/sources/nederlandwereldwijd/infotypes/traveladvice?output=json&rows=200'))
+for i in a:
+    if i['id'] in('UKR','BLR','ISR','IRN','EST','LBN','KOR'): print(json.dumps(i,ensure_ascii=False))
+v='https://www.imis.bfs.de/ogc/opendata/ows?service=WFS&version=1.1.0&request=GetFeature&outputFormat=application/json&maxFeatures=400&viewparams=kenn:053130003&typeName=opendata:odlinfo_timeseries_'
+o=json.loads(get(v+'odl_1h'))['features']; print(len(o),[(f['properties']['end_measure'][5:13],f['properties']['value']) for f in o])
+o=json.loads(get(v+'precipitation_15min'))['features']; print(len(o),json.dumps(o[0]) if o else '',collections.Counter(f['properties'].get('value') for f in o).most_common(12))
+b=json.loads(get('https://www.imis.bfs.de/ogc/opendata/ows?service=WFS&version=1.1.0&request=GetFeature&typeName=opendata:odlinfo_odl_1h_latest&outputFormat=application/json'))['features']; print(json.dumps([f for f in b if f['properties']['kenn'] in('053130003','053540042','053620082','053540281')],ensure_ascii=False))
+j=json.loads(get('https://services2.arcgis.com/u7PyKqO7hEPx3GAs/arcgis/rest/services/Station_WebProj2_1_PROD/FeatureServer/0/query?where=1%3D1&outFields=Id,Name,Location,Lat,Lon,Unite,Station_Value,Date_Time,StationType,InServiceNL,ExpNL&returnGeometry=false&f=json'))['features']; print(json.dumps([f['attributes'] for f in j if f['attributes']['StationType']=='L'][::14],ensure_ascii=False)); v=sorted(f['attributes']['Station_Value'] or 0 for f in j if f['attributes']['StationType']=='L'); print(v[:12],v[-25:]); print([f['attributes'] for f in j if f['attributes']['ExpNL'] not in('','Gegevens OK') or not str(f['attributes']['Date_Time']).startswith('2026-12-23') or (f['attributes']['StationType']=='L' and (f['attributes']['Station_Value'] or 0)>0.14)])
+print(txt(get('https://odlinfo.bfs.de/ODL/EN/topics/definition/external-factors/external-factors_node.html'))[:3500]); print(txt(get('https://odlinfo.bfs.de/ODL/EN/topics/definition/introduction/introduction_node.html'))[:2500])
