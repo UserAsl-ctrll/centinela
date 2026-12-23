@@ -1,11 +1,12 @@
 #!/bin/bash
 # Comprueba el botón de emergencia en el Android virtual de la CI. Los SMS no
-# salen de aquí: el número es el del propio emulador (puerto 5554).
+# salen de aquí: el número es el de un segundo emulador (puerto 5556).
 set -x
 mkdir -p out
 P=com.centinela.app
 N=com.centinela.centinela.sos
-ME=+15555215554
+export ANDROID_SERIAL=emulator-5554
+ME=+15555215556 # otro Android virtual de esta misma máquina
 R=out/resultado.txt
 : > $R
 sh_() { adb shell "$@" 2>/dev/null | tr -d '\r'; }
@@ -25,7 +26,7 @@ r=json.load(sys.stdin); l=(r.get('lines') or [{}])[0]
 print($1)" 2>/dev/null; }
 is() { [ "$(val "$1")" = "$2" ]; }
 sent() { sh_ content query --uri content://sms/sent --projection address:body | grep -c Row; }
-inbox() { sh_ content query --uri content://sms/inbox --projection address:body | grep -c Row; }
+inbox() { adb -s emulator-5556 shell content query --uri content://sms/inbox --projection address:body | grep -c Row; }
 more() { [ "$($1)" -gt "$2" ]; }
 ui() { adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1; adb shell cat /sdcard/u.xml; }
 sees() { ui | grep -q "$1"; }
@@ -50,9 +51,14 @@ config() { # cuenta atrás, extra
   local u; u=$(sh_ stat -c %u /data/data/$P/files)
   adb shell "mkdir -p /data/data/$P/files/sos && cp /data/local/tmp/c.json /data/data/$P/files/sos/config.json && chown -R $u:$u /data/data/$P/files/sos && restorecon -R /data/data/$P/files/sos"
 }
+cancel_() { adb shell input tap 540 1160; } # uiautomator no llega: la pantalla cambia cada segundo
 PEOPLE="[{\"name\":\"Ana\",\"phone\":\"$ME\"}]"
 stop_all() { adb shell am start-foreground-service -n $P/$N.SosService -a $N.STOP >/dev/null 2>&1; sleep 3; }
 
+T=$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager; [ -x "$T" ] || T=$(command -v avdmanager || ls -d $ANDROID_HOME/cmdline-tools/*/bin/avdmanager | tail -1)
+echo no | $T create avd -n dos -k "system-images;android-34;google_apis;x86_64" --force
+$ANDROID_HOME/emulator/emulator -avd dos -port 5556 -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 2048 > /tmp/dos.txt 2>&1 &
+until_ 240 bash -c '[ "$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]' && ok "segundo móvil encendido" || bad "segundo móvil"
 adb root; sleep 3; adb wait-for-device
 adb install -r app.apk
 for x in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS SEND_SMS; do adb shell pm grant $P android.permission.$x; done
@@ -64,7 +70,7 @@ sleep 20
 echo "== Pantalla de la app" >> $R
 adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 15; snap 01-app-sin-configurar
 check "sin contactos, la app lo dice" sees "No tienes contactos"
-config 5 "$PEOPLE"
+config 10 "$PEOPLE"
 adb shell input keyevent 3; sleep 2; adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 4; snap 02-app-con-contacto
 check "el contacto se ve en la app" sees "Ana"
 
@@ -79,15 +85,14 @@ S0=$(sent)
 adb shell input keyevent 3; sleep 1
 adb shell cmd statusbar click-tile $P/$N.SosTile
 check "el panel rápido abre la cuenta atrás" until_ 4 phase countdown
-snap 04-cuenta-atras
-tap Cancelar || bad "no encuentro Cancelar"
+snap 04-cuenta-atras; cancel_
 check "cancelada" until_ 4 phase idle
-sleep 6
+sleep 11
 check "cancelar no manda nada" test "$(sent)" = "$S0"
 
 echo "== Simulacro" >> $R
 adb shell am start -n $P/$N.SosActivity -a $N.screen.BEGIN --ez drill true >/dev/null
-check "simulacro en marcha" until_ 12 phase active
+check "simulacro en marcha" until_ 16 phase active
 sleep 4; snap 05-simulacro
 check "el simulacro no abre el teléfono" sees "Simulacro en marcha"
 check "el simulacro no manda SMS" test "$(sent)" = "$S0"
@@ -96,19 +101,21 @@ check "simulacro terminado" until_ 5 phase ended
 sleep 5
 
 echo "== Alarma de verdad" >> $R
+config 5 "$PEOPLE" ",\"emergency\":\"112\",\"emergencyAt\":$(date +%s)000"
 adb shell input keyevent 3; sleep 1
 screen BEGIN
-check "en marcha" until_ 12 phase active
+check "en marcha" until_ 16 phase active
 check "el sistema confirma el SMS" until_ 30 is "l.get('sentAt',0)>0" True
 check "el SMS está en enviados" until_ 10 more sent "$S0"
-check "el SMS llega al número de prueba" until_ 20 more inbox 0
+check "el SMS llega al otro móvil" until_ 30 more inbox 0
 sleep 3; snap 06-marcador
 sh_ content query --uri content://sms/sent --projection address:body > out/sms.txt
+adb -s emulator-5556 shell content query --uri content://sms/inbox --projection address:body > out/recibido.txt
 check "el mensaje lleva enlace, coordenadas y batería" grep -Eq "SOS Prueba: necesito ayuda.*maps.google.com/\?q=[0-9.]+,[0-9.]+ .*Bateria" out/sms.txt
 sh_ dumpsys activity activities | grep -m3 -E "topResumedActivity|ResumedActivity" > out/encima.txt
 check "se abre el teléfono" grep -qi dialer out/encima.txt
 ui > out/marcador.xml
-check "con el número puesto" grep -Eq 'text="(112|911)"' out/marcador.xml
+check "con el 112 puesto (país visto por GPS, aunque la red virtual sea de Estados Unidos)" grep -q 'text="112"' out/marcador.xml
 echo "      número: $(grep -oE 'text="(112|911)"' out/marcador.xml | head -1), $(calls)" >> $R
 check "sin llamar" test "$(calls)" = "mCallState=0"
 check "servicio en primer plano" fg
@@ -196,7 +203,10 @@ adb shell locksettings set-pin 1234; adb shell input keyevent 26; sleep 3; adb s
 S6=$(sent); screen BEGIN; sleep 2; snap 14-bloqueado
 check "bloqueado: manda el SMS" until_ 30 more sent "$S6"
 sleep 3; snap 15-bloqueado-despues
-stop_all; adb shell locksettings clear --old 1234
+adb shell input text 1234; adb shell input keyevent 66; sleep 4; snap 15b-desbloqueado
+sh_ dumpsys activity activities | grep -m3 ResumedActivity > out/encima4.txt
+check "al desbloquear se abre el teléfono" grep -qi dialer out/encima4.txt
+stop_all; adb shell locksettings clear --old 1234; config 10 "$PEOPLE"
 
 echo "== Widget en el inicio" >> $R
 adb shell input keyevent 82; adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 8
@@ -207,12 +217,13 @@ sleep 4; adb shell input keyevent 3; sleep 3; snap 17-widget
 check "el widget se instala" bash -c "adb shell dumpsys appwidget | sed -n '/^Widgets:/,\$p' | grep -q SosWidget"
 tap "Emergencia"
 check "tocar el widget abre la cuenta atrás" until_ 6 phase countdown
-snap 18-widget-tocado; tap Cancelar; sleep 2
+snap 18-widget-tocado; cancel_; sleep 2
 check "y se cancela" phase idle
 
 check "nunca ha habido una llamada" test "$(calls)" = "mCallState=0"
 check "sin fallos de la app" bash -c "! grep -q 'FATAL EXCEPTION' out/log.txt"
 grep -A25 "FATAL EXCEPTION" out/log.txt | head -80 > out/caidas.txt
 grep -iE "centinela" out/log.txt | tail -400 | cut -c1-400 > out/corto.txt; rm -f out/log.txt
+adb -s emulator-5556 emu kill; tail -5 /tmp/dos.txt > out/dos.txt
 echo FIN >> $R
 exit 0
