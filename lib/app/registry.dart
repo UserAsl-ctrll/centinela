@@ -22,6 +22,7 @@ import '../modules/navigation/navigation_module.dart';
 import '../modules/osint/osint_module.dart';
 import '../modules/watch/brief/brief_part.dart';
 import '../modules/watch/cases/cases_part.dart';
+import '../modules/watch/cbrn/cbrn_part.dart';
 import '../modules/watch/dims/dims_part.dart';
 import '../modules/watch/east/east_part.dart';
 import '../modules/watch/imint/imint_part.dart';
@@ -53,6 +54,8 @@ List<SurvivalModule> buildModules() {
         EastPart(),
         VoicesPart(),
         DimsPart(),
+        // Radiación, avisos químicos y biológicos, y consejos de viaje.
+        CbrnPart(),
         CasesPart(),
         // Vigía por satélite: tope de datos de 300 MB al día con wifi, 25 MB sin él.
         ImintPart(unmetered: NetworkKind().unmetered),
