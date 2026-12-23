@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -344,10 +345,46 @@ class SatService {
         final err = Gibs.serviceError(utf8.decode(b, allowMalformed: true));
         return SatImage(issue: ImageryIssue.server, detail: err, caption: caption);
       }
+      // Un día sin publicar no da error: da una imagen negra entera.
+      if (await blank(b)) return SatImage(issue: ImageryIssue.server, detail: notPublished, caption: caption);
       return SatImage(bytes: b, caption: caption);
     } on WatchNetError catch (e) {
       return SatImage(issue: e.status == null ? ImageryIssue.offline : ImageryIssue.server, detail: e.message, caption: caption);
     }
+  }
+
+  static const notPublished = 'La NASA aún no ha publicado la imagen de ese día.';
+
+  /// La primera imagen que sirva de la lista (petición, pie). Sin conexión no
+  /// se insiste: fallarían todas.
+  Future<SatImage> firstOf(List<(Uri, String)> options) async {
+    SatImage? last;
+    for (final (uri, caption) in options) {
+      last = await gibs(uri, caption: caption);
+      if (last.ok || last.issue == ImageryIssue.offline) return last;
+    }
+    return SatImage(issue: ImageryIssue.server, detail: notPublished, caption: options.first.$2);
+  }
+
+  /// ¿Es una imagen negra entera? Si no se puede leer, se da por buena.
+  static Future<bool> blank(Uint8List b) async {
+    try {
+      final codec = await ui.instantiateImageCodec(b, targetWidth: 64);
+      final frame = await codec.getNextFrame();
+      final data = await frame.image.toByteData(format: ui.ImageByteFormat.rawRgba);
+      frame.image.dispose();
+      codec.dispose();
+      return data != null && isBlank(data.buffer.asUint8List());
+    } catch (_) {
+      return false;
+    }
+  }
+
+  static bool isBlank(Uint8List rgba) {
+    for (var i = 0; i + 3 < rgba.length; i += 4) {
+      if (rgba[i + 3] > 0 && (rgba[i] > 3 || rgba[i + 1] > 3 || rgba[i + 2] > 3)) return false;
+    }
+    return true;
   }
 
   Future<PuMeter> meter() => units.load();

@@ -3,6 +3,15 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.63.1: las imágenes de la NASA vuelven (22-12-2026)
+
+- **Vista amplia y luces de noche:** el satélite Suomi NPP dejó de publicar el 2 de
+  noviembre y Terra llega vacía. Ahora se usa NOAA-21, con NOAA-20 de reserva.
+- Si falta la capa de incendios, la foto sale igual y lo dice. Un día sin publicar ya no
+  deja un hueco negro: se busca el anterior. «Reintentar» vuelve a pedirlo de verdad.
+- **Detector de apagones:** leía una capa terminada en 2023 y no podía avisar. Ahora mide
+  cada noche y aprende lo normal con las 16 anteriores desde el primer día.
+
 ## v0.63.0: Hoy, noticias en vivo y traductor de verdad (22-12-2026)
 
 - **El traductor funciona.** Al compilar, el optimizador de Android quitaba piezas de
