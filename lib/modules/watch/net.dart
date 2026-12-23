@@ -141,10 +141,13 @@ class HttpWatchNet extends WatchNet {
     Future<FeedReply> go() async {
       final q = req = await client.getUrl(uri);
       q.headers
-        ..set(HttpHeaders.acceptHeader, WatchNet.feedAccept)
-        ..set(HttpHeaders.acceptEncodingHeader, 'gzip');
-      if (etag != null) q.headers.set(HttpHeaders.ifNoneMatchHeader, etag);
-      if (modified != null) q.headers.set(HttpHeaders.ifModifiedSinceHeader, modified);
+        // Con las mayúsculas de siempre: algunas webs rechazan las cabeceras
+        // en minúsculas que pone Dart por defecto.
+        ..set('User-Agent', userAgent, preserveHeaderCase: true)
+        ..set('Accept', WatchNet.feedAccept, preserveHeaderCase: true)
+        ..set('Accept-Encoding', 'gzip', preserveHeaderCase: true);
+      if (etag != null) q.headers.set('If-None-Match', etag, preserveHeaderCase: true);
+      if (modified != null) q.headers.set('If-Modified-Since', modified, preserveHeaderCase: true);
       final res = await q.close();
       if (res.redirects.isNotEmpty) WatchNet.guard(uri.resolveUri(res.redirects.last.location));
       if (res.statusCode == HttpStatus.notModified) {
