@@ -1,9 +1,13 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/key_value_store.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/news.dart';
 import 'package:centinela/core/situation.dart';
+import 'package:centinela/core/situations.dart';
 import 'package:centinela/core/warning.dart';
 import 'package:centinela/core/watch.dart' show Bloc, BriefContribution;
 import 'package:centinela/modules/situation/situation_module.dart';
@@ -60,6 +64,50 @@ void main() {
     final brief = host.blackboard.latest<BriefContribution>()!;
     expect(brief.items.single.text, startsWith('Presión sobre el flanco este'));
     expect(host.blackboard.recent<Alert>(), isEmpty, reason: 'avisar es cosa del mostrador');
+  });
+
+  test('un día entero de titulares se queda en unas pocas situaciones estratégicas', () async {
+    await boot();
+    final gold = jsonDecode(File('test/fixtures/strategic_gold.json').readAsStringSync()) as Map<String, dynamic>;
+    final items = (gold['items'] as List).cast<Map<String, dynamic>>();
+    bus().publish(
+      board([
+        for (final (i, j) in items.indexed)
+          NewsStory(
+            id: 'g$i',
+            title: j['title'] as String,
+            topic: NewsTopic.other,
+            reach: NewsReach.world,
+            score: 1,
+            refs: [
+              NewsRef(
+                id: j['id'] as String,
+                outlet: 'Medio ${i % 7}',
+                title: j['title'] as String,
+                at: now.subtract(Duration(minutes: 10 + i * 5)),
+                lang: j['lang'] as String,
+                bloc: Bloc.values[i % 3],
+              ),
+            ],
+          ),
+      ]),
+    );
+    await pumpEventQueue();
+    final b = m.evaluate()!;
+    // ignore: avoid_print
+    print([
+      'UN DÍA: ${b.read} leídos, ${b.kept} entran, ${b.situations.length} situaciones, ${b.weak.length} débiles',
+      for (final s in b.situations)
+        '  ABIERTA ${s.tier.label} | ${s.title} | alcance ${s.reach} | ${s.domain.label}+${s.also.length} | ${s.evidence.length} pruebas, ${s.origins.length} orígenes',
+      for (final s in b.weak) '  débil ${s.title} | ${s.places.join(',')} | ${s.domain.label}',
+    ].join('\n'));
+    expect(b.situations.length, inInclusiveRange(5, SituationEngine.maxOpen));
+    final titles = {for (final s in b.situations) s.title};
+    expect(titles, containsAll(['Guerra de Rusia contra Ucrania', 'Presión sobre el flanco este de Europa', 'Irán y el golfo Pérsico']));
+    // Nada de deporte, sucesos ni famosos, ni siquiera entre lo débil.
+    final shown = {for (final s in [...b.situations, ...b.weak]) for (final e in s.evidence) e.id};
+    final trash = [for (final j in items) if (j['in'] == false && shown.contains(j['id'])) j['title']];
+    expect(trash.length, lessThanOrEqualTo(3), reason: '$trash');
   });
 
   test('lo guardado sale al arrancar, con su fecha y su id', () async {
