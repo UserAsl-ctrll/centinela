@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app/home_page.dart';
@@ -25,6 +27,9 @@ void main() {
   VhrService(sources: [OpenVhr(), SkyfiSource()]).attach(host.bus);
   final appearance = Appearance()..load();
   runApp(CentinelaApp(host: host, appearance: appearance));
+  // Tras reiniciar el móvil no hay pantalla que ponga en marcha los módulos: se
+  // hace aquí. Con la app abierta ya lo hizo la pantalla y esto no hace nada.
+  Timer(const Duration(seconds: 5), () => unawaited(host.startAll()));
 }
 
 class CentinelaApp extends StatelessWidget {

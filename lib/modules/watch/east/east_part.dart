@@ -434,6 +434,11 @@ class EastPart implements WatchPart {
           at: now,
           key: 'east:p0:${i.id}',
           priority: IntelPriority.p0,
+          official: i.officialSources > 0,
+          origins: i.sources,
+          country: i.country,
+          topic: i.dim == EastDim.seabed || i.dim == EastDim.sabotage ? 'hybrid' : 'military',
+          reach: 1,
           title: '${i.dim.label} con daños en $country',
           what: i.title,
           why: [
@@ -459,6 +464,10 @@ class EastPart implements WatchPart {
           at: now,
           key: 'east:regime:${x.dim.name}:${_week(now)}',
           priority: IntelPriority.p1,
+          // Una estadística propia sobre lo recogido: un origen.
+          originKeys: const {'centinela-este'},
+          topic: 'military',
+          reach: 1,
           title: 'Flanco Este: cambio de régimen en ${x.dim.label.toLowerCase()}',
           what:
               '${x.dim.what}. Hoy ${_fmt(x.value)} ${x.unit}; lo normal, ${_fmt(x.baseline ?? 0)}; '

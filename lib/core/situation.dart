@@ -282,7 +282,73 @@ class SituationBoard extends AppEvent {
   bool get keepHistory => false;
 }
 
+/// Por qué no se ve una capa.
+enum BlindCause {
+  offline('sin internet'),
+  broken('las fuentes no responden'),
+  asleep('Centinela estuvo parada');
+
+  const BlindCause(this.label);
+  final String label;
+}
+
+/// Qué capas se están viendo y cuáles no, calculado con la salud real de las
+/// fuentes. Un silencio con la capa a ciegas no es calma.
+class CoverageBoard extends AppEvent {
+  const CoverageBoard({
+    required super.source,
+    required super.at,
+    required this.layers,
+    this.online = true,
+    this.offlineSince,
+    this.causes = const {},
+  });
+  final List<LayerCoverage> layers;
+
+  /// ¿Responde alguna fuente? Si no responde ninguna, falta internet.
+  final bool online;
+  final DateTime? offlineSince;
+
+  /// Por qué está a ciegas cada capa que lo está.
+  final Map<SituationDomain, BlindCause> causes;
+
+  /// Las que no pueden faltar: si se quedan a ciegas mucho rato, se avisa.
+  static const keyLayers = [SituationDomain.military, SituationDomain.cyber, SituationDomain.natural];
+
+  List<LayerCoverage> get blind => [for (final l in layers) if (l.blind) l];
+  LayerCoverage? of(SituationDomain d) => layers.where((l) => l.domain == d).firstOrNull;
+
+  /// Una línea para la notificación fija y la pantalla (null: se ve todo).
+  String? get line {
+    if (blind.isEmpty) return null;
+    if (!online) return 'Sin internet: vigilando a ciegas desde ${clock(offlineSince ?? blind.first.blindSince!, at)}';
+    if (causes.values.isNotEmpty && causes.values.every((c) => c == BlindCause.asleep)) {
+      return 'Vigilancia parada desde ${clock(blind.first.blindSince!, at)}';
+    }
+    if (blind.length == layers.length) return 'Vigilando a ciegas: no responde ninguna fuente';
+    final keys = [for (final l in blind) if (keyLayers.contains(l.domain)) l];
+    final shown = keys.isEmpty ? blind : keys;
+    final more = blind.length - 1;
+    return 'A ciegas en ${shown.first.domain.label.toLowerCase()} desde ${clock(shown.first.blindSince!, at)}'
+        '${more == 0 ? '' : ' (y $more ${more == 1 ? 'capa más' : 'capas más'})'}';
+  }
+
+  /// «las 06:10», o «el 21/12 a las 06:10» si no es de hoy.
+  static String clock(DateTime t, DateTime now) {
+    String two(int n) => n.toString().padLeft(2, '0');
+    final l = t.toLocal(), n = now.toLocal();
+    final hour = 'las ${two(l.hour)}:${two(l.minute)}';
+    return l.year == n.year && l.month == n.month && l.day == n.day ? hour : 'el ${l.day}/${l.month} a $hour';
+  }
+
+  @override
+  bool get keepHistory => false;
+}
+
 /// Lo que de verdad llega a la persona: sale solo del mostrador único.
+///
+/// Cómo suena: `act` y `official` suenan fuerte y sin cupo; `prepare` puede
+/// sonar una vez, flojo y con cupo diario, si está confirmado; `watch` nunca.
 class AlertDelivery extends AppEvent {
   const AlertDelivery({
     required super.source,
@@ -297,7 +363,14 @@ class AlertDelivery extends AppEvent {
     this.kind = DeliveryKind.fresh,
     this.merged = const [],
     this.queued = false,
+    this.immediate = false,
   });
+
+  /// Seguridad inmediata (SOS, batería, volver con luz): sin cupo ni espera.
+  final bool immediate;
+
+  /// Va por el canal fuerte.
+  bool get loud => sound && tier.index >= ActionTier.act.index;
 
   /// El mismo mientras sea el mismo hecho: una actualización sustituye a la
   /// notificación anterior.
@@ -321,6 +394,52 @@ class AlertDelivery extends AppEvent {
 
 enum DeliveryKind { fresh, update, correction, allClear }
 
+/// La notificación ya está puesta: el mostrador deja de guardarla por si la
+/// app se cerraba antes de enseñarla.
+class DeliveryShown extends AppEvent {
+  const DeliveryShown({required super.source, required super.at, required this.id, required this.deliveredAt});
+  final String id;
+  final DateTime deliveredAt;
+
+  @override
+  bool get keepHistory => false;
+}
+
+/// Cómo acabó un aviso que sonó.
+enum SoundedOutcome {
+  open('Por comprobar'),
+  confirmed('Confirmado'),
+  wrong('Equivocado'),
+  unverified('No se pudo comprobar');
+
+  const SoundedOutcome(this.label);
+  final String label;
+}
+
+/// Un aviso que sonó, para enseñar el historial entero (también los fallos).
+class SoundedAlert {
+  const SoundedAlert({
+    required this.id,
+    required this.title,
+    required this.at,
+    required this.tier,
+    required this.family,
+    this.outcome = SoundedOutcome.open,
+    this.reason = '',
+  });
+  final String id;
+  final String title;
+  final DateTime at;
+  final ActionTier tier;
+
+  /// De qué parte de Centinela salió («Noticias», «Avisos del mundo»…).
+  final String family;
+  final SoundedOutcome outcome;
+
+  /// Por qué se da por confirmado, equivocado o sin comprobar.
+  final String reason;
+}
+
 /// La nota de los avisos que suenan: cuántos acertaron.
 class ActionScore extends AppEvent {
   const ActionScore({
@@ -330,11 +449,28 @@ class ActionScore extends AppEvent {
     required this.confirmed,
     required this.wrong,
     this.open = 0,
+    this.unverified = 0,
+    this.stricter = const [],
+    this.note = '',
+    this.log = const [],
   });
   final int sounded;
   final int confirmed;
   final int wrong;
   final int open;
+
+  /// Pasó el plazo y no se pudo saber: ni acierto ni fallo. Se cuenta aparte
+  /// para no maquillar la nota.
+  final int unverified;
+
+  /// De dónde se exige ahora un origen más para sonar, por haber fallado.
+  final List<String> stricter;
+
+  /// La nota explicada en una o dos frases, lista para enseñar.
+  final String note;
+
+  /// Los últimos que sonaron, del más nuevo al más viejo.
+  final List<SoundedAlert> log;
 
   /// Objetivo de precisión de lo que suena.
   static const target = 0.95;
