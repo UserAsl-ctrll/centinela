@@ -115,23 +115,19 @@ abstract final class BrainTasks {
   static Future<ThreatProposal?> weakness(BrainChain chain, WeaknessReport r, DateTime now) async {
     final text = BrainText.safe('${BrainText.dot(r.title)} ${r.text}', max: 1100).text;
     if (text.length < 40) return null;
-    var none = false;
-    final got = await chain.askJson<ThreatProposal>(
+    final got = await chain.askJson<({ThreatProposal? p})>(
       system: BrainPrompts.weaknessSystem,
       prompt: BrainPrompts.weakness(text),
       schema: BrainPrompts.weaknessSchema,
       maxTokens: 260,
       check: (j) {
-        if (none || j['found'] == false) {
-          none = true;
-          return null;
-        }
+        if (j['found'] == false) return (p: null);
         final title = BrainText.neutral(BrainText.field(j['title'], max: 110));
         final weak = BrainText.neutral(BrainText.field(j['weakness'], max: 240));
         final quote = BrainText.quote(j['quote'], text);
         bool ok(String t) => t.length >= 10 && BrainText.spanish(t) && BrainText.judging(t).isEmpty && BrainText.newNumbers(t, [text]).isEmpty;
         if (!ok(title) || !ok(weak) || quote.isEmpty) return null;
-        return ThreatProposal(
+        return (p: ThreatProposal(
           source: 'brain',
           at: now,
           id: proposalId(r),
@@ -142,10 +138,10 @@ abstract final class BrainTasks {
           evidence: [_evidence(r)],
           countries: _countries(r),
           byAi: true,
-        );
+        ));
       },
     );
-    return got;
+    return got?.p;
   }
 
   /// Sin modelo: solo si el informe dice con palabras claras que hay una
