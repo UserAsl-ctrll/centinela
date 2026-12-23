@@ -23,6 +23,7 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
+import android.provider.Settings
 import android.telephony.SmsManager
 import android.telephony.SmsMessage
 import android.telephony.SubscriptionManager
@@ -299,11 +300,14 @@ class SosService : Service(), SosWorld, LocationListener {
             }
             null
         } catch (_: SecurityException) {
-            "Android no deja a Centinela enviar SMS"
+            // Con el permiso dado, Android lo dice cuando la SIM no está activa.
+            if (airplane()) "el móvil está en modo avión" else "la SIM no está disponible ahora mismo"
         } catch (e: Exception) {
             "el móvil no ha podido enviarlo (${e.javaClass.simpleName})"
         }
     }
+
+    private fun airplane() = Settings.Global.getInt(contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
 
     /** Doble SIM: primero la elegida para SMS; si falla, en cada reintento la siguiente. */
     private fun manager(attempt: Int): SmsManager {

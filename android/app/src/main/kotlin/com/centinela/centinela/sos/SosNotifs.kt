@@ -17,15 +17,24 @@ object SosNotifs {
     private const val END_ID = 43
     private const val CH = "sos"
     private const val CH_DISCREET = "sos_discreto"
+
+    /** Lo que pide un toque ya: este sí asoma por encima. La fija no, que taparía la cuenta atrás. */
+    private const val CH_ASK = "sos_aviso"
     private var shown = ""
 
     private fun channels(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(CH, "Botón de emergencia", NotificationManager.IMPORTANCE_HIGH).apply {
+            NotificationChannel(CH, "Botón de emergencia", NotificationManager.IMPORTANCE_DEFAULT).apply {
                 description = "La alarma que tú pones en marcha: qué ha salido y cómo pararla."
                 setSound(null, null)
                 enableVibration(false)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            },
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CH_ASK, "La alarma te necesita", NotificationManager.IMPORTANCE_HIGH).apply {
+                description = "Android ha parado la alarma, o un «Estoy bien» no ha salido."
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             },
         )
@@ -116,7 +125,7 @@ object SosNotifs {
                         },
                     ),
                 )
-                if (m.cfg.chatted.isNotEmpty()) b.addAction(action("WhatsApp", screen(ctx, SosActivity.WHATSAPP, 6)))
+                if (m.cfg.chatted.isNotEmpty() && SosActivity.whatsappPackage(ctx) != null) b.addAction(action("WhatsApp", screen(ctx, SosActivity.WHATSAPP, 6)))
             }
             else -> Unit
         }
@@ -146,7 +155,7 @@ object SosNotifs {
         val quiet = SosStore.config(ctx).discreet
         ctx.getSystemService(NotificationManager::class.java).notify(
             ASK_ID,
-            Notification.Builder(ctx, if (quiet) CH_DISCREET else CH)
+            Notification.Builder(ctx, if (quiet) CH_DISCREET else CH_ASK)
                 .setSmallIcon(R.drawable.ic_stat_centinela)
                 .setContentTitle(if (quiet) "Centinela" else "Tu alarma de emergencia se ha parado")
                 .setContentText(if (quiet) "Toca para seguir" else "Android la ha cerrado. Toca para que siga.")
@@ -164,7 +173,7 @@ object SosNotifs {
         val body = "El «Estoy bien» no ha salido a ${bad.joinToString(", ") { it.name }}. Llama para que no se preocupen."
         ctx.getSystemService(NotificationManager::class.java).notify(
             END_ID,
-            Notification.Builder(ctx, if (m.cfg.discreet) CH_DISCREET else CH)
+            Notification.Builder(ctx, if (m.cfg.discreet) CH_DISCREET else CH_ASK)
                 .setSmallIcon(R.drawable.ic_stat_centinela)
                 .setContentTitle(if (m.cfg.discreet) "Centinela" else "Falta avisar de que estás bien")
                 .setContentText(body)

@@ -182,15 +182,6 @@ class SosActivity : Activity() {
 
     // ── WhatsApp ──
 
-    private fun whatsappPackage(): String? = WHATSAPPS.firstOrNull {
-        try {
-            packageManager.getPackageInfo(it, 0)
-            true
-        } catch (_: PackageManager.NameNotFoundException) {
-            false
-        }
-    }
-
     private fun message(): String {
         val r = run()
         val c = SosStore.config(this)
@@ -201,7 +192,7 @@ class SosActivity : Activity() {
 
     private fun whatsapp(p: SosPerson) = unlocked {
         try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SosText.whatsapp(p.phone, message()))).setPackage(whatsappPackage()))
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(SosText.whatsapp(p.phone, message()))).setPackage(whatsappPackage(this)))
         } catch (_: Exception) {
             say("No se ha podido abrir WhatsApp.")
         }
@@ -239,6 +230,9 @@ class SosActivity : Activity() {
                 .setNeutralButton("Parar sin avisar") { _, _ -> stop(false) }
                 .setNegativeButton("Seguir con la alarma", null)
                 .show()
+                .let { d ->
+                    for (b in listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEUTRAL, AlertDialog.BUTTON_NEGATIVE)) d.getButton(b)?.isAllCaps = false
+                }
         }
     }
 
@@ -333,7 +327,7 @@ class SosActivity : Activity() {
         val noSms = checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED
         if (noSms && c.texted.isNotEmpty() && !r.drill) button("Escribir yo el SMS", CARD, Color.WHITE) { writeSms(c.texted) }
         if (c.chatted.isNotEmpty()) {
-            if (r.drill || whatsappPackage() != null) {
+            if (r.drill || whatsappPackage(this) != null) {
                 for (p in c.chatted) {
                     button("WhatsApp a ${p.name.ifBlank { p.phone }}", CARD, Color.WHITE) {
                         if (r.drill) say("Simulacro: aquí se abriría WhatsApp con el mensaje escrito.") else whatsapp(p)
@@ -407,7 +401,17 @@ class SosActivity : Activity() {
         const val SHOW = "com.centinela.centinela.sos.screen.SHOW"
         const val STOP = "com.centinela.centinela.sos.screen.STOP"
         const val WHATSAPP = "com.centinela.centinela.sos.screen.WHATSAPP"
-        val WHATSAPPS = listOf("com.whatsapp", "com.whatsapp.w4b")
+        private val WHATSAPPS = listOf("com.whatsapp", "com.whatsapp.w4b")
+
+        /** El WhatsApp instalado (normal o de empresa), o null. */
+        fun whatsappPackage(ctx: Context): String? = WHATSAPPS.firstOrNull {
+            try {
+                ctx.packageManager.getPackageInfo(it, 0)
+                true
+            } catch (_: PackageManager.NameNotFoundException) {
+                false
+            }
+        }
 
         private val BACK = 0xFF101114.toInt()
         private val CARD = 0xFF25272C.toInt()
