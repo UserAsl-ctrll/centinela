@@ -82,9 +82,9 @@ void main() {
     test('dos hechos distintos en el mismo país son dos', () {
       final b = run([
         for (final o in ['A', 'B'])
-          piece(fact: 'huelga', outlet: o, title: 'Huelga general en Bélgica', states: {'BE'}, domain: SituationDomain.social, ideas: {'laborstrike', 'paralyse'}),
+          piece(fact: 'huelga', origin: o, outlet: o, title: 'Huelga general en Bélgica', states: {'BE'}, domain: SituationDomain.social, ideas: {'laborstrike', 'paralyse'}),
         for (final o in ['A', 'B'])
-          piece(fact: 'ciber', outlet: o, title: 'Ciberataque a los hospitales belgas', states: {'BE'}, domain: SituationDomain.cyber, ideas: {'cyber', 'infra'}),
+          piece(fact: 'ciber', origin: o, outlet: o, title: 'Ciberataque a los hospitales belgas', states: {'BE'}, domain: SituationDomain.cyber, ideas: {'cyber', 'infra'}),
       ]);
       expect(b.situations, hasLength(2));
     });
@@ -94,7 +94,8 @@ void main() {
         for (var i = 0; i < 10; i++)
           piece(fact: 'f', outlet: 'Medio $i', title: 'Corte de luz en Lieja', states: {'BE'}, domain: SituationDomain.energy, ideas: {'outage'}),
       ]);
-      final s = b.situations.single;
+      expect(b.situations, isEmpty, reason: 'un origen copiado diez veces no abre nada');
+      final s = b.weak.single;
       expect(s.origins, hasLength(1));
       expect(s.outlets, hasLength(10));
       expect(s.confidence, Confidence.low);
@@ -103,8 +104,8 @@ void main() {
 
     test('dos Estados fuera de los tableros: se dice qué pasa entre ellos', () {
       final s = run([
-        piece(states: {'BR', 'AR'}, domain: SituationDomain.political, ideas: {'dipbreak'}),
-        piece(states: {'AR', 'BR'}, domain: SituationDomain.political, ideas: {'diplo'}),
+        piece(origin: 'A', states: {'BR', 'AR'}, domain: SituationDomain.political, ideas: {'dipbreak'}),
+        piece(origin: 'B', states: {'AR', 'BR'}, domain: SituationDomain.political, ideas: {'diplo'}),
       ]).situations.single;
       expect(s.title, 'Argentina y Brasil: ruptura diplomática');
     });
@@ -113,7 +114,7 @@ void main() {
       final b = run([
         for (var i = 0; i < 20; i++)
           for (final o in ['A', 'B'])
-            piece(fact: 'f$i', outlet: o, title: 'Hecho número$i palabra$i distinta$i', states: {'BE'}, domain: SituationDomain.social, ideas: {'laborstrike'}),
+            piece(fact: 'f$i', origin: o, outlet: o, title: 'Hecho número$i palabra$i distinta$i', states: {'BE'}, domain: SituationDomain.social, ideas: {'laborstrike'}),
       ]);
       expect(b.situations, hasLength(12));
       expect(b.weak, hasLength(8));
@@ -184,7 +185,7 @@ void main() {
       final s = run([
         piece(origin: 'Agencia AFP', states: {'UA'}, domain: SituationDomain.military, ideas: {'weapon', 'kinetic'}),
         piece(origin: 'Voz del Estado: Rusia', kind: EvidenceKind.words, interested: true, states: {'UA'}, domain: SituationDomain.military, ideas: {'weapon'}),
-      ]).situations.single;
+      ]).weak.single;
       expect(s.origins, {'Agencia AFP'});
       expect(s.evidence, hasLength(2));
     });

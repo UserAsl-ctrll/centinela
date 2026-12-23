@@ -594,7 +594,8 @@ class DimsPart implements WatchPart {
           official: true,
           originKeys: const {'cisa'},
           topic: 'cyber',
-          title: consumer ? 'Fallo ya explotado en software de uso común' : 'Fallo ya explotado en software de empresa',
+          // Con el nombre del programa: «actualiza» sin decir qué no sirve.
+          title: 'Están atacando un fallo de ${o.title.split(':').first}',
           what: o.title,
           why: ['CISA lo ha añadido a su catálogo de vulnerabilidades explotadas (A1)'],
           meaning: 'Hay atacantes usándolo ahora mismo, no es teórico.',

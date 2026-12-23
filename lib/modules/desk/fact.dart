@@ -127,7 +127,11 @@ class FactTrace {
     if (!a.byWords) return false;
     // Quien los trae ya los distingue, salvo que sea el mismo texto otra vez.
     if (f.families.contains(a.family)) {
-      return a.words.length >= 3 && a.words.length == f.words.length && f.words.containsAll(a.words) && a.countries.length == f.countries.length && f.countries.containsAll(a.countries);
+      return a.countries.isNotEmpty &&
+          a.words.length >= 3 && a.words.length == f.words.length &&
+          f.words.containsAll(a.words) &&
+          a.countries.length == f.countries.length &&
+          f.countries.containsAll(a.countries);
     }
     final shared = a.words.intersection(f.words);
     final least = a.words.length < f.words.length ? a.words.length : f.words.length;

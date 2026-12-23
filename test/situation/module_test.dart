@@ -114,7 +114,11 @@ void main() {
 
   test('lo guardado sale al arrancar, con su fecha y su id', () async {
     await boot(s: store);
-    bus().publish(board([story([('BBC', 'Undersea cable cut between Finland and Germany')])]));
+    bus().publish(
+      board([
+        story([('BBC', 'Undersea cable cut between Finland and Germany'), ('Le Monde', 'Un câble sous-marin coupé entre la Finlande et l’Allemagne')]),
+      ]),
+    );
     await pumpEventQueue();
     final before = m.evaluate()!;
     await pumpEventQueue();
