@@ -427,7 +427,7 @@ class CasesPart implements WatchPart {
       noise: month.where((f) => f.value == AlertFeedback.noise).length,
       late: month.where((f) => f.value == AlertFeedback.late).length,
       noisyAlerts: {for (final f in month.where((f) => f.value == AlertFeedback.noise)) f.key}.toList(),
-      lowered: RuleQuality.lowered.toList()..sort(),
+      lowered: RuleQuality.loweredFamilies.toList()..sort(),
     );
   }
 

@@ -99,7 +99,7 @@ abstract final class Emitters {
   /// palabra se lo ha ganado con casos comprobados.
   static List<RegisterForecast> foresight(PersonalState s, DateTime now, Forecast? Function(String id) had) => [
     for (final c in s.forecasts)
-      if (_ofCall(c, s.forecasts, now, had) case final r?) r,
+      ?_ofCall(c, s.forecasts, now, had),
   ];
 
   static RegisterForecast? _ofCall(CountryCall c, List<CountryCall> record, DateTime now, Forecast? Function(String id) had) {

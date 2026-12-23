@@ -9,8 +9,8 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   var now = DateTime.utc(2026, 12, 23, 10);
-  setUp(() => RuleQuality.lowered = const {});
-  tearDown(() => RuleQuality.lowered = const {});
+  setUp(() => RuleQuality.loweredFamilies = const {});
+  tearDown(() => RuleQuality.loweredFamilies = const {});
 
   Alert a(String rule, {AlertLevel level = AlertLevel.warning, int origins = 2, bool authority = false, bool official = false}) => Alert(
     source: 't',
@@ -44,20 +44,20 @@ void main() {
       expect(l.onAlert(a('watch:news:$i')).single.sound, isTrue, reason: 'aún no');
       l.onFeedback('news:$i', i == 0 ? AlertFeedback.useful : AlertFeedback.noise);
     }
-    expect(RuleQuality.lowered, {'watch:news'});
+    expect(RuleQuality.loweredFamilies, {'watch:news'});
     expect(RuleQuality.of('watch:news:9').maxTier, ActionTier.prepare);
     final quiet = l.onAlert(a('watch:news:9')).single;
     expect(quiet.sound, isFalse);
     expect(quiet.why.join(), contains('ruido'));
     expect(l.onAlert(a('watch:east:1')).single.sound, isTrue, reason: 'las demás, igual');
 
-    RuleQuality.lowered = const {};
+    RuleQuality.loweredFamilies = const {};
     desk().load(jsonDecode(jsonEncode(l.toJson())));
-    expect(RuleQuality.lowered, {'watch:news'}, reason: 'sobrevive a un reinicio');
+    expect(RuleQuality.loweredFamilies, {'watch:news'}, reason: 'sobrevive a un reinicio');
 
     now = now.add(const Duration(days: 91));
     l.tick();
-    expect(RuleQuality.lowered, isEmpty);
+    expect(RuleQuality.loweredFamilies, isEmpty);
   });
 
   test('votar cinco veces lo mismo es un voto', () {
@@ -65,11 +65,11 @@ void main() {
     for (var i = 0; i < 6; i++) {
       l.onFeedback('news:1', AlertFeedback.noise);
     }
-    expect(RuleQuality.lowered, isEmpty);
+    expect(RuleQuality.loweredFamilies, isEmpty);
   });
 
   test('a una autoridad no la callan los votos', () {
-    RuleQuality.lowered = {'world:cap'};
+    RuleQuality.loweredFamilies = {'world:cap'};
     expect(RuleQuality.of('world:cap:1').maxTier, ActionTier.official);
     expect(desk().onAlert(a('world:cap:1', level: AlertLevel.critical, official: true, authority: true)).single.sound, isTrue);
   });

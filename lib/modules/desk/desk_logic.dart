@@ -182,7 +182,7 @@ class DeskLogic {
   bool _proven(DeskFact f) => f.authority || f.official || f.rules.isEmpty || f.rules.any((r) => RuleQuality.of(r).maySound);
 
   /// Todas las partes que lo traen han bajado por tus votos.
-  static bool _isLowered(DeskFact f) => f.families.isNotEmpty && f.families.every(RuleQuality.lowered.contains);
+  static bool _isLowered(DeskFact f) => f.families.isNotEmpty && f.families.every(RuleQuality.loweredFamilies.contains);
 
   /// Tus votos por familia y aviso (el último de cada aviso).
   final _votes = <({String family, String key, bool noise, DateTime at})>[];
@@ -196,7 +196,7 @@ class DeskLogic {
 
   void _countVotes(DateTime now) {
     _votes.removeWhere((v) => now.difference(v.at) > RuleVotes.keep);
-    RuleQuality.lowered = {
+    RuleQuality.loweredFamilies = {
       for (final family in {for (final v in _votes) v.family})
         if (RuleVotes(
           noise: _votes.where((v) => v.family == family && v.noise).length,

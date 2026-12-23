@@ -96,7 +96,7 @@ class RuleQuality {
   static const _authority = {'world:cap', 'mesh', 'battery_critical', 'battery_low', 'return_critical', 'return_warning'};
 
   /// Familias que han bajado por tus votos (las pone al día el mostrador).
-  static Set<String> lowered = const {};
+  static Set<String> loweredFamilies = const {};
 
   /// `watch:news:…` es `watch:news`; `world:near:gdacs:…` es `world:gdacs`.
   static String familyOf(String ruleId) {
@@ -123,7 +123,7 @@ class RuleQuality {
       RuleBasis.inference => ActionTier.prepare,
     };
     // Lo que dice una autoridad o tu propio móvil no se baja con votos.
-    final down = basis != RuleBasis.authority && lowered.contains(family);
+    final down = basis != RuleBasis.authority && loweredFamilies.contains(family);
     if (down) tier = tier.index > ActionTier.prepare.index ? ActionTier.prepare : ActionTier.watch;
     return RuleQuality._(
       ruleId: ruleId,

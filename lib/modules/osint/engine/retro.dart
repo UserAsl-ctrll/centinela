@@ -189,9 +189,9 @@ abstract final class Retro {
         _ => '$lead días antes',
       };
       final urls = {
-        if (c.eventUrl case final u?) u: 'qué pasó',
+        ?c.eventUrl: 'qué pasó',
         for (final s in c.signals)
-          if (s.source.url case final u?) u: s.source.name,
+          ?s.source.url: s.source.name,
       };
       b.writeln('| ${c.title} | ${_date(c.eventDate)} | $said | ${[for (final e in urls.entries) '[${e.value}](${e.key})'].join(', ')} |');
     }
@@ -205,7 +205,7 @@ abstract final class Retro {
       final on = _first('foresight:possible', {q.country}, q.signals, q.date.add(const Duration(days: horizon))) != null;
       final urls = {
         for (final s in q.sources)
-          if (s.url case final u?) u: s.name,
+          ?s.url: s.name,
       };
       b.writeln(
         '| ${q.title} | ${_country(q.country)} | ${_date(q.date)} | ${on ? 'sí, de más' : 'no'} | ${q.how} | '
