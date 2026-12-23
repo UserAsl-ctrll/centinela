@@ -1,0 +1,21 @@
+from cbrn2 import *
+j=json.loads(get('https://www.gov.uk/api/content/foreign-travel-advice')); ch=j['links']['children']; print(len(ch),json.dumps(ch[0])[:1200])
+for c in('ukraine','poland','belarus','lithuania','israel'):
+    j=json.loads(get('https://www.gov.uk/api/content/foreign-travel-advice/'+c)); d=j['details']; print(c,d['alert_status'],d.get('change_description'),d.get('reviewed_at'),d.get('updated_at'),j['public_updated_at'],j.get('withdrawn_notice'))
+rss('https://www.gov.uk/foreign-travel-advice.atom',5)
+x=get('https://opendata.nederlandwereldwijd.nl/v2/sources/nederlandwereldwijd/infotypes/traveladvice?output=json&rows=2'); print(x)
+x=get('https://opendata.nederlandwereldwijd.nl/v2/sources/nederlandwereldwijd/infotypes/traveladvice?output=json&rows=200'); print(len(json.loads(x)), collections.Counter(tuple(sorted(i.keys())) for i in json.loads(x)))
+x=get('https://opendata.nederlandwereldwijd.nl/v2/sources/nederlandwereldwijd/infotypes/countries/ukr/traveladvice?output=json'); print(x[:7000])
+u=json.loads(get('https://cadataapi.state.gov/api/TravelAdvisories')); print(len(u),u[0].keys(),[(i['Title'],i['Category'],i['Published'] if 'Published' in i else '',i.get('Updated')) for i in u][:300])
+rss('https://travel.state.gov/_res/rss/TAsTWs.xml',2)
+d=json.loads(get('https://www.auswaertiges-amt.de/opendata/travelwarning'))['response']; U=[v for v in d.values() if isinstance(v,dict)]; print(len(U),json.dumps(U[0],ensure_ascii=False)); print([(v['countryCode'],v['title'][:60]) for v in U if v.get('warning')],[v['countryCode'] for v in U if v.get('partialWarning')]); print([v for v in U if v['countryCode'] in('UA','PL')])
+c=json.loads(get('https://data.international.gc.ca/travel-voyage/index-alpha-eng.json')); print(json.dumps(c['data']['UA'])[:1500])
+print(get('https://www.easa.europa.eu/en/domains/air-operations/czibs/feed.xml'))
+h=get('https://www.easa.europa.eu/en/domains/air-operations/czibs'); i=h.find('CZIB-20'); print(txt(h)[:3000])
+h=get('https://lmalloyds.com/committee/joint-war-committee/'); print(txt(h)[:3000]); print(links(h,'jw|listed|war|pdf'))
+x=get('https://pibs.nats.co.uk/operational/pibs/PIB.xml'); print(x[:2500])
+for u in('PHEBAtom','PAAQAtom','PHEBCAP'): print(get(f'https://www.tsunami.gov/events/xml/{u}.xml'))
+h=get('https://cat.ingv.it/en/'); print(txt(h)[:1500]); print(links(h,'tsunami|alert|rss|feed|message')[:40])
+rss('https://volcano.si.edu/news/WeeklyVolcanoRSS.xml',12,200); 
+h=get('https://vaac.meteo.fr/'); print(txt(h)[:1500]); print(links(h,'adv|volc|xml|vag')[:25])
+print(txt(get('https://api.vedur.is/'))[:1500])

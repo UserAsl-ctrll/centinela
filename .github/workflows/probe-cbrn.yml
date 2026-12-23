@@ -9,9 +9,11 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: bash tool/probe/cbrn.sh
-      - uses: actions/upload-artifact@v4
+      - run: cd tool/probe && python3 run2.py
         if: always()
-        with:
-          name: cbrn
-          path: out
+      - run: cd tool/probe && python3 run3.py
+        if: always()
+      - run: cd tool/probe && python3 run4.py
+        if: always()
+      - run: cd tool/probe && python3 run5.py
+        if: always()
