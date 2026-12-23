@@ -16,8 +16,10 @@ import 'screens/map_screen.dart';
 import 'screens/prepare_screen.dart';
 import 'screens/saber_screen.dart';
 import 'screens/search_screen.dart';
+import 'screens/situation_screen.dart';
 import 'screens/today_screen.dart';
 import 'screens/world_screen.dart';
+import 'tapped_notice.dart';
 import 'ui/components.dart';
 import 'ui/tokens.dart';
 
@@ -29,6 +31,7 @@ class HomePage extends StatefulWidget {
     this.packs,
     this.books,
     this.now = DateTime.now,
+    this.tapped = TappedNotice.take,
     this.radar = Features.radar,
     this.group = Features.group,
     this.map = Features.map,
@@ -43,6 +46,9 @@ class HomePage extends StatefulWidget {
 
   /// Pestaña Mapa, quitada (ver `features.dart`); las capturas la encienden.
   final bool map;
+
+  /// La situación de la notificación tocada, si se vino de una.
+  final Future<String?> Function() tapped;
 
   /// Reloj de la interfaz (fijo en las capturas, para que salgan siempre igual).
   final DateTime Function() now;
@@ -92,13 +98,23 @@ class _HomePageState extends State<HomePage> {
 
   /// Vive aquí y no en Saber: una descarga sigue aunque se cambie de pestaña.
   late final BookLibrary _books = widget.books ?? BookLibrary();
+  late final AppLifecycleListener _life;
+
+  /// Tocar un aviso lleva a su ficha: qué pasa, en qué se basa y qué hacer.
+  Future<void> _openTapped() async {
+    final id = await widget.tapped();
+    if (id == null || !mounted) return;
+    await SituationScreen.open(context, id, board: widget.host.blackboard, bus: widget.host.bus, now: widget.now);
+  }
 
   @override
   void initState() {
     super.initState();
+    _life = AppLifecycleListener(onResume: _openTapped);
     // Tras el primer frame, para que los diálogos de permisos puedan mostrarse.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       widget.host.startAll();
+      _openTapped();
       // El plan familiar, para que las reglas lo tengan a mano ante un SOS.
       FamilyPlanStore.load().then((p) {
         if (!p.isEmpty) widget.host.bus.publish(FamilyPlanChanged(source: 'ui', at: widget.now(), plan: p));
@@ -126,6 +142,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _life.dispose();
     if (widget.packs == null) _packs.dispose();
     if (widget.books == null) _books.dispose();
     widget.host.dispose();

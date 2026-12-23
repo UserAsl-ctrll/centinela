@@ -15,6 +15,7 @@ import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'accuracy_screen.dart';
+import 'cbrn_screen.dart';
 import 'emergency_card.dart';
 import 'family_message_sheet.dart';
 import 'health_screen.dart';
@@ -85,6 +86,7 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     board: _board.latest<SituationBoard>(),
     deliveries: _board.recent<AlertDelivery>(),
     prefs: _board.latest<AlertPrefs>(),
+    coverage: _board.latest<CoverageBoard>()?.layers,
     seen: TodayVisit.base,
     now: widget.now(),
   );
@@ -148,6 +150,7 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
                     ? null
                     : TextButton(onPressed: () => setState(() => _layer = null), child: const Text('Quitar filtro')),
               ),
+              if (layer == SituationDomain.cbrn) ...[CbrnEntry(board: _board), const SizedBox(height: 8)],
               if (list.isEmpty) _empty(m, layer),
               for (final s in list.take(TodayScreen.shown)) ...[
                 SituationRow(key: ValueKey('sit:${s.id}'), situation: s, now: m.now, onTap: () => _open(s.id)),
@@ -387,7 +390,7 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
             icon: Icons.fact_check_outlined,
             title: '¿Acierta Centinela?',
             detail: 'Avisos y pronósticos, con sus fallos a la vista.',
-            onTap: () => AccuracyScreen.open(context, board: _board, now: widget.now),
+            onTap: () => AccuracyScreen.open(context, board: _board, bus: _bus, now: widget.now),
           ),
           LinkRow(
             icon: Icons.newspaper_rounded,

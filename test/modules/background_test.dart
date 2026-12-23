@@ -24,7 +24,7 @@ class FakeKeepAlive implements KeepAlive {
   @override
   Future<void> update(String status) async {}
   @override
-  Future<void> notify(String title, String body, {required String id, required NoticeChannel channel}) async {
+  Future<void> notify(String title, String body, {required String id, required NoticeChannel channel, String? opens}) async {
     if (failNotify) throw PlatformException(code: 'x');
     ids.add(id);
     notifications.add((title, body, channel));

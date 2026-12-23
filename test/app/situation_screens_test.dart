@@ -1,4 +1,5 @@
 import 'package:centinela/app/screens/accuracy_screen.dart';
+import 'package:centinela/app/screens/cbrn_screen.dart';
 import 'package:centinela/app/screens/prepare_screen.dart';
 import 'package:centinela/app/screens/quick_settings_screen.dart';
 import 'package:centinela/app/screens/situation_screen.dart';
@@ -102,6 +103,23 @@ void main() {
     expect(find.text('Abrir el teléfono con el 112'), findsOneWidget);
   });
 
+  testWidgets('una ficha química enlaza su pantalla; una de otra capa, no', (tester) async {
+    await open(
+      tester,
+      (h) => situation(h, 'sit:plume'),
+      events: [SituationDemo.board(now, situations: [SituationDemo.plume(now), SituationDemo.simple(now, 1)])],
+    );
+    await tester.tap(find.byType(CbrnEntry));
+    await tester.pumpAndSettle();
+    expect(find.byType(CbrnScreen), findsOneWidget);
+    await open(
+      tester,
+      (h) => situation(h, SituationDemo.simple(now, 1).id),
+      events: [SituationDemo.board(now, situations: [SituationDemo.simple(now, 1)])],
+    );
+    expect(find.byType(CbrnEntry), findsNothing);
+  });
+
   testWidgets('investigar manda a la IA las pruebas de la situación, no números', (tester) async {
     final host = await open(tester, (h) => situation(h, 'sit:cables'), events: [
       SituationDemo.board(now, situations: [SituationDemo.cables(now)]),
@@ -154,10 +172,47 @@ void main() {
     expect(find.text('Aún no hay bastantes avisos comprobados'), findsOneWidget);
     expect(find.textContaining('Llevamos 4 de los 20'), findsOneWidget);
     expect(find.textContaining('Predecir una guerra'), findsOneWidget);
-    host.bus.publish(ActionScore(source: 't', at: now, sounded: 20, confirmed: 18, wrong: 2));
+    host.bus.publish(ActionScore(source: 't', at: now, sounded: 20, confirmed: 18, wrong: 2, log: [
+        SoundedAlert(
+          id: 'a',
+          title: 'Corte de cable en el Báltico',
+          at: now,
+          tier: ActionTier.prepare,
+          family: 'Noticias',
+          outcome: SoundedOutcome.wrong,
+          reason: 'Lo desmintió la operadora.',
+        ),
+      ]));
     await tester.pumpAndSettle();
     expect(find.text('De cada 100 avisos que sonaron, 90 eran ciertos'), findsOneWidget);
     expect(find.textContaining('No llega al objetivo del 95 %'), findsOneWidget);
+    expect(find.textContaining('Equivocado: Lo desmintió la operadora.'), findsOneWidget, reason: 'los fallos se enseñan');
+  });
+
+  testWidgets('¿pasó esto?: lo que la app no sabe comprobar lo contesta la persona', (tester) async {
+    final host = await open(tester, (h) => AccuracyScreen(board: h.blackboard, bus: h.bus, now: () => now), events: [
+      ForecastBook(
+        source: 't',
+        at: now,
+        all: [
+          Forecast(
+            id: 'f1',
+            question: '¿Cerrará un aeropuerto belga por drones?',
+            criterion: 'Sí, si lo confirma Skeyes.',
+            refClass: 'drones',
+            createdAt: now.subtract(const Duration(days: 31)),
+            resolveBy: now.subtract(const Duration(days: 1)),
+            history: [(at: now.subtract(const Duration(days: 31)), p: 0.2)],
+          ),
+        ],
+      ),
+    ]);
+    final said = <ResolveForecast>[];
+    host.bus.on<ResolveForecast>().listen(said.add);
+    expect(find.text('Sí, si lo confirma Skeyes.'), findsOneWidget);
+    await tester.tap(find.text('No pasó'));
+    await tester.pump();
+    expect((said.single.id, said.single.happened), ('f1', false));
   });
 
   testWidgets('ajustes rápidos: capas, cupo y hora se publican y se guardan', (tester) async {

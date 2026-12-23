@@ -126,6 +126,7 @@ class SituationOutlook {
     required this.baseRate,
     required this.horizon,
     this.scored = 0,
+    this.basis = '',
   });
 
   /// El id en el registro de pronósticos.
@@ -141,6 +142,9 @@ class SituationOutlook {
 
   /// Pronósticos de esta clase ya resueltos (0: aún sin historial).
   final int scored;
+
+  /// De dónde sale el número: la cuenta, la fuente y si se ha ajustado.
+  final String basis;
 }
 
 class Situation {

@@ -93,7 +93,7 @@ class OsintModule implements SurvivalModule {
   /// Solo en el móvil.
   final WorldStore _personalStore;
   PersonalProfile _personal = const PersonalProfile();
-  List<Forecast> _forecasts = const [];
+  List<CountryCall> _forecasts = const [];
 
   /// Lo último leído para la tensión social (redes, tren, amenaza, tiempo).
   ({List<TensionPost> posts, List<RailNotice> rail, int? threat, List<DayWeather> weather})? _tensionRaw;
@@ -1745,7 +1745,7 @@ class OsintModule implements SurvivalModule {
     try {
       final j = jsonDecode((await _personalStore.read())!) as Map<String, dynamic>;
       _personal = PersonalProfile.fromJson(j['profile']);
-      _forecasts = [for (final f in (j['forecasts'] as List? ?? const [])) ?Forecast.fromJson(f)];
+      _forecasts = [for (final f in (j['forecasts'] as List? ?? const [])) ?CountryCall.fromJson(f)];
       for (final e in (j['notified'] as Map<String, dynamic>? ?? const {}).entries) {
         for (final d in ImpactDomain.values) {
           if (d.name == e.key) _notifiedDomain[d] = (e.value as num).toInt();

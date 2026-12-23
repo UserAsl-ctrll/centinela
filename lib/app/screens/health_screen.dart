@@ -55,18 +55,26 @@ class HealthScreen extends StatelessWidget {
         if (tr!.supported.contains(l) && !tr.downloaded.contains(l)) Langs.name(l),
     ];
     final sit = b.latest<SituationBoard>();
+    final cover = b.latest<CoverageBoard>();
+    final layers = cover?.layers ?? sit?.coverage ?? const <LayerCoverage>[];
+    final blind = [for (final l in layers) if (l.blind) l];
+    final score = b.latest<ActionScore>();
+    final failing = [
+      for (final e in health?.parts.entries ?? const <MapEntry<String, SourceHealth>>[])
+        if (e.value.lastError case final err?) '${e.key}: $err',
+    ];
     final late = sit != null && now.difference(sit.at) > TodayModel.staleAfter;
     return [
       (
         name: 'Situaciones',
         text: sit == null
             ? 'Primera vuelta en marcha.'
-            : sit.blind.isEmpty
-            ? 'Última vuelta ${_ago(sit.at, now)}. ${sit.coverage.isEmpty ? 'No sabemos qué capas se ven.' : 'Se ven ${sit.coverage.length} capas.'}'
-            : 'Última vuelta ${_ago(sit.at, now)}. A ciegas: ${[for (final c in sit.blind) c.domain.label.toLowerCase()].join(', ')}.',
+            : blind.isEmpty
+            ? 'Última vuelta ${_ago(sit.at, now)}. ${layers.isEmpty ? 'No sabemos qué capas se ven.' : 'Se ven ${layers.length} capas.'}'
+            : 'Última vuelta ${_ago(sit.at, now)}. ${cover?.line ?? 'A ciegas'}: ${[for (final c in blind) c.domain.label.toLowerCase()].join(', ')}.',
         tone: late
             ? Tone.red
-            : sit == null || sit.blind.isNotEmpty || sit.coverage.isEmpty
+            : sit == null || blind.isNotEmpty || layers.isEmpty
             ? Tone.amber
             : Tone.green,
       ),
@@ -124,6 +132,16 @@ class HealthScreen extends StatelessWidget {
             : 'Sin modelo descargado: las noticias salen igual, sin su explicación.',
         tone: ai?.active.containsKey(AiTask.intel) ?? false ? Tone.green : Tone.neutral,
       ),
+      (
+        name: 'Avisos',
+        text: score == null || score.note.isEmpty ? 'Todavía no ha sonado ninguno.' : score.note,
+        tone: score == null || !score.enough
+            ? Tone.neutral
+            : score.precision! >= ActionScore.target
+            ? Tone.green
+            : Tone.amber,
+      ),
+      for (final f in failing) (name: 'Pieza con fallo', text: f, tone: Tone.amber),
       for (final s in stuck) (name: 'Módulo con fallo', text: s, tone: Tone.red),
     ];
   }

@@ -18,6 +18,7 @@ import '../modules/pdr/pdr_module.dart';
 import '../modules/emergency/emergency_module.dart';
 import '../modules/energy/energy_module.dart';
 import '../modules/environment/environment_module.dart';
+import '../modules/forecast/forecast_module.dart';
 import '../modules/intel/intel_module.dart';
 import '../modules/mesh/mesh_module.dart';
 import '../modules/navigation/navigation_module.dart';
@@ -25,6 +26,7 @@ import '../modules/osint/osint_module.dart';
 import '../modules/situation/situation_module.dart';
 import '../modules/watch/brief/brief_part.dart';
 import '../modules/watch/cases/cases_part.dart';
+import '../modules/watch/cbrn/cbrn_part.dart';
 import '../modules/watch/dims/dims_part.dart';
 import '../modules/watch/east/east_part.dart';
 import '../modules/watch/imint/imint_part.dart';
@@ -51,9 +53,14 @@ List<SurvivalModule> buildModules() {
   return [
     // El único que decide qué llega a la persona y qué suena.
     DeskModule(store: PrefsStore()),
+<<<<<<< HEAD
     // Junta todas las capas en unas pocas situaciones estratégicas. Antes que
     // las que recogen: enseña al momento lo último que se sabía.
     SituationModule(store: PrefsStore()),
+=======
+    // El libro de pronósticos, antes que quien los hace: no se pierde ninguno.
+    ForecastModule(store: PrefsStore()),
+>>>>>>> ea375af00e1af997bc777c4c2ebffb6ea2d41c78
     IntelModule(),
     WatchModule(
       parts: [
@@ -63,6 +70,8 @@ List<SurvivalModule> buildModules() {
         EastPart(),
         VoicesPart(),
         DimsPart(),
+        // Radiación, avisos químicos y biológicos, y consejos de viaje.
+        CbrnPart(),
         CasesPart(),
         // Vigía por satélite: tope de datos de 300 MB al día con wifi, 25 MB sin él.
         ImintPart(unmetered: NetworkKind().unmetered),

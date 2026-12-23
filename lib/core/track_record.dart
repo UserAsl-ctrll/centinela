@@ -1,8 +1,12 @@
 import 'events.dart';
 
-/// Historial de aciertos: cada vez que Centinela dice que algo es probable,
-/// lo apunta con su plazo y, al vencer, comprueba si pasó. Así se ve, con
-/// datos, cuánto acierta, en vez de pedir que se le crea.
+/// Seguimiento de las hipótesis de país: cada vez que Centinela dice que algo
+/// es probable, lo apunta con su plazo y, al vencer, comprueba si pasó. El
+/// resultado va al libro común de pronósticos (`ForecastBook`).
+///
+/// «Probable» es una palabra, no un porcentaje. Hasta que haya
+/// [TrackRecord.minCalibrated] casos comprobados no se convierte en número:
+/// se enseña «sin calibrar».
 ///
 /// Criterio automático (sencillo y a la vista): una hipótesis de escalada o
 /// de crisis se da por cumplida si, dentro del plazo, aparece en ese país un
@@ -18,8 +22,8 @@ enum ForecastOutcome {
   final String label;
 }
 
-class Forecast {
-  const Forecast({
+class CountryCall {
+  const CountryCall({
     required this.country,
     required this.countryName,
     required this.hypothesis,
@@ -50,7 +54,7 @@ class Forecast {
       if (k.isAction) k,
   };
 
-  Forecast copyWith({Set<SignalKind>? seenKinds, ForecastOutcome? outcome}) => Forecast(
+  CountryCall copyWith({Set<SignalKind>? seenKinds, ForecastOutcome? outcome}) => CountryCall(
     country: country,
     countryName: countryName,
     hypothesis: hypothesis,
@@ -76,7 +80,7 @@ class Forecast {
     'o': outcome.name,
   };
 
-  static Forecast? fromJson(Object? raw) {
+  static CountryCall? fromJson(Object? raw) {
     try {
       final j = raw! as Map;
       Set<SignalKind> kinds(Object? l) => {
@@ -85,7 +89,7 @@ class Forecast {
             if (k.name == n) k,
       };
       DateTime t(Object? ms) => DateTime.fromMillisecondsSinceEpoch(ms! as int, isUtc: true);
-      return Forecast(
+      return CountryCall(
         country: j['c'] as String,
         countryName: j['cn'] as String,
         hypothesis: j['h'] as String,
@@ -110,8 +114,8 @@ class TrackStats {
   final int resolved;
   final int hits;
 
-  /// Lo que debería acertar si está bien calibrado.
-  double get expected => TrackRecord.probability(likelihood);
+  /// El porcentaje que se ha ganado esta palabra; null: sin calibrar.
+  double? get calibrated => resolved < TrackRecord.minCalibrated ? null : (hits + 0.5) / (resolved + 1);
   double? get rate => resolved == 0 ? null : hits / resolved;
 }
 
@@ -120,20 +124,18 @@ abstract final class TrackRecord {
   static const horizon = Duration(days: 30);
   static const maxKept = 200;
 
-  /// Lo que significa cada palabra en probabilidad (escala del NIC de EE. UU.,
-  /// la misma que usan las palabras de la app).
-  static double probability(Likelihood l) => switch (l) {
-    Likelihood.veryUnlikely => 0.1,
-    Likelihood.unlikely => 0.25,
-    Likelihood.evenChance => 0.5,
-    Likelihood.likely => 0.7,
-    Likelihood.veryLikely => 0.9,
-  };
+  /// Casos comprobados que hacen falta para dar un porcentaje a una palabra.
+  static const minCalibrated = 20;
+
+  /// La probabilidad que hay detrás de una palabra, sacada de lo que ha pasado
+  /// las otras veces que se dijo. Null: sin calibrar, y no se da número.
+  static double? probability(Likelihood l, List<CountryCall> record) =>
+      stats(record).where((s) => s.likelihood == l).firstOrNull?.calibrated;
 
   /// Apunta lo nuevo, anota lo que aparece y cierra lo que vence.
-  static List<Forecast> update(List<Forecast> record, List<WorldHypothesisSet> sets, DateTime now) {
+  static List<CountryCall> update(List<CountryCall> record, List<WorldHypothesisSet> sets, DateTime now) {
     final byCountry = {for (final s in sets) s.country: s};
-    final out = <Forecast>[];
+    final out = <CountryCall>[];
     for (final f in record) {
       if (f.outcome != ForecastOutcome.open) {
         out.add(f);
@@ -152,7 +154,7 @@ abstract final class TrackRecord {
       final already = out.any((f) => f.outcome == ForecastOutcome.open && f.country == s.country && f.hypothesis == h.id);
       if (already) continue;
       out.add(
-        Forecast(
+        CountryCall(
           country: s.country,
           countryName: s.countryName,
           hypothesis: h.id,
@@ -169,7 +171,7 @@ abstract final class TrackRecord {
     return out.length > maxKept ? out.sublist(0, maxKept) : out;
   }
 
-  static List<TrackStats> stats(List<Forecast> record) => [
+  static List<TrackStats> stats(List<CountryCall> record) => [
     for (final l in [Likelihood.likely, Likelihood.veryLikely])
       TrackStats(
         likelihood: l,
@@ -177,17 +179,4 @@ abstract final class TrackRecord {
         hits: record.where((f) => f.likelihood == l && f.outcome == ForecastOutcome.happened).length,
       ),
   ];
-
-  /// Puntuación de Brier (0 = perfecto, 0,25 = como tirar una moneda). Null sin datos.
-  static double? brier(List<Forecast> record) {
-    final done = record.where((f) => f.outcome != ForecastOutcome.open).toList();
-    if (done.isEmpty) return null;
-    var sum = 0.0;
-    for (final f in done) {
-      final p = probability(f.likelihood);
-      final o = f.outcome == ForecastOutcome.happened ? 1.0 : 0.0;
-      sum += (p - o) * (p - o);
-    }
-    return sum / done.length;
-  }
 }

@@ -14,6 +14,7 @@ import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'ai_sheet.dart';
+import 'cbrn_screen.dart';
 import 'world_future.dart';
 import 'world_home.dart';
 import 'world_personal.dart';
@@ -113,6 +114,8 @@ class WorldScreen extends StatelessWidget {
             detail: 'Lo que cuentan ahora los canales públicos, en el mapa y traducido.',
             onTap: () => openChannels(context, board, bus, now: now),
           ),
+          const SizedBox(height: Ui.gap),
+          CbrnEntry(board: board),
           const SizedBox(height: Ui.gap),
           EntryTile(
             icon: Icons.newspaper_rounded,

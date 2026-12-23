@@ -12,6 +12,7 @@ import '../corrections.dart';
 import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'cbrn_screen.dart';
 import 'emergency_card.dart';
 import 'family_message_sheet.dart';
 import 'investigate_card.dart';
@@ -114,7 +115,8 @@ class _SituationScreenState extends State<SituationScreen> {
 
   Widget _page(BuildContext context, Situation s, SituationBoard? b, {required bool gone}) {
     final now = widget.now();
-    final coverage = b?.coverage.where((c) => c.domain == s.domain).firstOrNull;
+    final coverage =
+        widget.board.latest<CoverageBoard>()?.of(s.domain) ?? b?.coverage.where((c) => c.domain == s.domain).firstOrNull;
     final urgent = s.tier.index >= ActionTier.act.index;
     final weak = b?.weak.any((w) => w.id == s.id) ?? false;
     final hasTodo = s.actions.isNotEmpty || s.tier.index >= ActionTier.prepare.index;
@@ -178,6 +180,10 @@ class _SituationScreenState extends State<SituationScreen> {
         if (!hasTodo && !weak) ...[
           const SizedBox(height: Ui.gap),
           _card('Qué haces tú', [Text('Nada. Lo seguimos y, si llega a pedirte algo, te avisamos.', style: Txt.body.copyWith(fontSize: 15))]),
+        ],
+        if (s.domain == SituationDomain.cbrn || s.also.contains(SituationDomain.cbrn)) ...[
+          const SizedBox(height: Ui.gap),
+          CbrnEntry(board: widget.board),
         ],
         const SizedBox(height: Ui.gap),
         _likelihood(s),
@@ -350,6 +356,7 @@ class _SituationScreenState extends State<SituationScreen> {
       _RangeBar(outlook: o),
       const SizedBox(height: 12),
       PointRow(SituationText.versusNormal(o)),
+      if (o.basis.isNotEmpty) PointRow(o.basis),
       PointRow(
         o.scored == 0
             ? 'Todavía no se ha comprobado ningún pronóstico de esta clase: tómalo con cautela.'
@@ -415,7 +422,7 @@ class _SituationScreenState extends State<SituationScreen> {
       const SizedBox(height: 6),
       Text(
         _voted == null
-            ? 'Queda apuntado en «¿Acierta Centinela?». No cambia el nivel ni la probabilidad.'
+            ? 'Queda apuntado en «¿Acierta Centinela?». No cambia la probabilidad; con cinco votos y mayoría de ruido, este tipo de aviso deja de sonar.'
             : 'Apuntado en «¿Acierta Centinela?».',
         style: Txt.bodySoft,
       ),

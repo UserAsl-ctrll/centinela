@@ -16,8 +16,11 @@ library;
 import 'dart:math' as math;
 
 import 'events.dart';
+import 'forecast.dart';
 import 'watch.dart';
 import 'watch_ai.dart';
+
+export 'forecast.dart';
 
 // ─────────────────────────────────────────────────────────── Pesos ──
 
@@ -504,230 +507,7 @@ class ActorBook extends AppEvent {
   bool get keepHistory => false;
 }
 
-// ─────────────────────────────────────────────────────── Pronósticos ──
-
-/// Un pronóstico con criterio y fecha de resolución, para poder puntuarlo.
-class Forecast {
-  const Forecast({
-    required this.id,
-    required this.question,
-    required this.criterion,
-    required this.refClass,
-    required this.createdAt,
-    required this.resolveBy,
-    required this.history,
-    this.outcome,
-    this.resolvedAt,
-    this.voided = false,
-    this.caseId,
-    this.hypothesisId,
-  });
-  final String id;
-  final String question;
-
-  /// Qué cuenta como «sí».
-  final String criterion;
-
-  /// Clase de referencia (tipo de suceso × región) para la tasa base.
-  final String refClass;
-  final DateTime createdAt;
-  final DateTime resolveBy;
-
-  /// Probabilidades dadas a lo largo del tiempo.
-  final List<({DateTime at, double p})> history;
-  final bool? outcome;
-  final DateTime? resolvedAt;
-
-  /// Venció sin resolverse: no se puntúa.
-  final bool voided;
-  final String? caseId;
-  final String? hypothesisId;
-
-  bool get resolved => outcome != null;
-
-  /// La probabilidad que se puntúa: la media de todas las dadas (como en los
-  /// torneos de pronóstico), para no premiar cambiar de opinión a última hora.
-  double get p => history.isEmpty ? 0.5 : history.map((h) => h.p).reduce((a, b) => a + b) / history.length;
-
-  double get latest => history.isEmpty ? 0.5 : history.last.p;
-
-  Forecast copyWith({List<({DateTime at, double p})>? history, bool? outcome, DateTime? resolvedAt, bool? voided}) =>
-      Forecast(
-        id: id,
-        question: question,
-        criterion: criterion,
-        refClass: refClass,
-        createdAt: createdAt,
-        resolveBy: resolveBy,
-        history: history ?? this.history,
-        outcome: outcome ?? this.outcome,
-        resolvedAt: resolvedAt ?? this.resolvedAt,
-        voided: voided ?? this.voided,
-        caseId: caseId,
-        hypothesisId: hypothesisId,
-      );
-
-  Map<String, Object?> toJson() => {
-    'id': id,
-    'q': question,
-    'c': criterion,
-    'k': refClass,
-    'at': createdAt.toIso8601String(),
-    'by': resolveBy.toIso8601String(),
-    'h': [
-      for (final h in history) [h.at.toIso8601String(), h.p],
-    ],
-    'o': ?outcome,
-    'ra': resolvedAt?.toIso8601String(),
-    if (voided) 'v': true,
-    'case': ?caseId,
-    'hyp': ?hypothesisId,
-  };
-
-  static Forecast? fromJson(Object? j) {
-    if (j is! Map) return null;
-    final at = DateTime.tryParse('${j['at']}');
-    final by = DateTime.tryParse('${j['by']}');
-    if (at == null || by == null || j['id'] is! String) return null;
-    return Forecast(
-      id: j['id'] as String,
-      question: '${j['q'] ?? ''}',
-      criterion: '${j['c'] ?? ''}',
-      refClass: '${j['k'] ?? 'general'}',
-      createdAt: at,
-      resolveBy: by,
-      history: [
-        for (final h in (j['h'] as List? ?? const []))
-          if (h is List && h.length == 2 && DateTime.tryParse('${h[0]}') != null && h[1] is num)
-            (at: DateTime.parse('${h[0]}'), p: (h[1] as num).toDouble()),
-      ],
-      outcome: j['o'] as bool?,
-      resolvedAt: DateTime.tryParse('${j['ra']}'),
-      voided: j['v'] == true,
-      caseId: j['case'] as String?,
-      hypothesisId: j['hyp'] as String?,
-    );
-  }
-}
-
-/// Otra parte registra (o resuelve) un pronóstico: el registro es común.
-class RegisterForecast extends AppEvent {
-  const RegisterForecast({
-    required super.source,
-    required super.at,
-    required this.id,
-    required this.question,
-    required this.criterion,
-    required this.refClass,
-    required this.probability,
-    required this.resolveBy,
-    this.outcome,
-  });
-  final String id;
-  final String question;
-  final String criterion;
-  final String refClass;
-  final double probability;
-  final DateTime resolveBy;
-
-  /// Si se da, lo resuelve.
-  final bool? outcome;
-}
-
-/// Un tramo de la curva de calibración.
-class CalibrationBin {
-  const CalibrationBin({required this.low, required this.high, required this.n, required this.meanP, required this.frequency, required this.enough});
-  final double low;
-  final double high;
-  final int n;
-  final double meanP;
-
-  /// Cuántas veces pasó de verdad.
-  final double frequency;
-
-  /// Hay muestras suficientes para fiarse del tramo.
-  final bool enough;
-}
-
-abstract final class Scoring {
-  /// Muestras mínimas por clase de referencia y por tramo de calibración.
-  static const minN = 5;
-
-  static List<Forecast> scorable(Iterable<Forecast> f) => [
-    for (final x in f)
-      if (x.resolved && !x.voided) x,
-  ];
-
-  static double _o(Forecast f) => f.outcome! ? 1 : 0;
-
-  /// Puntuación de Brier: media de (p − resultado)². 0 es perfecto.
-  static double? brier(Iterable<Forecast> f) {
-    final s = scorable(f);
-    if (s.isEmpty) return null;
-    return s.map((x) => math.pow(x.p - _o(x), 2).toDouble()).reduce((a, b) => a + b) / s.length;
-  }
-
-  /// Tasa base de una clase, sin contar [except] (deja-uno-fuera).
-  static double? baseRate(Iterable<Forecast> f, {String? refClass, Forecast? except}) {
-    final s = [
-      for (final x in scorable(f))
-        if (x.id != except?.id && (refClass == null || x.refClass == refClass)) x,
-    ];
-    if (s.isEmpty) return null;
-    return s.where((x) => x.outcome!).length / s.length;
-  }
-
-  /// Brier Skill Score frente a la tasa base ingenua: para cada pronóstico,
-  /// la referencia es la tasa base de su clase (con ≥[minN] casos; si no, la
-  /// global; si no, 50 %). > 0 = aporta algo; ≤ 0 = no mejora a decir
-  /// siempre la tasa base.
-  static double? brierSkill(Iterable<Forecast> f) {
-    final s = scorable(f);
-    final b = brier(s);
-    if (b == null) return null;
-    var ref = 0.0;
-    for (final x in s) {
-      final inClass = s.where((y) => y.refClass == x.refClass && y.id != x.id).length;
-      final r = (inClass >= minN ? baseRate(s, refClass: x.refClass, except: x) : baseRate(s, except: x)) ?? 0.5;
-      ref += math.pow(r - _o(x), 2).toDouble();
-    }
-    ref /= s.length;
-    if (ref == 0) return null;
-    return 1 - b / ref;
-  }
-
-  /// Puntuación logarítmica media (más alta es mejor; 0 es perfecto).
-  static double? logScore(Iterable<Forecast> f) {
-    final s = scorable(f);
-    if (s.isEmpty) return null;
-    double ln(Forecast x) {
-      final p = x.p.clamp(0.01, 0.99).toDouble();
-      return math.log(x.outcome! ? p : 1 - p);
-    }
-
-    return s.map(ln).reduce((a, b) => a + b) / s.length;
-  }
-
-  /// Curva de calibración en tramos de 10 %.
-  static List<CalibrationBin> calibration(Iterable<Forecast> f) {
-    final s = scorable(f);
-    return [
-      for (var i = 0; i < 10; i++)
-        () {
-          final lo = i / 10, hi = (i + 1) / 10;
-          final inBin = s.where((x) => x.p >= lo && (x.p < hi || (i == 9 && x.p <= 1))).toList();
-          return CalibrationBin(
-            low: lo,
-            high: hi,
-            n: inBin.length,
-            meanP: inBin.isEmpty ? 0 : inBin.map((x) => x.p).reduce((a, b) => a + b) / inBin.length,
-            frequency: inBin.isEmpty ? 0 : inBin.where((x) => x.outcome!).length / inBin.length,
-            enough: inBin.length >= minN,
-          );
-        }(),
-    ];
-  }
-}
+// ─────────────────────────────────────────────────────────── Calidad ──
 
 /// Calidad del centro: pronósticos, puntuaciones, post-mortems y tus
 /// valoraciones de las alertas.
@@ -745,6 +525,7 @@ class QualityBoard extends AppEvent {
     this.noise = 0,
     this.late = 0,
     this.noisyAlerts = const [],
+    this.lowered = const [],
   });
   final List<Forecast> forecasts;
   final double? brier;
@@ -760,8 +541,11 @@ class QualityBoard extends AppEvent {
   final int noise;
   final int late;
 
-  /// Claves de alerta que marcaste como ruido (para subir umbrales).
+  /// Claves de alerta que marcaste como ruido.
   final List<String> noisyAlerts;
+
+  /// Reglas que han bajado un nivel por tus votos (ver RuleQuality).
+  final List<String> lowered;
 
   int get open => forecasts.where((f) => !f.resolved && !f.voided).length;
   int get resolvedCount => Scoring.scorable(forecasts).length;

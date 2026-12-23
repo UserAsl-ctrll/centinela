@@ -273,7 +273,7 @@ class PersonalProfileChanged extends AppEvent {
 class PersonalState extends AppEvent {
   const PersonalState({required super.source, required super.at, required this.profile, this.forecasts = const []});
   final PersonalProfile profile;
-  final List<Forecast> forecasts;
+  final List<CountryCall> forecasts;
 
   @override
   bool get keepHistory => false;
