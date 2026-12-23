@@ -74,7 +74,12 @@ class SituationEvidence {
     this.url,
     this.lang = 'es',
     this.against = false,
+    this.interested = false,
   });
+
+  /// Lo cuenta una parte interesada (un medio estatal sobre su propia guerra):
+  /// se enseña, marcado, y no suma como origen independiente.
+  final bool interested;
   final String id;
   final EvidenceKind kind;
 
@@ -216,14 +221,14 @@ class Situation {
   final DateTime? validUntil;
   final bool closed;
 
-  Set<String> get origins => {for (final e in evidence) if (!e.against) e.origin};
+  Set<String> get origins => {for (final e in evidence) if (!e.against && !e.interested) e.origin};
   Set<EvidenceKind> get kinds => {for (final e in evidence) if (!e.against) e.kind};
   Set<String> get outlets => {for (final e in evidence) if (e.outlet.isNotEmpty) e.outlet};
 
   /// ¿Cumple la regla para sonar? Oficial, o dos orígenes de tipo distinto y
   /// que no sean solo palabras.
   static bool corroborated(Iterable<SituationEvidence> evidence) {
-    final ev = [for (final e in evidence) if (!e.against && !e.kind.cheap) e];
+    final ev = [for (final e in evidence) if (!e.against && !e.interested && !e.kind.cheap) e];
     if (ev.any((e) => e.kind == EvidenceKind.official)) return true;
     for (final a in ev) {
       for (final b in ev) {
