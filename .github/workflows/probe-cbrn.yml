@@ -1,0 +1,17 @@
+# Sondeo en vivo de fuentes de radiación, avisos oficiales y viajes.
+name: probe-cbrn
+on:
+  push:
+    branches: [probe-cbrn]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tool/probe/cbrn.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cbrn
+          path: out
