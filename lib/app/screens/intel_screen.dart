@@ -21,6 +21,21 @@ import 'map_guide.dart' show CoordsBlock;
 import 'satellite_sheet.dart';
 import 'world_screen.dart' show fmtAgo;
 
+/// Los canales como pantalla aparte (se abren desde Mundo).
+Future<void> openChannels(BuildContext context, Blackboard board, EventBus bus, {DateTime Function() now = DateTime.now}) =>
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: Ui.bg,
+          appBar: AppBar(title: const Text('Canales en directo'), backgroundColor: Ui.bg),
+          body: ListenableBuilder(
+            listenable: board,
+            builder: (_, _) => IntelScreen(board: board, bus: bus, now: now),
+          ),
+        ),
+      ),
+    );
+
 /// Centro de inteligencia: lo que cuentan ahora los canales OSINT de todas las
 /// partes, en el mapa y en un flujo con foto, lado y hora. Arriba, los sitios
 /// de los que de pronto se habla mucho.

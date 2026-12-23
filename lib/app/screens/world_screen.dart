@@ -20,6 +20,8 @@ import 'world_personal.dart';
 import 'world_tension.dart';
 import 'world_warning.dart';
 import 'intel_hub.dart';
+import 'intel_screen.dart' show openChannels;
+import 'press_screen.dart';
 import 'watch_brief.dart';
 import 'satellite_sheet.dart';
 
@@ -104,6 +106,20 @@ class WorldScreen extends StatelessWidget {
           const SizedBox(height: Ui.gap),
           // 6. El porqué, todo junto: satélite, Flanco Este, casos, voces, tu país, fuentes…
           IntelHubEntry(board: board, bus: bus, now: now),
+          const SizedBox(height: Ui.gap),
+          EntryTile(
+            icon: Icons.radar_rounded,
+            title: 'Canales en directo',
+            detail: 'Lo que cuentan ahora los canales públicos, en el mapa y traducido.',
+            onTap: () => openChannels(context, board, bus, now: now),
+          ),
+          const SizedBox(height: Ui.gap),
+          EntryTile(
+            icon: Icons.newspaper_rounded,
+            title: 'Prensa leída',
+            detail: 'Los titulares crudos, sin filtrar.',
+            onTap: () => PressScreen.open(context, board: board, bus: bus, now: now),
+          ),
         ],
       ),
     );

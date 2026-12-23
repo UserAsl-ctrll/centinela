@@ -6,8 +6,11 @@ import '../../core/channels.dart';
 import '../../core/events.dart';
 import '../../core/module_host.dart';
 import '../../core/news.dart';
+import '../../core/situation.dart';
+import '../../core/today.dart';
 import '../../core/translate.dart';
 import '../../core/watch.dart';
+import '../battery_row.dart';
 import '../translate/languages_screen.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
@@ -51,7 +54,22 @@ class HealthScreen extends StatelessWidget {
       for (final l in tr?.needed.keys ?? const <String>[])
         if (tr!.supported.contains(l) && !tr.downloaded.contains(l)) Langs.name(l),
     ];
+    final sit = b.latest<SituationBoard>();
+    final late = sit != null && now.difference(sit.at) > TodayModel.staleAfter;
     return [
+      (
+        name: 'Situaciones',
+        text: sit == null
+            ? 'Primera vuelta en marcha.'
+            : sit.blind.isEmpty
+            ? 'Última vuelta ${_ago(sit.at, now)}. ${sit.coverage.isEmpty ? 'No sabemos qué capas se ven.' : 'Se ven ${sit.coverage.length} capas.'}'
+            : 'Última vuelta ${_ago(sit.at, now)}. A ciegas: ${[for (final c in sit.blind) c.domain.label.toLowerCase()].join(', ')}.',
+        tone: late
+            ? Tone.red
+            : sit == null || sit.blind.isNotEmpty || sit.coverage.isEmpty
+            ? Tone.amber
+            : Tone.green,
+      ),
       (
         name: 'Noticias',
         text: news == null
@@ -161,6 +179,7 @@ class HealthScreen extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
+          const SurfaceCard(child: BatteryRow()),
         ],
       ),
     ),

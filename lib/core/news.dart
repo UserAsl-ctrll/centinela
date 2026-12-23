@@ -128,9 +128,13 @@ class NewsBoard extends AppEvent {
 
 /// Pide a la IA local que investigue un suceso (o que conteste [question]).
 class StoryInvestigate extends AppEvent {
-  const StoryInvestigate({required super.source, required super.at, required this.storyId, this.question});
+  const StoryInvestigate({required super.source, required super.at, required this.storyId, this.question, this.evidence});
   final String storyId;
   final String? question;
+
+  /// Las notas con las que trabajar cuando no es un suceso de la prensa sino
+  /// una situación (entonces [storyId] es el id de la situación).
+  final List<AiEvidence>? evidence;
 }
 
 /// Lo que ha sacado la IA de un suceso, solo a partir de sus titulares.
