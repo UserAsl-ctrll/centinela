@@ -51,7 +51,7 @@ void main() {
     expect(s.first.title, contains('Chile'));
   });
 
-  test('de los RSS a la pantalla y al briefing; en la primera vuelta no avisa', () async {
+  test('de los RSS a la pantalla; una noticia suelta ni avisa ni entra en el resumen', () async {
     final feeds = NewsFeed.all.where((f) => {'bbc', 'guardian', 'sky', 'dw-es'}.contains(f.id)).toList();
     final net = FakeWatchNet({
       for (final f in feeds)
@@ -67,7 +67,9 @@ void main() {
     final b = host.blackboard.latest<NewsBoard>()!;
     expect(b.outletsOk, 4);
     expect(b.stories.single.outlets, hasLength(4));
-    expect(host.blackboard.latest<DailyBriefing>()!.of(BriefSection.essentials).first.text, contains('Chile'));
+    // Antes el resumen salía de los titulares. Ahora sale de las situaciones
+    // (módulo `situation`): la noticia solo es una prueba.
+    expect(host.blackboard.latest<DailyBriefing>()!.of(BriefSection.essentials), isEmpty);
     expect(alerts, isEmpty);
     await host.dispose();
   });
