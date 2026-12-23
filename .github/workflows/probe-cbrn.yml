@@ -1,4 +1,4 @@
-# Sondeo en vivo de fuentes de radiación, avisos oficiales y viajes.
+# Los recolectores de radiación, avisos y viajes contra internet de verdad.
 name: probe-cbrn
 on:
   push:
@@ -6,7 +6,10 @@ on:
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - run: cd tool/probe && for f in [a-z].py; do echo "@@@@ $f"; timeout 280 python3 -u $f 2>&1 || true; done
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter test tool/probe/cbrn_live_test.dart --reporter expanded || true
