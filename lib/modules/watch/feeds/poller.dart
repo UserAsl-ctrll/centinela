@@ -301,9 +301,9 @@ class FeedPoller {
   /// demasiado viejas. Ahorra casi todo lo que pesan los que mandan el
   /// artículo entero.
   bool _enough(FeedSource f, List<int> body, WatchStore store, DateTime now) {
+    if (!f.newestFirst) return false;
     final got = FeedScan.parse(FeedScan.decode(body), max: maxEntries, whole: true);
     if (got.length >= maxEntries) return true;
-    if (!f.newestFirst) return false;
     var known = 0;
     for (final e in got) {
       final at = e.at;
@@ -354,7 +354,13 @@ class FeedPoller {
   static List<Observation> parse(FeedSource f, String text, DateTime now, {int max = 40}) {
     final out = <Observation>[];
     // La última puede venir cortada: no se adivina lo que falta.
-    for (final e in FeedScan.parse(text, max: max, whole: true)) {
+    final all = FeedScan.parse(text, max: f.newestFirst ? max : 500, whole: true);
+    // Unas webs ponen lo nuevo al final: se ordena antes de recortar.
+    if (!f.newestFirst) {
+      final old = DateTime.utc(1970);
+      all.sort((a, b) => (b.at ?? old).compareTo(a.at ?? old));
+    }
+    for (final e in all.take(max)) {
       final at = e.at;
       if (at == null || now.difference(at) > window || e.title.length < 12) continue;
       final link = e.link.isEmpty ? null : e.link;

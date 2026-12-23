@@ -162,11 +162,20 @@ class HttpWatchNet extends WatchNet {
       final text = _Capped(maxFeedText);
       ByteConversionSink? unzip;
       var wire = 0, checked = 0;
-      await for (final chunk in res) {
-        if (wire == 0 && chunk.length > 1 && chunk[0] == 0x1f && chunk[1] == 0x8b) {
-          unzip = gzip.decoder.startChunkedConversion(text);
-        }
+      // Los dos primeros bytes dicen si viene comprimido; hay webs que mandan
+      // el primero suelto.
+      List<int>? held = const [];
+      await for (var chunk in res) {
         wire += chunk.length;
+        if (held != null) {
+          chunk = [...held, ...chunk];
+          if (chunk.length < 2) {
+            held = chunk;
+            continue;
+          }
+          held = null;
+          if (chunk[0] == 0x1f && chunk[1] == 0x8b) unzip = gzip.decoder.startChunkedConversion(text);
+        }
         if (wire > maxFeedWire) throw const WatchNetError('Respuesta demasiado grande');
         unzip == null ? text.add(chunk) : unzip.add(chunk);
         if (enough != null && wire - checked >= 12 * 1024) {
@@ -181,6 +190,7 @@ class HttpWatchNet extends WatchNet {
           }
         }
       }
+      if (held != null) text.add(held);
       unzip?.close();
       return FeedReply(
         body: text.bytes.takeBytes(),

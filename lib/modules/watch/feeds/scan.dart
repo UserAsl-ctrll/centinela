@@ -153,10 +153,13 @@ abstract final class FeedScan {
   }
 
   static DateTime? date(String s) {
-    final t = clean(s, max: 80);
+    final t = clean(s, max: 80).replaceFirstMapped(_shortYear, (m) => '${m.group(1)} 20${m.group(2)} ');
     if (t.isEmpty) return null;
     return (rss.FeedReader.date(t) ?? LooseDate.parse(t))?.toUtc();
   }
+
+  /// «23 Dec 26 12:00»: el año con dos cifras.
+  static final _shortYear = RegExp(r'(\b\d{1,2} [A-Za-z]{3}) (\d{2}) (?=\d{1,2}:)');
 
   static final _encoding = RegExp(r'''encoding=["']([\w-]+)''');
 

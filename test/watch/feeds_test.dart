@@ -159,6 +159,23 @@ void main() {
       expect(i.single.title, 'Noticia');
     });
 
+    test('fechas raras: año con dos cifras', () {
+      expect(FeedScan.date('Wed, 23 Dec 26 12:00:00 +0100'), DateTime.utc(2026, 12, 23, 11));
+      expect(FeedScan.date('Dec 18, 2026 00:00:00-0600'), DateTime.utc(2026, 12, 18));
+    });
+
+    test('si lo nuevo va al final, no se queda fuera', () {
+      final f = src('a');
+      final items = [
+        for (var i = 0; i < 100; i++)
+          '<item><title>Titular de prueba $i</title><link>https://a.example/$i</link>'
+              '<pubDate>${now.subtract(Duration(minutes: 1000 - i)).toIso8601String()}</pubDate></item>',
+      ];
+      final o = FeedPoller.parse(f, '<rss>${items.join()}</rss>', now);
+      expect(o, hasLength(40));
+      expect(o.first.title, 'Titular de prueba 99');
+    });
+
     test('codificaciones antiguas', () {
       final head = '<?xml version="1.0" encoding="windows-1251"?><a>'.codeUnits;
       expect(FeedScan.decode([...head, 0xcc, 0xee, 0xf1, 0xea, 0xe2, 0xe0]), endsWith('Москва'));
@@ -311,7 +328,10 @@ void main() {
         } else {
           r.response.headers.set('content-encoding', 'gzip');
           final z = gzip.encode(body);
-          for (var i = 0; i < z.length; i += 8192) {
+          // El primer byte, suelto: así lo mandan algunas webs.
+          r.response.add(z.sublist(0, 1));
+          await r.response.flush();
+          for (var i = 1; i < z.length; i += 8192) {
             r.response.add(z.sublist(i, i + 8192 > z.length ? z.length : i + 8192));
             await r.response.flush();
           }
