@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:centinela/core/channels.dart';
 import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/key_value_store.dart';
@@ -9,7 +10,8 @@ import 'package:centinela/core/news.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/situations.dart';
 import 'package:centinela/core/warning.dart';
-import 'package:centinela/core/watch.dart' show Bloc, BriefContribution;
+import 'package:centinela/core/watch.dart' show Bloc, BriefContribution, EventType;
+import 'package:centinela/core/watch_east.dart';
 import 'package:centinela/modules/situation/situation_module.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -151,6 +153,48 @@ void main() {
     expect(b.situations.single.tier.index, lessThan(ActionTier.act.index));
     expect(b.blind.single.domain, SituationDomain.cbrn);
     expect(b.situations.single.unseen.last, contains('a ciegas'));
+  });
+
+  test('el flanco este: lo oficial pesa, la voz rusa se marca y Telegram solo es ruido hasta que se confirma', () async {
+    await boot();
+    EastIncident i(String id, String source, {bool official = false, Bloc bloc = Bloc.euNato}) => EastIncident(
+      id: id,
+      at: now.subtract(const Duration(hours: 2)),
+      country: 'EE',
+      dim: EastDim.incursion,
+      type: EventType.incursion,
+      title: 'Drone enters Estonian airspace',
+      sourceId: id,
+      source: source,
+      official: official,
+      claimantBloc: bloc,
+    );
+    bus()
+      ..publish(
+        EastFlankBoard(
+          source: 'watch',
+          at: now,
+          indicators: const [EastIndicator(dim: EastDim.gnss, value: 22, state: EastState.elevated, unit: '%')],
+          incidents: [i('a', 'Ministerio de Defensa de Estonia', official: true), i('b', 'TASS', bloc: Bloc.russia)],
+        ),
+      )
+      ..publish(
+        ChannelFeed(
+          source: 'channels',
+          at: now,
+          posts: const [],
+          channels: const [],
+          hotspots: const [Hotspot(place: 'Narva', point: GeoPoint(59.37, 28.19), recent: 9, usual: 1, channels: 4)],
+        ),
+      );
+    await pumpEventQueue();
+    final b = m.evaluate()!;
+    final s = b.situations.single;
+    expect(s.kinds, containsAll([EvidenceKind.official, EvidenceKind.measurement]));
+    expect(s.origins, isNot(contains('TASS')));
+    expect(s.evidence.where((e) => e.interested).single.outlet, 'TASS');
+    expect(s.tier, ActionTier.watch, reason: 'pasa en Europa, pero no te pide nada');
+    expect(b.situations.expand((x) => x.evidence).where((e) => e.kind == EvidenceKind.social).length, lessThanOrEqualTo(1));
   });
 
   test('un aviso rojo de tu zona es emergencia oficial y se acaba cuando la fuente lo retira', () async {

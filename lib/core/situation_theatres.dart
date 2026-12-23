@@ -182,8 +182,15 @@ abstract final class Theatres {
         best = t;
       }
     }
+    if (best == null && p.states.length == 1 && p.states.contains('RU') && !p.ideas.contains('nucpost')) {
+      // Solo se nombra a Rusia: lo que es de la guerra va a la guerra; el
+      // resto (tropas, espías, leyes) es su postura frente a Europa.
+      return byId(p.ideas.any(_war.contains) ? 'ucrania' : 'flanco-este');
+    }
     return best;
   }
+
+  static const _war = {'kinetic', 'weapon', 'battle', 'truce', 'sanction'};
 
   /// Asuntos que no tienen un sitio: se juegan en todo el mundo a la vez.
   static const themes = <String, ({String title, String stakes, Set<String> ideas})>{

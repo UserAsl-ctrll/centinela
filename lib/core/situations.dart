@@ -327,7 +327,7 @@ class SituationEngine {
 
     final independentNow = independent(base);
     final hardKinds = {for (final p in base) if (!p.evidence.kind.cheap && !p.evidence.interested) p.evidence.kind};
-    final reach = _reach(states, orgs, chokes, c.home, theatre?.reach ?? 0, base);
+    final reach = _reach(states, orgs, chokes, c.home, theatre, base);
     final strong =
         base.any((p) => p.authority) ||
         hardKinds.any((k) => k == EvidenceKind.official || k == EvidenceKind.measurement || k == EvidenceKind.costly) ||
@@ -497,13 +497,17 @@ class SituationEngine {
     Set<String> orgs,
     Set<String> chokes,
     String home,
-    int theatreReach,
+    Theatre? theatre,
     List<SignalPiece> base,
   ) {
     if (states.contains(home) || base.any((p) => p.authority)) return 2;
-    if (states.any(Rings.of(home).region.contains)) return 1;
+    final region = Rings.of(home).region;
+    // En un tablero cuenta dónde se juega, no quién más se mete: que Rusia
+    // opine de Corea no acerca Corea.
+    if (theatre != null) return theatre.core.any(region.contains) ? 1 : theatre.reach;
+    if (states.any(region.contains)) return 1;
     if (orgs.contains('EU') || orgs.contains('NATO')) return 1;
-    return math.max(theatreReach, chokes.isEmpty ? 0 : 1);
+    return chokes.isEmpty ? 0 : 1;
   }
 
   static SituationDomain _mainDomain(List<SignalPiece> pieces) {
