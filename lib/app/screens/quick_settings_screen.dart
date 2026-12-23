@@ -67,7 +67,7 @@ class QuickSettingsScreen extends StatelessWidget {
               Text(
                 p.layers.isEmpty
                     ? 'Las sigues todas. Elige alguna para ver solo esas en Hoy.'
-                    : 'En Hoy salen estas. Lo que pida hacer algo sale siempre, sea de la capa que sea.',
+                    : 'En Hoy salen estas, y las demás no suenan. Lo que pida actuar y lo oficial sale y suena siempre.',
                 style: Txt.body,
               ),
               const SizedBox(height: 8),
