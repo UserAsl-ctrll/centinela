@@ -5,7 +5,6 @@ def get(u):
 def txt(h):
     h=re.sub(r'(?is)<(script|style|noscript|svg).*?</\1>',' ',h); return re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',h)))
 P='licen|copyright|auteursrecht|droits? d.auteur|r[ée]utilis|hergebruik|reproduc|open ?data|CC0|commerc|telerad'
-for u in ['https://fanc.fgov.be/nl','https://afcn.fgov.be/fr/disclaimer','https://afcn.fgov.be/fr/conditions-dutilisation','https://fanc.fgov.be/nl/gebruiksvoorwaarden','https://fanc.fgov.be/en/legal-notice','https://afcn.fgov.be/fr/dossiers/radioactivite-dans-lenvironnement/philosophie/le-reseau-telerad-surveillance-radiologique-en-continu','https://data.gov.be/en/search?keyword=telerad','https://data.gov.be/en/dataset?q=telerad','https://data.gov.be/en/datasets?search=telerad','https://www.telerad.be/pageFR.html']:
-    h=get(u); t=txt(h); print(t[:150]); 
-    for m in list(re.finditer(P,t,re.I))[:7]: print('  ..',t[max(0,m.start()-90):m.end()+150])
-    print('  LINKS',[l for l in re.findall(r'href="([^"]+)"',h) if re.search('disclaim|voorwaard|condition|legal|copyright|licen|telerad',l,re.I)][:8])
+print(txt(get('https://afcn.fgov.be/fr/mentions-legales'))[:6000])
+h=get('https://data.gov.be/en/search?keyword=telerad'); print([(a,txt(b)[:100]) for a,b in re.findall(r'(?is)<a[^>]+href="([^"]*/datasets?/[^"]+)"[^>]*>(.*?)</a>',h)][:12])
+h=get('https://data.gov.be/en/datasets?search=telerad'); print([(a,txt(b)[:100]) for a,b in re.findall(r'(?is)<a[^>]+href="([^"]*/datasets?/[^"]+)"[^>]*>(.*?)</a>',h)][:12])
