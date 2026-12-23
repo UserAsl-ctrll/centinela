@@ -9,7 +9,7 @@ import '../../core/watch.dart' show SourceHealthReport;
 /// está a ciegas, y se distingue si falta internet, si fallan las fuentes o
 /// si la app estuvo parada.
 class CoverageLogic {
-  CoverageLogic({required DateTime Function() now}) : _now = now;
+  CoverageLogic({required this._now});
   final DateTime Function() _now;
 
   final _seen = <String, _Pulse>{};

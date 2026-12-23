@@ -1488,7 +1488,7 @@ class OsintModule implements SurvivalModule {
           ].join(' · '),
           why: [
             '${feedNames[i.feed] ?? i.feed}: ${i.verification.label.toLowerCase()}',
-            for (final r in i.refs.take(3)) r.title,
+            for (final r in i.refs.take(3)) r.name,
           ],
           // Un hecho dicho por quien tiene autoridad para decirlo. Un indicio
           // o una previsión, por oficial que sea la fuente, no lo es.

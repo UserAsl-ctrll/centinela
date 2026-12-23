@@ -19,9 +19,7 @@ import 'fact.dart';
 ///    sin sonido y espera en una cola que se guarda.
 /// 5. Lo que se avisó y se acaba o se desmiente, también se dice.
 class DeskLogic {
-  DeskLogic({required DateTime Function() now, DateTime Function(DateTime t)? local, this.perDay = 3})
-    : _now = now,
-      _local = local ?? _toLocal;
+  DeskLogic({required this._now, DateTime Function(DateTime t)? local, this.perDay = 3}) : _local = local ?? _toLocal;
 
   final DateTime Function() _now;
   final DateTime Function(DateTime) _local;
