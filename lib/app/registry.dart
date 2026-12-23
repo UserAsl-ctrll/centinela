@@ -11,6 +11,7 @@ import 'translate/mlkit_engine.dart';
 import 'features.dart';
 import 'night_probe.dart';
 import '../modules/background/background_module.dart';
+import '../modules/brain/brain_module.dart';
 import '../modules/channels/channels_module.dart';
 import '../modules/compass/compass_module.dart';
 import '../modules/desk/desk_module.dart';
@@ -94,6 +95,8 @@ List<SurvivalModule> buildModules() {
     PdrModule(),
     OsintModule(worldEvery: const Duration(hours: 1), night: FlutterNightProbe(), translator: translator),
     AiModule(runtime: EdgeAiRuntime(), vectors: FileVectorCache()),
+    // La inteligencia: después del motor, para saber qué hay instalado.
+    BrainModule(store: PrefsStore(), unmetered: NetworkKind().unmetered, keys: AppWatchKeys().read),
     BackgroundModule(),
   ];
 }

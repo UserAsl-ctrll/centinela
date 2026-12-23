@@ -46,6 +46,19 @@ abstract class AiRuntime {
   Future<void> unload({bool chat = true, bool embedder = true});
 }
 
+/// Un motor que sabe obligar al modelo a responder con una forma JSON.
+abstract interface class ShapedRuntime {
+  /// Como [AiRuntime.generate], con la forma [schema]. Si el modelo cargado
+  /// no lo admite, contesta libre: quien pide valida siempre.
+  Stream<String> generateShaped(
+    String modelId, {
+    required String system,
+    required String prompt,
+    required Map<String, Object?> schema,
+    int maxOutputTokens = 600,
+  });
+}
+
 class AiUnsupported implements Exception {
   const AiUnsupported(this.reason);
   final String reason;
