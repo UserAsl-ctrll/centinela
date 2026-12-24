@@ -438,6 +438,9 @@ class SosState extends AppEvent {
     this.sent = const {},
     this.failed = const {},
     this.drill = false,
+    this.names = const {},
+    this.delivered = const {},
+    this.problem = '',
   });
   final SosPhase phase;
   final DateTime? startedAt;
@@ -453,12 +456,30 @@ class SosState extends AppEvent {
   /// Simulacro: no se envía ni se llama a nadie.
   final bool drill;
 
+  /// Por teléfono: cómo se llama cada contacto de esta alarma.
+  final Map<String, String> names;
+
+  /// Por teléfono: cuándo confirmó la red que el SMS llegó (no todas lo dicen).
+  final Map<String, DateTime> delivered;
+
+  /// Por qué no se ha podido empezar o parar; vacío si no hay nada que decir.
+  final String problem;
+
   @override
   bool get keepHistory => false;
 }
 
 class SosCommand extends AppEvent {
-  const SosCommand({required super.source, required super.at, required this.start, this.drill = false});
+  const SosCommand({
+    required super.source,
+    required super.at,
+    required this.start,
+    this.drill = false,
+    this.tellOk = false,
+  });
   final bool start;
   final bool drill;
+
+  /// Al parar: mandar «Estoy bien» a quien recibió la alarma.
+  final bool tellOk;
 }

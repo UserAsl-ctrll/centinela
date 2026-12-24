@@ -253,7 +253,7 @@ class _FirstRunScreenState extends State<FirstRunScreen> {
     Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Text(
-        'Una persona de confianza. No se le manda nada ahora: solo si tú lanzas la alarma. Podrás poner más después.',
+        'Una persona de confianza. No se le manda nada ahora: solo si tú lanzas la alarma. Al terminar, Android te pedirá permiso para enviar SMS: es lo que deja avisarla sin que toques nada más.',
         style: Txt.body.copyWith(fontSize: 15),
       ),
     ),

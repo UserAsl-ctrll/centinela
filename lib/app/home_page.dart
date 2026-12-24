@@ -137,7 +137,13 @@ class _HomePageState extends State<HomePage> {
   /// Si aún no hay quien guarde los contactos de emergencia, va al plan
   /// familiar: lo escrito no se pierde.
   Future<void> _saveContact(SosContact c) async {
-    if (widget.slots.saveContact case final save?) return save(c);
+    if (widget.slots.saveContact case final save?) {
+      try {
+        return await save(c);
+      } on Exception {
+        // El botón de emergencia no ha podido guardarlo: que no se pierda.
+      }
+    }
     final plan = await FamilyPlanStore.load();
     final before = plan.outsideContact.trim();
     final next = plan.copyWith(outsideContact: '${before.isEmpty ? '' : '$before, '}${c.name} ${c.phone}');
@@ -206,7 +212,7 @@ class _HomePageState extends State<HomePage> {
       body: ListenableBuilder(
         listenable: host.blackboard,
         builder: (context, _) => switch (_tab) {
-          HomeTab.today => TodayScreen(host: host, now: widget.now),
+          HomeTab.today => TodayScreen(host: host, now: widget.now, restore: widget.slots.restoreBackup),
           HomeTab.threats => ThreatsScreen(board: host.blackboard, bus: host.bus, now: widget.now, slots: widget.slots),
           HomeTab.survival => SurvivalScreen(
             host: host,

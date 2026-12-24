@@ -11,6 +11,7 @@ import 'package:centinela/app/screens/today_screen.dart';
 import 'package:centinela/app/today_visit.dart';
 import 'package:centinela/app/ui/components.dart';
 import 'package:centinela/app/ui/tokens.dart';
+import 'package:centinela/core/backup.dart';
 import 'package:centinela/core/brain.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
@@ -82,6 +83,7 @@ void main() {
               now: () => now,
               share: (t) async => out.shared.add(t),
               dial: out.dialed.add,
+              restore: (_) async => 'Recuperado: 12 pronósticos y 2 contactos.',
             ),
           ),
         ),
@@ -92,6 +94,19 @@ void main() {
     await tester.pumpAndSettle();
     return (host, out);
   }
+
+  testWidgets('recién reinstalada, ofrece recuperar la copia y dice qué ha pasado', (tester) async {
+    await open(tester, board: SituationDemo.board(now, situations: const []));
+    expect(find.text('¿Ya usabas Centinela?'), findsNothing);
+    await open(
+      tester,
+      board: SituationDemo.board(now, situations: const []),
+      events: [BackupState(source: 'backup', at: now, phase: BackupPhase.idle, offer: true)],
+    );
+    await tester.tap(find.text('Recuperar copia'));
+    await tester.pumpAndSettle();
+    expect(find.text('Recuperado: 12 pronósticos y 2 contactos.'), findsOneWidget);
+  });
 
   testWidgets('en un móvil de 360×800 cabe todo lo esencial sin desplazar', (tester) async {
     tester.view.physicalSize = const Size(360 * 2, 800 * 2);

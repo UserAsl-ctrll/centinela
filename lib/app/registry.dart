@@ -1,3 +1,4 @@
+import '../core/backup.dart';
 import '../core/ble_scan_hub.dart';
 import '../core/key_value_store.dart';
 import '../core/module.dart';
@@ -25,6 +26,7 @@ import '../modules/mesh/mesh_module.dart';
 import '../modules/navigation/navigation_module.dart';
 import '../modules/osint/osint_module.dart';
 import '../modules/situation/situation_module.dart';
+import '../modules/sos/sos_module.dart';
 import '../modules/threats/threats_module.dart';
 import '../modules/watch/brief/brief_part.dart';
 import '../modules/watch/cases/cases_part.dart';
@@ -52,6 +54,11 @@ List<SurvivalModule> buildModules() {
   final bleHub = Features.radar || Features.group ? UniversalBleScanHub() : null;
   // Un traductor para el vigía y los canales: comparten modelos y caché.
   final translator = Translator(engine: MlKitEngine.maybe());
+  final sos = SosModule();
+  // Los contactos de emergencia viven en Android: entran en la copia por aquí.
+  BackupHooks.list
+    ..removeWhere((h) => h.id == sos.id)
+    ..add(BackupHook(id: sos.id, read: sos.exported, restore: sos.imported));
   return [
     // La copia de seguridad, antes que nadie: escribe lo recuperado antes de
     // que los demás lean lo suyo.
@@ -96,6 +103,8 @@ List<SurvivalModule> buildModules() {
     // En pausa hasta la siguiente fase (ver features.dart).
     if (Features.radar) RadarBleModule(hub: bleHub),
     if (Features.group) MeshModule(hub: bleHub),
+    // Antes que la ubicación y el número del país: los guarda para la alarma.
+    sos,
     NavigationModule(),
     EmergencyModule(),
     CompassModule(),
