@@ -44,11 +44,11 @@ prompts y las reglas **se ajustaron mirando estos casos**, así que el resultado
 | Resumen que pasa el filtro de español | 31 | 32 | 32 | 8 |
 | Tiempo por análisis | 36 s | 85 s | **63 s** | 38 s |
 
-- «b2» y «b4» son versiones de los prompts: Qwen no se volvió a medir con la última. Con b2, Gemma daba 95 % de citas,
+- «b2» y «b4» son versiones de los prompts: Qwen no se volvió a medir con la última. Con b2, Gemma daba 96 % de citas,
   60 de 61 sellos y 22 de 24 en el espejo, así que la comparación entre los tres es con lo mismo.
 - El sello acierta también con modelos malos porque lo pone el código: **no mide si la frase es fiel**. Eso se ve en
   las citas y leyendo los ejemplos.
-- El JSON sale bien incluso sin obligar (15 casos probados así). En el móvil se obliga si el motor lo admite.
+- El JSON sale bien incluso sin obligar (19 casos probados así). En el móvil se obliga si el motor lo admite.
 - El filtro de español solo cuenta palabras; hay frases mal escritas que lo pasan.
 - Con b4, dos resúmenes llevan «provocación» fuera de comillas, atribuida a quien la dice.
 - Memoria (llama.cpp, contexto 4096): Gemma llega a 5,4–5,6 GB, de los que 3,0 son el archivo (el sistema puede
@@ -109,7 +109,7 @@ conocimiento general y no se contrastaron uno a uno; los `-synth` son inventados
 |---|---|---|
 | Wikipedia y Wikidata | Sin clave; CC BY-SA y CC0 | Contestan (probado en CI) |
 | Europe PMC (solo salud) | Sin clave; cada artículo tiene su licencia | Contesta |
-| GDELT DOC | Sin clave; pide una consulta cada 5 s | En CI cortó 4 de 5 veces por exceso: es un apoyo, no la base |
+| GDELT DOC | Sin clave; pide una consulta cada 5 s | En CI cortó 3 de 4 veces por exceso y la cuarta vino vacía: es un apoyo, no la base |
 | Titulares ya leídos | Propios | |
 | Brave | Opcional, con clave de la persona; puede costar dinero | No probado: no hay clave |
 

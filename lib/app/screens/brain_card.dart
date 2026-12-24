@@ -11,7 +11,7 @@ import '../ui/tokens.dart';
 /// nombres de modelos.
 abstract final class BrainText {
   static const pitch = 'Lee cientos de medios, compara versiones y te dice qué hacer.';
-  static const local = 'Funciona dentro de tu móvil y no envía tus datos.';
+  static const local = 'Funciona dentro de tu móvil: tus datos no salen. Si busca en Internet, solo envía lo que busca.';
   static const lost =
       'Te quedas sin la comparación de versiones ni las búsquedas. Las fuentes, los avisos y los consejos siguen igual.';
 

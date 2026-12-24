@@ -1,4 +1,3 @@
-import '../../core/advice.dart';
 import '../../core/brain.dart';
 import '../../core/news.dart';
 import '../../core/origins.dart';
@@ -120,13 +119,18 @@ abstract final class BrainRules {
     );
   }
 
+  /// De dónde salen los consejos: la biblioteca (`AdviceBook`), que pone el
+  /// módulo al arrancar. Así estas reglas no dependen de la app.
+  static List<Advice> Function(Situation s, PersonalProfile p, DateTime now) adviser = _none;
+  static List<Advice> _none(Situation s, PersonalProfile p, DateTime now) => const [];
+
   /// Consejos de la biblioteca para estas situaciones: los más urgentes
   /// delante y sin repetir.
   static List<Advice> advice(Iterable<Situation> list, PersonalProfile p, DateTime now, {int max = 5}) {
     final seen = <String>{};
     final out = [
       for (final s in list)
-        for (final a in AdviceBook.forSituation(s, p, now))
+        for (final a in adviser(s, p, now))
           if ((a.until == null || a.until!.isAfter(now)) && seen.add(a.id)) a,
     ];
     final order = {for (final (i, a) in out.indexed) a: i};

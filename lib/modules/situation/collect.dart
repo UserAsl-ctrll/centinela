@@ -38,6 +38,8 @@ typedef _Line = ({
   Bloc bloc,
   DateTime at,
   bool statement,
+  OriginHint? hint,
+  Set<SituationDomain> layers,
 });
 
 /// Traduce lo que publican los demás módulos (por la pizarra) a piezas. Si una
@@ -89,12 +91,20 @@ class Collector {
         for (final r in s.refs.take(40))
           (
             id: r.id, title: r.title, titleEs: r.titleEs, summary: r.summary, outlet: r.outlet, url: r.url, //
-            lang: r.lang, bloc: r.bloc, at: r.at, statement: false,
+            lang: r.lang, bloc: r.bloc, at: r.at, statement: r.statement, hint: _hint(r), layers: r.layers,
           ),
       ]);
     }
     // Los titulares que ni llegaron a la lista también se leyeron.
     out.read += b.headlines > seen ? b.headlines : seen;
+  }
+
+  /// Lo que sabe el catálogo de quien firma. Lo que no viene del catálogo
+  /// sigue con lo que se adivina por el nombre.
+  static OriginHint? _hint(NewsRef r) {
+    if (r.layers.isEmpty && r.stake == null && r.owner == null) return null;
+    final body = r.stake == null && (r.kind == WatchSourceKind.official || r.kind == WatchSourceKind.scientific);
+    return OriginHint(stake: r.stake, owner: r.owner, body: body);
   }
 
   void _voices() {
@@ -108,7 +118,7 @@ class Collector {
               id: 'voz:${i.url ?? stableId(i.sourceId, i.title)}', title: i.title, titleEs: null, summary: i.summary, //
               outlet: i.sourceName, url: i.url, lang: i.lang, bloc: i.bloc, at: i.at,
               // Un gobierno es fiable para saber qué dice, no si es verdad.
-              statement: i.kind == WatchSourceKind.official,
+              statement: i.kind == WatchSourceKind.official, hint: null, layers: const {},
             ),
       ];
       out.read += lines.length;
@@ -119,7 +129,7 @@ class Collector {
   /// Un suceso contado por uno o varios medios.
   void _story(String fact, List<_Line> lines) {
     if (lines.isEmpty) return;
-    final judged = [for (final l in lines) (l, StrategicFilter.judge(l.title))];
+    final judged = [for (final l in lines) (l, StrategicFilter.judgeBoth(l.title, l.titleEs))];
     final passed = [for (final j in judged) if (j.$2.kept) j];
     // Entra si pasan al menos un tercio de los titulares: uno raro entre
     // diez que hablan de fútbol no convierte el fútbol en estrategia.
@@ -143,13 +153,22 @@ class Collector {
     final orgs = common((v) => v.organizations);
     final chokes = common((v) => v.chokepoints);
     final ideas = common((v) => v.ideas);
-    final (domain, also) = StrategicFilter.domainOf(ideas, chokes);
+    final (byWords, more) = StrategicFilter.domainOf(ideas, chokes);
+    // Si las palabras no dicen de qué capa es, lo dicen los especialistas que
+    // lo cuentan (una web de salud habla de salud).
+    final expert = _expert(lines);
+    final domain = expert != null && StrategicFilter.vague(ideas) ? expert : byWords;
+    final also = {...more, ?expert, if (domain != byWords && ideas.isNotEmpty) byWords}..remove(domain);
     final origins = Origins.of([
       for (final l in lines)
         (id: l.id, title: l.title, summary: l.summary, outlet: l.outlet, url: l.url, lang: l.lang, bloc: l.bloc),
-    ]);
+    ], hints: {for (final l in lines) l.id: ?l.hint});
     for (final (l, v) in judged) {
-      final interested = Origins.interested(l.outlet, l.url, {...states, ...orgs});
+      final about = {...states, ...orgs};
+      final interested = switch (l.hint?.stake) {
+        final s? => Origins.interestedStake(s, about),
+        null => l.hint == null && Origins.interested(l.outlet, l.url, about),
+      };
       out.pieces.add(
         SignalPiece(
           fact: fact,
@@ -176,6 +195,21 @@ class Collector {
         ),
       );
     }
+  }
+
+  /// La capa de los especialistas, si son al menos la mitad de quienes lo
+  /// cuentan y coinciden.
+  static SituationDomain? _expert(List<_Line> lines) {
+    const general = {SituationDomain.political, SituationDomain.social};
+    final n = <SituationDomain, int>{};
+    for (final l in lines) {
+      final d = l.layers.firstOrNull;
+      if (d != null && !general.contains(d)) n[d] = (n[d] ?? 0) + 1;
+    }
+    for (final e in n.entries) {
+      if (e.value * 2 >= lines.length) return e.key;
+    }
+    return null;
   }
 
   /// Lo que, si pasa en casa, está pasando ya.

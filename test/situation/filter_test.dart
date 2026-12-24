@@ -101,4 +101,45 @@ void main() {
   test('lo raro sin confirmar no se borra: va a señales débiles', () {
     expect(StrategicFilter.judge('Magnitude 7 earthquake shakes a remote island').gate, StrategicGate.weak);
   });
+
+  group('con titulares reales', () {
+    final real = ((jsonDecode(File('test/fixtures/strategic_real.json').readAsStringSync()) as Map)['items'] as List)
+        .cast<Map<String, dynamic>>();
+    ({int tp, int fp, int fn, int weak}) count(String split) {
+      var tp = 0, fp = 0, fn = 0, weak = 0;
+      for (final x in real.where((x) => x['split'] == split)) {
+        final v = StrategicFilter.judge(x['title'] as String);
+        final truth = x['in'] as bool;
+        if (v.kept && truth) tp++;
+        if (v.kept && !truth) fp++;
+        if (!v.kept && truth) fn++;
+        if (v.gate == StrategicGate.weak && truth) weak++;
+      }
+      return (tp: tp, fp: fp, fn: fn, weak: weak);
+    }
+
+    test('600 al azar, tres muestras de 200 sin repetir', () {
+      expect(real, hasLength(600));
+      expect({for (final x in real) x['title']}, hasLength(600));
+    });
+
+    // Los suelos van algo por debajo de lo medido (docs/FILTRO.md): avisan si
+    // un cambio lo empeora. No son una nota.
+    test('examen: titulares que no se vieron al mejorarlo', () {
+      final c = count('examen');
+      final precision = c.tp / (c.tp + c.fp), coverage = c.tp / (c.tp + c.fn), seen = (c.tp + c.weak) / (c.tp + c.fn);
+      // ignore: avoid_print
+      print('FILTRO, 200 REALES: precisión ${(precision * 100).round()} %, cobertura ${(coverage * 100).round()} %, '
+          'con señales débiles ${(seen * 100).round()} %');
+      expect(precision, greaterThan(0.75));
+      expect(coverage, greaterThan(0.5));
+      expect(seen, greaterThan(0.78));
+    });
+
+    test('la traducción rescata lo que el léxico no lee', () {
+      const ar = 'إيران تواجه الشتاء بمنشآت متضررة';
+      expect(StrategicFilter.judge(ar).gate, StrategicGate.drop);
+      expect(StrategicFilter.judgeBoth(ar, 'Un ataque con misiles de Irán golpea Israel').kept, isTrue);
+    });
+  });
 }

@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/services.dart' show rootBundle;
 
+import '../../core/advice.dart';
 import '../../core/ai.dart';
 import '../../core/brain.dart';
 import '../../core/countries.dart';
@@ -119,6 +120,10 @@ class BrainModule implements SurvivalModule {
     _ctx = ctx;
     _stopped = false;
     _research = Researcher(net: _net, budget: _budget, keys: _keys, gdeltGap: gdeltGap, clock: ctx.now);
+    BrainRules.adviser = AdviceBook.forSituation;
+    try {
+      await AdviceBook.load(_loadAsset);
+    } catch (_) {} // sin biblioteca, sin consejos: lo demás sigue
     await _load();
     await _loadActors();
     await _look();
