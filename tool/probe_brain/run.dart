@@ -1,6 +1,6 @@
 // Prueba la inteligencia con modelos de verdad (docs/INTELIGENCIA.md):
 //   dart run tool/probe_brain/run.dart --url http://127.0.0.1:8080 [--embed http://127.0.0.1:8081]
-//     [--free] [--shard 0/2] [--only id,id] [--tasks]
+//     [--free] [--shard 0/2] [--only id,id] [--tasks] [--file casos.json]
 // Usa exactamente los prompts y las comprobaciones de la app.
 import 'dart:convert';
 import 'dart:io';
@@ -160,7 +160,7 @@ Future<void> main(List<String> args) async {
     await tasks(m, now);
     return;
   }
-  var cases = ((jsonDecode(File('test/fixtures/brain_gold.json').readAsStringSync()) as Map)['cases'] as List).cast<Map<String, Object?>>();
+  var cases = ((jsonDecode(File(opt('--file') ?? 'test/fixtures/brain_gold.json').readAsStringSync()) as Map)['cases'] as List).cast<Map<String, Object?>>();
   if (opt('--only') case final o?) cases = [for (final c in cases) if (o.split(',').contains(c['id'])) c];
   if (opt('--shard') case final s?) {
     final p = s.split('/').map(int.parse).toList();
