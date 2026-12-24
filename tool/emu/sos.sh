@@ -42,6 +42,20 @@ PY
   [ -n "$xy" ] && adb shell input tap $xy
   [ -n "$xy" ]
 }
+# Toca justo lo que se llama así, no lo que lo contiene.
+tap_exact() {
+  ui > /tmp/u.xml
+  xy=$(python3 - "$1" <<'PY'
+import re,sys
+for n in re.findall(r'<node [^>]*>',open('/tmp/u.xml').read()):
+    if re.search(r' (content-desc|text)="'+re.escape(sys.argv[1])+'"',n):
+        a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',n).groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2); break
+PY
+)
+  [ -n "$xy" ] && adb shell input tap $xy
+  [ -n "$xy" ]
+}
+sos_button() { adb shell input tap 967 2255; } # abajo a la derecha, en todas las pestañas
 screen() { adb shell am start -n $P/$N.SosActivity -a $N.screen.$1 >/dev/null; }
 fg() { sh_ dumpsys activity services $P/$N.SosService | grep -q "isForeground=true"; }
 calls() { sh_ dumpsys telephony.registry | grep -m1 -o 'mCallState=[0-9]*'; }
@@ -83,12 +97,12 @@ adb shell input tap $(field 0); sleep 2; adb shell input text Ana; sleep 1
 adb shell input tap $(field 1); sleep 2; adb shell input text "$ME"; sleep 1; snap 01-primer-arranque
 tap "Terminar"; sleep 5; snap 01b-permiso-sms
 check "pide el permiso de SMS al configurarlo" sees "SMS"
-tap "Allow"; sleep 3
+tap_exact "Allow"; sleep 3
 sh_ cat /data/data/$P/files/sos/config.json > out/config.json
 check "el contacto del paso 3 queda guardado" grep -q '"phone":"+15555215556"' out/config.json
 check "permiso de SMS concedido" bash -c "adb shell dumpsys package $P | grep -q 'SEND_SMS: granted=true'"
 snap 02-portada
-app() { adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 5; sees "Mantén pulsado" || { tap SOS; sleep 4; }; }
+app() { adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 5; sees "Mantén pulsado" || { sos_button; sleep 4; }; }
 app; snap 02b-emergencia
 check "SOS de la portada abre el botón de emergencia con el contacto" sees "Ana"
 sees "Permisos\|Dar permiso" && ui | grep -oE 'content-desc="[^"]*"' > out/faltan.txt
@@ -156,11 +170,15 @@ adb shell cmd statusbar expand-notifications; sleep 2; snap 08-notificacion; adb
 echo "== Cerrar la app y matar procesos" >> $R
 adb shell input keyevent 3
 # Como lo haría una persona: recientes y deslizar hacia arriba.
-tasks() { sh_ dumpsys activity recents | grep -E "Recent #" | grep -c "$P"; }
+tasks() { sh_ dumpsys activity recents | grep -E "Recent #" | grep -c "MainActivity}" ; }
 adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 4
 check "la app está en recientes" test "$(tasks)" -ge 1
 adb shell input keyevent 187; sleep 3; snap 08b-recientes
-adb shell input swipe 540 1300 540 100 150; sleep 3
+for _ in 1 2 3 4; do
+  adb shell input swipe 540 1100 540 50 250; sleep 3
+  [ "$(tasks)" = 0 ] && break
+done
+snap 08c-recientes-despues
 sh_ dumpsys activity recents | grep "Recent #" > out/tareas.txt
 check "la app ya no está en recientes" test "$(tasks)" = 0
 check "sobrevive a quitar la app de recientes" fg
