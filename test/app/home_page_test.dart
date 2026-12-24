@@ -11,6 +11,7 @@ import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/brain.dart';
 import 'package:centinela/core/events.dart';
+import 'package:centinela/core/family_plan.dart';
 import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
@@ -275,6 +276,9 @@ void main() {
     await tester.enterText(find.byKey(const Key('contacto-nombre')), 'Ana');
     await tester.enterText(find.byKey(const Key('contacto-telefono')), '+32 400 00 00 00');
     await tester.tap(find.text('Terminar'));
+    await tester.pumpAndSettle();
+    // Sin almacén cifrado (como aquí), el plan espera diez segundos por él.
+    await tester.pump(const Duration(seconds: 11));
     await tester.pumpAndSettle();
     expect(plans.last.plan.outsideContact, contains('Ana +32400000000'));
   });
