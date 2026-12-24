@@ -626,6 +626,13 @@ class SourceHealth {
   final int observations24h;
 
   bool fresh(DateTime now, Duration maxAge) => lastOk != null && now.difference(lastOk!) <= maxAge;
+
+  /// ¿Responde? Un día de margen, o tres veces su ritmo si se mira menos (con
+  /// datos móviles, muchas fuentes se leen cada día o dos y no están caídas).
+  bool alive(DateTime now) {
+    final t = (every ?? Duration.zero) * 3;
+    return fresh(now, t > const Duration(hours: 24) ? t : const Duration(hours: 24));
+  }
 }
 
 class SourceHealthReport extends AppEvent {

@@ -156,7 +156,7 @@ class CoverageLogic {
       var mine = [for (final p in _seen.values) if (p.domains.contains(d)) p];
       if (measured.contains(d) && mine.any((p) => !p.press)) mine = [for (final p in mine) if (!p.press) p];
       if (mine.isEmpty && !CoverageBoard.keyLayers.contains(d)) continue; // esa capa aún no existe
-      final alive = mine.where((p) => p.fresh(now)).length;
+      final alive = mine.where((p) => p.fresh(now, stretch: !asleep)).length;
       final expected = max(mine.length, 1);
       final enough = alive >= needed(expected);
       DateTime? newest;
@@ -215,5 +215,18 @@ class _Pulse {
   final Duration every;
 
   /// Sigue viva si respondió en las tres últimas veces que tocaba.
-  bool fresh(DateTime now) => ok != null && now.difference(ok!) <= every * 3 + const Duration(minutes: 5);
+  ///
+  /// Con cientos de medios y un tope de datos, uno que respondió bien puede
+  /// tardar horas en volver a leerse, y no está caído. Con [stretch] se le da
+  /// ese margen mientras su último intento saliera bien. Si la app estuvo
+  /// parada no: entonces no miraba nadie.
+  bool fresh(DateTime now, {bool stretch = true}) {
+    final last = ok;
+    if (last == null) return false;
+    var margin = every * 3 + const Duration(minutes: 5);
+    if (press && stretch && !(tried?.isAfter(last) ?? false) && margin < queued) margin = queued;
+    return now.difference(last) <= margin;
+  }
+
+  static const queued = Duration(hours: 8);
 }

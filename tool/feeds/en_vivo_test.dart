@@ -3,6 +3,11 @@
 // y su salida queda en el registro.
 import 'dart:io';
 
+import 'package:centinela/core/blackboard.dart';
+import 'package:centinela/core/event_bus.dart';
+import 'package:centinela/core/news.dart';
+import 'package:centinela/core/situations.dart';
+import 'package:centinela/modules/situation/collect.dart';
 import 'package:centinela/modules/watch/feeds/catalog.dart';
 import 'package:centinela/modules/watch/feeds/poller.dart';
 import 'package:centinela/modules/watch/net.dart';
@@ -55,6 +60,19 @@ void main() {
     final kept = store.observations(tag: FeedTags.strategic).length;
     say('${refs.length} titulares → ${stories.length} sucesos en ${sw.elapsedMilliseconds} ms; pasan el filtro o quedan débiles $kept');
     say('guardado: ${(store.encode().length / 1024).round()} kB');
+
+    // Con todo eso, ¿sale algo que se pueda leer de un vistazo?
+    final events = EventBus();
+    final bb = Blackboard(events);
+    events.publish(NewsBoard(source: 'watch', at: now, stories: stories, home: 'Bélgica', headlines: refs.length));
+    await pumpEventQueue();
+    final got = Collector.run(bb, now, 'BE');
+    final t = Stopwatch()..start();
+    final sit = SituationEngine().build(got.pieces, SituationContext(now: now));
+    say('${got.pieces.length} pruebas → ${sit.situations.length} situaciones abiertas y ${sit.weak.length} señales débiles en ${t.elapsedMilliseconds} ms');
+    for (final s in sit.situations) {
+      say('  [${s.tier.label}] ${s.domain.label}: ${s.title} (${s.origins.length} orígenes, ${s.outlets.length} medios, ${s.evidence.length} pruebas)');
+    }
 
     now = now.add(const Duration(minutes: 50));
     await pass('50 minutos después', (_) => true, const Duration(seconds: 45));

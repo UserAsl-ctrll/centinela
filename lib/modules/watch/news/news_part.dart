@@ -120,7 +120,7 @@ class NewsPart implements WatchPart {
 
   static Duration _patience(SourceHealth h) {
     final t = (h.every ?? const Duration(hours: 1)) * 3;
-    return t < const Duration(hours: 3) ? const Duration(hours: 3) : t;
+    return t < const Duration(hours: 8) ? const Duration(hours: 8) : t;
   }
 
   static bool _strategic(NewsStory s) => s.refs.any((r) => StrategicFilter.judgeBoth(r.title, r.titleEs).kept);

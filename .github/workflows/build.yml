@@ -102,7 +102,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view capturas >/dev/null 2>&1 || gh release create capturas --prerelease --title "Capturas de pantalla" --notes "Las genera la CI en cada PR (tool/screenshots)."
-          gh release upload capturas tool/screenshots/goldens/*.png --clobber
+          # GitHub falla a veces al reemplazar ficheros (502): se reintenta.
+          for i in 1 2 3; do
+            gh release upload capturas tool/screenshots/goldens/*.png --clobber && exit 0
+            sleep $((i * 15))
+          done
+          exit 1
 
   ios:
     if: github.event_name == 'workflow_dispatch' && inputs.ios

@@ -147,6 +147,28 @@ void main() {
       expect(c.evaluate().of(SituationDomain.social), isNull);
     });
 
+    test('una que respondió y espera su turno por el tope de datos no está caída', () {
+      final r = many(40, 40);
+      c.onHealth(r);
+      now = now.add(const Duration(hours: 4));
+      // Otras fuentes siguen respondiendo: la app no está parada.
+      c.onHealth(SourceHealthReport(
+        source: 'watch',
+        at: now,
+        sources: r.sources,
+        health: {...r.health, 'dims:kev': SourceHealth(sourceId: 'dims:kev', lastOk: now, lastTry: now)},
+      ));
+      expect(c.evaluate().of(SituationDomain.political)!.alive, 40);
+    });
+
+    test('si la app estuvo parada, no se da por visto', () {
+      c.onHealth(many(40, 40));
+      now = now.add(const Duration(hours: 5));
+      final b = c.evaluate();
+      expect(b.of(SituationDomain.political)!.alive, 0);
+      expect(b.causes[SituationDomain.political], isNot(BlindCause.broken));
+    });
+
     test('si caen casi todas, se dice', () {
       c.onHealth(many(5, 200));
       c.evaluate();
