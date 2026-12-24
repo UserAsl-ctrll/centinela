@@ -1,0 +1,62 @@
+== proceso
+3574
+== servicio
+ACTIVITY MANAGER SERVICES (dumpsys activity services)
+  User 0 active services:
+  * ServiceRecord{4332491 u0 com.centinela.app/com.baseflow.geolocator.GeolocatorLocationService}
+    intent={cmp=com.centinela.app/com.baseflow.geolocator.GeolocatorLocationService}
+    packageName=com.centinela.app
+    processName=com.centinela.app
+    baseDir=/data/app/~~N6zxe3ZSk2JAcx_yIJ2iYQ==/com.centinela.app-74QXDf6U6b14r_mffUW6oQ==/base.apk
+    dataDir=/data/user/0/com.centinela.app
+    app=ProcessRecord{facc39b 3574:com.centinela.app/u0a192}
+    mAllowWhileInUsePermissionInFgsReason=DENIED
+    allowUiJobScheduling=false
+    recentCallingPackage=com.centinela.app
+    recentCallingUid=10192
+    allowStartForeground=BOOT_COMPLETED
+    startForegroundCount=0
+    infoAllowStartForeground=[callingPackage: com.centinela.app; callingUid: 10192; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.centinela.app/com.baseflow.geolocator.GeolocatorLocationService }; code:BOOT_COMPLETED; tempAllowListReason:<26aea39 android.intent.action.BOOT_COMPLETED/u0,reasonCode:BOOT_COMPLETED,duration:20000,callingUid:1000>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:true]
+    createTime=-1m22s467ms startingBgTimeout=--
+    lastActivity=-1m22s467ms restartTime=-1m22s467ms createdFromFg=false
+    Bindings:
+    * IntentBindRecord{757de77 CREATE}:
+      intent={cmp=com.centinela.app/com.baseflow.geolocator.GeolocatorLocationService}
+      binder=android.os.BinderProxy@d3c2ae4
+      requested=true received=true hasBound=true doRebind=false
+      * Client AppBindRecord{807eb4d ProcessRecord{facc39b 3574:com.centinela.app/u0a192}}
+        Per-process Connections:
+          ConnectionRecord{1ff2eb8 u0 CR com.centinela.app/com.baseflow.geolocator.GeolocatorLocationService:@8fffd1b flags=0x1}
+    All Connections:
+      ConnectionRecord{1ff2eb8 u0 CR com.centinela.app/com.baseflow.geolocator.GeolocatorLocationService:@8fffd1b flags=0x1}
+
+  * ServiceRecord{5007c8f u0 com.centinela.app/com.centinela.centinela.KeepAliveService}
+    intent={cmp=com.centinela.app/com.centinela.centinela.KeepAliveService}
+    packageName=com.centinela.app
+    processName=com.centinela.app
+    baseDir=/data/app/~~N6zxe3ZSk2JAcx_yIJ2iYQ==/com.centinela.app-74QXDf6U6b14r_mffUW6oQ==/base.apk
+    dataDir=/data/user/0/com.centinela.app
+    app=ProcessRecord{facc39b 3574:com.centinela.app/u0a192}
+    mAllowWhileInUsePermissionInFgsReason=DENIED
+    allowUiJobScheduling=false
+    recentCallingPackage=com.centinela.app
+    recentCallingUid=10192
+    allowStartForeground=BOOT_COMPLETED
+    startForegroundCount=1
+    infoAllowStartForeground=[callingPackage: com.centinela.app; callingUid: 10192; uidState: RCVR; uidBFSL: n/a; intent: Intent { cmp=com.centinela.app/com.centinela.centinela.KeepAliveService }; code:BOOT_COMPLETED; tempAllowListReason:<26aea39 android.intent.action.BOOT_COMPLETED/u0,reasonCode:BOOT_COMPLETED,duration:20000,callingUid:1000>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+    isForeground=true foregroundId=1 types=40000000 foregroundNoti=Notification(channel=status shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x6a color=0x00000000 vis=PRIVATE)
+    createTime=-1m22s66ms startingBgTimeout=--
+    lastActivity=-1m22s65ms restartTime=-1m22s65ms createdFromFg=false
+    startRequested=true delayedStop=false stopIfKilled=false callStart=true lastStartId=1
+ startCommandResult=1
+
+  Connection bindings to services:
+  * ConnectionRecord{1ff2eb8 u0 CR com.centinela.app/com.baseflow.geolocator.GeolocatorLocationService:@8fffd1b flags=0x1}
+    binding=AppBindRecord{807eb4d com.centinela.app/com.baseflow.geolocator.GeolocatorLocationService:com.centinela.app}
+    conn=android.os.BinderProxy@8fffd1b flags=0x1
+== alarma
+      tag=*walarm*:com.centinela.centinela.VIGIL_CHECK
+      type=ELAPSED_WAKEUP origWhen=+13m42s714ms window=+11m14s999ms repeatInterval=0 count=0 flags=0x20
+      policyWhenElapsed: requester=+13m42s714ms app_standby=-1m17s285ms device_idle=-- battery_saver=-1m17s285ms tare=-1m17s285ms
+      whenElapsed=+13m42s714ms maxWhenElapsed=+24m57s713ms
+      operation=PendingIntent{63599d6: PendingIntentRecord{b35e457 com.centinela.app broadcastIntent}}
