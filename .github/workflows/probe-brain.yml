@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: probe-brain
+  group: probe-exam
   cancel-in-progress: true
 jobs:
   probe:
@@ -15,9 +15,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: g4, repo: unsloth/gemma-4-E2B-it-GGUF, file: gemma-4-E2B-it-Q4_K_M.gguf, args: "--shard 0/3" }
-          - { name: g4, repo: unsloth/gemma-4-E2B-it-GGUF, file: gemma-4-E2B-it-Q4_K_M.gguf, args: "--shard 1/3" }
-          - { name: g4, repo: unsloth/gemma-4-E2B-it-GGUF, file: gemma-4-E2B-it-Q4_K_M.gguf, args: "--shard 2/3" }
+          - { name: g4, repo: unsloth/gemma-4-E2B-it-GGUF, file: gemma-4-E2B-it-Q4_K_M.gguf, args: "--file test/fixtures/brain_exam.json" }
     name: "${{ matrix.name }} ${{ matrix.args }}"
     steps:
       - uses: actions/checkout@v4
