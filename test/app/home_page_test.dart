@@ -11,6 +11,7 @@ import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/brain.dart';
 import 'package:centinela/core/events.dart';
+import 'package:centinela/core/family_plan.dart';
 import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
