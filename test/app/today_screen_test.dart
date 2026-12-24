@@ -1,16 +1,27 @@
-import 'package:centinela/app/screens/cbrn_screen.dart';
+import 'dart:io';
+
+import 'package:centinela/app/advice_done.dart';
+import 'package:centinela/app/first_run.dart';
+import 'package:centinela/app/home_page.dart';
+import 'package:centinela/app/screens/day_screen.dart';
+import 'package:centinela/app/screens/situation_screen.dart';
+import 'package:centinela/app/screens/threat_widgets.dart';
+import 'package:centinela/app/screens/threats_screen.dart';
 import 'package:centinela/app/screens/today_screen.dart';
 import 'package:centinela/app/today_visit.dart';
+import 'package:centinela/app/ui/components.dart';
 import 'package:centinela/app/ui/tokens.dart';
+import 'package:centinela/core/brain.dart';
 import 'package:centinela/core/events.dart';
-import 'package:centinela/core/family_plan.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/today.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/brain_demo.dart';
 import '../support/situation_demo.dart';
 
 final now = DateTime.utc(2026, 12, 23, 10);
@@ -23,15 +34,27 @@ class _Out {
 }
 
 void main() {
+  // La letra de verdad: con la de pruebas todo ocupa el doble y no se puede
+  // medir si cabe en una pantalla.
+  setUpAll(() async {
+    final inter = FontLoader('Inter');
+    for (final w in ['Regular', 'Medium', 'SemiBold', 'Bold']) {
+      inter.addFont(File('assets/fonts/Inter-$w.ttf').readAsBytes().then((b) => ByteData.sublistView(b)));
+    }
+    await inter.load();
+  });
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     TodayVisit.reset();
+    AdviceDone.reset();
   });
+
+  final ready = BrainDemo.state(now, BrainPhase.working, line: 'Leyendo 214 titulares');
 
   Future<(ModuleHost, _Out)> open(
     WidgetTester tester, {
     SituationBoard? board,
-    Size size = const Size(390, 3200),
+    Size size = const Size(390, 2400),
     double textScale = 1,
     Palette palette = Palette.light,
     List<AppEvent> events = const [],
@@ -70,50 +93,176 @@ void main() {
     return (host, out);
   }
 
+  testWidgets('en un móvil de 360×800 cabe todo lo esencial sin desplazar', (tester) async {
+    tester.view.physicalSize = const Size(360 * 2, 800 * 2);
+    tester.view.devicePixelRatio = 2;
+    // Barra de estado y barra de gestos de un móvil corriente.
+    tester.view.padding = const FakeViewPadding(top: 28 * 2, bottom: 20 * 2);
+    tester.view.viewPadding = const FakeViewPadding(top: 28 * 2, bottom: 20 * 2);
+    addTearDown(tester.view.reset);
+    final host = ModuleHost(modules: []);
+    host.bus
+      ..publish(SituationDemo.board(now, situations: [SituationDemo.storm(now), SituationDemo.cables(now)]))
+      ..publish(BrainDemo.digest(now))
+      ..publish(BrainDemo.threats(now))
+      ..publish(ready);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: HomePage(host: host, now: () => now, tapped: () async => null, firstRun: () async => FirstRunState.done),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final bar = tester.getTopLeft(find.byType(HomeNavBar)).dy;
+    expect(find.text('Día normal, con viento fuerte esta noche'), findsOneWidget);
+    for (final t in ['Qué ha pasado', 'Amenazas', 'Qué te recomiendo']) {
+      expect(find.text(t), findsWidgets);
+    }
+    expect(find.byType(ThreatRow), findsNWidgets(3));
+    expect(find.byType(AdviceRow), findsNWidgets(3));
+    for (var i = 0; i < 3; i++) {
+      expect(tester.getBottomLeft(find.byType(AdviceRow).at(i)).dy, lessThanOrEqualTo(bar), reason: 'consejo ${i + 1} a la vista');
+    }
+    // Zonas de toque de 48 como poco.
+    for (final f in [find.byType(ThreatRow), find.byType(AdviceRow)]) {
+      for (final e in f.evaluate()) {
+        expect(e.size!.height, greaterThanOrEqualTo(48));
+      }
+    }
+    expect(tester.getSize(find.byKey(const Key('sos'))).height, greaterThanOrEqualTo(48));
+  });
+
+  testWidgets('las cuatro partes, en su orden y con sus datos', (tester) async {
+    await open(
+      tester,
+      board: SituationDemo.board(now, situations: [SituationDemo.storm(now)]),
+      events: [BrainDemo.digest(now), BrainDemo.threats(now), ready],
+    );
+    double y(String t) => tester.getTopLeft(find.text(t).first).dy;
+    expect(y('Día normal, con viento fuerte esta noche'), lessThan(y('Qué ha pasado')));
+    expect(y('Qué ha pasado'), lessThan(y('Amenazas')));
+    expect(y('Amenazas'), lessThan(y('Qué te recomiendo')));
+    expect(find.text('Trenes con retraso y algún corte de luz'), findsOneWidget, reason: 'cada cosa, con su efecto');
+    expect(find.text('Tomando forma, 12 % en 30 días'), findsOneWidget);
+    expect(find.text('En el horizonte'), findsOneWidget, reason: 'sin cifra no se inventa una');
+    expect(find.bySemanticsLabel(RegExp('Gravedad: grave, 3 de 3')), findsOneWidget, reason: 'la barra, en palabras');
+    expect(find.textContaining('hospitales europeos'), findsNothing, reason: 'como mucho tres');
+    expect(y('Carga el móvil y la batería externa antes de esta noche'), lessThan(y('Deja a mano una linterna y pilas')), reason: 'lo urgente, primero');
+    expect(find.text('Carga el móvil y la batería externa hoy.'), findsNothing, reason: 'el resumen ya contó con eso: no se repite');
+    expect(find.text('Visto hace 12 min. Leyendo 214 titulares.'), findsOneWidget);
+    expect(find.byKey(const Key('inteligencia-activar')), findsNothing);
+  });
+
+  testWidgets('«Hecho» marca el consejo, se puede deshacer y se recuerda', (tester) async {
+    final (host, _) = await open(tester, board: SituationDemo.board(now), events: [BrainDemo.digest(now), ready]);
+    await tester.tap(find.byKey(const ValueKey('consejo:a:charge')));
+    await tester.pumpAndSettle();
+    expect(find.text('Deshacer'), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getString('consejos.hechos.v1'), contains('a:charge'));
+    await tester.tap(find.text('Deshacer'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('consejo:a:charge')));
+    await tester.pumpAndSettle();
+    // En la visita siguiente ya no sale, y entra el que esperaba.
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: TodayScreen(key: const ValueKey('otra'), host: host, now: () => now)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Carga el móvil'), findsNothing);
+    expect(find.text('Revisa el plan con los tuyos'), findsOneWidget);
+    // Lo urgente vuelve a las 12 horas; lo demás, más tarde.
+    final urgent = BrainDemo.advice(now)[1];
+    expect(AdviceDone.isDone(urgent, now.add(const Duration(hours: 11))), isTrue);
+    expect(AdviceDone.isDone(urgent, now.add(const Duration(hours: 13))), isFalse);
+  });
+
+  testWidgets('sin resumen de la inteligencia se saca de las situaciones, sin inventar', (tester) async {
+    await open(tester, board: SituationDemo.board(now, situations: [SituationDemo.storm(now), SituationDemo.cables(now)]));
+    expect(find.text('Conviene preparar una cosa'), findsOneWidget);
+    expect(find.text('Aviso naranja por viento'), findsOneWidget, reason: 'lo último, dicho por quien lo sabe');
+    expect(find.text('Puede irse la luz unas horas y no pasar algunos trenes.'), findsOneWidget);
+    expect(find.byType(ThreatRow), findsNWidgets(2));
+    expect(find.text('Tomando forma, 20 % en 30 días'), findsOneWidget);
+    expect(find.text('Carga el móvil y la batería externa hoy.'), findsOneWidget);
+    expect(find.text('Activa la inteligencia'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('amenaza:de:sit:cables')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ThreatScreen), findsOneWidget);
+    await tester.tap(find.text('Ver la situación entera'));
+    await tester.pumpAndSettle();
+    expect(find.byType(SituationScreen), findsOneWidget);
+  });
+
   testWidgets('sin datos todavía no dice que no haya nada que hacer', (tester) async {
     await open(tester);
     expect(find.text('Aún no sabemos si tienes que hacer algo'), findsOneWidget);
     expect(find.textContaining('no tienes que hacer nada'), findsNothing);
+    expect(find.text('Aún no lo sabemos.'), findsNWidgets(2));
+    expect(find.text('Nada por hoy. Sigue con tu día.'), findsNothing);
   });
 
-  testWidgets('con 0 situaciones: una frase, las capas y ningún titular', (tester) async {
+  testWidgets('en calma y viendo todo: nada por hoy', (tester) async {
     await open(tester, board: SituationDemo.board(now));
     expect(find.text('Hoy no tienes que hacer nada'), findsOneWidget);
-    expect(find.text('Vemos 11 de 11 capas. Última vuelta, hace 12 min.'), findsOneWidget);
-    expect(find.text('Vigilando a ciegas'), findsNothing);
-    expect(find.textContaining('No hay ninguna situación abierta.'), findsOneWidget);
-    expect(find.text('Viendo'), findsNWidgets(SituationDomain.values.length));
-    expect(find.text('1840 titulares leídos, 37 pasaron el filtro.'), findsOneWidget, reason: 'la prensa, en su pantalla aparte');
-    expect(find.textContaining('112'), findsNothing);
+    expect(find.text('Nada por hoy. Sigue con tu día.'), findsOneWidget);
+    expect(find.textContaining('ciegas'), findsNothing);
+    await tester.tap(find.byKey(const Key('hoy-ver-mas')));
+    await tester.pumpAndSettle();
+    expect(find.byType(DayScreen), findsOneWidget);
   });
 
-  testWidgets('al filtrar la capa química y nuclear aparece su pantalla; en las demás, no', (tester) async {
-    await open(tester, board: SituationDemo.board(now));
-    expect(find.text('Radiación y riesgo químico'), findsNothing);
-    // La fila de capas se desliza: esta queda fuera de la vista.
-    await tester.ensureVisible(find.byKey(const ValueKey('capa:cbrn')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('capa:cbrn')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Radiación cerca de ti: sin datos'), findsOneWidget);
-    await tester.tap(find.text('Radiación y riesgo químico'));
-    await tester.pumpAndSettle();
-    expect(find.byType(CbrnScreen), findsOneWidget);
-  });
-
-  testWidgets('con capas a ciegas: dice cuáles y nunca «todo tranquilo»', (tester) async {
+  testWidgets('a ciegas se dice, y un resumen de calma no lo tapa', (tester) async {
     await open(tester, board: SituationDemo.board(now, blind: {SituationDomain.energy, SituationDomain.military}));
     expect(find.text('Por lo que vemos, hoy no tienes que hacer nada'), findsOneWidget);
-    expect(find.text('Hoy no tienes que hacer nada'), findsNothing);
-    expect(find.text('Vigilando a ciegas'), findsOneWidget);
-    expect(find.textContaining('Militar, desde las'), findsOneWidget);
-    expect(find.textContaining('no significa que esté en calma'), findsOneWidget);
-    expect(find.text('A ciegas'), findsNWidgets(2));
-    expect(find.textContaining('tranquilo'), findsNothing);
-    // La capa ciega, filtrada, tampoco dice que no haya nada.
-    await tester.tap(find.byKey(const ValueKey('capa:energy')));
-    await tester.pumpAndSettle();
-    expect(find.text('Esta capa va a ciegas: no sabemos si hay algo.'), findsOneWidget);
+    expect(find.textContaining('Vigilando a ciegas en '), findsOneWidget);
+    expect(find.text('Ninguna en lo que vemos.'), findsOneWidget);
+
+    await open(
+      tester,
+      board: SituationDemo.board(now, blind: SituationDomain.values.toSet()),
+      events: [BrainDemo.digest(now)],
+    );
+    expect(find.text('Vamos a ciegas: no podemos decirte si pasa algo'), findsOneWidget);
+    expect(find.text('Día normal, con viento fuerte esta noche'), findsNothing);
+    expect(find.text('Vigilando a ciegas en todo'), findsOneWidget);
+  });
+
+  testWidgets('activar la inteligencia: un botón, progreso claro y luego una línea', (tester) async {
+    final (host, _) = await open(tester, board: SituationDemo.board(now));
+    final asked = <BrainActivate>[];
+    host.bus.on<BrainActivate>().listen(asked.add);
+    expect(find.textContaining('Lee cientos de medios, compara versiones'), findsOneWidget);
+    expect(find.textContaining('Funciona dentro de tu móvil y no envía tus datos.'), findsOneWidget);
+    expect(find.textContaining(' GB'), findsOneWidget);
+    await tester.tap(find.text('Activar'));
+    await tester.pump();
+    expect(asked.single.on, isTrue);
+    expect(find.text('Empezando…'), findsOneWidget);
+
+    Future<void> phase(BrainPhase p, {String line = '', int progress = 0}) async {
+      host.bus.publish(BrainDemo.state(now, p, line: line, progress: progress));
+      await tester.pump();
+      await tester.pump();
+    }
+
+    await phase(BrainPhase.downloading, line: 'Faltan 300 MB', progress: 84);
+    expect(find.text('Descargando la inteligencia'), findsOneWidget);
+    expect(find.text('84 %'), findsOneWidget);
+    expect(find.text('Faltan 300 MB'), findsOneWidget);
+    await phase(BrainPhase.paused);
+    await tester.tap(find.text('Usar datos móviles'));
+    await tester.pump();
+    expect(asked.last.onMobileData, isTrue);
+    await phase(BrainPhase.unsupported, line: 'Le falta memoria');
+    expect(find.text('Este móvil no puede con la inteligencia'), findsOneWidget);
+    expect(find.textContaining('Le falta memoria. Te quedas sin la comparación'), findsOneWidget);
+    await phase(BrainPhase.failed, line: 'No hay espacio');
+    expect(find.text('Reintentar'), findsOneWidget);
+    await phase(BrainPhase.working, line: 'Leyendo 214 titulares');
+    expect(find.byKey(const Key('inteligencia-activar')), findsNothing);
+    expect(find.textContaining('Leyendo 214 titulares'), findsOneWidget);
   });
 
   testWidgets('nivel actuar: qué hacer arriba, teléfono sin llamar solo y nada enviado', (tester) async {
@@ -152,104 +301,48 @@ void main() {
     expect(out.dialed, ['112']);
   });
 
-  testWidgets('el mensaje a la familia, en los cuatro idiomas', (tester) async {
-    await open(
-      tester,
-      board: SituationDemo.board(now, situations: [SituationDemo.storm(now)]),
-      events: [
-        FamilyPlanChanged(source: 't', at: now, plan: const FamilyPlan(meeting: 'el parque')),
-      ],
-    );
-    await tester.tap(find.text('Avisar a mi familia'));
-    await tester.pumpAndSettle();
-    String text() => tester.widget<TextField>(find.byKey(const Key('family-message'))).controller!.text;
-    for (final (label, start) in [
-      ('Español', 'Qué pasa: Temporal'),
-      ('Nederlands', 'Wat er gebeurt: weer of natuurramp (België)'),
-      ('Français', 'Ce qui se passe: météo'),
-      ('English', 'What is happening: weather'),
-    ]) {
-      await tester.tap(find.text(label));
-      await tester.pumpAndSettle();
-      expect(text(), startsWith(start));
-      expect(text(), contains('el parque'));
-    }
-    await tester.tap(find.text('Español'));
-    await tester.pumpAndSettle();
-  });
-
-  testWidgets('«Estoy bien» lleva la posición apagada', (tester) async {
-    final (_, out) = await open(
-      tester,
-      board: SituationDemo.board(now),
-      events: [LocationFix(source: 't', at: now, point: const GeoPoint(50.8467, 4.3525), accuracyM: 12)],
-    );
-    await tester.tap(find.text('Estoy bien'));
-    await tester.pumpAndSettle();
-    final place = find.widgetWithText(SwitchListTile, 'Decir dónde estoy');
-    expect(tester.widget<SwitchListTile>(place).value, isFalse);
-    String text() => tester.widget<TextField>(find.byKey(const Key('family-message'))).controller!.text;
-    expect(text(), isNot(contains('50.8467')));
-    await tester.tap(place);
-    await tester.pumpAndSettle();
-    expect(text(), contains('50.8467'));
-    expect(out.shared, isEmpty);
-  });
-
-  testWidgets('como mucho cinco situaciones a la vista; las demás, en «Ver todas»', (tester) async {
-    await open(
-      tester,
-      board: SituationDemo.board(now, situations: [for (var i = 0; i < 7; i++) SituationDemo.simple(now, i)]),
-    );
-    expect(find.textContaining('Campaña número'), findsNWidgets(6), reason: 'cinco tarjetas y el resumen de la mañana');
-    await tester.tap(find.text('Ver todas (7)'));
-    await tester.pumpAndSettle();
-    expect(find.text('Abiertas (7)'), findsOneWidget);
-  });
-
-  testWidgets('qué ha cambiado desde la última visita, y se apunta esta', (tester) async {
-    TodayVisit.reset(TodaySeen.of(SituationDemo.board(now), now.subtract(const Duration(hours: 5))));
+  testWidgets('al salir queda apuntado lo visto', (tester) async {
     await open(tester, board: SituationDemo.board(now, situations: [SituationDemo.cables(now)]));
-    expect(find.text('Desde que miraste'), findsOneWidget);
-    expect(find.textContaining('Nueva: Dos cables', findRichText: true), findsOneWidget);
-    // Al dejar la pantalla queda guardado lo visto.
     await tester.pumpWidget(const SizedBox());
     await tester.pumpAndSettle();
-    final saved = (await SharedPreferences.getInstance()).getString('hoy.visita.v2');
-    expect(saved, contains('sit:cables'));
-  });
-
-  testWidgets('las señales débiles van plegadas y con su advertencia', (tester) async {
-    await open(tester, board: SituationDemo.board(now, weak: [SituationDemo.rumour(now)]));
-    expect(find.textContaining('un ruido fuerte cerca'), findsNothing);
-    await tester.tap(find.text('Señales débiles (1)'));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('un ruido fuerte cerca'), findsOneWidget);
-    expect(find.textContaining('La mayoría quedan en nada'), findsOneWidget);
+    expect((await SharedPreferences.getInstance()).getString('hoy.visita.v2'), contains('sit:cables'));
   });
 
   for (final palette in [Palette.light, Palette.dark]) {
-    testWidgets('360×640 con el texto ×1,5: nada se desborda (${palette.isDark ? 'oscuro' : 'claro'})', (tester) async {
-      await open(
-        tester,
-        size: const Size(360, 640),
-        textScale: 1.5,
-        palette: palette,
-        board: SituationDemo.board(
-          now,
-          situations: [SituationDemo.plume(now), SituationDemo.storm(now), SituationDemo.cables(now)],
-          weak: [SituationDemo.rumour(now)],
-          blind: {SituationDomain.energy, SituationDomain.cbrn},
-        ),
+    for (final urgent in [true, false]) {
+      testWidgets(
+        '360×640 con el texto ×1,5: nada se desborda (${palette.isDark ? 'oscuro' : 'claro'}${urgent ? ', actuar' : ''})',
+        (tester) async {
+          await open(
+            tester,
+            size: const Size(360, 640),
+            textScale: 1.5,
+            palette: palette,
+            board: SituationDemo.board(
+              now,
+              situations: [if (urgent) SituationDemo.plume(now), SituationDemo.storm(now), SituationDemo.cables(now)],
+              blind: {SituationDomain.energy, SituationDomain.cbrn},
+            ),
+            events: [BrainDemo.digest(now), BrainDemo.threats(now)],
+          );
+          for (var i = 0; i < 20; i++) {
+            await tester.drag(find.byType(ListView).first, const Offset(0, -300));
+            await tester.pump();
+            expect(tester.takeException(), isNull);
+          }
+          await tester.pumpAndSettle();
+          expect(find.text('Ver más'), findsOneWidget, reason: 'se llega al final');
+        },
       );
-      final list = find.byType(ListView).first;
-      for (var i = 0; i < 30; i++) {
-        await tester.drag(list, const Offset(0, -300));
-        await tester.pump();
-        expect(tester.takeException(), isNull);
-      }
-      await tester.pumpAndSettle();
-      expect(find.text('Salud de Centinela'), findsOneWidget, reason: 'se llega al final');
-    });
+    }
   }
+
+  test('de una situación a una amenaza: gravedad por tipo y cercanía, no por probabilidad', () {
+    expect(Glance.threatOf(SituationDemo.plume(now)).severity, 3);
+    expect(Glance.threatOf(SituationDemo.plume(now)).stage, ThreatStage.active);
+    expect(Glance.threatOf(SituationDemo.cables(now)).severity, 2);
+    expect(Glance.threatOf(SituationDemo.simple(now, 1)).severity, 1, reason: 'lejos, baja uno');
+    expect(Glance.threatOf(SituationDemo.simple(now, 1)).stage, ThreatStage.horizon);
+    expect(ThreatText.likely(null), isEmpty);
+  });
 }

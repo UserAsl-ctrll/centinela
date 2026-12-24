@@ -153,7 +153,7 @@ class _AskScreenState extends State<AskScreen> {
           ),
           const SizedBox(height: 10),
           Text(
-            'Responde con lo que hay en el móvil: las plantas de Saber y los libros que hayas descargado. '
+            'Responde con lo que hay en el móvil: las fichas de plantas y los libros que hayas descargado. '
             'Muestra los párrafos tal cual, con su fuente; no inventa.',
             style: Txt.bodySoft.copyWith(fontSize: 12),
           ),
@@ -274,7 +274,7 @@ class _AnswerView extends StatelessWidget {
                   ? 'Escribe la pregunta con alguna palabra concreta: "agua", "fuego", "seta"…'
                   : hasBooks
                   ? 'La biblioteca no dice nada de "${a.terms.join(' ')}".'
-                  : 'Las plantas no dicen nada de "${a.terms.join(' ')}". Descarga libros en Saber → Biblioteca '
+                  : 'Las plantas no dicen nada de "${a.terms.join(' ')}". Descarga libros en Supervivencia, Biblioteca, '
                         'para poder preguntar sobre agua, fuego, primeros auxilios…',
               style: Txt.bodySoft,
               textAlign: TextAlign.center,

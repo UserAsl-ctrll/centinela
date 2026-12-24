@@ -262,7 +262,7 @@ class DarknessRule implements Rule {
       title: 'Anochece a las ${_hhmm(sunset)}',
       body:
           'Queda ≈ ${_hm(dark.difference(now).inMinutes)} de luz para andar. '
-          'Marca el campamento o el coche en el mapa y te diré a qué hora salir para volver con luz.',
+          'Guarda dónde está el campamento o el coche (Supervivencia, Brújula) y te diré a qué hora salir para volver con luz.',
     );
   }
 
