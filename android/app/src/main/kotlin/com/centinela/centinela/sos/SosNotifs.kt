@@ -83,6 +83,8 @@ object SosNotifs {
             .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
+            // Grupo propio: si Android la juntara con los demás avisos, «Estoy bien» quedaría escondido.
+            .setGroup("sos")
             .setForegroundServiceBehavior31()
             .setVisibility(if (quiet) Notification.VISIBILITY_SECRET else Notification.VISIBILITY_PUBLIC)
         if (quiet) {
