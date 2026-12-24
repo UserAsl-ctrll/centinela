@@ -239,7 +239,8 @@ class ThreatEngine {
     final title = p.title.trim();
     if (title.length < 8 || title.length > 160 || p.quote.trim().length < 12 || p.weakness.trim().isEmpty) return false;
     if (!p.evidence.any((e) => (e.url ?? '').startsWith('http'))) return false;
-    final id = 'ia:${p.domain.name}:${_slug(title)}';
+    if (p.id.isEmpty) return false;
+    final id = 'ia:${p.id}';
     final had = _proposals[id] ?? _proposals.values.where((x) => x.p.domain == p.domain && _alike(x.p.title, title)).firstOrNull;
     if (had != null) {
       // La misma idea otra vez: suma sus pruebas.
@@ -247,6 +248,8 @@ class ThreatEngine {
       had.p = ThreatProposal(
         source: p.source,
         at: p.at,
+        id: had.p.id,
+        byAi: p.byAi || had.p.byAi,
         title: had.p.title,
         domain: p.domain,
         weakness: p.weakness,
@@ -264,7 +267,6 @@ class ThreatEngine {
     return true;
   }
 
-  static String _slug(String s) => _words(s).take(6).join('-');
   static List<String> _words(String s) => [
     for (final m in RegExp(r'[\p{L}\p{N}]+', unicode: true).allMatches(s.toLowerCase()))
       if (m[0]!.length > 3) m[0]!,
@@ -497,9 +499,8 @@ class ThreatEngine {
         },
         stage: backed ? ThreatStage.building : ThreatStage.horizon,
         why: [
-          backed
-              ? 'Lo ha visto la inteligencia al leer y lo respaldan ${origins.length} orígenes distintos.'
-              : 'Lo ha visto la inteligencia al leer. Sin confirmar: solo hay un origen.',
+          p.byAi ? 'Lo ha visto la inteligencia al leer.' : 'Sale de un informe reciente.',
+          backed ? 'Lo respaldan ${origins.length} orígenes distintos.' : 'Sin confirmar: de momento hay un solo origen.',
           'Se apoya en: «${p.quote.trim()}»',
         ],
         weakness: p.weakness,
@@ -742,6 +743,7 @@ class ThreatEngine {
           'd': p.p.domain.name,
           'w': p.p.weakness,
           'q': p.p.quote,
+          'ai': p.p.byAi,
           'c': p.p.countries.toList(),
           'e': [for (final e in p.p.evidence) _evidence(e)],
         },
@@ -771,8 +773,10 @@ class ThreatEngine {
       final domain = SituationDomain.values.where((d) => d.name == x['d']).firstOrNull;
       if (at == null || first == null || domain == null) continue;
       final p = ThreatProposal(
-        source: 'ai',
+        source: 'threats',
         at: at,
+        id: '${x['id']}'.replaceFirst('ia:', ''),
+        byAi: x['ai'] == true,
         title: '${x['t']}',
         domain: domain,
         weakness: '${x['w']}',
