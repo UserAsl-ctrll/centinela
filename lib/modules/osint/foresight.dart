@@ -292,7 +292,7 @@ abstract final class Foresight {
     ],
     3: [
       'Llena el depósito y saca efectivo para una semana.',
-      'Descarga mapas y libros de Saber y comprueba la malla con tu grupo.',
+      'Descarga los libros de Supervivencia y comprueba cómo os vais a hablar sin red.',
       'Documentos y medicinas en una bolsa a mano.',
       'Sigue las cuentas oficiales de Protección Civil de tu país.',
     ],

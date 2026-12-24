@@ -2,7 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:centinela/app/map/tile_cache.dart';
+import 'package:centinela/app/sat/photo_tiles.dart';
 import 'package:centinela/core/imagery.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -46,16 +46,21 @@ void main() {
       expect(await cache.tile(eox, 3, 4, 2), isNotNull);
       expect(fetches, 2);
 
-      // Una capa con clave no se enseña caducada.
-      final esri = Basemaps.byId(Basemaps.esri).source('k')!;
+      // Una fuente que no deja guardar mucho tiempo no se enseña caducada.
+      const short = TileSource(
+        id: 'corta',
+        label: 'corta',
+        template: 'https://x/{z}/{x}/{y}.png',
+        attribution: '',
+        cacheFor: Duration(hours: 12),
+      );
       fail = null;
       clock = now;
-      await cache.tile(esri, 3, 4, 2);
+      await cache.tile(short, 3, 4, 2);
       await cache.flush();
       clock = now.add(const Duration(hours: 13));
       fail = const TileError('sin red');
-      await expectLater(cache.tile(esri, 3, 4, 2), throwsA(isA<TileError>()));
-      expect(await cache.tile(esri, 3, 4, 2, offlineOnly: true), isNull);
+      await expectLater(cache.tile(short, 3, 4, 2), throwsA(isA<TileError>()));
 
       // Límite: se borran las más antiguas.
       cache.maxBytes = pngBytes().length * 3;
@@ -71,18 +76,11 @@ void main() {
       expect(await cache.size(), 0);
     });
 
-    test('no guarda errores disfrazados de imagen y diagnostica la clave mala', () async {
+    test('no guarda errores disfrazados de imagen', () async {
       final cache = TileCache(
         dir: () async => dir,
-        fetch: (url) async => url.contains('json') ? Uint8List.fromList(utf8.encode('{"error":"x"}')) : throw const TileError('HTTP 401', status: 401),
+        fetch: (url) async => Uint8List.fromList(utf8.encode('{"error":"x"}')),
       );
-      final bad = Basemaps.byId(Basemaps.esri).source('mala')!;
-      for (var i = 0; i < 4; i++) {
-        await expectLater(cache.tile(bad, 3, i, 0), throwsA(isA<TileError>()));
-      }
-      expect(cache.issue(bad), ImageryIssue.badKey);
-      cache.resetHealth(bad.id);
-      expect(cache.issue(bad), isNull);
       const jsonSrc = TileSource(
         id: 'j',
         label: 'j',

@@ -43,7 +43,7 @@ abstract final class Sides {
     'Corea del Norte': ['corea del norte', 'pyongyang', 'north korea'],
     'Corea del Sur': ['corea del sur', 'seul', 'south korea'],
     'Siria': ['siria', 'damasco', 'syria'],
-    'Arabia Saudí': ['arabia saudi', 'arabia saudita', 'riad', 'saudi arabia'],
+    'Arabia Saudí': ['arabia saudi', 'arabia saudita', 'riad', 'riyadh', 'saudi arabia'],
     'Azerbaiyán': ['azerbaiyan', 'baku', 'azerbaijan'],
     'Georgia': ['georgia', 'tiflis', 'tbilisi'],
     'Venezuela': ['venezuela', 'caracas'],
@@ -122,6 +122,39 @@ abstract final class Sides {
     (RegExp(r'\boms\b|\bwho\b|organizacion mundial de la salud'), RegExp(r'\boms\b|\bwho\b|world health')),
   ];
 
+  /// Con su artículo, para dentro de una frase: «la ONU», «el OIEA».
+  static String withArticle(String side) {
+    final f = NewsDesk.fold(side);
+    if (RegExp(r'^(?:fiscalia|onu|otan|union europea|comision|oms|autoridad|mision|corte|oaci|opaq|tripulacion|agencia|presidencia|oposicion|cia|asamblea)\b').hasMatch(f)) {
+      return 'la $side';
+    }
+    if (RegExp(r'^(?:tribunal|oiea|panel|gobierno|ministerio|presidente|ecdc|operador|informe|kremlin)\b').hasMatch(f)) return 'el $side';
+    if (RegExp(r'^autoridades\b').hasMatch(f)) return 'las $side';
+    if (RegExp(r'^(?:inspectores|investigadores|documentos|fiscales)\b').hasMatch(f)) return 'los $side';
+    return side.startsWith('La ') ? 'l${side.substring(1)}' : side;
+  }
+
+  /// ¿Habla [side] en este texto, o solo se la nombra? «Rusia niega…»,
+  /// «según Rusia…».
+  static bool voiced(String side, String text) {
+    final names = _names[side] ?? [NewsDesk.fold(side)];
+    for (final part in NewsDesk.fold(text).split(RegExp(r'[.;,]|\bmientras\b|\by (?=\w+ (?:lo )?(?:dice|afirma|sostiene|niega|acusa|asegura|rechaza))'))) {
+      for (final n in names) {
+        final i = _find(n, part);
+        if (i < 0) continue;
+        final after = part.substring(i, i + 60 > part.length ? part.length : i + 60);
+        if (_voice.hasMatch(after)) return true;
+        final before = part.substring(i < 24 ? 0 : i - 24, i + 1);
+        if (RegExp(r'\b(?:segun|para)\b').hasMatch(before)) return true;
+      }
+    }
+    return false;
+  }
+
+  static final _voice = RegExp(
+    r'\b(?:dice|afirma|sostiene|niega|asegura|acusa|rechaza|considera|denuncia|atribuye|alega|defiende|reconoce|admite|pide|exige|insta|presenta|califica|responde|cree|descarta|apunta|dijo|nego|afirmo|acuso)',
+  );
+
   /// La primera parte que nombra una frase: de quién se habla.
   static String? subject(String text) {
     final f = NewsDesk.fold(text);
@@ -142,6 +175,18 @@ abstract final class Sides {
   /// ¿Se reconoce como Estado, alianza o autoridad?
   static bool known(String side) => _names.containsKey(side);
 
+  static final _en = <RegExp, String>{
+    RegExp(r'^european officials$', caseSensitive: false): 'Autoridades europeas',
+    RegExp(r'^(?:western )?officials$', caseSensitive: false): 'Autoridades',
+    RegExp(r'^expert panel$', caseSensitive: false): 'Panel de expertos',
+    RegExp(r'^independent commission.*$', caseSensitive: false): 'Comisión independiente',
+    RegExp(r'^(?:un|onu) (?:mission|expert|human).*$', caseSensitive: false): 'ONU',
+    RegExp(r'^defen[cs]e$', caseSensitive: false): 'La defensa',
+    RegExp(r'^inspect(?:or|eur)s?$', caseSensitive: false): 'Inspectores',
+    RegExp(r'^researchers$', caseSensitive: false): 'Investigadores',
+    RegExp(r'\bpresident\b', caseSensitive: false): 'Presidente',
+  };
+
   /// Las fiscalías y tribunales que el modelo deja en inglés o en francés.
   static String _spanish(String t, String f) {
     if (RegExp('prosecut|parquet').hasMatch(f)) {
@@ -159,7 +204,11 @@ abstract final class Sides {
 
   static String _cap(String t) {
     final s = t.replaceFirst(RegExp(r'^(?:el|la|los|las|the)\s+', caseSensitive: false), '');
-    final c = s.isEmpty ? t : s[0].toUpperCase() + s.substring(1);
+    var c = s.isEmpty ? t : s[0].toUpperCase() + s.substring(1);
+    if (RegExp(r'^(.+) crew$', caseSensitive: false).firstMatch(c) case final m?) c = 'Tripulación del ${m.group(1)}';
+    for (final e in _en.entries) {
+      c = c.replaceFirst(e.key, e.value);
+    }
     return c.length > 48 ? '${c.substring(0, 47).trimRight()}…' : c;
   }
 }

@@ -4,12 +4,9 @@ import 'package:centinela/app/screens/prepare_screen.dart';
 import 'package:centinela/app/screens/quick_settings_screen.dart';
 import 'package:centinela/app/screens/situation_screen.dart';
 import 'package:centinela/app/ui/tokens.dart';
-import 'package:centinela/core/ai.dart';
 import 'package:centinela/core/alert_prefs.dart';
 import 'package:centinela/core/events.dart';
-import 'package:centinela/core/forecast.dart';
 import 'package:centinela/core/module_host.dart';
-import 'package:centinela/core/news.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/watch.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -121,21 +118,6 @@ void main() {
     expect(find.byType(CbrnEntry), findsNothing);
   });
 
-  testWidgets('investigar manda a la IA las pruebas de la situación, no números', (tester) async {
-    final host = await open(tester, (h) => situation(h, 'sit:cables'), events: [
-      SituationDemo.board(now, situations: [SituationDemo.cables(now)]),
-      AiState(source: 't', at: now, supported: true, active: const {AiTask.intel: 'demo'}),
-    ]);
-    final asked = <StoryInvestigate>[];
-    host.bus.on<StoryInvestigate>().listen(asked.add);
-    await tester.tap(find.text('Investigar esta situación'));
-    await tester.pumpAndSettle();
-    expect(asked.single.storyId, 'sit:cables');
-    expect(asked.single.evidence, hasLength(3));
-    expect(asked.single.evidence!.last.text, contains('en contra'));
-    expect(asked.single.evidence!.any((e) => e.text.contains('20 %')), isFalse);
-  });
-
   testWidgets('ficha a 360×640 con texto ×1,5, sin desbordes', (tester) async {
     await open(
       tester,
@@ -190,33 +172,7 @@ void main() {
     expect(find.textContaining('Equivocado: Lo desmintió la operadora.'), findsOneWidget, reason: 'los fallos se enseñan');
   });
 
-  testWidgets('¿pasó esto?: lo que la app no sabe comprobar lo contesta la persona', (tester) async {
-    final host = await open(tester, (h) => AccuracyScreen(board: h.blackboard, bus: h.bus, now: () => now), events: [
-      ForecastBook(
-        source: 't',
-        at: now,
-        all: [
-          Forecast(
-            id: 'f1',
-            question: '¿Cerrará un aeropuerto belga por drones?',
-            criterion: 'Sí, si lo confirma Skeyes.',
-            refClass: 'drones',
-            createdAt: now.subtract(const Duration(days: 31)),
-            resolveBy: now.subtract(const Duration(days: 1)),
-            history: [(at: now.subtract(const Duration(days: 31)), p: 0.2)],
-          ),
-        ],
-      ),
-    ]);
-    final said = <ResolveForecast>[];
-    host.bus.on<ResolveForecast>().listen(said.add);
-    expect(find.text('Sí, si lo confirma Skeyes.'), findsOneWidget);
-    await tester.tap(find.text('No pasó'));
-    await tester.pump();
-    expect((said.single.id, said.single.happened), ('f1', false));
-  });
-
-  testWidgets('ajustes rápidos: capas, cupo y hora se publican y se guardan', (tester) async {
+  testWidgets('ajustes: capas, cupo y hora se publican y se guardan', (tester) async {
     final host = await open(tester, (h) => QuickSettingsScreen(host: h, now: () => now));
     expect(find.text('Bélgica'), findsOneWidget);
     await tester.tap(find.text('Ciber'));

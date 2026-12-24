@@ -13,19 +13,19 @@ las cruza para generar alertas.
 
 | Módulo | Qué hace | Hardware |
 |---|---|---|
-| `channels` | **Centro de inteligencia** (pestaña de inicio, «Intel»): lee canales OSINT públicos de Telegram de todas las partes, sitúa cada mensaje en el mapa por sus coordenadas o los lugares que nombra, lo traduce en el móvil y señala los sitios de los que de pronto se habla mucho | Conexión a internet (sin ella, lo guardado de las últimas 72 h) |
+| `channels` | **Canales en directo** (en «Más»): lee canales OSINT públicos de Telegram de todas las partes, dice de qué sitio habla cada mensaje por sus coordenadas o los lugares que nombra, lo traduce en el móvil y señala los sitios de los que de pronto se habla mucho | Conexión a internet (sin ella, lo guardado de las últimas 72 h) |
 | `intel` | Reglas que convierten eventos en alertas (tormenta, batería, acercamientos, **que no te pille la noche**) | — |
 | `energy` | Previsión de batería; el núcleo pasa a modo ahorro con < 20 % | Batería |
 | `environment` | Tendencia de presión a 3 h → aviso de tormenta (≥3 hPa/3 h) | Barómetro (si lo hay) |
 | `radar_ble` | Dispositivos Bluetooth cercanos, distancia aproximada y si se acercan | Bluetooth LE |
 | `mesh` | Chat de grupo y privado, SOS con posición, ubicación del grupo, pase de lista, aviso si no respondo, confirmaciones y presencia entre móviles sin cobertura; cada móvil reenvía (hasta 7 saltos) y **lleva** los mensajes a quien aparece después. Puente LoRa opcional | Bluetooth LE + Wi-Fi Aware si lo hay (+ nodo Meshtastic opcional) |
 | `navigation` | GPS sin cobertura: posición, puntos marcados (campamento, agua, coche…) y camino recorrido. Avisa si la batería no alcanza para volver | GPS |
-| `emergency` | **Número de emergencia del país donde estás** (243 países, sin conexión) con botón de llamar, y el hospital, centro de salud, farmacia, policía y bomberos más cercanos del paquete de tu zona | GPS |
-| `compass` | Brújula con norte real: la flecha de vuelta dice "gira 40° a la derecha" sin tener que andar. Solo se enciende con el mapa abierto | Magnetómetro |
+| `emergency` | **Número de emergencia del país donde estás** (243 países, sin conexión) con botón de llamar | GPS |
+| `compass` | Brújula con norte real: la flecha de vuelta dice "gira 40° a la derecha" sin tener que andar. Solo se enciende mientras se mira | Magnetómetro |
 | `osint` | **Vigía mundial y de tu zona**: desastres (ONU/UE), terremotos, ciclones y volcanes por satélite, clima espacial y pulso de la prensa mundial; y lo que **te afecta a ti**: avisos oficiales de tu zona (AEMET y servicios de decenas de países), terremotos cercanos y fuegos vistos por satélite. Detecta lo nuevo y lo que empeora y avisa | Conexión a internet (sin ella, muestra lo último guardado). Ubicación para lo regional |
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
 
-Además de los módulos, la pestaña **Saber** lleva
+Además de los módulos, la pestaña **Supervivencia** lleva
 dentro, sin conexión, **357 plantas y setas silvestres de España**: qué se come y cómo, qué es
 tóxico, con qué se confunde y sus usos, con **foto** de cada una (ver
 [Saber](#saber-plantas-silvestres)), y una
@@ -36,10 +36,10 @@ Límites reales: el radar mide **distancia aproximada (±50 %), no dirección**,
 solo ve a quien lleve electrónica con Bluetooth. Un radar por ondas Wi-Fi no es
 posible: Android e iOS no dan acceso a esos datos de radio.
 
-## Centro de inteligencia (`channels`)
+## Canales en directo (`channels`)
 
-Es la pestaña de inicio (**Intel**): un mapa con lo que se está contando ahora y, debajo,
-el flujo de mensajes con canal, lado, hora y traducción.
+Se abre desde **Más**: el flujo de mensajes con canal, lado, hora y traducción, y arriba los
+sitios de los que de pronto se habla mucho.
 
 **De dónde sale.** De la vista pública de cada canal de Telegram (`t.me/s/canal`), la misma
 página que ve cualquiera en el navegador: sin cuenta, sin clave y sin pasar por ningún
@@ -58,7 +58,7 @@ fiabilidad. Se dejan fuera los medios con emisión prohibida en la UE y canales 
 anuncios de casinos o se hacen pasar por otros. Con **Canales → Añadir** se sigue
 cualquier canal público (`@nombre` o enlace `t.me`); los de serie se pueden quitar.
 
-**En el mapa.** Cada mensaje se sitúa:
+**El sitio.** Cada mensaje se sitúa:
 1. por las **coordenadas** que escriba (decimales, grados o MGRS);
 2. si no, por los **lugares que nombra**, con un diccionario de 98 000 ciudades y pueblos
    (`assets/intel/places.txt.gz`, 1,1 MB) en ucraniano, ruso, inglés, árabe, hebreo y
@@ -88,10 +88,8 @@ cada 15 min (en ahorro, 3 por vuelta y cada hora). Pide solo lo nuevo (`?after=N
 la vista pública no los enseña. Leerlos exigiría iniciar sesión con tu cuenta (TDLib), un
 paso aparte. Las fotos y vídeos se ven en miniatura; el vídeo se abre en Telegram.
 
-![Centro de inteligencia](tool/screenshots/goldens/00_intel.png)
-![Foco](tool/screenshots/goldens/00b_intel_foco.png)
-![Mensaje](tool/screenshots/goldens/00c_intel_mensaje.png)
-![Canales](tool/screenshots/goldens/00d_intel_canales.png)
+![Canales](tool/screenshots/goldens/00_canales.png)
+![Un sitio](tool/screenshots/goldens/00b_canales_sitio.png)
 
 ## Vigía mundial (`osint`)
 
@@ -258,206 +256,23 @@ defecto de Meshtastic, cualquier nodo puede recibirlos. Con la clave de grupo de
 Centinela, solo ven contenido cifrado. Además, un canal de Meshtastic con clave propia
 evita que nodos ajenos reenvíen o cuenten vuestros paquetes.
 
-## Mapa sin conexión y camino de vuelta
+## Brújula y camino de vuelta, sin mapa
 
-> **Pestaña quitada (v0.58).** Esta sección describe la pestaña Mapa, que ya no sale en la
-> app; su código y sus pruebas siguen aquí y vuelve con `Features.map = true`
-> (`lib/app/features.dart`). El GPS sigue guardando posición y camino.
+La app no lleva mapas: se quitaron por completo (código, datos, descargas y dependencias de
+datos). Las fotos de satélite siguen, como imagen, y las fronteras de `assets/emergency`,
+que solo sirven para saber el número de emergencia del país.
 
-**Capas, como en Google Maps (v0.53–0.54):** botón de capas → **Tipo de mapa**:
-- **Mapa** (todo el mundo, v0.54): OpenStreetMap en teselas vectoriales de
-  [OpenFreeMap](https://openfreemap.org) (gratis, sin clave, se permite guardar zonas).
-  Calles, caminos y senderos, pueblos, fuentes, refugios de montaña, hospitales, farmacias,
-  policía, bomberos, cumbres con su altura y **zonas militares** (en rojo). Nombres en
-  español cuando OSM los tiene. Encima van las curvas y el relieve de los paquetes de zona.
-  Se pinta con el mismo motor que el resto del mapa (`lib/app/map/mvt.dart` lee el formato
-  MVT a mano, `osm_tiles.dart` las carga al mirar): ni MapLibre ni código nativo, y en
-  memoria solo las ~160 últimas teselas (unos 40 MB). Mientras llega una, se ve la de
-  menos zoom ampliada.
-- **Topográfico** (por defecto): el Mapa Topográfico Nacional del IGN. El 1:25.000 llega
-  nítido hasta el zoom 15 (curvas cada 10 m, caminos, fuentes, cortijos, cotas); de lejos,
-  los mapas provinciales y el del mundo del IGN, en español. Fuera de España, debajo
-  aparece solo el mapa mundial.
-- **Satélite**: la foto aérea del PNOA, hasta ~30 cm por píxel (solo España).
-- **Cuadrícula militar (MGRS)** encima de cualquiera: líneas UTM cada 1 km de cerca (10 km
-  y 100 km de lejos), con sus dos cifras en los bordes y el cuadrado de 100 km («30S WF»),
-  como los mapas del Ejército y ATAK. Se lee la coordenada a ojo: 30S WF 81 73.
-- **Descargar esta zona**: guarda lo que se ve en pantalla para usarlo sin cobertura: el
-  mapa mundial (en cualquier país, hasta el zoom 14, con gzip) y, en España, el topográfico
-  hasta el zoom 15 y el satélite a 1 m o a 50 cm. Antes de empezar dice cuánto ocupará:
-  10×10 km son ~3 MB de topográfico y ~25 MB de satélite normal. Máximo 80.000 teselas por
-  zona; del mapa mundial, lo que pide OpenFreeMap: 3.000 teselas (unos 80×80 km), 50 MB y 4
-  descargas a la vez por zona. Se guardan aparte de la caché (que se recorta sola) y las zonas que
-  se solapan comparten teselas; al borrar una, se quedan las que usa otra.
-- **Con internet**, el mapa se ve solo y lo visto queda en la caché del móvil (200 MB).
-  En España, sin nada guardado donde miras, la app ofrece «Descargar esta zona».
-- Los mapas del IGN son **CC BY 4.0** (se pueden guardar y redistribuir citando la fuente)
-  y solo cubren España; fuera, el mapa mundial de OpenStreetMap (**ODbL**).
-- **Datos tácticos**: además de GPX y KML, se importan puntos de **GeoJSON** (`Point` y
-  `MultiPoint`; nombre en `name` o `title`), el formato de MapLibre, QGIS y muchos SIG.
-- Por qué no MapLibre ni agus_maps_flutter: MapLibre añade un motor nativo de varios MB y
-  una vista de plataforma que no se puede probar con capturas; agus_maps_flutter (motor de
-  CoMaps) está en la versión 0.1 y usa sus propios archivos `.mwm`. Con las teselas
-  vectoriales leídas en Dart, el mapa mundial reutiliza el pintor, las zonas, la caché, la
-  cuadrícula y las pruebas que ya había.
-- Mientras llega una tesela se ve la del zoom anterior ampliada, y en pantallas densas se
-  usa la del zoom siguiente a media escala: letras a su tamaño, como Google Maps.
-- Código: `lib/core/imagery.dart` (fuentes `Ign`), `lib/app/map/raster_layer.dart` (pintar),
-  `lib/app/map/offline_areas.dart` (zonas), `lib/app/map/mgrs_grid.dart` (cuadrícula),
-  `lib/app/screens/map_layers.dart` (hojas de capas y de descarga).
-- Al abrir sin GPS, el mapa empieza en España, no en el mundo entero, y las ciudades del
-  mapa del mundo van en español (Moscú, El Cairo, Pekín: `NAME_ES` de Natural Earth).
-
-**Avisos del vigía en el mapa (v0.55):** lo que vigila Centinela aparece en su sitio, con
-el color de su gravedad (verde, ámbar, rojo) y el icono del peligro. Se quitan y se ponen en
-Capas → «Avisos del vigía».
-- **Con sitio de la fuente** (círculo relleno): terremotos (USGS, EMSC), fuegos (NASA
-  FIRMS), avisos oficiales CAP (AEMET y los de cada país), GDACS, NASA EONET…
-- **Con sitio escrito en el texto** (círculo hueco): avisos sin punto y mensajes de los
-  canales públicos que escucha el vigía (Telegram y demás) que citan unas coordenadas.
-  `lib/core/geoparse.dart` las busca en el texto: grados decimales con al menos tres
-  decimales, grados-minutos-segundos con hemisferio y MGRS completo en mayúsculas. No se
-  adivinan sitios por nombres de pueblos (sin diccionario de lugares serían puntos falsos)
-  y la ficha avisa: «Sitio sacado del texto, sin comprobar: puede ser un error o un engaño».
-- **Ficha del aviso:** fuente, hace cuánto, nivel, distancia y rumbo desde ti, coordenadas
-  (también MGRS), «Ver la fuente», «Marcar» (queda como punto de peligro, sin conexión) y
-  **«¿Ha cambiado aquí?»**: antes y después por satélite Sentinel-2 desde el día del aviso.
-- «¿Ha cambiado aquí?» también al mantener pulsado cualquier sitio del mapa y en cada punto
-  guardado (lo último frente a unos meses antes).
-- Solo lo de la última semana y, en pantalla, los 80 más graves. Código:
-  `lib/app/map/signals.dart` (juntar), `lib/core/geoparse.dart` (leer coordenadas).
-
-**Mapa del mundo cuantizado:** `assets/map/world.cwm`, de **1,3 MB** (1,0 MB comprimido
-en el APK). Lo genera `tool/worldmap/build_world_map.py` a partir de Natural Earth v5.1.2,
-de dominio público.
-
-| Nivel | Se usa desde el zoom | Contenido | Tamaño |
-|---|---|---|---|
-| 1:110M, 1 tesela | 0 | tierra, lagos, ríos, fronteras | 18 KB |
-| 1:50M, 64 teselas | 3 | ídem, con más detalle | 239 KB |
-| 1:10M, 4096 teselas | 6 | tierra con costa de detalle (~150 m) | 954 KB |
-| Ciudades, 64 teselas | 0 | 7.342 lugares con nombre, por importancia | 99 KB |
-
-**Cómo se reduce el tamaño:**
-- Proyección Web Mercator y recorte en teselas.
-- Coordenadas cuantizadas a 4096 por tesela y simplificadas a esa resolución.
-- Deltas en varint zigzag, como en las teselas vectoriales MVT.
-- No se guarda la costa como línea aparte: la dibuja el contraste entre tierra y mar.
-  Eso ahorra un 40 %.
-
-**Cómo se mantiene fluido:**
-- Solo se decodifican las teselas que se miran.
-- Cada tesela se convierte en un `Path` una sola vez, guardado en una caché LRU.
-- Cada tipo de capa elige el nivel de detalle más fino válido para el zoom.
-
-**Paquetes de zona (`.cwp`):** el mapa base no tiene senderos. Para eso se instala el
-paquete de la zona a la que se va.
-
-- **Qué lleva:** carreteras, calles, pistas de tierra, senderos (discontinuos), arroyos,
-  embalses, cortados, cumbres con altitud, fuentes, refugios y cuevas. Desde la v0.51,
-  además, como un mapa topográfico:
-  - **Curvas de nivel** cada 10 m (cada 20 m en zonas de más de 1.200 m de desnivel), con
-    las maestras más marcadas y su cota escrita encima.
-  - **Vegetación:** bosque, matorral, pasto, cultivo, roca o arena, humedal y casco urbano.
-  - **Edificios** uno a uno (desde zoom 14) y **pueblos y barrios** con su nombre.
-- **De dónde sale:**
-  - Caminos, agua, puntos y edificios: OpenStreetMap, vía la copia pública de Overture
-    Maps en Amazon S3.
-  - Relieve: modelo digital de elevaciones Copernicus GLO-30 (30 m, ESA), también en S3.
-    Se suaviza un poco antes de trazar las curvas: es un modelo de superficie y tiene el
-    ruido de árboles y tejados.
-  - Vegetación: ESA WorldCover (10 m), vía Overture `land_cover`.
-- **Formato:** el mismo del mapa del mundo, con tres niveles:
-  - Desde zoom 10: lo principal y las curvas maestras.
-  - Desde zoom 13: todo, con precisión de ~1 m.
-  - Desde zoom 14: los edificios.
-
-| Zona de prueba | Superficie | Contenido | Tamaño |
-|---|---|---|---|
-| Cabo de Gata (Almería), v0.52 | ~1.000 km² | lo de v0.51 + rejilla de alturas de 90 m (480×300) | 1,8 MB |
-| Cabo de Gata (Almería), v0.51 | ~1.000 km² | 10.600 tramos, 23.600 edificios, 1.700 curvas, 988 cotas | 1,8 MB |
-| Cabo de Gata (Almería), antes | ~1.000 km² | 10.600 tramos | 418 KB |
-
-**Equipado para moverse sin red (v0.51):**
-- **Marcar cualquier sitio:** mantén el dedo sobre el mapa. Sale el sitio exacto con su
-  distancia y rumbo desde ti, y sus coordenadas en grados, en grados-minutos-segundos y
-  en UTM (la que usan los mapas topográficos y los equipos de rescate), cada una con su
-  botón de copiar. **Marcar e ir** lo guarda y empieza a guiar hacia él.
-- **Sin GPS** también se marca: el botón de marcar usa el centro del mapa.
-- **Ir a unas coordenadas:** en **Mis puntos** se escriben como te las den
-  («36.81, -2.12», «36°48'44"N 2°07'24"W», «N 36 48.7 O 2 07.4» o UTM «30S 578189 4074409»).
-  El lector está en `lib/core/coords.dart` y la conversión UTM se comprobó con PROJ, al metro.
-- **Ir aquí** con cualquier punto, no solo el campamento: la tarjeta de arriba dice
-  «Hacia Fuente», el mapa pinta una línea discontinua de ti al punto y la **brújula**
-  (botón con la aguja roja, o tocando la tarjeta) abre una esfera grande: la flecha
-  apunta al destino según hacia dónde miras, con la distancia, el rumbo en grados, el
-  tiempo andando y «Gira 35° a la izquierda» o «De frente: sigue recto». Avisa cuando
-  has llegado (a menos del error del GPS, mínimo 15 m). Sin destino es una brújula.
-- **Mis puntos:** todos, del más cercano al más lejano, con «Ir aquí» en cada uno.
-
-**Lo que se tomó de ATAK, OsmAnd, Organic Maps y CoMaps (v0.52):** sus funciones, no su
-código (ATAK y OsmAnd son GPL-3.0; Centinela es privada y no copia código GPL ni AGPL).
-Todo está escrito aquí y usa datos abiertos.
-- **Relieve sombreado** (como OsmAnd): los paquetes llevan al final una sección `DEM1`
-  con las alturas cada 3″ (~90 m, media de 3×3 celdas de Copernicus de 30 m), en enteros
-  comprimidos: unos 70 KB por paquete. La app la sombrea con luz del noroeste en un hilo
-  aparte (`lib/app/map/relief.dart`) y la pinta bajo las curvas desde zoom 8. Las apps
-  antiguas ignoran esa sección y los paquetes antiguos se siguen leyendo.
-- **Altitud, perfil y línea de visión** (como ATAK): al marcar un sitio o ir hacia él se
-  ve la altitud de los dos extremos, cuánto se sube y se baja, el perfil del terreno y si
-  el punto **se ve desde aquí** o qué lo tapa («No se ve: lo tapa el terreno a 90 m (52 m)»),
-  con ojos a 1,7 m, curvatura terrestre y refracción. El tiempo andando usa la regla de
-  Tobler con las cuestas reales; la tarjeta de arriba añade «↑112 m». Está en
-  `lib/core/terrain.dart`; las alturas se contrastaron con las cotas de los vértices del
-  paquete (más del 85 % a menos de 40 m, la rejilla promedia las cimas).
-- **MGRS** (la cuadrícula de ATAK y la OTAN) junto a grados, GMS y UTM, y también se
-  puede escribir para ir a ella («30S WF 78188 74408»). Comprobado con la librería `mgrs`.
-- **GPX y KML** (lo que leen OsmAnd, Organic Maps, CoMaps, ATAK y Google Earth): en
-  **Mis puntos**, **Exportar GPX** o **Exportar KML** guarda todos los puntos y tu camino;
-  **Importar GPX o KML** (o KMZ) añade los puntos de otra app, hasta 500, adivinando si es
-  agua, refugio, peligro o vehículo por el nombre o el símbolo. Las rutas no se importan.
-- No se integró: los mapas soviéticos de RMaps (licencia poco clara y en imagen, no
-  vector) ni World Monitor (AGPL, y la app ya tiene su vigía y no quiere mapas del mundo).
-
-**Cómo se instala:**
-- En la app: Mapa → botón de capas → **Mapas disponibles para descargar** (catálogo
-  publicado en Cloudflare, con la zona donde estás primero), **Importar archivo** (de
-  Descargas, WhatsApp, Drive…) o **Con un enlace** (HTTPS).
-- Solo hace falta internet en ese momento: después todo funciona sin conexión.
-- Cada paquete se comprueba entero antes de guardarse, y se escribe de forma atómica:
-  un archivo dañado nunca rompe el mapa.
-
-**Cómo se genera** (≈30 s, descarga solo los bloques de la zona, ~0,5 GB de lectura):
-
-```
-pip install shapely pyarrow requests numpy
-python3 tool/trailpack/build_trail_pack.py --name "Sierra Nevada" --bbox=-3.6,36.9,-2.9,37.2
-```
-
-Máximo 4 grados² por paquete (p. ej. 2°×2°); una zona mayor se divide en varios.
-
-**Catálogo en Cloudflare** (`https://centinela-mapas.omkdevelopers.workers.dev`):
-- Un Worker con archivos estáticos sirve `catalogo.json` y `packs/*.cwp`. No usa base de
-  datos ni R2: gratis, en caché por todo el mundo, hasta 25 MB por paquete.
-- Para añadir zonas: generar los `.cwp`, montar el sitio y volver a publicarlo:
-
-```
-python3 tool/trailpack/build_catalog.py carpeta_con_cwp/ sitio/
-npx wrangler deploy --name centinela-mapas --assets sitio/ --compatibility-date 2026-12-01
-```
-
-- La app lee `catalogo.json` y descarta las entradas incompletas o que no sean https, así
-  que publicar un catálogo nuevo nunca rompe versiones viejas de la app (que ignoran los
-  tipos de punto que no conocen).
-- La portada de la web está en `tool/trailpack/site/index.html`. El Worker corre antes que
-  los archivos (`run_worker_first`) para poner la caché: catálogo 5 min, paquetes 1 día.
-
-**Licencia de los datos:** los paquetes son una base de datos derivada de OpenStreetMap
-(ODbL) y de los lugares de Overture Maps (CDLA-Permissive-2.0). Hay que citar
-"© OpenStreetMap" (la app lo muestra con un paquete instalado), y si se distribuyen,
-ofrecerlos bajo la misma licencia.
-
-El GPS, los puntos y el camino tienen precisión de metros con o sin paquete.
+Desde **Supervivencia → Brújula y camino de vuelta** (`lib/app/screens/guide_screen.dart`):
+- **Guardar un sitio:** donde estás o unas coordenadas que te den («36.81, -2.12»,
+  «36°48'44"N 2°07'24"W», UTM «30S 578189 4074409» o MGRS). El lector está en
+  `lib/core/coords.dart` y la conversión UTM se comprobó con PROJ, al metro.
+- **Ir aquí:** una flecha grande apunta al sitio según hacia dónde miras, con la distancia,
+  el rumbo, el tiempo andando y «Gira 35° a la izquierda» o «De frente: sigue recto». Avisa
+  al llegar (a menos del error del GPS, mínimo 15 m). Sin destino es una brújula.
+- **Volver por donde vine:** la flecha deshace el camino grabado, apuntando siempre unos
+  40 m por delante; si te sales más de 60 m, primero te devuelve a él
+  (`lib/core/way_back.dart`).
+- **Para otra app de mapas:** importa GPX, KML, KMZ y GeoJSON y exporta GPX y KML.
 
 **Navegación (módulo `navigation`, sin internet):**
 - **Camino recorrido:**
@@ -487,16 +302,14 @@ El GPS, los puntos y el camino tienen precisión de metros con o sin paquete.
   de 5°. Ocupa 14 KB de código y su error frente al modelo es de 0,03° de mediana y 0,2°
   en el p95. Sin posición GPS usa el norte magnético y lo indica. En España la diferencia
   es de ~1°; en Canadá o Australia, de más de 10°.
-- **Ahorro de batería:** el sensor solo se enciende mientras el mapa está en pantalla y la
+- **Ahorro de batería:** el sensor solo se enciende mientras su pantalla está abierta y la
   app delante.
 - **Calibración:** si el sistema estima más de 25° de error, la flecha se apaga y la app
   pide mover el móvil en un 8.
 - **Límite:** el metal o los imanes cercanos (coche, funda con imán) desvían cualquier
   brújula. En ese caso, fíate del rumbo del GPS caminando.
 
-Para regenerar el mapa: `pip install shapely` y luego
-`python3 tool/worldmap/build_world_map.py`. Con `--no-10m` sale un mapa de 360 KB sin
-el nivel de detalle. La tabla de declinación se regenera con `pip install pygeomag` y
+La tabla de declinación se regenera con `pip install pygeomag` y
 `python3 tool/declination/build_declination.py`.
 
 ## Saber: plantas silvestres
@@ -683,8 +496,9 @@ hemorragias e hipotermia, cuerdas y utensilios) con el número de párrafo de ca
 completo** en inglés. Las notas «de Centinela» marcan lo que cambia en España: no provocar el vómito
 (Toxicología, 91 562 04 20), no aflojar el torniquete con el 112 en camino, la hora solar para
 orientarse con el reloj (13 h en invierno, 14 h en verano) y las prohibiciones de hacer fuego.
-Deja fuera las armas improvisadas. Se sirve desde el mismo Worker de Cloudflare que los mapas
-(`/saber/centinela_supervivencia.zim`).
+Deja fuera las armas improvisadas. Se sirve desde un Worker de Cloudflare, igual que las
+fotos de plantas (`/saber/…`). Se llama `centinela-mapas` por historia: ya no sirve mapas a la app, pero
+**no hay que borrarlo** ni volver a publicarlo sin la carpeta `saber/`.
 
 ## Segundo plano
 
@@ -718,9 +532,9 @@ copia de sus datos o lo analice con herramientas forenses sobre una copia, ve te
 - **Copia en la nube de Android, desactivada** (`allowBackup="false"`): el camino y los
   puntos no se suben a Google Drive, y sin la clave del móvil esa copia no se podría leer.
   Para pasar los puntos a otro móvil: Mis puntos → exportar GPX.
-- **Qué no va cifrado, y por qué:** los mapas, los libros y el histórico de sucesos del vigía
+- **Qué no va cifrado, y por qué:** los libros y el histórico de sucesos del vigía
   (datos públicos, de muchos MB; cifrarlos gastaría batería sin proteger nada tuyo), y los
-  ajustes (tema, capa del mapa).
+  ajustes (tema).
 - **Límite real:** protege el móvil robado o copiado, no uno desbloqueado en manos de otro
   con la app abierta. Para eso, el bloqueo de pantalla del sistema.
 - Código: `lib/core/vault.dart` (cifrar), `lib/core/sealed_prefs.dart` (clave del móvil y
@@ -752,55 +566,54 @@ a la derecha, el dato que importa ahora (Puesta 16:53), en gris salvo que avise 
 El color solo significa algo: rojo, ámbar y verde son estados, nunca adorno, y los iconos
 de las cabeceras van en gris salvo los rojos. Lo principal va en una cifra grande de trazo
 fino («4,1 sobre 10», «73 %») y el estado en dos tonos: negro lo que es, gris el porqué
-(«Atento. La presión cae rápido»). Abajo, una barra flotante de cuatro pestañas con la
-activa en negro. Tema claro u oscuro. Capturas en `tool/screenshots/goldens/` (las `6_*`
-son del tema oscuro).
+(«Atento. La presión cae rápido»). Tema claro u oscuro. Capturas en
+`tool/screenshots/goldens/`.
 
 La cabecera es `CardHeader` y la etiqueta `TagPill` (en `lib/app/ui/components.dart`);
 los tamaños y colores, en `lib/app/ui/tokens.dart`.
 
-La barra tiene cuatro pestañas, siempre a la vista, y el buscador al lado (Grupo vuelve
-como quinta cuando acabe su pausa). Cada una responde a una pregunta y cada dato sale
-una sola vez:
+La barra tiene cuatro pestañas con su nombre siempre a la vista y, al final, el botón rojo
+**SOS** (abre la pantalla de emergencia; no llama ni avisa solo). Cada cosa está en un solo
+sitio:
 
-- **Mundo** (¿qué pasa?): el estado del mundo en una cifra y si te afecta, el briefing del
-  día, lo que puede venir y por qué, lo que te afecta cerca y una sola lista «Lo que
-  pasa» (lo nuevo primero). Debajo, el acceso al **Centro de inteligencia**, con todo el
-  porqué (satélite, Flanco Este, casos, voces, el impacto en tu país, patrones, ciclos,
-  tendencias, pulso de la prensa y las fuentes). Tu familia solo sale cuando hay algo que
-  hacer (nivel 2 o más). Sin mapas: el mapa es uno, el de la pestaña Mapa.
-- **Panel** (¿cómo estoy aquí?): el bloque **Ahora** dice el estado en dos tonos
-  («Atento. La presión cae rápido»), su detalle, la presión, los demás avisos y la
-  presión de las últimas 3 h. Debajo, batería, luz y emergencia. En la cabecera,
-  Patrulla/Ahorro y **Ajustes** (tema y módulos). Con el radar encendido, al lado de la
-  batería va **Cerca**, que abre el radar.
-- **Mapa** (¿dónde estoy?): mapa mundial de OpenStreetMap, topográfico del IGN o satélite,
-  zonas militares, cuadrícula militar,
-  zonas descargadas para usar sin conexión, marcar cualquier sitio con el dedo, coordenadas
-  (grados, UTM y MGRS), perfil y línea de visión, ir a cualquier punto con la brújula,
-  camino de vuelta y GPX/KML/GeoJSON para otras apps.
-- **Grupo** (¿y los míos?, en pausa): chat de la malla con mensajes rápidos ("Estoy
-  bien", "Necesito ayuda"…), privados, ✓✓, personas del grupo y botón SOS.
-- **Saber** (¿cómo se hace?): plantas, remedios, primeros auxilios y los libros.
+- **Hoy** (¿cómo está el día?): cabe en la primera pantalla de un móvil de 360×800, y hay una
+  prueba que lo mide. Una frase, tres cosas que han pasado con su efecto para ti, hasta tres
+  amenazas (gravedad, etapa y probabilidad si hay cifra) y hasta tres consejos con «Hecho».
+  La cuenta está en `Glance` (`lib/core/today.dart`): usa el resumen de la inteligencia y, si
+  no lo hay, las situaciones abiertas. A ciegas o sin datos se dice. El resto, en «Ver más».
+- **Amenazas** (¿qué puede ir a peor?): por etapas, cada una con su ficha (punto débil, por
+  qué, probabilidad, consejos), y los **Pronósticos** abiertos, acertados y fallados.
+- **Supervivencia** (¿cómo se sale de esta?): preguntar, qué preparar, cómo estás aquí y
+  ahora, brújula, biblioteca y plantas.
+- **Más**: buscar, ajustes, mundo, centro de inteligencia, satélite, canales, prensa,
+  aciertos y salud.
+
+**La inteligencia** se activa con un botón en Hoy, en los primeros pasos o en Ajustes. Los
+nombres de los modelos solo salen en Ajustes → Avanzado.
+
+**Primeros pasos:** tres, y se pueden saltar (inteligencia, permisos con su motivo y a quién
+avisar). En una instalación nueva los módulos no arrancan hasta terminarlos, para que los
+permisos se pidan con su explicación.
+
+**Huecos para otras partes:** `HomeSlots` (`lib/app/home_slots.dart`) recibe la pantalla de
+emergencia, dónde se guardan los contactos y la copia de los pronósticos.
 
 La **nota de calma** parte de 10 y resta por cada alerta distinta de la última
 hora: aviso −2,5, crítica −6, informativa −0,5; las que llegan del grupo restan
 la mitad. De 8 a 10 es *Tranquilo*, de 5 a 8 *Atento* y por debajo de 5 *Peligro*.
 Está en `lib/app/screens/dashboard_model.dart`, con sus tests.
 
-**Tema oscuro (Panel → Ajustes → Tema: Auto · Claro · Oscuro):**
+**Tema oscuro (Más → Ajustes → Tema: Auto · Claro · Oscuro):**
 - **Auto** sigue al sistema, y muchos móviles ya pasan a oscuro al anochecer.
 - **Fondo negro puro:** en pantallas OLED los píxeles negros no gastan batería, y de noche
   la pantalla no deslumbra ni delata tu posición.
 - **Sin sombras:** separan los bordes.
-- **Mapa propio:** mar azul oscuro, caminos de tierra en ocre. Tu camino de vuelta lleva un
-  borde claro para que no se confunda con los senderos.
 - **Persistencia:** la elección se guarda en el móvil.
 - **Sin perder estado:** el cambio es en caliente; se reconstruye toda la interfaz sin
-  cerrar la pestaña, perder lo escrito ni mover el mapa.
+  cerrar la pestaña ni perder lo escrito.
 
 Para cambiar el aspecto, toca solo `lib/app/ui/tokens.dart`: allí están las dos paletas
-(`Palette.light` y `Palette.dark`), incluidos los colores del mapa. Lo que va encima de
+(`Palette.light` y `Palette.dark`). Lo que va encima de
 un relleno `Ui.ink` usa `Ui.onInk`, y lo que va encima de un acento (lima, naranja),
 `Ui.onAccent`; así se lee bien en los dos temas. Para regenerar las capturas:
 `flutter test tool/screenshots --update-goldens`.
@@ -836,18 +649,8 @@ Apple Developer (99 €/año) desde un Mac o un servicio como Codemagic.
 - `cryptography` (Apache-2.0) para el cifrado del grupo y de los datos del móvil.
 - `flutter_secure_storage` (BSD-3) para guardar la clave del móvil en Keystore/Keychain.
 - `geolocator` (MIT) para el GPS.
-- Mapa: Natural Earth (dominio público). Generador con `shapely` (BSD-3), que solo se usa al construir.
-- Topográfico (MTN) y foto aérea (PNOA): © Instituto Geográfico Nacional de España, CC BY 4.0. Las
-  teselas `.jpg` de `tool/screenshots/tiles/` (para las capturas) son del IGN, con la misma licencia.
-- Mapa mundial: datos © colaboradores de OpenStreetMap (ODbL), teselas de OpenFreeMap con el esquema
-  OpenMapTiles. Las `.pbf` de `tool/screenshots/tiles/` y `test/fixtures/osm_*.pbf.gz` son de ahí.
-- Relieve de los paquetes de zona: Copernicus GLO-30, © DLR e.V. 2010-2014 y © Airbus Defence and
-  Space GmbH 2014-2018, distribuido por la ESA (uso libre con atribución). Vegetación: ESA WorldCover
-  (CC BY 4.0). Curvas con `contourpy` (BSD-3) y lectura del GeoTIFF con `tifffile` (BSD-3) e `imagecodecs`
-  (BSD-3), solo al construir. Formatos GPX (dominio público, Topografix) y KML (OGC), sin librerías nuevas.
-- Paquetes de zona: datos © OpenStreetMap (ODbL) vía Overture Maps. Generador con `pyarrow` (Apache-2.0),
-  `requests` (Apache-2.0) y `numpy` (BSD-3), que solo se usan al construir. En la app, `file_picker` (MIT) y
-  `path_provider` (BSD-3).
+- Puntos y caminos: formatos GPX (dominio público, Topografix) y KML (OGC), leídos con `xml` (MIT) y
+  `archive` (MIT). `file_picker` (MIT) y `path_provider` (BSD-3).
 - Plantas: Inventario Español de los Conocimientos Tradicionales relativos a la Biodiversidad (MITECO/CSIC,
   2014 y 2018); reutilización permitida citando la fuente. Se extrae con `pdftotext` (poppler, GPL), que solo se
   usa al construir. Las fichas de venenosas son de Centinela, contrastadas con Wikipedia (CC BY-SA), que se

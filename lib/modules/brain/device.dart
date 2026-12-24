@@ -71,12 +71,12 @@ class BrainPlan {
   final String? problem;
 
   int get bytes => models.fold(0, (s, m) => s + m.sizeBytes);
+  /// El que analiza. Null: en este móvil los análisis salen de las reglas.
   AiModelSpec? get writer => models.where((m) => m.task != AiTask.search).firstOrNull;
 
   /// Medido con los casos dorados (docs/INTELIGENCIA.md): el que mejor cita y
   /// redacta, y además el más rápido.
   static const strong = AiCatalog.visionModel;
-  static const light = 'qwen3.5-0.8b';
   static const embeddings = 'embeddinggemma-270m';
 
   /// Los de 8 GB dicen ~7.300 MB; los de 6 GB, ~5.500; los de 4 GB, ~3.700.
@@ -102,8 +102,13 @@ class BrainPlan {
 
     final able = d.ramMb == 0 ? false : d.ramMb >= strongRamMb && (d.cores == 0 || d.cores >= 6);
     if (able && fits([strong, embeddings])) return BrainPlan(models: [_spec(embeddings), _spec(strong)]);
-    if (fits([light, embeddings])) return BrainPlan(models: [_spec(embeddings), _spec(light)]);
-    final need = _mb(_spec(light).sizeBytes) + _mb(_spec(embeddings).sizeBytes) + spare;
-    return BrainPlan(problem: 'Falta espacio: libera unos ${need - d.freeMb} MB y vuelve a intentarlo.');
+    // Con menos memoria se probó un modelo cinco veces más pequeño y se
+    // inventaba quién dijo qué: mejor reglas que una IA que confunde. Queda
+    // la parte que busca y agrupa por significado.
+    if (able || !fits([embeddings])) {
+      final need = _mb(_spec(able ? strong : embeddings).sizeBytes) + (able ? _mb(_spec(embeddings).sizeBytes) : 0) + spare;
+      return BrainPlan(problem: 'Falta espacio: libera unos ${need - d.freeMb} MB y vuelve a intentarlo.');
+    }
+    return BrainPlan(models: [_spec(embeddings)]);
   }
 }

@@ -94,9 +94,26 @@ class BrainChain {
       maxTokens: 380,
       check: (j) => claims(j, n, safe.text),
     );
-    final out = got ?? fallback(n);
+    var out = got ?? fallback(n);
+    if (got == null && prose && out.single.text.startsWith('«')) out = await _translated(n, out.single);
     if (got != null) cache?[key] = out;
     return out;
+  }
+
+  /// Un titular en otro idioma del que no salió nada: al menos, en español.
+  Future<List<SourceClaim>> _translated(SourceNote n, SourceClaim c) async {
+    final t = BrainText.safe(n.title, max: 240).text;
+    final es = await askJson<String>(
+      system: BrainPrompts.translateSystem,
+      prompt: BrainPrompts.translate(t),
+      schema: BrainPrompts.translateSchema,
+      maxTokens: 120,
+      check: (j) {
+        final v = BrainText.neutral(BrainText.field(j['es'], max: 240));
+        return v.length < 8 || !BrainText.spanish(v) || BrainText.newNumbers(v, [t]).isNotEmpty ? null : v;
+      },
+    );
+    return es == null ? [c] : [SourceClaim(side: c.side, text: es, note: n, denies: c.denies || RegExp(r'\bniega').hasMatch(NewsDesk.fold(es)))];
   }
 
   /// Valida lo leído: en español, con cita real, sin cifras nuevas.
@@ -147,6 +164,8 @@ class BrainChain {
     final mine = own.isEmpty ? fact : own;
     if (w.isEmpty || w == 'hecho' || w == 'el medio' || w == 'medio' || w == 'null' || w == NewsDesk.fold(n.outlet)) return mine;
     final s = Sides.of(who);
+    // «El Ministerio de Defensa» de una nota de Rusia es Rusia.
+    if (n.side != null && n.interested && !Sides.known(s)) return mine;
     return Sides.mentioned(s, '${n.text} ${n.outlet}') ? s : mine;
   }
 
@@ -258,7 +277,7 @@ class BrainChain {
   static Finding finding(ClaimGroup g, {bool attributed = false}) {
     final h = g.head;
     final named = h.side != fact && attributed;
-    return Seal.of(g, text: BrainText.dot(named ? '${h.side}: ${BrainText.lowerFirst(h.text)}' : BrainText.upperFirst(h.text)));
+    return Seal.of(g, text: named ? said(h) : BrainText.dot(BrainText.upperFirst(h.text)));
   }
 
   static ({List<Finding> agreed, List<Finding> disputed}) split(List<ClaimGroup> groups) {
@@ -343,7 +362,8 @@ class BrainChain {
 
   /// Frases que no pueden quedarse: juzgan, traen cifras nuevas, no están en
   /// español o dan por hecho lo que no está probado.
-  static String? fault(String s, List<ClaimGroup> groups, List<String> given) {
+  /// [future]: es un camino posible, que por fuerza dice algo nuevo.
+  static String? fault(String s, List<ClaimGroup> groups, List<String> given, {bool future = false}) {
     if (BrainText.judging(s).isNotEmpty) return 'usa palabras que toman partido';
     if (BrainText.newNumbers(s, given).isNotEmpty) return 'da una cifra que no está en las fuentes';
     if (!BrainText.spanish(s)) return 'no está en español';
@@ -352,7 +372,7 @@ class BrainChain {
     // Cada frase tiene que salir de las notas: sus palabras están en ellas.
     final known = {for (final x in given) ...NewsDesk.words(x)};
     final near = w.where((x) => known.contains(x) || (x.length > 5 && known.any((k) => k.length > 5 && k.substring(0, 5) == x.substring(0, 5)))).length;
-    if (w.length >= 3 && near / w.length < 0.55) return 'da datos que no están en las fuentes';
+    if (!future && w.length >= 3 && near / w.length < 0.55) return 'da datos que no están en las fuentes';
     final twisted = _twists(f, groups);
     if (twisted != null) return twisted;
     if (_attributes.hasMatch(f)) return null;
@@ -397,7 +417,7 @@ class BrainChain {
       }
       final words = NewsDesk.words(part);
       final best = mine.reduce((a, b) => _covers(b, words) > _covers(a, words) ? b : a);
-      if (_denies(best) && !_negates.hasMatch(part)) return 'da la vuelta a lo que dijo una parte';
+      if (best.denies && !_negates.hasMatch(part)) return 'da la vuelta a lo que dijo una parte';
     }
     return null;
   }
@@ -411,16 +431,39 @@ class BrainChain {
 
   /// «Rusia sostiene que…», sin repetir el nombre ni el verbo.
   static String said(SourceClaim c) {
-    final t = c.text.replaceAll(RegExp(r'[.\s]+$'), '');
+    var t = c.text.replaceAll(RegExp(r'[.\s]+$'), '');
     if (c.side == fact) return '${BrainText.upperFirst(t)}.';
-    if (t.startsWith('«')) return '${c.side}: $t.';
+    final who = BrainText.upperFirst(Sides.withArticle(c.side));
+    if (t.startsWith('«')) return '$who: $t.';
+    // El nombre de quien habla, delante, sobra: ya se dice.
+    final name = RegExp('^(?:el gobierno de |las autoridades de |el |la )?${RegExp.escape(c.side)}\\s+', caseSensitive: false).firstMatch(t);
+    if (name != null) t = t.substring(name.end);
+    final plural = RegExp(r'^(?:Las|Los|Autoridades|Inspectores|Investigadores)\b| y ').hasMatch(who);
     final f = NewsDesk.fold(t);
-    if (_speaks.hasMatch(f)) return '${c.side} ${t[0].toLowerCase()}${t.substring(1)}.';
-    if (RegExp(r'^\W*(?:\S+ ){1,6}?(?:dice|dicen|afirma|afirman|niega|niegan|acusa|asegura|sostiene|rechaza|considera|denuncia|reconoce|admite|pide)\b').hasMatch(f) &&
-        Sides.subject(t) == c.side) {
+    if (name != null || _speaks.hasMatch(f)) {
+      if (_speaks.hasMatch(f)) {
+        final verb = t.split(' ').first.toLowerCase();
+        final one = !plural && verb.length > 4 && RegExp(r'(?:an|en)$').hasMatch(verb) ? verb.substring(0, verb.length - 1) : verb;
+        if (!plural || verb.endsWith('n')) return '$who $one${t.substring(verb.length)}.';
+      }
+      return '$who sostiene que ${_lower(t, c.note.text)}.';
+    }
+    if (Sides.subject(t) == c.side && RegExp(r'^\W*(?:\S+ ){1,6}?(?:dice|dicen|afirma|afirman|niega|niegan|acusa|asegura|sostiene|rechaza|considera|denuncia|reconoce|reconocen|admite|pide)\b').hasMatch(f)) {
       return '${BrainText.upperFirst(t)}.';
     }
-    return '${c.side} sostiene que ${BrainText.lowerFirst(t)}.';
+    return Sides.known(c.side) && !plural ? '$who sostiene que ${_lower(t, c.note.text)}.' : 'Según ${Sides.withArticle(c.side)}, ${_lower(t, c.note.text)}.';
+  }
+
+  /// Minúscula al enlazar, salvo nombres propios y siglas.
+  static String _lower(String t, String source) {
+    if (t.isEmpty) return t;
+    final w = t.split(RegExp(r'[\s,]+'));
+    final first = w.first;
+    if (first.length > 1 && first == first.toUpperCase()) return t;
+    if (w.length > 1 && w[1].isNotEmpty && w[1][0] != w[1][0].toLowerCase() && !BrainText.article(first)) return t;
+    if (Sides.subject(first) != null && !BrainText.article(first)) return t;
+    if (RegExp('[a-zñáéíóú,] ${RegExp.escape(first)}').hasMatch(source)) return t;
+    return t[0].toLowerCase() + t.substring(1);
   }
 
   /// Primero lo probado; después una frase por parte, de la misma forma.
@@ -430,7 +473,8 @@ class BrainChain {
     final proven = [for (final g in groups) if (Seal.judge(g).$1 == ClaimStanding.proven) g];
     for (final g in proven.take(2)) {
       done.add(g);
-      out.add(out.isEmpty ? 'Probado: ${BrainText.dot(BrainText.lowerFirst(g.head.text))}' : BrainText.dot(BrainText.upperFirst(g.head.text)));
+      final h = g.head;
+      out.add(out.isEmpty ? 'Probado: ${BrainText.dot(_lower(h.text, h.note.text))}' : BrainText.dot(BrainText.upperFirst(h.text)));
     }
     if (proven.isEmpty) out.add('Aún no hay nada probado del todo.');
     final sides = <String>{};
@@ -540,8 +584,8 @@ class BrainChain {
           if (Seal.judge(g).$1 != ClaimStanding.proven)
             for (final c in g.claims) if (Sides.known(c.side) && c.note.interested) c.side,
       };
-      final missing = [for (final x in must) if (!Sides.mentioned(x, text)) x];
-      if (good.length >= 2 && (missing.isEmpty || must.length > 3 && missing.length <= must.length ~/ 3)) {
+      final missing = [for (final x in must) if (!Sides.voiced(x, text)) x];
+      if (good.length >= 2 && missing.isEmpty) {
         what = text;
         stats.wroteByAi = true;
       } else {
@@ -549,7 +593,7 @@ class BrainChain {
       }
       bool ok(String s) => s.isNotEmpty && fault(s, groups, given) == null;
       if (situation.impact.isNotEmpty && ok(w.matters)) matters = BrainText.dot(w.matters);
-      final paths = [for (final s in w.next) if (ok(s) && !_certain.hasMatch(NewsDesk.fold(s))) s];
+      final paths = [for (final s in w.next) if (fault(s, groups, given, future: true) == null && !_certain.hasMatch(NewsDesk.fold(s))) s];
       if (paths.isNotEmpty) next = paths;
     }
     final parts = split(groups);

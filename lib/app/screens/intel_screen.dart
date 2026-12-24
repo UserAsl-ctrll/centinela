@@ -1,27 +1,19 @@
-import 'dart:math' as math;
-
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/blackboard.dart';
 import '../../core/channels.dart';
 import '../../core/event_bus.dart';
-import '../../core/events.dart';
 import '../../core/translate.dart';
 import '../../modules/channels/catalog.dart';
-import '../map/map_view.dart';
-import '../map/offline_areas.dart';
-import '../map/osm_tiles.dart';
-import '../map/tile_cache.dart';
-import '../map/world_map.dart';
 import '../translate/languages_screen.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
-import 'map_guide.dart' show CoordsBlock;
+import 'guide_screen.dart' show CoordsBlock;
 import 'satellite_sheet.dart';
 import 'world_screen.dart' show fmtAgo;
 
-/// Los canales como pantalla aparte (se abren desde Mundo).
+/// Los canales como pantalla aparte (se abren desde Más).
 Future<void> openChannels(BuildContext context, Blackboard board, EventBus bus, {DateTime Function() now = DateTime.now}) =>
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -36,24 +28,20 @@ Future<void> openChannels(BuildContext context, Blackboard board, EventBus bus, 
       ),
     );
 
-/// Centro de inteligencia: lo que cuentan ahora los canales OSINT de todas las
-/// partes, en el mapa y en un flujo con foto, lado y hora. Arriba, los sitios
-/// de los que de pronto se habla mucho.
+/// Lo que cuentan ahora los canales públicos de todas las partes, en una lista
+/// con foto, lado y hora. Arriba, los sitios de los que de pronto se habla
+/// mucho.
 class IntelScreen extends StatefulWidget {
   const IntelScreen({
     super.key,
     required this.board,
     required this.bus,
     this.now = DateTime.now,
-    this.tiles,
-    this.areas,
     this.photo,
   });
   final Blackboard board;
   final EventBus bus;
   final DateTime Function() now;
-  final TileCache? tiles;
-  final OfflineAreas? areas;
 
   /// Para las capturas: la foto de un mensaje sin red.
   final ImageProvider Function(String url)? photo;
@@ -65,41 +53,8 @@ class IntelScreen extends StatefulWidget {
 enum _Filter { all, ukraine, middleEast, world, placed }
 
 class _IntelScreenState extends State<IntelScreen> {
-  final _cam = MapController();
-  final _map = WorldMapAsset.load();
-  late final OsmTiles _osm = OsmTiles(areas: widget.areas ?? OfflineAreas.shared, cache: widget.tiles);
-  final _sheet = DraggableScrollableController();
   _Filter _filter = _Filter.all;
   Hotspot? _focus;
-  bool _placed = false;
-
-  @override
-  void initState() {
-    super.initState();
-    OsmTiles.resolve(widget.tiles ?? TileCache.shared);
-  }
-
-  @override
-  void dispose() {
-    _osm.dispose();
-    _cam.dispose();
-    _sheet.dispose();
-    super.dispose();
-  }
-
-  /// La primera vez, el mapa encuadra lo que se está contando.
-  void _frame(ChannelFeed f, Size size) {
-    if (_placed) return;
-    final pts = [for (final p in f.posts) ?p.point];
-    if (pts.isEmpty) return;
-    _placed = true;
-    final hot = f.hotspots.isNotEmpty ? f.hotspots.first.point : null;
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // Ucrania y Oriente Medio a la vista; si hay un foco, centrado en él.
-      _show(hot ?? const GeoPoint(44, 36), zoom: hot == null ? 3.6 : 5.6, at: 0.27);
-    });
-  }
 
   bool _keep(ChannelPost p, ChannelFeed f) {
     if (_focus case final h?) {
@@ -116,113 +71,41 @@ class _IntelScreenState extends State<IntelScreen> {
     };
   }
 
-  Size _size = const Size(390, 844);
-
-  /// Centra [p] a la altura [at] de la pantalla (0 arriba), sobre el panel.
-  void _show(GeoPoint p, {required double zoom, double at = 0.33}) {
-    final px = (0.5 - at) * _size.height;
-    final degPerPx = 360 / (256 * math.pow(2, zoom)) * math.cos(p.lat * math.pi / 180);
-    _cam.moveTo(GeoPoint(p.lat - px * degPerPx, p.lon), zoom: zoom);
-  }
-
-  void _goTo(GeoPoint p, {double zoom = 8}) {
-    _show(p, zoom: zoom);
-    if (_sheet.isAttached) _sheet.animateTo(0.34, duration: const Duration(milliseconds: 250), curve: Curves.easeOut);
-  }
-
   @override
   Widget build(BuildContext context) {
     final feed = widget.board.latest<ChannelFeed>();
     final now = widget.now();
-    return FutureBuilder<WorldMap>(
-      future: _map,
-      builder: (context, snap) {
-        final map = snap.data;
-        return LayoutBuilder(
-          builder: (context, box) {
-            _size = box.biggest;
-            if (feed != null) _frame(feed, box.biggest);
-            final posts = feed == null ? const <ChannelPost>[] : feed.posts.where((p) => _keep(p, feed)).toList();
-            return Stack(
-              children: [
-                if (map != null)
-                  Positioned.fill(
-                    child: WorldMapView(map: map, controller: _cam, osm: _osm),
-                  ),
-                if (map != null && feed != null)
-                  Positioned.fill(
-                    child: ListenableBuilder(
-                      listenable: _cam,
-                      builder: (context, _) => Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          for (final h in feed.hotspots.take(6))
-                            _HotRing(at: _cam.geoToScreen(h.point, box.biggest), strength: h.ratio),
-                          for (final g in _groups(posts, now))
-                            _PostDot(
-                              group: g,
-                              now: now,
-                              at: _cam.geoToScreen(g.point, box.biggest),
-                              onTap: () => _postSheet(g.posts.first, feed),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                Positioned(
-                  left: 12,
-                  right: 12,
-                  top: MediaQuery.paddingOf(context).top + 10,
-                  child: _Header(feed: feed, now: now, onChannels: () => _channelsSheet(), onRefresh: _refresh),
-                ),
-                DraggableScrollableSheet(
-                  controller: _sheet,
-                  initialChildSize: 0.5,
-                  minChildSize: 0.16,
-                  maxChildSize: 0.94,
-                  snap: true,
-                  snapSizes: const [0.16, 0.5, 0.94],
-                  builder: (context, scroll) => DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: Ui.bg,
-                      borderRadius: const BorderRadius.vertical(top: Radius.circular(Ui.rCard)),
-                      boxShadow: Ui.shadowOf(0.12, 24, -2),
-                    ),
-                    child: CustomScrollView(
-                      controller: scroll,
-                      slivers: [
-                        SliverToBoxAdapter(child: _grabber()),
-                        if (feed == null)
-                          SliverToBoxAdapter(child: _empty('Leyendo los canales…'))
-                        else ...[
-                          if (feed.hotspots.isNotEmpty) SliverToBoxAdapter(child: _hotspots(feed)),
-                          SliverToBoxAdapter(child: _filters(feed)),
-                          ?_untranslated(posts),
-                          if (posts.isEmpty)
-                            SliverToBoxAdapter(child: _empty(_emptyText(feed)))
-                          else
-                            SliverList.builder(
-                              itemCount: posts.length,
-                              itemBuilder: (context, i) => _PostCard(
-                                post: posts[i],
-                                channel: feed.channel(posts[i].channel),
-                                now: now,
-                                photo: widget.photo,
-                                onTap: () => _postSheet(posts[i], feed),
-                                onPlace: posts[i].point == null ? null : () => _goTo(posts[i].point!),
-                              ),
-                            ),
-                          const SliverToBoxAdapter(child: SizedBox(height: 110)),
-                        ],
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            );
-          },
-        );
-      },
+    final posts = feed == null ? const <ChannelPost>[] : feed.posts.where((p) => _keep(p, feed)).toList();
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
+          sliver: SliverToBoxAdapter(
+            child: _Header(feed: feed, now: now, onChannels: _channelsSheet, onRefresh: _refresh),
+          ),
+        ),
+        if (feed == null)
+          SliverToBoxAdapter(child: _empty('Leyendo los canales…'))
+        else ...[
+          if (feed.hotspots.isNotEmpty) SliverToBoxAdapter(child: _hotspots(feed)),
+          SliverToBoxAdapter(child: _filters(feed)),
+          ?_untranslated(posts),
+          if (posts.isEmpty)
+            SliverToBoxAdapter(child: _empty(_emptyText(feed)))
+          else
+            SliverList.builder(
+              itemCount: posts.length,
+              itemBuilder: (context, i) => _PostCard(
+                post: posts[i],
+                channel: feed.channel(posts[i].channel),
+                now: now,
+                photo: widget.photo,
+                onTap: () => _postSheet(posts[i], feed),
+              ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: 32)),
+        ],
+      ],
     );
   }
 
@@ -275,15 +158,6 @@ class _IntelScreenState extends State<IntelScreen> {
     );
   }
 
-  Widget _grabber() => Center(
-    child: Container(
-      margin: const EdgeInsets.only(top: 10, bottom: 6),
-      width: 40,
-      height: 4.5,
-      decoration: BoxDecoration(color: Ui.line, borderRadius: BorderRadius.circular(3)),
-    ),
-  );
-
   Widget _empty(String text) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 24, 24, 24),
     child: Text(text, style: Txt.bodySoft),
@@ -309,14 +183,7 @@ class _IntelScreenState extends State<IntelScreen> {
                 _HotCard(
                   h: h,
                   selected: identical(h, _focus) || (_focus?.place == h.place),
-                  onTap: () => setState(() {
-                    if (_focus?.place == h.place) {
-                      _focus = null;
-                    } else {
-                      _focus = h;
-                      _goTo(h.point, zoom: 8.5);
-                    }
-                  }),
+                  onTap: () => setState(() => _focus = _focus?.place == h.place ? null : h),
                 ),
             ],
           ),
@@ -370,18 +237,6 @@ class _IntelScreenState extends State<IntelScreen> {
     );
   }
 
-  /// Mensajes en el mismo sitio, juntos: un punto por sitio con su número.
-  List<_Group> _groups(List<ChannelPost> posts, DateTime now) {
-    final by = <String, _Group>{};
-    for (final p in posts) {
-      final pt = p.point;
-      if (pt == null) continue;
-      final k = '${pt.lat.toStringAsFixed(2)},${pt.lon.toStringAsFixed(2)}';
-      (by[k] ??= _Group(pt, [])).posts.add(p);
-    }
-    return by.values.toList()..sort((a, b) => a.posts.length.compareTo(b.posts.length));
-  }
-
   void _postSheet(ChannelPost p, ChannelFeed f) {
     final c = f.channel(p.channel);
     var original = false;
@@ -421,15 +276,6 @@ class _IntelScreenState extends State<IntelScreen> {
                   runSpacing: 10,
                   children: [
                     if (p.point case final pt?) ...[
-                      FilledButton.icon(
-                        onPressed: () {
-                          Navigator.pop(ctx);
-                          _goTo(pt, zoom: 9);
-                        },
-                        icon: const Icon(Icons.place_rounded, size: 18),
-                        label: const Text('Ver en el mapa'),
-                        style: FilledButton.styleFrom(backgroundColor: Ui.ink),
-                      ),
                       OutlinedButton.icon(
                         onPressed: () {
                           Navigator.pop(ctx);
@@ -551,12 +397,6 @@ class _IntelScreenState extends State<IntelScreen> {
   }
 }
 
-class _Group {
-  _Group(this.point, this.posts);
-  final GeoPoint point;
-  final List<ChannelPost> posts;
-}
-
 /// Color por lo reciente: rojo la última hora, ámbar las últimas 6, gris lo demás.
 Tone _ageTone(DateTime at, DateTime now) {
   final d = now.difference(at);
@@ -609,7 +449,7 @@ class _Header extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Centro de inteligencia', style: Txt.title.copyWith(fontSize: 17)),
+                Text('Lo último que cuentan', style: Txt.title.copyWith(fontSize: 17)),
                 Text(status, style: Txt.bodySoft.copyWith(fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
               ],
             ),
@@ -729,14 +569,12 @@ class _PostCard extends StatelessWidget {
     required this.channel,
     required this.now,
     required this.onTap,
-    this.onPlace,
     this.photo,
   });
   final ChannelPost post;
   final ChannelInfo? channel;
   final DateTime now;
   final VoidCallback onTap;
-  final VoidCallback? onPlace;
   final ImageProvider Function(String url)? photo;
 
   @override
@@ -780,30 +618,26 @@ class _PostCard extends StatelessWidget {
                     children: [
                       if (p.place case final place?)
                         Flexible(
-                          child: InkWell(
-                            onTap: onPlace,
-                            borderRadius: BorderRadius.circular(20),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: _ageTone(p.at, now).bg,
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.place_rounded, size: 14, color: _ageTone(p.at, now).fg),
-                                  const SizedBox(width: 4),
-                                  Flexible(
-                                    child: Text(
-                                      p.how == PlaceHow.coords ? 'Coordenadas' : place,
-                                      style: Txt.label.copyWith(color: _ageTone(p.at, now).fg, fontSize: 12),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                            decoration: BoxDecoration(
+                              color: _ageTone(p.at, now).bg,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.place_rounded, size: 14, color: _ageTone(p.at, now).fg),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    p.how == PlaceHow.coords ? 'Coordenadas' : place,
+                                    style: Txt.label.copyWith(color: _ageTone(p.at, now).fg, fontSize: 12),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
                           ),
                         ),
@@ -857,76 +691,6 @@ class _Photo extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _PostDot extends StatelessWidget {
-  const _PostDot({required this.group, required this.at, required this.now, required this.onTap});
-  final _Group group;
-  final DateTime now;
-  final Offset at;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final n = group.posts.length;
-    final newest = group.posts.map((p) => p.at).reduce((a, b) => a.isAfter(b) ? a : b);
-    final tone = _ageTone(newest, now);
-    final size = n == 1 ? 18.0 : (18 + 4.0 * n).clamp(22.0, 40.0);
-    return Positioned(
-      left: at.dx - size / 2,
-      top: at.dy - size / 2,
-      child: GestureDetector(
-        onTap: onTap,
-        child: Tooltip(
-          message: group.posts.first.place ?? '',
-          child: Container(
-            width: size,
-            height: size,
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: tone == Tone.neutral ? Ui.inkSoft : tone.fg,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.white, width: 2),
-              boxShadow: Ui.shadow,
-            ),
-            child: n > 1
-                ? Text(
-                    '$n',
-                    style: Txt.label.copyWith(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w800),
-                  )
-                : null,
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Un foco: un halo rojo, mayor cuanto más se sale de lo normal.
-class _HotRing extends StatelessWidget {
-  const _HotRing({required this.at, required this.strength});
-  final Offset at;
-  final double strength;
-
-  @override
-  Widget build(BuildContext context) {
-    final size = (60 + 8 * strength).clamp(60.0, 130.0);
-    return Positioned(
-      left: at.dx - size / 2,
-      top: at.dy - size / 2,
-      child: IgnorePointer(
-        child: Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Tone.red.fg.withValues(alpha: 0.14),
-            border: Border.all(color: Tone.red.fg.withValues(alpha: 0.55), width: 1.5),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _ChannelRow extends StatelessWidget {

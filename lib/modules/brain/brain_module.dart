@@ -202,7 +202,8 @@ class BrainModule implements SurvivalModule {
       if (e.value.status == AiModelStatus.ready || e.value.status == AiModelStatus.working) e.key,
   };
 
-  bool get _hasWriter => _ai?.active[AiTask.intel] != null;
+  /// Solo cuenta el modelo que pasó la prueba (docs/INTELIGENCIA.md).
+  bool get _hasWriter => _ai?.active[AiTask.intel] == BrainPlan.strong;
   bool get _ready => _on && (_ai?.supported ?? false) && _hasWriter;
 
   void _onAi(AiState s) {
@@ -240,6 +241,9 @@ class BrainModule implements SurvivalModule {
     ];
     if (missing.isEmpty) {
       _requested = false;
+      if (!_hasWriter) {
+        return _say(BrainPhase.ready, 'Activada en versión ligera: ordena y busca. Los análisis salen de reglas.', progress: 100);
+      }
       final hold = _hold(urgent: false, asked: false);
       return hold == null
           ? _say(BrainPhase.ready, _lastRun == null ? 'Lista. Empieza en cuanto haya algo que leer.' : 'Al día.', progress: 100)
@@ -443,8 +447,8 @@ class BrainModule implements SurvivalModule {
   void _onReport(WeaknessReport r) {
     if (r.source == id || _reports.contains(r.id) || _weakReports.any((w) => w.id == r.id)) return;
     _weakReports.insert(0, r);
-    if (!_ready || !_writes) {
-      // Sin IA que sepa leerlos: lo que digan las reglas, ya.
+    if (!_ready) {
+      // Sin IA: lo que digan las reglas, ya.
       final p = BrainTasks.weaknessByRule(r, _ctx.now());
       if (p != null) _ctx.bus.publish(p);
     }
@@ -468,13 +472,7 @@ class BrainModule implements SurvivalModule {
     ),
     interests: _interest,
     cache: _cache,
-    prose: _writes,
   );
-
-  /// Solo el modelo bueno redacta, resume el día, juzga señales y lee
-  /// informes. Con los demás eso sale de las reglas: medido, se inventaban
-  /// demasiado.
-  bool get _writes => _ai?.active[AiTask.intel] == BrainPlan.strong;
 
   void _working(String line) => _say(BrainPhase.working, line, progress: 100);
 
@@ -518,7 +516,7 @@ class BrainModule implements SurvivalModule {
         final b = _board;
         final urgentDay = b != null && BrainRules.today(b, _ctx.now()).any(_urgent);
         if (_hold(urgent: false, asked: false) != null && !urgentDay) break;
-        if (_writes && b != null && _digestKey != _aiDigestKey && (_digest?.happened.isNotEmpty ?? false)) {
+        if (b != null && _digestKey != _aiDigestKey && (_digest?.happened.isNotEmpty ?? false)) {
           await _writeDigest(b, urgent: urgentDay);
           did = true;
           continue;
@@ -530,7 +528,6 @@ class BrainModule implements SurvivalModule {
           did = true;
           continue;
         }
-        if (!_writes) break;
         if (_weakReports.isNotEmpty) {
           await _weakness(_weakReports.removeAt(0));
           did = true;

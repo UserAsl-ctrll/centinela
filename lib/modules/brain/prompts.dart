@@ -5,7 +5,7 @@ import 'seal.dart';
 /// su forma de respuesta. Lo que decide el código no se le pregunta al modelo.
 abstract final class BrainPrompts {
   /// Sube cuando cambian: se apunta en docs/INTELIGENCIA.md con sus medidas.
-  static const version = 'b2';
+  static const version = 'b3';
 
   static Map<String, Object?> _obj(Map<String, Object?> props) => {
     'type': 'object',
@@ -47,6 +47,10 @@ abstract final class BrainPrompts {
       '- quote: entre 4 y 12 palabras seguidas copiadas tal cual del texto, en su idioma.\n'
       'Ejemplo (de otra noticia): {"claims":[{"who":"Noruega","says":"Un barco islandés rompió la red de pesca","denies":false,"quote":"an Icelandic ship broke the net"},'
       '{"who":"Islandia","says":"Su barco no rompió la red","denies":true,"quote":"Iceland denied any role"}]}';
+
+  static const translateSystem = 'Traduces titulares al español, tal cual, sin añadir nada. Respondes solo con JSON.';
+  static final translateSchema = _obj({'es': _str});
+  static String translate(String t) => '<<<\n$t\n>>>\nEjemplo de forma: {"es":"…"}';
 
   // ── 2. ¿Dicen lo mismo o chocan? ─────────────────────────────────────
 
