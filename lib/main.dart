@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import 'app/backup_buttons.dart';
 import 'app/first_run.dart';
 import 'app/home_page.dart';
 import 'app/home_slots.dart';
@@ -56,6 +57,8 @@ class CentinelaApp extends StatelessWidget {
           slots: HomeSlots(
             sos: (context) => SosScreen.open(context, host),
             saveContact: (contact) => SosScreen.saveFirst(host, contact),
+            saveBackup: (_) => BackupButtons.save(host.bus),
+            restoreBackup: (context) => BackupButtons.restore(context, host.bus),
           ),
         ),
       ),

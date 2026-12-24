@@ -66,7 +66,8 @@ class DimsPart implements WatchPart {
     KevCollector(),
     CertFeedCollector.certEu(),
     CertFeedCollector.ccb(),
-    ...CertFeedCollector.press(),
+    // La prensa de ciberseguridad la trae el catálogo (NewsPart), con la misma
+    // etiqueta «cyberpress».
     RansomwareCollector(),
     CloudflareOutagesCollector(),
     LaunchCollector(),

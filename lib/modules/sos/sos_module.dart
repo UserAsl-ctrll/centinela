@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -107,6 +108,25 @@ class SosModule implements SurvivalModule {
   Future<void> refresh() async => _seen(await _bridge.get());
 
   Future<void> save(SosSettings s) async => _seen(await _bridge.save(s));
+
+  /// Para la copia de seguridad. Null si no hay nada puesto.
+  Future<String?> exported() async {
+    final s = (await _bridge.get()).settings;
+    return s.contacts.isEmpty && s.name.isEmpty ? null : jsonEncode(s.toJson());
+  }
+
+  /// Suma los contactos de una copia a los que ya haya; lo de ahora manda.
+  Future<void> imported(String saved) async {
+    final old = SosSettings.fromJson((jsonDecode(saved) as Map).cast<String, dynamic>());
+    final now = (await _bridge.get()).settings;
+    var next = now.contacts.isEmpty && now.name.isEmpty ? old.copyWith(contacts: const []) : now;
+    if (next.name.isEmpty) next = next.copyWith(name: old.name);
+    for (final c in old.contacts) {
+      if (next.contacts.length >= SosSettings.maxContacts) break;
+      if (next.contacts.every((x) => x.phone != c.phone)) next = next.withContact(c);
+    }
+    await _bridge.save(next);
+  }
 
   /// Añade un contacto a lo que haya guardado en el móvil.
   Future<void> addContact(SosContact c) async => save((await _bridge.get()).settings.withContact(c));

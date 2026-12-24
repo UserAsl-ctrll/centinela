@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/backup.dart';
 import '../../core/blackboard.dart';
 import '../../core/brain.dart';
 import '../../core/event_bus.dart';
@@ -33,6 +34,7 @@ class TodayScreen extends StatefulWidget {
     this.now = DateTime.now,
     this.share = FamilyMessageSheet.systemShare,
     this.dial = EmergencyCard.dial,
+    this.restore,
   });
   final ModuleHost host;
   final DateTime Function() now;
@@ -40,6 +42,9 @@ class TodayScreen extends StatefulWidget {
 
   /// Abre el marcador con el número puesto; no llama.
   final void Function(String number) dial;
+
+  /// Recupera una copia de antes de reinstalar; dice qué ha pasado.
+  final Future<String> Function(BuildContext context)? restore;
 
   /// Filas de cada parte: tres caben sin desplazar.
   static const rows = 3;
@@ -133,6 +138,10 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
             if (!brainOn && !act) ...[
               const SizedBox(height: 8),
               BrainCard(board: _board, bus: _bus, now: widget.now),
+            ],
+            if (!act && widget.restore != null && (_board.latest<BackupState>()?.offer ?? false)) ...[
+              const SizedBox(height: 8),
+              _RestoreCard(restore: widget.restore!),
             ],
             const _Section('Qué ha pasado'),
             if (g.happened.isEmpty) _Nothing(g.noNews),
@@ -434,4 +443,46 @@ class _ActNow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Recién reinstalada: lo de antes se puede recuperar.
+class _RestoreCard extends StatefulWidget {
+  const _RestoreCard({required this.restore});
+  final Future<String> Function(BuildContext context) restore;
+
+  @override
+  State<_RestoreCard> createState() => _RestoreCardState();
+}
+
+class _RestoreCardState extends State<_RestoreCard> {
+  bool _busy = false;
+  String? _said;
+
+  Future<void> _go() async {
+    setState(() => _busy = true);
+    final line = await widget.restore(context);
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _said = line;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SurfaceCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('¿Ya usabas Centinela?', style: Txt.label.copyWith(fontSize: 16)),
+        const SizedBox(height: 4),
+        Text(
+          _said ?? 'Recupera tus pronósticos, contactos y ajustes. La copia está en Descargas, en la carpeta Centinela.',
+          style: Txt.bodySoft,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(onPressed: _busy ? null : _go, child: const Text('Recuperar copia')),
+      ],
+    ),
+  );
 }

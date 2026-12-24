@@ -25,6 +25,7 @@ class CentinelaApplication : Application() {
         val engine = FlutterEngine(this)
         registerKeepAliveChannel(engine)
         Compass(this).register(engine.dartExecutor.binaryMessenger)
+        Backup(this, engine.dartExecutor.binaryMessenger)
         SosChannel(this, engine.dartExecutor.binaryMessenger)
         aware = WifiAwareMesh(this, engine.dartExecutor.binaryMessenger)
         engine.dartExecutor.executeDartEntrypoint(DartExecutor.DartEntrypoint.createDefault())

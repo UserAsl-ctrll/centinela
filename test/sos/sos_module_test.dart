@@ -27,6 +27,27 @@ void main() {
     addTearDown(host.dispose);
   }
 
+  test('los contactos entran en la copia; al recuperar se suman y no pisan lo de ahora', () async {
+    await boot();
+    expect(await sos.exported(), isNull, reason: 'sin nada puesto no hay nada que copiar');
+    await sos.save(
+      const SosSettings(
+        name: 'Alex',
+        contacts: [
+          SosContact(name: 'Ana', phone: '+32470000001'),
+          SosContact(name: 'Leo', phone: '+32470000002'),
+        ],
+      ),
+    );
+    final copy = await sos.exported();
+    await boot();
+    await sos.save(const SosSettings(contacts: [SosContact(name: 'Ana nueva', phone: '+32470000001')]));
+    await sos.imported(copy!);
+    final now = (await native.get()).settings;
+    expect(now.name, 'Alex');
+    expect([for (final c in now.contacts) c.name], ['Ana nueva', 'Leo']);
+  });
+
   test('publica cada estado del servicio: cuenta atrás, en marcha, enviado, fallo y fin', () async {
     await boot();
     expect(states.last.phase, SosPhase.idle);
