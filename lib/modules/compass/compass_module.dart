@@ -19,7 +19,7 @@ abstract class HeadingSource {
 }
 
 /// Brújula con norte real. Solo enciende el sensor mientras alguien la pide
-/// ([CompassWanted]), así no gasta batería con el mapa cerrado.
+/// ([CompassWanted]), así no gasta batería con la brújula cerrada.
 class CompassModule implements SurvivalModule {
   CompassModule({HeadingSource? source, this.smoothing = 0.3, this.minStepDeg = 1})
     : _source = source ?? PlatformHeadingSource();
@@ -45,7 +45,7 @@ class CompassModule implements SurvivalModule {
   @override
   String get name => 'Brújula';
   @override
-  String get description => 'Norte real con el magnetómetro. Solo se enciende con el mapa abierto.';
+  String get description => 'Norte real con el magnetómetro. Solo se enciende mientras se mira.';
   @override
   EnergyCost get energyCost => EnergyCost.low;
 

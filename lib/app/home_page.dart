@@ -2,23 +2,24 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/alert_prefs.dart';
+import '../core/brain.dart';
+import '../core/events.dart';
 import '../core/family_plan.dart';
 import '../core/module_host.dart';
 import '../core/search.dart';
 import 'features.dart';
+import 'first_run.dart';
+import 'home_slots.dart';
 import 'library/library.dart';
-import 'map/packs.dart';
-import 'screens/intel_screen.dart';
+import 'screens/emergency_card.dart';
 import 'screens/family_plan_sheet.dart';
-import 'screens/dashboard_screen.dart';
-import 'screens/group_screen.dart';
-import 'screens/map_screen.dart';
-import 'screens/prepare_screen.dart';
-import 'screens/saber_screen.dart';
+import 'screens/first_run_screen.dart';
+import 'screens/more_screen.dart';
 import 'screens/search_screen.dart';
 import 'screens/situation_screen.dart';
+import 'screens/survival_screen.dart';
+import 'screens/threats_screen.dart';
 import 'screens/today_screen.dart';
-import 'screens/world_screen.dart';
 import 'tapped_notice.dart';
 import 'ui/components.dart';
 import 'ui/tokens.dart';
@@ -28,77 +29,63 @@ class HomePage extends StatefulWidget {
     super.key,
     required this.host,
     this.initialTab = HomeTab.today,
-    this.packs,
+    this.slots = const HomeSlots(),
     this.books,
     this.now = DateTime.now,
     this.tapped = TappedNotice.take,
+    this.firstRun = FirstRun.check,
+    this.permissions = const Permissions(),
     this.radar = Features.radar,
     this.group = Features.group,
-    this.map = Features.map,
   });
   final ModuleHost host;
   final HomeTab initialTab;
+
+  /// Lo que ponen otras partes: emergencia, contactos y copia de seguridad.
+  final HomeSlots slots;
 
   /// Radar y Grupo, en pausa hasta la siguiente fase (ver `features.dart`). Los
   /// tests y las capturas los encienden para seguir probándolos.
   final bool radar;
   final bool group;
 
-  /// Pestaña Mapa, quitada (ver `features.dart`); las capturas la encienden.
-  final bool map;
-
   /// La situación de la notificación tocada, si se vino de una.
   final Future<String?> Function() tapped;
+
+  /// Si toca enseñar los primeros pasos.
+  final Future<FirstRunState> Function() firstRun;
+  final Permissions permissions;
 
   /// Reloj de la interfaz (fijo en las capturas, para que salgan siempre igual).
   final DateTime Function() now;
 
-  /// Paquetes de mapa de zona. Si no se da, se usa la carpeta de la app.
-  final PackLibrary? packs;
-
-  /// Libros de Saber (ZIM). Si no se da, se usa la carpeta de la app.
+  /// Libros de la biblioteca (ZIM). Si no se da, se usa la carpeta de la app.
   final BookLibrary? books;
-
-  /// Pestañas visibles, una por pregunta: ¿tengo que hacer algo?, ¿qué pasa en el
-  /// mundo?, ¿estoy preparado? y ¿cómo se hace? Los canales se abren desde Mundo; el
-  /// Panel, desde Preparar; los ajustes, desde Hoy.
-  List<HomeTab> get tabs => [
-    for (final t in HomeTab.values)
-      if (t.inBar && _enabled(t)) t,
-  ];
-
-  bool _enabled(HomeTab t) => (t != HomeTab.group || group) && (t != HomeTab.map || map);
 
   @override
   State<HomePage> createState() => _HomePageState();
 }
 
-/// Las pestañas de la barra, en su orden.
+/// Las pestañas, en su orden: cómo está el día, qué puede ir a peor, cómo se
+/// sale de esta, y todo lo demás.
 enum HomeTab {
   today(Icons.wb_sunny_outlined, 'Hoy'),
-  world(Icons.public_rounded, 'Mundo'),
-  prepare(Icons.checklist_rounded, 'Preparar'),
-  map(Icons.map_outlined, 'Mapa'),
-  group(Icons.forum_outlined, 'Grupo'),
-  saber(Icons.local_library_outlined, 'Saber'),
+  threats(Icons.warning_amber_rounded, 'Amenazas'),
+  survival(Icons.local_fire_department_outlined, 'Supervivencia'),
+  more(Icons.menu_rounded, 'Más');
 
-  // Fuera de la barra: se abren desde Mundo y desde Preparar.
-  intel(Icons.radar_rounded, 'Canales', inBar: false),
-  panel(Icons.space_dashboard_outlined, 'Panel', inBar: false);
-
-  const HomeTab(this.icon, this.label, {this.inBar = true});
+  const HomeTab(this.icon, this.label);
   final IconData icon;
   final String label;
-  final bool inBar;
 }
 
 class _HomePageState extends State<HomePage> {
-  late HomeTab _tab = widget._enabled(widget.initialTab) ? widget.initialTab : HomeTab.today;
-  late final PackLibrary _packs = widget.packs ?? PackLibrary();
+  late HomeTab _tab = widget.initialTab;
 
-  /// Vive aquí y no en Saber: una descarga sigue aunque se cambie de pestaña.
+  /// Vive aquí y no en su pantalla: una descarga sigue aunque se cambie de pestaña.
   late final BookLibrary _books = widget.books ?? BookLibrary();
   late final AppLifecycleListener _life;
+  FirstRunState _first = FirstRunState.done;
 
   /// Tocar un aviso lleva a su ficha: qué pasa, en qué se basa y qué hacer.
   Future<void> _openTapped() async {
@@ -112,25 +99,70 @@ class _HomePageState extends State<HomePage> {
     super.initState();
     _life = AppLifecycleListener(onResume: _openTapped);
     // Tras el primer frame, para que los diálogos de permisos puedan mostrarse.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.host.startAll();
-      _openTapped();
-      // El plan familiar, para que las reglas lo tengan a mano ante un SOS.
-      FamilyPlanStore.load().then((p) {
-        if (!p.isEmpty) widget.host.bus.publish(FamilyPlanChanged(source: 'ui', at: widget.now(), plan: p));
-      });
-      // Qué capas, cuántos avisos y a qué hora el resumen.
-      AlertPrefsStore.load(widget.now()).then((p) {
-        if (mounted) widget.host.bus.publish(p);
-      });
-      _packs.load(); // el Panel también los usa (hospital, farmacia… más cercanos)
-      _books.load();
-      // Saber a la IA: prepara la biblioteca por significado por detrás.
-      SearchScreen.publishCorpus(widget.host.bus, widget.now);
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
   }
 
-  /// Buscar en todo Centinela (Saber, vigía, tensión, historia).
+  Future<void> _begin() async {
+    final first = await widget.firstRun();
+    if (!mounted) return;
+    if (first != FirstRunState.done) setState(() => _first = first);
+    if (first == FirstRunState.fresh) {
+      FirstRun.waiting = true; // los permisos se piden allí, con su motivo
+    } else {
+      widget.host.startAll();
+    }
+    _openTapped();
+    // El plan familiar, para que las reglas lo tengan a mano ante un SOS.
+    FamilyPlanStore.load().then((p) {
+      if (!p.isEmpty) widget.host.bus.publish(FamilyPlanChanged(source: 'ui', at: widget.now(), plan: p));
+    });
+    // Qué capas, cuántos avisos y a qué hora el resumen.
+    AlertPrefsStore.load(widget.now()).then((p) {
+      if (mounted) widget.host.bus.publish(p);
+    });
+    _books.load();
+    // Los libros y las fichas a la IA: los prepara por significado por detrás.
+    SearchScreen.publishCorpus(widget.host.bus, widget.now);
+  }
+
+  Future<void> _finishFirstRun(FirstRunChoice choice) async {
+    setState(() => _first = FirstRunState.done);
+    await FirstRun.finish();
+    // La orden de activar va después de arrancar: antes no la oiría nadie.
+    await widget.host.startAll();
+    if (choice.activate) widget.host.bus.publish(BrainActivate(source: 'ui', at: widget.now()));
+    if (choice.contact case final c?) await _saveContact(c);
+  }
+
+  /// Si aún no hay quien guarde los contactos de emergencia, va al plan
+  /// familiar: lo escrito no se pierde.
+  Future<void> _saveContact(SosContact c) async {
+    if (widget.slots.saveContact case final save?) return save(c);
+    final plan = await FamilyPlanStore.load();
+    final before = plan.outsideContact.trim();
+    final next = plan.copyWith(outsideContact: '${before.isEmpty ? '' : '$before, '}${c.name} ${c.phone}');
+    await FamilyPlanStore.save(next);
+    widget.host.bus.publish(FamilyPlanChanged(source: 'ui', at: widget.now(), plan: next));
+  }
+
+  /// Emergencia: la pantalla de quien la ponga; si falta, a quién llamar aquí.
+  /// Abrirla no llama ni avisa a nadie.
+  void _sos() {
+    if (widget.slots.sos case final open?) {
+      open(context);
+      return;
+    }
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(4, 0, 4, 20),
+        child: EmergencyCard(info: widget.host.blackboard.latest<EmergencyInfo>()),
+      ),
+    );
+  }
+
+  /// Buscar en todo Centinela.
   void _search({SearchSection? section}) => SearchScreen.open(
     context,
     board: widget.host.blackboard,
@@ -143,101 +175,59 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _life.dispose();
-    if (widget.packs == null) _packs.dispose();
     if (widget.books == null) _books.dispose();
     widget.host.dispose();
     super.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: Ui.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+    child: _first == FirstRunState.done ? _tabs(context) : _firstRun(),
+  );
+
+  Widget _firstRun() {
     final host = widget.host;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: Ui.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
-      child: Scaffold(
-        resizeToAvoidBottomInset: true,
-        body: Stack(
-          children: [
-            Positioned.fill(
-              child: ListenableBuilder(
-                listenable: host.blackboard,
-                builder: (context, _) => switch (_tab) {
-                  HomeTab.today => TodayScreen(host: host, now: widget.now),
-                  HomeTab.intel => IntelScreen(board: host.blackboard, bus: host.bus, now: widget.now),
-                  HomeTab.world => WorldScreen(board: host.blackboard, bus: host.bus, now: widget.now),
-                  HomeTab.prepare => PrepareScreen(
-                    host: host,
-                    now: widget.now,
-                    packs: _packs,
-                    radar: widget.radar,
-                    group: widget.group,
-                  ),
-                  HomeTab.panel => DashboardScreen(
-                    host: host,
-                    now: widget.now,
-                    packs: _packs,
-                    radar: widget.radar,
-                    group: widget.group,
-                  ),
-                  HomeTab.map => MapScreen(board: host.blackboard, bus: host.bus, packs: _packs, now: widget.now),
-                  HomeTab.group => GroupScreen(board: host.blackboard, bus: host.bus, now: widget.now),
-                  HomeTab.saber => SaberScreen(library: _books, onSearch: _search),
-                },
-              ),
-            ),
-            // La barra se oculta con el teclado abierto para no tapar el campo.
-            if (MediaQuery.viewInsetsOf(context).bottom == 0)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: 16 + MediaQuery.paddingOf(context).bottom,
-                child: Center(
-                  // En un móvil estrecho se encoge un poco antes que desbordarse.
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        HomeNavBar(
-                          items: [for (final t in widget.tabs) (icon: t.icon, label: t.label)],
-                          index: widget.tabs.indexOf(_tab),
-                          onSelect: (i) => setState(() => _tab = widget.tabs[i]),
-                        ),
-                        const SizedBox(width: 8),
-                        _SearchButton(onTap: _search),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
+    return ListenableBuilder(
+      listenable: host.blackboard,
+      builder: (_, _) => FirstRunScreen(
+        board: host.blackboard,
+        bus: host.bus,
+        now: widget.now,
+        permissions: widget.permissions,
+        onFinish: _finishFirstRun,
       ),
     );
   }
-}
 
-class _SearchButton extends StatelessWidget {
-  const _SearchButton({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Tooltip(
-    message: 'Buscar en Centinela',
-    child: Material(
-      color: Ui.palette.navBar,
-      shape: const CircleBorder(),
-      elevation: 0,
-      child: InkWell(
-        key: const Key('global-search'),
-        customBorder: const CircleBorder(),
-        onTap: onTap,
-        child: SizedBox(
-          width: 50,
-          height: 50,
-          child: Icon(Icons.search_rounded, size: 22, color: Ui.palette.navIcon),
-        ),
+  Widget _tabs(BuildContext context) {
+    final host = widget.host;
+    return Scaffold(
+      body: ListenableBuilder(
+        listenable: host.blackboard,
+        builder: (context, _) => switch (_tab) {
+          HomeTab.today => TodayScreen(host: host, now: widget.now),
+          HomeTab.threats => ThreatsScreen(board: host.blackboard, bus: host.bus, now: widget.now, slots: widget.slots),
+          HomeTab.survival => SurvivalScreen(
+            host: host,
+            library: _books,
+            onSearch: _search,
+            now: widget.now,
+            radar: widget.radar,
+            group: widget.group,
+          ),
+          HomeTab.more => MoreScreen(host: host, onSearch: _search, now: widget.now, group: widget.group),
+        },
       ),
-    ),
-  );
+      // Con el teclado abierto se quita, para no tapar lo que se escribe.
+      bottomNavigationBar: MediaQuery.viewInsetsOf(context).bottom > 0
+          ? null
+          : HomeNavBar(
+              items: [for (final t in HomeTab.values) (icon: t.icon, label: t.label)],
+              index: _tab.index,
+              onSelect: (i) => setState(() => _tab = HomeTab.values[i]),
+              trailing: SosButton(onTap: _sos),
+            ),
+    );
+  }
 }

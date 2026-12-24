@@ -43,7 +43,7 @@ class RadarScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: EdgeInsets.fromLTRB(16, 8, 16, onBack == null ? Ui.navClearance : 32),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           if (onBack case final back?) ...[
             Row(children: [RoundOutlineButton(icon: Icons.arrow_back_rounded, tooltip: 'Volver', onPressed: back)]),

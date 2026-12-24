@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/vhr.dart';
-import '../map/tile_map.dart';
+import '../sat/sat_photo.dart';
 import '../ui/tokens.dart';
 import 'vhr_shared.dart';
 
@@ -968,7 +968,7 @@ class _BoxSheetState extends State<_BoxSheet> {
     final b = widget.box;
     final who = b.by.isEmpty || b.by == 'analista'
         ? 'Marcado por el analista'
-        : 'Propuesto por ${b.by}${b.conf > 0 ? ' · ${(b.conf * 100).round()}\u00A0%' : ''}';
+        : 'Propuesto por la IA${b.conf > 0 ? ' · ${(b.conf * 100).round()}\u00A0%' : ''}';
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(

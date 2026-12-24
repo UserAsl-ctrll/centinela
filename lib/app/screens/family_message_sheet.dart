@@ -217,7 +217,7 @@ class _FamilyMessageSheetState extends State<FamilyMessageSheet> {
               value: _withPlan && hasPlan,
               title: Text('Incluir nuestro plan', style: Txt.label.copyWith(fontSize: 15)),
               subtitle: Text(
-                hasPlan ? 'Punto de encuentro y a quién avisar.' : 'Aún no tenéis plan. Se pone en Preparar.',
+                hasPlan ? 'Punto de encuentro y a quién avisar.' : 'Aún no tenéis plan. Se pone en Supervivencia, Qué preparar.',
                 style: Txt.bodySoft,
               ),
               onChanged: hasPlan ? (v) => _set(() => _withPlan = v) : null,
