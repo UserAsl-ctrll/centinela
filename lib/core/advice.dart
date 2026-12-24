@@ -26,6 +26,8 @@ import 'situation.dart';
 class BookSource {
   const BookSource({required this.name, required this.url, required this.checked, required this.read});
   final String name;
+
+  /// Vacío si es criterio de Centinela, sin una fuente externa detrás.
   final String url;
   final DateTime checked;
 
@@ -60,6 +62,7 @@ class AdviceCard {
     this.group = '',
     this.rank = 5,
     this.keepsWhenFar = false,
+    this.only = const [],
   });
   final String id;
   final String text;
@@ -97,6 +100,13 @@ class AdviceCard {
   /// Sirve aunque esté lejos (actualizar el móvil).
   final bool keepsWhenFar;
 
+  /// Solo si el título habla de esto: la vacuna del sarampión no viene a
+  /// cuento en un brote de gripe. Vacío: siempre.
+  final List<String> only;
+
+  /// Cuanto más concreto, antes: el que sirve para diez cosas deja sitio.
+  int get focus => topics.length <= 2 ? 4 : (topics.length <= 4 ? 2 : 0);
+
   static AdviceCard? fromJson(Object? j, Map<String, BookSource> sources) {
     if (j is! Map) return null;
     final source = sources[j['src']];
@@ -126,6 +136,7 @@ class AdviceCard {
       group: '${j['g'] ?? ''}',
       rank: (j['rank'] as num?)?.toInt() ?? 5,
       keepsWhenFar: j['far'] == true,
+      only: [for (final w in (j['only'] as List? ?? const [])) '$w'.toLowerCase()],
     );
   }
 }
@@ -173,12 +184,15 @@ abstract final class AdviceBook {
       summary: s.summary.split('Lo último:').first,
       headlines: [for (final e in s.evidence) if (!e.against) e.title],
     );
+    final tense =
+        s.domain == SituationDomain.military || s.domain == SituationDomain.political || topics.contains(CrisisTopic.unrest);
     return pick(
       topics: [
-        ...topics,
-        if (watched && s.reach < 2 && (s.domain == SituationDomain.military || s.domain == SituationDomain.political || topics.contains(CrisisTopic.unrest)))
-          CrisisTopic.travel,
+        if (watched && s.reach < 2 && tense) CrisisTopic.travel,
+        // Lejos y porque lo sigues: importa ir o volver, no tu despensa.
+        if (!(watched && s.reach == 0 && tense)) ...topics,
       ],
+      text: s.title,
       tier: s.tier,
       // Un país que sigues te toca como si estuviera más cerca.
       reach: watched ? math.max(s.reach, 1) : s.reach,
@@ -203,6 +217,9 @@ abstract final class AdviceBook {
               ThreatStage.active => ActionTier.act,
             },
       reach: t.reach,
+      text: '${t.title} ${t.weakness}',
+      // Aún no ha pasado: nada de «hoy» ni de lo que solo vale unos días.
+      imminent: t.stage == ThreatStage.active,
       since: t.updatedAt ?? now,
       profile: p,
       now: now,
@@ -235,12 +252,16 @@ abstract final class AdviceBook {
     DateTime? validUntil,
     String? situationId,
     String? threatId,
+    String text = '',
+    bool imminent = true,
   }) {
     final limit = room(tier, reach);
     if (limit == 0 || topics.isEmpty) return const [];
     // Emergencia oficial pide lo mismo que actuar.
     final level = math.min(tier.index, ActionTier.act.index);
-    final cap = soonest(tier, reach);
+    final near = soonest(tier, reach);
+    final cap = imminent ? near : AdviceUrgency.values[math.max(near.index, AdviceUrgency.week.index)];
+    final about = text.toLowerCase();
     AdviceUrgency when(AdviceCard c) => AdviceUrgency.values[math.max(c.urgency.index, cap.index)];
     DateTime until(AdviceCard c) {
       final own = since.add(Duration(days: c.days));
@@ -250,8 +271,9 @@ abstract final class AdviceBook {
     final fits = <({AdviceCard card, int score})>[];
     for (final c in _cards) {
       final place = topics.indexWhere(c.topics.contains);
-      final general = c.topics.contains(CrisisTopic.general);
-      if (place < 0 && !general) continue;
+      if (place < 0) continue;
+      if (c.only.isNotEmpty && !c.only.any(about.contains)) continue;
+      if (!imminent && c.days <= 7) continue;
       if (c.tier.index > level || c.maxTier.index < level) continue;
       if (c.reach > reach && !c.keepsWhenFar) continue;
       if (reach == 0 && !c.keepsWhenFar) continue;
@@ -259,8 +281,7 @@ abstract final class AdviceBook {
       if (c.without.any(profile.deps.contains)) continue;
       if (!until(c).isAfter(now)) continue;
       if (done[c.id] case final at? when now.isBefore(at.add(Duration(days: c.redo)))) continue;
-      final near = place < 0 ? 0 : (place == 0 ? 14 : 8);
-      fits.add((card: c, score: near + c.rank + (c.deps.isEmpty ? 0 : 5)));
+      fits.add((card: c, score: (place == 0 ? 6 : 0) + c.rank + c.focus + (c.deps.isEmpty ? 0 : 2)));
     }
     fits.sort((a, b) {
       final s = b.score.compareTo(a.score);
@@ -272,7 +293,8 @@ abstract final class AdviceBook {
     for (final pass in [if (cap == AdviceUrgency.now) true, false]) {
       for (final f in fits) {
         final c = f.card;
-        if (chosen.length >= limit) break;
+        // Tres para ya, y sitio para lo que viene después.
+        if (chosen.length >= (pass ? 3 : limit)) break;
         if (pass && c.urgency != AdviceUrgency.now) continue;
         if (chosen.contains(c) || (c.group.isNotEmpty && groups.contains(c.group))) continue;
         chosen.add(c);
@@ -293,7 +315,7 @@ abstract final class AdviceBook {
           urgency: when(c),
           until: until(c),
           source: c.source.name,
-          url: c.source.url,
+          url: c.source.url.isEmpty ? null : c.source.url,
           situationId: situationId,
           threatId: threatId,
         ),

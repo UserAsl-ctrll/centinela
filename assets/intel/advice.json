@@ -1,1 +1,4439 @@
-{"version":"2026-12-23","sources":{},"advice":[]}
+{
+ "version": "2026-12-24",
+ "sources": {
+  "fm": {
+   "name": "Manual de supervivencia del ejército de EE. UU. (FM 21-76)",
+   "url": "https://www.sjsu.edu/people/michelle.hager/docs/fm_21-76_us_army_survival_manual_2006.pdf",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cdc_luz": {
+   "name": "CDC, cortes de luz",
+   "url": "https://www.cdc.gov/disasters/poweroutage/needtoknow.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cr_luz": {
+   "name": "Cruz Roja Americana, cortes de luz",
+   "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/power-outage.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cdc_agua": {
+   "name": "CDC, agua segura en una emergencia",
+   "url": "https://www.cdc.gov/water-emergency/about/index.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cdc_noro": {
+   "name": "CDC, prevenir el norovirus",
+   "url": "https://www.cdc.gov/norovirus/prevention/index.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "msf_des": {
+   "name": "Médicos Sin Fronteras, deshidratación",
+   "url": "https://medicalguidelines.msf.org/en/viewport/CG/english/dehydration-62194197.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cochrane": {
+   "name": "Cochrane, barreras contra virus respiratorios",
+   "url": "https://www.cochrane.org/evidence/CD006207_physical-interventions-interrupt-or-reduce-spread-respiratory-viruses",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "oms_resp": {
+   "name": "OMS, protegerse de un virus respiratorio",
+   "url": "https://www.who.int/emergencies/diseases/novel-coronavirus-2019/advice-for-public",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cdc_mpox": {
+   "name": "CDC, prevenir la viruela del mono",
+   "url": "https://www.cdc.gov/monkeypox/prevention/index.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cdc_ebola": {
+   "name": "CDC, sobre el ébola",
+   "url": "https://www.cdc.gov/ebola/about/?s_cid=cdc_homepage_whatsnew_002",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cdc_mosq": {
+   "name": "CDC, picaduras de mosquitos y garrapatas",
+   "url": "https://www.cdc.gov/vector-borne-diseases/prevention/index.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "itg": {
+   "name": "Instituto de Medicina Tropical de Amberes, vía The Brussels Times",
+   "url": "https://www.brusselstimes.com/2429533/asian-tiger-mosquito-reported-in-11-belgian-communes-for-the-first-time",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "ecdc_sar": {
+   "name": "ECDC, sarampión y vacunas",
+   "url": "https://www.ecdc.europa.eu/en/news-events/measles-rise-again-europe-time-check-your-vaccination-status",
+   "checked": "2026-12-24",
+   "seen": "vista"
+  },
+  "ecdc_av": {
+   "name": "EFSA y ECDC, gripe aviar",
+   "url": "https://ecdc.europa.eu/en/publications-data/avian-influenza-overview-september-november-2026",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cdc_rad": {
+   "name": "CDC, emergencia radiológica",
+   "url": "https://www.cdc.gov/radiation-emergencies/response/get-inside.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "yodo": {
+   "name": "Ciudad de Bruselas, yodo",
+   "url": "https://www.brussels.be/box-iodine-tablets-home",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cc_ref": {
+   "name": "Centro de Crisis de Bélgica, buscar refugio",
+   "url": "https://crisiscenter.be/en/what-can-you-do/right-reflex/seeking-shelter",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cc_guia": {
+   "name": "Centro de Crisis de Bélgica, guía práctica",
+   "url": "https://crisiscenter.be/sites/default/files/documents/files/WEB-Brochure%20Prepared%20Together-EN.pdf",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "bealert": {
+   "name": "BE-Alert",
+   "url": "https://crisiscenter.be/en/what-can-you-do/be-prepared/sign-be-alert",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cr_agua": {
+   "name": "Cruz Roja Americana, inundaciones",
+   "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/flood.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "oms_calor": {
+   "name": "OMS, olas de calor",
+   "url": "https://www.who.int/news-room/questions-and-answers/item/heatwaves-how-to-stay-cool",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "oms_hoja": {
+   "name": "OMS, hoja contra el calor 2026",
+   "url": "https://www.who.int/docs/librariesprovider2/default-document-library/who-heat-infosheet-eng-2026.pdf?download=true",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "oms_inv": {
+   "name": "OMS, salud en invierno",
+   "url": "https://www.who.int/westernpacific/news/item/30-11-2026-how-to-safeguard-your-health-during-winter---indoors-and-outdoors",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cdc_inv": {
+   "name": "CDC, temporales de invierno",
+   "url": "https://www.cdc.gov/winter-weather/safety/stay-safe-during-after-a-winter-storm-safety.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "suecia": {
+   "name": "Suecia, «En caso de crisis o guerra»",
+   "url": "https://linkoping.se/contentassets/417babd5d68f45f7accc8a6e844a8ef4/engelska-om-krisen-eller-kriget-kommer-broschyr-2024-a5-webb.pdf",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "suecia_casa": {
+   "name": "Defensa civil de Suecia, una semana en casa",
+   "url": "https://www.mcf.se/en/advice-for-individuals/home-preparedness--prepping-for-at-least-a-week/basics-of-home-emergency-preparedness/",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "fcc": {
+   "name": "FCC, comunicarse en una emergencia",
+   "url": "https://www.fcc.gov/reports-research/guides/tips-communicating-emergency",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "bce": {
+   "name": "Banco Central Europeo, el efectivo en las crisis",
+   "url": "https://www.ecb.europa.eu/press/economic-bulletin/articles/2025/html/ecb.ebart202506_02~1a773e2ca3.en.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "ccb": {
+   "name": "Safeonweb (CCB, Bélgica)",
+   "url": "https://ccb.belgium.be/news/phishing-messages-surge-safeonweb-receives-nearly-10-million-suspicious-alerts-2025",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "febelfin": {
+   "name": "Febelfin, víctima de una estafa",
+   "url": "https://febelfin.be/en/press-room/fraude-veiligheid/victim-of-online-fraud-banks-are-available-24-7",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cardstop": {
+   "name": "Safeonweb, falsas llamadas de Card Stop",
+   "url": "https://safeonweb.be/en/news/call-card-stop-beware-its-scam",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cisa": {
+   "name": "CISA, protegerse en internet",
+   "url": "https://www.cisa.gov/secure-our-world/secure-yourself-your-family",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "garantia": {
+   "name": "Fondo de Garantía de Bélgica",
+   "url": "https://garantiefonds.belgium.be/en/protection-system",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "uk_rht": {
+   "name": "Policía antiterrorista británica",
+   "url": "https://www.protectuk.police.uk/advice-and-guidance/response/run-hide-tell",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "viaje": {
+   "name": "Asuntos Exteriores de Bélgica, consejos de viaje",
+   "url": "https://diplomatie.belgium.be/en/policy/policy-areas/highlighted/11-tips-when-you-travel",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "aldrich": {
+   "name": "Daniel Aldrich, en NPR",
+   "url": "https://www.npr.org/2011/07/04/137526401/the-key-to-disaster-survival-friends-and-neighbors",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cdc_med": {
+   "name": "CDC, medicinas para una emergencia",
+   "url": "https://blogs.cdc.gov/publichealthmatters/2019/09/prescription-preparedness/",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "epa": {
+   "name": "EPA, sala limpia contra el humo",
+   "url": "https://www.epa.gov/emergencies-iaq/create-clean-room-protect-indoor-air-quality-during-wildfire",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "usgs": {
+   "name": "USGS, durante un terremoto",
+   "url": "https://www.usgs.gov/faqs/what-should-i-do-during-earthquake",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cr_masc": {
+   "name": "Cruz Roja Americana, mascotas",
+   "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/pet-disaster-preparedness.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "mesht": {
+   "name": "Meshtastic, mensajes sin red",
+   "url": "https://meshtastic.org/docs/overview/",
+   "checked": "2026-12-24",
+   "seen": "vista"
+  },
+  "primeros": {
+   "name": "Cruz Roja de Bélgica, cursos de primeros auxilios",
+   "url": "https://en.rodekruis.be/wat-kan-jij-doen/leer-eerste-hulp/volg-een-opleiding/ons-aanbod/",
+   "checked": "2026-12-24",
+   "seen": "vista"
+  },
+  "sncb": {
+   "name": "SNCB, trenes en huelga",
+   "url": "https://www.belgiantrain.be/en/travel-info/train-network-travel-info/strike",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "noaa": {
+   "name": "NOAA, escalas de clima espacial",
+   "url": "https://www.spaceweather.gov/noaa-scales-explanation",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "enisa_e": {
+   "name": "ENISA, antenas y cortes de luz",
+   "url": "https://www.enisa.europa.eu/sites/default/files/publications/Power%20Supply%20Dependencies%20in%20the%20Ecomms%20Sector.pdf",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "eca_med": {
+   "name": "Tribunal de Cuentas Europeo, medicamentos",
+   "url": "https://www.eca.europa.eu/ECAPublications/SR-2025-19/SR-2025-19_EN.pdf",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "propio": {
+   "name": "Criterio de Centinela",
+   "url": "",
+   "checked": "2026-12-24",
+   "seen": "propio"
+  },
+  "belga_hosp": {
+   "name": "Ataque al hospital AZ Monica en 2026",
+   "url": "https://en.wikipedia.org/wiki/2026_Belgian_hospital_cyberattack",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "oms_casa": {
+   "name": "OMS, recuperarse en casa",
+   "url": "https://www.who.int/westernpacific/newsroom/feature-stories/item/six-steps-to-help-with-safe-home-based-recovery-for-covid-19",
+   "checked": "2026-12-24",
+   "seen": "vista"
+  },
+  "cc_nuclear": {
+   "name": "Centro de Crisis de Bélgica, accidente nuclear",
+   "url": "https://crisiscenter.be/en/risks-belgium/technological-risks/nuclear-plant-incident",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "gb_crisis": {
+   "name": "Exteriores del Reino Unido, crisis en otro país",
+   "url": "https://www.gov.uk/guidance/how-to-deal-with-a-crisis-overseas",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "cdc_quim": {
+   "name": "CDC, emergencia química",
+   "url": "https://www.cdc.gov/chemical-emergencies/response/index.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "evac": {
+   "name": "Ready.gov, evacuación",
+   "url": "https://www.ready.gov/evacuation",
+   "checked": "2026-12-24",
+   "seen": "vista"
+  },
+  "cr_tormenta": {
+   "name": "Cruz Roja Americana, tormentas",
+   "url": "https://www.redcross.org/get-help/how-to-prepare-for-emergencies/types-of-emergencies/thunderstorm.html",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  },
+  "ecdc_amr": {
+   "name": "ECDC, resistencia a los antibióticos",
+   "url": "https://www.ecdc.europa.eu/sites/default/files/documents/Key%20messages%20-%20EAAD%202026.pdf",
+   "checked": "2026-12-24",
+   "seen": "leida"
+  }
+ },
+ "advice": [
+  {
+   "id": "agua.reserva",
+   "t": [
+    "general",
+    "blackout",
+    "water",
+    "shortage",
+    "war",
+    "storm",
+    "flood",
+    "nuclear",
+    "chemical",
+    "sabotage",
+    "cyber",
+    "cold"
+   ],
+   "text": "Guarda agua para una semana: tres litros por persona y día, solo para beber y cocinar.",
+   "why": "Sin luz pueden parar las bombas, y el grifo es lo primero que se echa de menos.",
+   "src": "suecia",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 180,
+   "rank": 9,
+   "max": "prepare",
+   "g": "agua"
+  },
+  {
+   "id": "comida.reserva",
+   "t": [
+    "general",
+    "shortage",
+    "war",
+    "blackout",
+    "strike",
+    "storm",
+    "cold",
+    "outbreakAir"
+   ],
+   "text": "Ten comida para una semana que no pida nevera ni agua, y de la que ya coméis en casa.",
+   "why": "Se gasta y se repone sin tirar nada, y evita ir a comprar cuando va todo el mundo.",
+   "src": "suecia_casa",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 120,
+   "rank": 7,
+   "max": "prepare",
+   "g": "comida"
+  },
+  {
+   "id": "radio.pilas",
+   "t": [
+    "general",
+    "blackout",
+    "internet",
+    "telecom",
+    "war",
+    "storm",
+    "cyber",
+    "nuclear",
+    "flood"
+   ],
+   "text": "Busca una radio a pilas o de manivela y prueba que coge una emisora.",
+   "why": "Si caen la luz, internet y el móvil, es la única voz que sigue llegando.",
+   "src": "cc_guia",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 365,
+   "rank": 6,
+   "max": "prepare",
+   "g": "radio"
+  },
+  {
+   "id": "luz.linterna",
+   "t": [
+    "general",
+    "blackout",
+    "storm",
+    "cold"
+   ],
+   "text": "Deja una linterna en cada planta, con pilas de repuesto al lado.",
+   "why": "A oscuras se tropieza y se usan velas, y las velas queman casas.",
+   "src": "cc_guia",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 14,
+   "redo": 180,
+   "rank": 5,
+   "max": "prepare",
+   "g": "linterna"
+  },
+  {
+   "id": "efectivo",
+   "t": [
+    "general",
+    "payments",
+    "cyber",
+    "blackout",
+    "internet",
+    "war",
+    "money"
+   ],
+   "text": "Ten en casa efectivo para una semana de compras, en billetes pequeños.",
+   "why": "En el apagón ibérico de 2025 el gasto con tarjeta cayó un 42 % en las zonas sin luz. Quien tenía billetes compró.",
+   "src": "bce",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 120,
+   "rank": 8,
+   "max": "prepare",
+   "g": "efectivo"
+  },
+  {
+   "id": "plan.punto",
+   "t": [
+    "general",
+    "war",
+    "telecom",
+    "blackout",
+    "terror",
+    "flood",
+    "internet"
+   ],
+   "text": "Acordad en casa dos sitios donde encontraros si no hay teléfono, uno cerca y otro lejos.",
+   "why": "Sin plan, cada uno sale a buscar a los demás y os cruzáis.",
+   "src": "cc_guia",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 180,
+   "rank": 6,
+   "max": "prepare",
+   "g": "plan"
+  },
+  {
+   "id": "plan.papel",
+   "t": [
+    "general",
+    "telecom",
+    "internet",
+    "blackout",
+    "cyber",
+    "war"
+   ],
+   "text": "Apunta en papel los teléfonos de tu gente y llévalos en la cartera.",
+   "why": "Sin batería no recuerdas ninguno, y desde otro móvil los necesitas.",
+   "src": "cc_guia",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 365,
+   "rank": 4,
+   "max": "prepare",
+   "g": "papel"
+  },
+  {
+   "id": "vecinos",
+   "t": [
+    "general",
+    "blackout",
+    "heat",
+    "cold",
+    "flood",
+    "war",
+    "shortage",
+    "telecom"
+   ],
+   "text": "Habla con dos o tres vecinos de confianza y acordad quién tiene qué y quién necesita ayuda.",
+   "why": "En los desastres estudiados, los lazos con la gente de al lado salvaron más que las sirenas.",
+   "src": "aldrich",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 180,
+   "rank": 6,
+   "max": "prepare",
+   "g": "grupo"
+  },
+  {
+   "id": "botiquin.curso",
+   "t": [
+    "general",
+    "war",
+    "terror",
+    "sabotage",
+    "transport"
+   ],
+   "text": "Aprende a parar una hemorragia y a hacer la reanimación: es un curso corto.",
+   "why": "Los primeros minutos los pasas sin ambulancia; lo que sepas tú es lo que hay.",
+   "src": "primeros",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 730,
+   "rank": 3,
+   "max": "prepare",
+   "g": "auxilios"
+  },
+  {
+   "id": "documentos",
+   "t": [
+    "general",
+    "war",
+    "flood",
+    "wildfire",
+    "cyber"
+   ],
+   "text": "Guarda copia de identidad, seguros y recetas en papel y en una memoria, dentro de una bolsa estanca.",
+   "why": "Si hay que salir o se cae la web del Estado, son lo que te abre puertas.",
+   "src": "cc_guia",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 365,
+   "rank": 4,
+   "max": "prepare",
+   "g": "papeles"
+  },
+  {
+   "id": "mochila",
+   "t": [
+    "general",
+    "war",
+    "flood",
+    "nuclear",
+    "chemical",
+    "wildfire"
+   ],
+   "text": "Prepara una mochila por persona: agua, abrigo, linterna, batería, medicinas, copias y dinero.",
+   "why": "Si hay que salir, tienes cinco minutos, no una tarde.",
+   "src": "cc_guia",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 30,
+   "redo": 365,
+   "rank": 5,
+   "max": "prepare",
+   "g": "mochila"
+  },
+  {
+   "id": "no.compras.panico",
+   "t": [
+    "shortage",
+    "war",
+    "fuel",
+    "medicines",
+    "outbreakAir",
+    "payments"
+   ],
+   "text": "Compra lo que falte en casa sin hacer cola: un poco más cada vez, no todo hoy.",
+   "why": "La cola gasta tu tiempo y vacía la estantería que necesitarás mañana.",
+   "src": "propio",
+   "u": "calm",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 14,
+   "redo": 30,
+   "rank": 3,
+   "max": "act",
+   "g": "panico"
+  },
+  {
+   "id": "bulos",
+   "t": [
+    "war",
+    "terror",
+    "sabotage",
+    "unrest",
+    "outbreakAir",
+    "nuclear",
+    "chemical"
+   ],
+   "text": "Comprueba en dos sitios que no dependan uno del otro antes de creer o reenviar algo.",
+   "why": "En una crisis los bulos llegan antes que los datos, y mueven a la gente hacia donde no toca.",
+   "src": "suecia",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 14,
+   "redo": 14,
+   "rank": 3,
+   "max": "act",
+   "g": "bulos"
+  },
+  {
+   "id": "bealert",
+   "t": [
+    "general",
+    "flood",
+    "chemical",
+    "nuclear",
+    "storm",
+    "terror"
+   ],
+   "text": "Apúntate a BE-Alert con tu dirección y la de tus padres o hijos.",
+   "why": "El aviso sale por zonas: es gratis y llega al móvil aunque no estés mirando nada.",
+   "src": "bealert",
+   "u": "week",
+   "tier": "watch",
+   "reach": 2,
+   "days": 60,
+   "redo": 730,
+   "rank": 4,
+   "max": "prepare",
+   "g": "bealert"
+  },
+  {
+   "id": "luz.bateria",
+   "t": [
+    "blackout",
+    "storm",
+    "cyber",
+    "sabotage",
+    "space"
+   ],
+   "text": "Carga al máximo móviles, batería externa y linternas.",
+   "why": "Es lo único de esta lista que no puedes hacer cuando ya se ha ido la luz.",
+   "src": "cc_guia",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 7,
+   "redo": 5,
+   "rank": 9,
+   "max": "prepare",
+   "g": "cargar"
+  },
+  {
+   "id": "luz.nevera",
+   "t": [
+    "blackout"
+   ],
+   "text": "Deja la nevera cerrada: aguanta unas 4 horas, y el congelador lleno, unas 48.",
+   "why": "Cada vez que abres pierdes frío que no vuelve.",
+   "src": "cdc_luz",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 4,
+   "redo": 3,
+   "rank": 8,
+   "g": "nevera"
+  },
+  {
+   "id": "luz.comida.tirar",
+   "t": [
+    "blackout"
+   ],
+   "text": "Tira lo fresco que lleve más de 4 horas sin frío, aunque huela bien.",
+   "why": "Una intoxicación sin luz ni agua es mucho peor que perder un filete.",
+   "src": "cdc_luz",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 3,
+   "rank": 5,
+   "g": "tirar"
+  },
+  {
+   "id": "luz.monoxido",
+   "t": [
+    "blackout",
+    "heating",
+    "cold",
+    "storm"
+   ],
+   "text": "Usa barbacoas, hornillos de gas y generadores solo fuera, lejos de puertas y ventanas.",
+   "why": "El monóxido no huele. En los apagones mata a familias enteras que solo querían calentarse.",
+   "src": "cdc_luz",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 7,
+   "redo": 3,
+   "rank": 8,
+   "g": "monoxido"
+  },
+  {
+   "id": "luz.monoxido.detector",
+   "t": [
+    "heating",
+    "blackout",
+    "cold"
+   ],
+   "text": "Compra un detector de monóxido y ponlo donde dormís.",
+   "why": "Avisa de un gas que no huele y que sale de calderas, estufas y brasas.",
+   "src": "cdc_luz",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 60,
+   "redo": 730,
+   "rank": 6,
+   "max": "prepare",
+   "deps": [
+    "gasHeating"
+   ],
+   "g": "monoxido"
+  },
+  {
+   "id": "luz.enchufes",
+   "t": [
+    "blackout",
+    "storm"
+   ],
+   "text": "Desenchufa lo delicado y deja una lámpara encendida para saber cuándo vuelve.",
+   "why": "La luz vuelve a tirones y puede estropear ordenadores, router y calderas.",
+   "src": "cr_luz",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 4,
+   "redo": 3,
+   "rank": 5,
+   "g": "enchufes"
+  },
+  {
+   "id": "luz.agua.banera",
+   "t": [
+    "blackout",
+    "water",
+    "storm"
+   ],
+   "text": "Llena garrafas, ollas y la bañera ahora, mientras salga agua.",
+   "why": "Las bombas pueden parar en horas. La de la bañera, para el váter; la de beber, tapada.",
+   "src": "cc_guia",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 3,
+   "rank": 9,
+   "g": "banera"
+  },
+  {
+   "id": "luz.alto",
+   "t": [
+    "blackout",
+    "water"
+   ],
+   "text": "Llena agua ya: en un piso alto el grifo se queda sin presión antes que en la calle.",
+   "why": "Tu agua sube con una bomba, y la bomba va con luz.",
+   "src": "cc_guia",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 3,
+   "rank": 9,
+   "deps": [
+    "highFloor"
+   ],
+   "g": "banera"
+  },
+  {
+   "id": "luz.movil.ahorro",
+   "t": [
+    "blackout",
+    "telecom"
+   ],
+   "text": "Pon el móvil en ahorro o apágalo a ratos, y manda mensajes en vez de llamar.",
+   "why": "Las antenas aguantan de minutos a pocas horas con su batería. Un mensaje corto pasa donde la llamada no.",
+   "src": "enisa_e",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 3,
+   "rank": 7,
+   "g": "movil"
+  },
+  {
+   "id": "luz.aparato",
+   "t": [
+    "blackout",
+    "heat",
+    "cold",
+    "storm",
+    "space"
+   ],
+   "text": "Haz hoy el plan del aparato médico: cuánto dura su batería y a dónde ir cuando se acabe.",
+   "why": "Con oxígeno o un respirador, el margen se cuenta en horas y hay que salir antes de que se gaste.",
+   "src": "cr_luz",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 60,
+   "rank": 9,
+   "max": "act",
+   "deps": [
+    "medicalPower"
+   ],
+   "g": "aparato"
+  },
+  {
+   "id": "luz.aparato.ya",
+   "t": [
+    "blackout"
+   ],
+   "text": "Sal hacia un sitio con luz o llama al 112 antes de que se agote la batería del aparato.",
+   "why": "No esperes a ver si vuelve la luz: el traslado también gasta batería.",
+   "src": "cr_luz",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 1,
+   "rank": 9,
+   "deps": [
+    "medicalPower"
+   ],
+   "g": "aparato"
+  },
+  {
+   "id": "luz.medicina.fria",
+   "t": [
+    "blackout",
+    "heat"
+   ],
+   "text": "Pregunta en la farmacia cuánto aguanta fuera de la nevera tu medicina y ten una bolsa isotérmica.",
+   "why": "Unas aguantan días y otras se estropean en horas; mejor saberlo antes.",
+   "src": "cdc_luz",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 180,
+   "rank": 6,
+   "max": "act",
+   "deps": [
+    "medication",
+    "medicalPower"
+   ],
+   "g": "frio"
+  },
+  {
+   "id": "luz.calor",
+   "t": [
+    "blackout",
+    "cold",
+    "heating"
+   ],
+   "text": "Juntaos en una habitación pequeña, con mantas en las ventanas y bajo la puerta.",
+   "why": "El calor de varias personas en un cuarto cerrado hace lo que no hará una casa entera helada.",
+   "src": "suecia",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 7,
+   "redo": 5,
+   "rank": 6,
+   "g": "habitacion"
+  },
+  {
+   "id": "luz.electrica.calor",
+   "t": [
+    "blackout",
+    "heating",
+    "cold"
+   ],
+   "text": "Busca cómo calentar una habitación sin enchufe, o con quién dormir si el corte se alarga.",
+   "why": "Tu calefacción depende de la luz: si falla en invierno, la casa se enfría en un día.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 180,
+   "rank": 7,
+   "max": "prepare",
+   "deps": [
+    "electricHeating"
+   ],
+   "g": "calefaccion"
+  },
+  {
+   "id": "luz.gas.caldera",
+   "t": [
+    "blackout",
+    "heating"
+   ],
+   "text": "Recuerda que tu caldera de gas también necesita luz: ten mantas y sacos a mano.",
+   "why": "Hay gas, pero sin luz no arranca la bomba ni el encendido.",
+   "src": "suecia_casa",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 180,
+   "rank": 6,
+   "max": "prepare",
+   "deps": [
+    "gasHeating"
+   ],
+   "g": "calefaccion"
+  },
+  {
+   "id": "luz.cocina",
+   "t": [
+    "blackout",
+    "heating"
+   ],
+   "text": "Ten comida que se coma fría o un hornillo para usar en el balcón o la calle.",
+   "why": "La vitro no va sin luz, y cocinar dentro con carbón o gas de camping mata.",
+   "src": "suecia_casa",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 180,
+   "rank": 4,
+   "max": "prepare",
+   "g": "cocina"
+  },
+  {
+   "id": "luz.vela",
+   "t": [
+    "blackout"
+   ],
+   "text": "Ilumina con linterna y no con velas; si no hay otra cosa, vela en plato y a la vista.",
+   "why": "Con la luz cortada, un incendio pequeño tarda más en apagarse.",
+   "src": "cc_guia",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 3,
+   "rank": 2,
+   "deps": [
+    "children",
+    "pet"
+   ],
+   "g": "vela"
+  },
+  {
+   "id": "luz.bano",
+   "t": [
+    "blackout",
+    "water"
+   ],
+   "text": "Pon una bolsa resistente en la taza si no hay agua para tirar de la cadena.",
+   "why": "En dos días, el baño es el problema que nadie había pensado.",
+   "src": "suecia",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 7,
+   "redo": 5,
+   "rank": 4,
+   "g": "bano"
+  },
+  {
+   "id": "luz.trabajo",
+   "t": [
+    "blackout",
+    "internet"
+   ],
+   "text": "Guarda en el portátil lo que necesites para dos días y comparte datos desde el móvil.",
+   "why": "El router muere con la luz; el móvil aguanta un rato más.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 7,
+   "redo": 14,
+   "rank": 4,
+   "max": "act",
+   "deps": [
+    "remoteWork"
+   ],
+   "g": "trabajo"
+  },
+  {
+   "id": "luz.garaje",
+   "t": [
+    "blackout"
+   ],
+   "text": "Aprende hoy a abrir a mano la puerta del garaje.",
+   "why": "Sin luz, el coche se queda dentro.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 730,
+   "rank": 3,
+   "max": "prepare",
+   "deps": [
+    "car"
+   ],
+   "g": "garaje"
+  },
+  {
+   "id": "luz.mayor",
+   "t": [
+    "blackout",
+    "cold",
+    "heat",
+    "telecom"
+   ],
+   "text": "Pásate por casa de tus mayores: no esperes a que llamen.",
+   "why": "Un teléfono sin batería y una casa fría no hacen ruido.",
+   "src": "propio",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 1,
+   "rank": 8,
+   "deps": [
+    "elderly"
+   ],
+   "g": "mayores"
+  },
+  {
+   "id": "luz.ninos",
+   "t": [
+    "blackout",
+    "telecom"
+   ],
+   "text": "Explica a los niños qué pasa en una frase y dales una tarea: cuidar la linterna.",
+   "why": "Tener algo que hacer les quita más miedo que decirles que no pasa nada.",
+   "src": "propio",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 7,
+   "rank": 2,
+   "deps": [
+    "children"
+   ],
+   "g": "ninos"
+  },
+  {
+   "id": "luz.volver",
+   "t": [
+    "blackout"
+   ],
+   "text": "Revisa cocina, plancha y estufas antes de irte de casa o a dormir.",
+   "why": "Lo que estaba encendido al cortarse vuelve a encenderse solo.",
+   "src": "propio",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 4,
+   "g": "volver"
+  },
+  {
+   "id": "ciber.actualiza",
+   "t": [
+    "cyber"
+   ],
+   "text": "Actualiza el móvil, el navegador y el ordenador.",
+   "why": "La mayoría de los ataques entran por un fallo que ya tenía arreglo.",
+   "src": "cisa",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 0,
+   "days": 10,
+   "redo": 7,
+   "rank": 8,
+   "max": "act",
+   "g": "actualiza",
+   "far": true
+  },
+  {
+   "id": "ciber.actualiza.auto",
+   "t": [
+    "cyber"
+   ],
+   "text": "Activa las actualizaciones automáticas en todos tus aparatos, también en el router.",
+   "why": "Se hace una vez y te quita la tarea de estar pendiente.",
+   "src": "cisa",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 365,
+   "rank": 6,
+   "max": "prepare",
+   "g": "actualiza"
+  },
+  {
+   "id": "ciber.2fa",
+   "t": [
+    "cyber",
+    "payments"
+   ],
+   "text": "Pon el segundo paso de entrada en el correo y el banco.",
+   "why": "Con la contraseña robada, sin ese segundo paso ya están dentro.",
+   "src": "cisa",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 730,
+   "rank": 6,
+   "max": "prepare",
+   "g": "2fa"
+  },
+  {
+   "id": "ciber.enlace",
+   "t": [
+    "cyber",
+    "payments",
+    "hospital",
+    "telecom"
+   ],
+   "text": "No abras enlaces de mensajes que hablen de esta noticia: entra tú desde la app oficial.",
+   "why": "Tras cada ataque llegan mensajes falsos que usan justo esa noticia para asustarte.",
+   "src": "ccb",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 10,
+   "redo": 7,
+   "rank": 7,
+   "max": "act",
+   "g": "enlace"
+  },
+  {
+   "id": "ciber.reenviar",
+   "t": [
+    "cyber",
+    "payments"
+   ],
+   "text": "Reenvía los mensajes sospechosos a suspicious@safeonweb.be y bórralos.",
+   "why": "Con cada aviso bloquean la web falsa para todos.",
+   "src": "ccb",
+   "u": "calm",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 14,
+   "redo": 30,
+   "rank": 2,
+   "max": "act",
+   "g": "reenviar"
+  },
+  {
+   "id": "ciber.copia",
+   "t": [
+    "cyber"
+   ],
+   "text": "Copia fotos y papeles en un disco y desconéctalo al terminar.",
+   "why": "Un secuestro de datos cifra también lo que esté enchufado.",
+   "src": "cisa",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 60,
+   "rank": 5,
+   "max": "prepare",
+   "g": "copia"
+  },
+  {
+   "id": "ciber.claves",
+   "t": [
+    "cyber"
+   ],
+   "text": "Cambia la contraseña que uses en más de un sitio, empezando por el correo.",
+   "why": "Si se filtra una, prueban esa misma en todas partes.",
+   "src": "cisa",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 21,
+   "redo": 365,
+   "rank": 5,
+   "max": "act",
+   "g": "claves"
+  },
+  {
+   "id": "banco.tarjeta",
+   "t": [
+    "payments",
+    "cyber"
+   ],
+   "text": "Lleva encima efectivo y dos tarjetas de redes distintas.",
+   "why": "Si falla una red, la otra puede seguir; si fallan las dos, quedan los billetes.",
+   "src": "bce",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 7,
+   "redo": 14,
+   "rank": 7,
+   "max": "act",
+   "g": "dostarjetas"
+  },
+  {
+   "id": "banco.cajero",
+   "t": [
+    "payments"
+   ],
+   "text": "No vayas al cajero en plena avería: paga con lo que tengas y vuelve cuando se arregle.",
+   "why": "Suele durar horas. La cola no arregla nada y los cajeros fallan con la misma red.",
+   "src": "bce",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 2,
+   "rank": 8,
+   "g": "cajero"
+  },
+  {
+   "id": "banco.fia",
+   "t": [
+    "payments"
+   ],
+   "text": "Pregunta en tu tienda y tu farmacia de siempre si te apuntan la compra.",
+   "why": "Conocerte vale más que cualquier tarjeta cuando no va el datáfono.",
+   "src": "propio",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 5,
+   "rank": 5,
+   "g": "fia"
+  },
+  {
+   "id": "banco.gasolina",
+   "t": [
+    "payments",
+    "fuel"
+   ],
+   "text": "Llena el depósito cuando baje de la mitad, y paga dentro si el surtidor no lee la tarjeta.",
+   "why": "Muchos surtidores sin personal solo aceptan tarjeta: con la red caída, no dan nada.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 10,
+   "redo": 14,
+   "rank": 4,
+   "max": "act",
+   "deps": [
+    "car"
+   ],
+   "g": "deposito"
+  },
+  {
+   "id": "banco.repite",
+   "t": [
+    "payments"
+   ],
+   "text": "No repitas un pago que dio error: mira antes en la app si se ha cobrado.",
+   "why": "En las averías se cobran dos veces compras que parecían fallidas.",
+   "src": "propio",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 6,
+   "g": "repite"
+  },
+  {
+   "id": "banco.estafa",
+   "t": [
+    "payments",
+    "cyber"
+   ],
+   "text": "Cuelga si te llama «tu banco» o «Card Stop» y marca tú el número de la tarjeta.",
+   "why": "Nadie de verdad te pide un código por teléfono, y menos el día en que todo falla.",
+   "src": "cardstop",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 14,
+   "redo": 14,
+   "rank": 7,
+   "max": "act",
+   "g": "cuelga"
+  },
+  {
+   "id": "banco.bloqueo",
+   "t": [
+    "payments"
+   ],
+   "text": "Llama ya al banco y a Card Stop (078 170 170) si diste un código o ves un cargo raro.",
+   "why": "Los primeros minutos deciden si se para la transferencia. Atienden de día y de noche.",
+   "src": "febelfin",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 2,
+   "rank": 4,
+   "g": "bloqueo"
+  },
+  {
+   "id": "banco.nomina",
+   "t": [
+    "payments",
+    "money"
+   ],
+   "text": "Mira qué recibos te llegan esta semana y avisa si alguno se retrasa por la avería.",
+   "why": "Un recibo devuelto por un fallo del banco se arregla antes si lo dices tú primero.",
+   "src": "propio",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 7,
+   "rank": 3,
+   "deps": [
+    "pension",
+    "variableDebt"
+   ],
+   "g": "recibos"
+  },
+  {
+   "id": "internet.offline",
+   "t": [
+    "internet",
+    "telecom",
+    "cyber",
+    "sabotage",
+    "war",
+    "gnss"
+   ],
+   "text": "Descarga ahora los mapas de tu zona y tu biblioteca en Centinela.",
+   "why": "Sin red, lo que no esté en el móvil no existe.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 90,
+   "rank": 7,
+   "max": "prepare",
+   "g": "descarga"
+  },
+  {
+   "id": "internet.dos",
+   "t": [
+    "internet"
+   ],
+   "text": "Ten internet por dos caminos: el de casa y datos de otro operador.",
+   "why": "Un corte suele tumbar a una compañía, no a todas.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 365,
+   "rank": 7,
+   "max": "prepare",
+   "deps": [
+    "remoteWork"
+   ],
+   "g": "doscaminos"
+  },
+  {
+   "id": "internet.trabajo",
+   "t": [
+    "internet",
+    "cyber"
+   ],
+   "text": "Acuerda con tu trabajo qué hacer si te quedas sin red dos días.",
+   "why": "Pactado antes es un plan; dicho después es una excusa.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 21,
+   "redo": 180,
+   "rank": 5,
+   "max": "act",
+   "deps": [
+    "remoteWork"
+   ],
+   "g": "pacto"
+  },
+  {
+   "id": "internet.espera",
+   "t": [
+    "internet"
+   ],
+   "text": "Prueba otra web y los datos del móvil antes de tocar el router.",
+   "why": "Si falla media red, reiniciar lo tuyo solo te quita la conexión que quedaba.",
+   "src": "propio",
+   "u": "now",
+   "tier": "act",
+   "reach": 1,
+   "days": 2,
+   "redo": 3,
+   "rank": 6,
+   "g": "router"
+  },
+  {
+   "id": "internet.lejos",
+   "t": [
+    "internet",
+    "telecom"
+   ],
+   "text": "Di a tu familia de fuera por qué app y a qué hora hablaréis si la red va mal.",
+   "why": "Una hora fija evita que todos llamen a la vez y nadie conteste.",
+   "src": "fcc",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 21,
+   "redo": 90,
+   "rank": 5,
+   "max": "act",
+   "deps": [
+    "familyAbroad"
+   ],
+   "g": "hora"
+  },
+  {
+   "id": "telefono.sms",
+   "t": [
+    "telecom"
+   ],
+   "text": "Manda mensajes en vez de llamar, y espera diez segundos antes de reintentar.",
+   "why": "Un mensaje se cuela por una red saturada; rellamar sin parar la satura más.",
+   "src": "fcc",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 8,
+   "g": "movil"
+  },
+  {
+   "id": "telefono.malla",
+   "t": [
+    "telecom",
+    "internet",
+    "war",
+    "blackout"
+   ],
+   "text": "Prueba con tu grupo unas radios de malla: mensajes entre vosotros sin antenas ni internet.",
+   "why": "Cuestan poco, no usan suscripción y siguen cuando cae lo demás.",
+   "src": "mesht",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 365,
+   "rank": 3,
+   "max": "prepare",
+   "g": "malla"
+  },
+  {
+   "id": "telefono.mayores",
+   "t": [
+    "telecom"
+   ],
+   "text": "Deja a tus mayores un papel con a quién ir a ver si no va el teléfono.",
+   "why": "El botón de aviso y el fijo también se quedan mudos.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 14,
+   "redo": 180,
+   "rank": 6,
+   "max": "act",
+   "deps": [
+    "elderly"
+   ],
+   "g": "mayores"
+  },
+  {
+   "id": "hospital.cita",
+   "t": [
+    "hospital"
+   ],
+   "text": "Llama antes de ir: pregunta si tu cita o tu prueba siguen en pie.",
+   "why": "Con los sistemas caídos aplazan lo que no es urgente y desvían ambulancias.",
+   "src": "belga_hosp",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 7,
+   "redo": 5,
+   "rank": 8,
+   "g": "cita"
+  },
+  {
+   "id": "hospital.lista",
+   "t": [
+    "hospital",
+    "medicines"
+   ],
+   "text": "Lleva en papel qué tomas, tus alergias y tus enfermedades.",
+   "why": "Sin ordenadores, el médico solo sabe lo que tú le des.",
+   "src": "cdc_med",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 180,
+   "rank": 7,
+   "max": "act",
+   "g": "listamedica"
+  },
+  {
+   "id": "hospital.urgencias",
+   "t": [
+    "hospital"
+   ],
+   "text": "Ten apuntado un segundo hospital y la guardia más cercana.",
+   "why": "Si el tuyo cierra urgencias, no lo busques con prisas.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 14,
+   "redo": 365,
+   "rank": 6,
+   "max": "act",
+   "g": "otro"
+  },
+  {
+   "id": "hospital.datos",
+   "t": [
+    "hospital"
+   ],
+   "text": "Desconfía de quien te hable de tus datos médicos para pedirte dinero.",
+   "why": "Los datos robados se usan meses después para sonar creíbles.",
+   "src": "propio",
+   "u": "week",
+   "tier": "act",
+   "reach": 2,
+   "days": 60,
+   "redo": 60,
+   "rank": 4,
+   "g": "datosmedicos"
+  },
+  {
+   "id": "hospital.112",
+   "t": [
+    "hospital"
+   ],
+   "text": "Llama al 112 si es grave: ellos saben qué hospital puede atenderte.",
+   "why": "Con un hospital caído, ir por tu cuenta puede ser ir a una puerta cerrada.",
+   "src": "belga_hosp",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 5,
+   "rank": 7,
+   "g": "112"
+  },
+  {
+   "id": "aire.ventila",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Abre ventanas en casa y en el trabajo unos minutos cada hora.",
+   "why": "Lo que flota en un cuarto cerrado se diluye; es gratis y funciona con cualquier virus del aire.",
+   "src": "oms_resp",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 21,
+   "redo": 5,
+   "rank": 8,
+   "max": "act",
+   "g": "ventila"
+  },
+  {
+   "id": "aire.transporte",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Evita metro, tren y autobús en hora punta; ve andando, en bici o en otro horario.",
+   "why": "Muchas personas, poco aire y mucho rato: es donde más fácil se contagia.",
+   "src": "oms_resp",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 14,
+   "redo": 3,
+   "rank": 9,
+   "deps": [
+    "publicTransport"
+   ],
+   "g": "transporte"
+  },
+  {
+   "id": "aire.transporte.plan",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Piensa ya cómo irías sin transporte público o a otra hora.",
+   "why": "Si el brote crece, ese cambio es de los que más te protegen, y pide avisar en el trabajo.",
+   "src": "oms_resp",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 21,
+   "redo": 60,
+   "rank": 6,
+   "max": "prepare",
+   "deps": [
+    "publicTransport"
+   ],
+   "g": "transporte"
+  },
+  {
+   "id": "aire.sitios",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Queda con la gente al aire libre y deja para otro día lo cerrado y lleno.",
+   "why": "El riesgo está en juntar poco aire, mucha gente y mucho tiempo.",
+   "src": "oms_resp",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 14,
+   "redo": 5,
+   "rank": 7,
+   "g": "sitios"
+  },
+  {
+   "id": "aire.mascarilla",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Ponte una mascarilla que ajuste bien en consultas, farmacias y transporte lleno.",
+   "why": "En la vida diaria los estudios ven poco efecto. Úsala como apoyo, no como permiso para exponerte.",
+   "src": "cochrane",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 14,
+   "redo": 7,
+   "rank": 6,
+   "g": "mascarilla"
+  },
+  {
+   "id": "aire.mascarilla.guarda",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Guarda en casa una caja de mascarillas que ajusten bien.",
+   "why": "Son lo primero que se agota, y las necesitarás si alguien enferma en casa.",
+   "src": "oms_resp",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 365,
+   "rank": 5,
+   "max": "prepare",
+   "g": "mascarilla"
+  },
+  {
+   "id": "aire.manos",
+   "t": [
+    "outbreakAir",
+    "outbreakGut",
+    "outbreakTouch"
+   ],
+   "text": "Lávate las manos con agua y jabón al llegar, antes de comer y tras el baño.",
+   "why": "Baja algo las infecciones respiratorias, y es de lo poco que frena las del estómago.",
+   "src": "cochrane",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 21,
+   "redo": 7,
+   "rank": 5,
+   "max": "act",
+   "g": "manos"
+  },
+  {
+   "id": "aire.casa",
+   "t": [
+    "outbreakAir",
+    "outbreakGut",
+    "outbreakTouch"
+   ],
+   "text": "Quédate en casa si tienes fiebre, y pide a los tuyos que hagan igual.",
+   "why": "Es lo que más corta la cadena, y te evita ir a un sitio lleno de enfermos.",
+   "src": "oms_resp",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 14,
+   "redo": 7,
+   "rank": 6,
+   "g": "encasa"
+  },
+  {
+   "id": "aire.cuarto",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Decide qué habitación sería la del enfermo: con ventana y, si se puede, baño propio.",
+   "why": "Separar pronto a uno evita que caigan todos a la vez.",
+   "src": "oms_casa",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 21,
+   "redo": 180,
+   "rank": 5,
+   "max": "act",
+   "g": "cuarto"
+  },
+  {
+   "id": "aire.vacuna",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Mira en tu cartilla si te toca una vacuna y pregunta a tu médico.",
+   "why": "Tarda días en hacer efecto: sirve antes de que llegue el brote, no después.",
+   "src": "oms_resp",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 180,
+   "rank": 6,
+   "max": "prepare",
+   "g": "vacuna"
+  },
+  {
+   "id": "aire.sarampion",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Comprueba que los niños tienen las dos dosis contra el sarampión.",
+   "why": "Es de lo más contagioso que hay y en Bélgica falta mucha segunda dosis.",
+   "src": "ecdc_sar",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 365,
+   "rank": 6,
+   "max": "act",
+   "deps": [
+    "children"
+   ],
+   "g": "vacuna",
+   "only": [
+    "sarampi",
+    "measles",
+    "rougeole",
+    "mazelen"
+   ]
+  },
+  {
+   "id": "aire.mayores",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Visita a tus mayores solo sin síntomas, con ventana abierta, y acércales la compra.",
+   "why": "A ellos les da más fuerte; aislados del todo también empeoran.",
+   "src": "oms_resp",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 14,
+   "redo": 5,
+   "rank": 7,
+   "deps": [
+    "elderly"
+   ],
+   "g": "mayores"
+  },
+  {
+   "id": "aire.colegio",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Busca ya quién se quedaría con los niños si cierran clase o caen enfermos.",
+   "why": "El cole avisa de un día para otro.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 21,
+   "redo": 60,
+   "rank": 4,
+   "max": "act",
+   "deps": [
+    "children"
+   ],
+   "g": "cuidado"
+  },
+  {
+   "id": "aire.trabajo",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Pide trabajar desde casa las semanas de más contagio.",
+   "why": "Quitas dos trayectos y ocho horas de aire compartido al día.",
+   "src": "oms_resp",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 14,
+   "redo": 14,
+   "rank": 6,
+   "deps": [
+    "remoteWork"
+   ],
+   "g": "teletrabajo"
+  },
+  {
+   "id": "aire.medico",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "Llama antes de ir al médico; ve sin esperar si alguien respira mal, se confunde o tiene los labios azulados.",
+   "why": "Llamar evita la sala de espera. Esas señales no esperan a mañana.",
+   "src": "oms_resp",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 14,
+   "redo": 7,
+   "rank": 7,
+   "g": "medico"
+  },
+  {
+   "id": "ave.toca",
+   "t": [
+    "outbreakAir"
+   ],
+   "text": "No toques aves muertas ni enfermas; avisa al ayuntamiento y aleja al perro.",
+   "why": "Casi todos los casos humanos vienen de contacto directo con animales. Para el resto, el riesgo es bajo.",
+   "src": "ecdc_av",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 60,
+   "redo": 60,
+   "rank": 4,
+   "max": "act",
+   "deps": [
+    "pet",
+    "house"
+   ],
+   "g": "aves",
+   "only": [
+    "aviar",
+    "h5n1",
+    "avian",
+    "aves"
+   ]
+  },
+  {
+   "id": "tripa.jabon",
+   "t": [
+    "outbreakGut"
+   ],
+   "text": "Usa agua y jabón: el gel de alcohol apenas sirve contra el norovirus.",
+   "why": "Hay que arrastrarlo; por eso, veinte segundos bajo el grifo.",
+   "src": "cdc_noro",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 14,
+   "redo": 14,
+   "rank": 9,
+   "max": "act",
+   "g": "manos"
+  },
+  {
+   "id": "tripa.lejia",
+   "t": [
+    "outbreakGut"
+   ],
+   "text": "Limpia baño y pomos con lejía rebajada según la etiqueta y espera cinco minutos.",
+   "why": "El virus aguanta días en una superficie y muchos limpiadores no lo matan.",
+   "src": "cdc_noro",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 10,
+   "redo": 3,
+   "rank": 7,
+   "g": "lejia"
+  },
+  {
+   "id": "tripa.cocina",
+   "t": [
+    "outbreakGut"
+   ],
+   "text": "No cocines para otros hasta 48 horas después del último síntoma.",
+   "why": "Se sigue contagiando cuando ya te encuentras bien.",
+   "src": "cdc_noro",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 14,
+   "redo": 7,
+   "rank": 6,
+   "g": "cocinar"
+  },
+  {
+   "id": "tripa.ropa",
+   "t": [
+    "outbreakGut"
+   ],
+   "text": "Lava la ropa y las sábanas sucias aparte, en caliente y ciclo largo.",
+   "why": "Sacudirlas o mezclarlas reparte el virus por la casa.",
+   "src": "cdc_noro",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 10,
+   "redo": 5,
+   "rank": 4,
+   "g": "ropa"
+  },
+  {
+   "id": "tripa.suero",
+   "t": [
+    "outbreakGut"
+   ],
+   "text": "Compra en la farmacia sobres de suero oral y sigue lo que diga el envase.",
+   "why": "Lo peligroso de una diarrea es secarse, y el suero lo evita mejor que el agua sola.",
+   "src": "msf_des",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 365,
+   "rank": 7,
+   "max": "act",
+   "g": "suero"
+  },
+  {
+   "id": "tripa.alarma",
+   "t": [
+    "outbreakGut"
+   ],
+   "text": "Busca atención médica si alguien no orina, está muy dormido o no retiene líquidos.",
+   "why": "Son señales de estar secándose. En niños pequeños y mayores va muy deprisa.",
+   "src": "msf_des",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 10,
+   "redo": 5,
+   "rank": 7,
+   "g": "medico"
+  },
+  {
+   "id": "tripa.agua",
+   "t": [
+    "outbreakGut",
+    "water"
+   ],
+   "text": "Bebe agua embotellada, o hervida un minuto, mientras dure el aviso.",
+   "why": "Hervir mata lo que da diarrea; un filtro de jarra, no.",
+   "src": "cdc_agua",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 7,
+   "redo": 3,
+   "rank": 9,
+   "g": "hervir",
+   "only": [
+    "agua",
+    "water",
+    "cólera",
+    "cholera"
+   ]
+  },
+  {
+   "id": "tripa.retirado",
+   "t": [
+    "outbreakGut"
+   ],
+   "text": "Mira en la nevera si tienes el producto retirado y no lo pruebes: tíralo cerrado.",
+   "why": "Listeria y salmonela no cambian el olor ni el sabor.",
+   "src": "cdc_noro",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 14,
+   "redo": 7,
+   "rank": 6,
+   "max": "act",
+   "g": "retirado",
+   "only": [
+    "listeri",
+    "salmonel",
+    "retirad",
+    "alimento"
+   ]
+  },
+  {
+   "id": "piel.contacto",
+   "t": [
+    "outbreakTouch"
+   ],
+   "text": "No toques heridas, vendas ni fluidos de alguien enfermo, ni compartas toallas o sábanas.",
+   "why": "Estos virus pasan por contacto cercano; cruzarse por la calle no contagia.",
+   "src": "cdc_mpox",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 14,
+   "rank": 8,
+   "max": "act",
+   "g": "contacto"
+  },
+  {
+   "id": "piel.calma",
+   "t": [
+    "outbreakTouch"
+   ],
+   "text": "Sigue con tu vida normal: no hace falta evitar tiendas ni transporte.",
+   "why": "No va por el aire. Gastar cuidado donde no hay riesgo te lo quita de donde sí.",
+   "src": "cdc_ebola",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 30,
+   "redo": 30,
+   "rank": 7,
+   "max": "prepare",
+   "g": "normal"
+  },
+  {
+   "id": "piel.viaje",
+   "t": [
+    "outbreakTouch"
+   ],
+   "text": "Llama antes de ir al médico si vienes de la zona y tienes fiebre, y di dónde has estado.",
+   "why": "Con ese dato te atienden aparte y protegen a la sala de espera.",
+   "src": "cdc_ebola",
+   "u": "now",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 21,
+   "rank": 8,
+   "max": "act",
+   "deps": [
+    "familyAbroad"
+   ],
+   "g": "medico"
+  },
+  {
+   "id": "piel.vacuna",
+   "t": [
+    "outbreakTouch"
+   ],
+   "text": "Pregunta a tu médico por la vacuna si has tenido contacto con un caso.",
+   "why": "Contra la viruela del mono sirve incluso en los primeros días tras el contacto.",
+   "src": "cdc_mpox",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 30,
+   "redo": 30,
+   "rank": 6,
+   "g": "vacuna",
+   "only": [
+    "mpox",
+    "viruela"
+   ]
+  },
+  {
+   "id": "pica.agua",
+   "t": [
+    "outbreakBite"
+   ],
+   "text": "Vacía cada semana platos, cubos y canalones con agua parada.",
+   "why": "El mosquito tigre cría en un tapón de agua y vuela poco: el tuyo sale de tu patio.",
+   "src": "itg",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 7,
+   "rank": 8,
+   "max": "act",
+   "deps": [
+    "house"
+   ],
+   "g": "aguaparada"
+  },
+  {
+   "id": "pica.repelente",
+   "t": [
+    "outbreakBite"
+   ],
+   "text": "Usa repelente de farmacia y manga larga, sobre todo si hay casos cerca.",
+   "why": "Sin picadura no hay contagio: estos virus no pasan de persona a persona al hablar.",
+   "src": "cdc_mosq",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 30,
+   "rank": 7,
+   "max": "act",
+   "g": "repelente"
+  },
+  {
+   "id": "pica.garrapata",
+   "t": [
+    "outbreakBite"
+   ],
+   "text": "Mírate el cuerpo al volver del campo y quita la garrapata cuanto antes.",
+   "why": "Cuantas menos horas pegada, menos contagia.",
+   "src": "cdc_mosq",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 30,
+   "rank": 5,
+   "max": "act",
+   "g": "garrapata"
+  },
+  {
+   "id": "pica.aviso",
+   "t": [
+    "outbreakBite"
+   ],
+   "text": "Manda una foto del mosquito a la web de vigilancia si es negro con rayas blancas.",
+   "why": "Así encuentran los focos cuando aún se pueden eliminar.",
+   "src": "itg",
+   "u": "calm",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 60,
+   "redo": 60,
+   "rank": 3,
+   "max": "act",
+   "g": "foto"
+  },
+  {
+   "id": "medicina.reserva",
+   "t": [
+    "medicines",
+    "war",
+    "shortage",
+    "strike",
+    "cyber",
+    "hospital",
+    "outbreakAir"
+   ],
+   "text": "Pide a tu médico tener siempre dos semanas de tu medicina por delante.",
+   "why": "Cuando falta en una farmacia, falta en todas a la vez.",
+   "src": "cdc_med",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 30,
+   "rank": 9,
+   "max": "prepare",
+   "deps": [
+    "medication",
+    "elderly"
+   ],
+   "g": "reserva"
+  },
+  {
+   "id": "medicina.no.cambies",
+   "t": [
+    "medicines"
+   ],
+   "text": "No partas, saltes ni alargues tomas para estirar la caja: pregunta antes.",
+   "why": "Hay medicinas que no se pueden bajar de golpe. El farmacéutico conoce la alternativa.",
+   "src": "propio",
+   "u": "now",
+   "tier": "act",
+   "reach": 1,
+   "days": 21,
+   "redo": 14,
+   "rank": 8,
+   "deps": [
+    "medication",
+    "elderly"
+   ],
+   "g": "cambios"
+  },
+  {
+   "id": "medicina.pregunta",
+   "t": [
+    "medicines"
+   ],
+   "text": "Pregunta en la farmacia si tu medicina está entre las que faltan y qué hay equivalente.",
+   "why": "A menudo es una marca, no el medicamento.",
+   "src": "eca_med",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 30,
+   "rank": 7,
+   "max": "act",
+   "deps": [
+    "medication",
+    "elderly",
+    "children"
+   ],
+   "g": "pregunta"
+  },
+  {
+   "id": "medicina.botiquin",
+   "t": [
+    "medicines",
+    "outbreakAir"
+   ],
+   "text": "Revisa el botiquín: caducidades, termómetro y lo básico que uséis en casa.",
+   "why": "Es lo que se agota la primera semana de un brote.",
+   "src": "cc_guia",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 180,
+   "rank": 4,
+   "max": "prepare",
+   "g": "botiquin"
+  },
+  {
+   "id": "medicina.antibiotico",
+   "t": [
+    "medicines",
+    "outbreakTouch"
+   ],
+   "text": "No tomes antibióticos sobrantes ni sin receta.",
+   "why": "Contra un virus no hacen nada, y te dejan sin ellos el día que los necesites.",
+   "src": "ecdc_amr",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 180,
+   "rank": 3,
+   "max": "act",
+   "g": "antibiotico"
+  },
+  {
+   "id": "falta.lista",
+   "t": [
+    "shortage",
+    "strike"
+   ],
+   "text": "Haz la lista de cinco cosas sin las que tu casa no funciona y ten un mes de esas.",
+   "why": "No falta todo: faltan cosas concretas. Papel, pilas, leche infantil, pienso.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 60,
+   "rank": 7,
+   "max": "prepare",
+   "g": "lista"
+  },
+  {
+   "id": "falta.sustituto",
+   "t": [
+    "shortage"
+   ],
+   "text": "Prueba esta semana un sustituto de lo que escasea.",
+   "why": "Cambiar de marca o de receta con calma cuesta menos que perseguir la de siempre.",
+   "src": "propio",
+   "u": "week",
+   "tier": "act",
+   "reach": 1,
+   "days": 21,
+   "redo": 30,
+   "rank": 6,
+   "g": "sustituto"
+  },
+  {
+   "id": "falta.bebe",
+   "t": [
+    "shortage"
+   ],
+   "text": "Ten dos semanas de leche, pañales y lo del bebé.",
+   "why": "Es lo que menos sustitutos tiene.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 14,
+   "rank": 7,
+   "max": "act",
+   "deps": [
+    "children"
+   ],
+   "g": "bebe"
+  },
+  {
+   "id": "falta.pienso",
+   "t": [
+    "shortage",
+    "strike",
+    "war",
+    "blackout",
+    "flood"
+   ],
+   "text": "Ten dos semanas de comida, agua y medicinas para tu mascota.",
+   "why": "En las listas de emergencia casi nunca está, y los refugios no la dan.",
+   "src": "cr_masc",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 60,
+   "redo": 30,
+   "rank": 6,
+   "max": "prepare",
+   "deps": [
+    "pet"
+   ],
+   "g": "pienso"
+  },
+  {
+   "id": "falta.compra",
+   "t": [
+    "shortage",
+    "payments",
+    "strike"
+   ],
+   "text": "Compra a un productor o tienda pequeña cercana, y preséntate.",
+   "why": "Tienen otra cadena de suministro y se acuerdan de quien va siempre.",
+   "src": "propio",
+   "u": "calm",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 60,
+   "redo": 90,
+   "rank": 4,
+   "max": "act",
+   "g": "cercano"
+  },
+  {
+   "id": "falta.reparar",
+   "t": [
+    "shortage"
+   ],
+   "text": "Adelanta la reparación o el recambio que ya sabías que tocaba.",
+   "why": "Cuando faltan piezas, lo que hoy es una semana pasa a meses.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 60,
+   "redo": 180,
+   "rank": 4,
+   "max": "act",
+   "deps": [
+    "car",
+    "remoteWork"
+   ],
+   "g": "recambio"
+  },
+  {
+   "id": "gasolina.medio",
+   "t": [
+    "fuel",
+    "war",
+    "strike"
+   ],
+   "text": "Reposta al bajar de medio depósito, sin esperar a la reserva.",
+   "why": "Siempre tienes unos 300 km sin haber hecho cola ni almacenado nada peligroso.",
+   "src": "evac",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 45,
+   "redo": 10,
+   "rank": 9,
+   "max": "act",
+   "deps": [
+    "car"
+   ],
+   "g": "deposito"
+  },
+  {
+   "id": "gasolina.sin",
+   "t": [
+    "fuel",
+    "strike"
+   ],
+   "text": "Prueba una vez el camino al trabajo sin coche y mide cuánto tardas.",
+   "why": "El día que no haya gasolina sabrás si puedes o si hay que pactar otra cosa.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 365,
+   "rank": 6,
+   "max": "act",
+   "deps": [
+    "car"
+   ],
+   "g": "sincoche"
+  },
+  {
+   "id": "gasolina.compartir",
+   "t": [
+    "fuel",
+    "transport",
+    "strike"
+   ],
+   "text": "Queda con un compañero o vecino para compartir coche.",
+   "why": "La mitad de gasto y dos conductores si uno falla.",
+   "src": "propio",
+   "u": "week",
+   "tier": "act",
+   "reach": 1,
+   "days": 21,
+   "redo": 30,
+   "rank": 5,
+   "deps": [
+    "car",
+    "publicTransport"
+   ],
+   "g": "compartir"
+  },
+  {
+   "id": "gasolina.factura",
+   "t": [
+    "fuel",
+    "heating"
+   ],
+   "text": "Mira si tu contrato de energía es fijo o variable y cuándo acaba.",
+   "why": "Lo que hoy sube en el mercado llega a una factura variable en uno a tres meses.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 45,
+   "redo": 180,
+   "rank": 5,
+   "max": "act",
+   "g": "contrato"
+  },
+  {
+   "id": "gas.habitacion",
+   "t": [
+    "heating",
+    "cold"
+   ],
+   "text": "Elige la habitación que calentarás si hay que ahorrar: pequeña, con sol y pocas paredes a la calle.",
+   "why": "Calentar una bien gasta menos que toda la casa a medias.",
+   "src": "suecia",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 60,
+   "redo": 365,
+   "rank": 6,
+   "max": "act",
+   "g": "habitacion"
+  },
+  {
+   "id": "gas.18",
+   "t": [
+    "heating",
+    "cold"
+   ],
+   "text": "Mantén al menos 18 grados donde paséis más rato, algo más con mayores.",
+   "why": "Por debajo suben los problemas de corazón y de pulmón. Ahorra en los cuartos vacíos.",
+   "src": "oms_inv",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 45,
+   "redo": 30,
+   "rank": 6,
+   "max": "act",
+   "g": "18"
+  },
+  {
+   "id": "gas.rendijas",
+   "t": [
+    "heating",
+    "cold"
+   ],
+   "text": "Tapa rendijas y baja persianas al anochecer.",
+   "why": "Es el calor más barato: el que no se va.",
+   "src": "suecia",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 180,
+   "rank": 5,
+   "max": "act",
+   "g": "rendijas"
+  },
+  {
+   "id": "gas.revision",
+   "t": [
+    "heating"
+   ],
+   "text": "Pide la revisión de la caldera o la estufa antes de los días fríos.",
+   "why": "Una caldera mal quemada gasta más y suelta monóxido.",
+   "src": "oms_inv",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 365,
+   "rank": 6,
+   "max": "prepare",
+   "deps": [
+    "gasHeating"
+   ],
+   "g": "caldera"
+  },
+  {
+   "id": "agua.hervir",
+   "t": [
+    "water"
+   ],
+   "text": "Hierve el agua un minuto si avisan de que no es segura; si está turbia, cuélala antes.",
+   "why": "Mata lo que da diarrea. No quita productos químicos: si es por eso, solo embotellada.",
+   "src": "cdc_agua",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 7,
+   "redo": 3,
+   "rank": 9,
+   "g": "hervir"
+  },
+  {
+   "id": "agua.quimica",
+   "t": [
+    "water",
+    "chemical"
+   ],
+   "text": "No bebas, cocines ni hiervas agua con productos químicos: usa embotellada.",
+   "why": "Al hervirla se evapora el agua y lo malo queda más concentrado.",
+   "src": "cdc_agua",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 7,
+   "redo": 3,
+   "rank": 6,
+   "g": "quimica",
+   "only": [
+    "vertido",
+    "agua",
+    "pfas"
+   ]
+  },
+  {
+   "id": "agua.repartir",
+   "t": [
+    "water"
+   ],
+   "text": "Reparte el agua por usos: beber y cocinar primero, lavarse con poca, el váter con la usada.",
+   "why": "Lo que se gasta sin pensar es el baño.",
+   "src": "suecia",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 14,
+   "redo": 5,
+   "rank": 6,
+   "g": "usos"
+  },
+  {
+   "id": "agua.no.racionar",
+   "t": [
+    "water",
+    "heat",
+    "blackout"
+   ],
+   "text": "Bebe lo que te pida el cuerpo y ahorra sudor, no agua: sombra, calma y poca actividad.",
+   "why": "Guardar el agua y deshidratarse es el error clásico de quien se queda sin ella.",
+   "src": "fm",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 10,
+   "redo": 5,
+   "rank": 6,
+   "g": "sudor"
+  },
+  {
+   "id": "agua.lluvia",
+   "t": [
+    "water"
+   ],
+   "text": "Pon un bidón bajo el canalón para plantas, limpieza y váter.",
+   "why": "Te quita del grifo casi todo lo que no es beber.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 90,
+   "redo": 365,
+   "rank": 5,
+   "max": "act",
+   "deps": [
+    "house"
+   ],
+   "g": "lluvia"
+  },
+  {
+   "id": "agua.filtro",
+   "t": [
+    "water"
+   ],
+   "text": "Ten un filtro de los de montaña o pastillas potabilizadoras, y prueba a usarlos.",
+   "why": "Son la reserva para cuando se acaben las garrafas.",
+   "src": "cdc_agua",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 90,
+   "redo": 730,
+   "rank": 5,
+   "max": "prepare",
+   "g": "filtro"
+  },
+  {
+   "id": "guerra.semana",
+   "t": [
+    "war"
+   ],
+   "text": "Comprueba que tu casa aguanta una semana sola: agua, comida, calor, luz, medicinas y radio.",
+   "why": "Lo que más te toca de una escalada no son las bombas: son cortes, precios y colas.",
+   "src": "suecia",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 45,
+   "redo": 60,
+   "rank": 9,
+   "max": "act",
+   "g": "comida"
+  },
+  {
+   "id": "guerra.sotano",
+   "t": [
+    "war"
+   ],
+   "text": "Mira cuál es el sitio más seguro cerca de casa y del trabajo: sótano, túnel o cuarto interior.",
+   "why": "Se busca en cinco minutos hoy, y no hace falta más.",
+   "src": "suecia",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 45,
+   "redo": 365,
+   "rank": 7,
+   "max": "act",
+   "g": "refugio"
+  },
+  {
+   "id": "guerra.alarma",
+   "t": [
+    "war"
+   ],
+   "text": "Baja al sótano o entra en un cuarto interior, lejos de cristales, si suena una alarma aérea.",
+   "why": "Un cuarto bajo y sin ventanas te separa de los cristales y los cascotes.",
+   "src": "suecia",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 3,
+   "rank": 9,
+   "g": "refugio"
+  },
+  {
+   "id": "guerra.dinero",
+   "t": [
+    "war",
+    "money"
+   ],
+   "text": "Reparte los ahorros de emergencia: algo en casa y el resto en más de un banco.",
+   "why": "No es sacar todo: es que una avería o un ataque no te dejen a cero.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 45,
+   "redo": 180,
+   "rank": 6,
+   "max": "act",
+   "g": "efectivo"
+  },
+  {
+   "id": "guerra.familia",
+   "t": [
+    "war",
+    "travel",
+    "terror"
+   ],
+   "text": "Habla con tu familia de fuera: papeles al día y a dónde irían si hiciera falta.",
+   "why": "Con pasaporte caducado y las fronteras llenas, la decisión la toman otros.",
+   "src": "viaje",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 60,
+   "rank": 8,
+   "max": "act",
+   "deps": [
+    "familyAbroad"
+   ],
+   "g": "familia"
+  },
+  {
+   "id": "guerra.papeles",
+   "t": [
+    "war",
+    "travel"
+   ],
+   "text": "Mira cuándo caducan pasaportes y carnés de todos en casa.",
+   "why": "Renovar tarda semanas, y más si a todos les entra prisa.",
+   "src": "viaje",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 60,
+   "redo": 180,
+   "rank": 5,
+   "max": "act",
+   "g": "pasaporte"
+  },
+  {
+   "id": "guerra.noticias",
+   "t": [
+    "war"
+   ],
+   "text": "Mira las noticias dos veces al día, a horas fijas, y nada más.",
+   "why": "Seguirlo al minuto no te da más control y sí peor sueño. Si algo cambia, Centinela te avisa.",
+   "src": "propio",
+   "u": "calm",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 7,
+   "rank": 4,
+   "max": "act",
+   "g": "noticias"
+  },
+  {
+   "id": "guerra.no.grabes",
+   "t": [
+    "war",
+    "sabotage"
+   ],
+   "text": "No publiques fotos de convoyes, defensas ni daños.",
+   "why": "Le dicen a quien ataca dónde acertó y dónde estás tú.",
+   "src": "propio",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 21,
+   "redo": 14,
+   "rank": 5,
+   "g": "fotos"
+  },
+  {
+   "id": "guerra.ninos",
+   "t": [
+    "war",
+    "terror"
+   ],
+   "text": "Pregunta a los niños qué han oído y corrige solo eso, sin vídeos delante.",
+   "why": "Se imaginan algo peor que lo que pasa.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 21,
+   "redo": 14,
+   "rank": 3,
+   "max": "act",
+   "deps": [
+    "children"
+   ],
+   "g": "ninos"
+  },
+  {
+   "id": "sabotaje.paquete",
+   "t": [
+    "sabotage"
+   ],
+   "text": "No toques paquetes, bolsas o drones sin dueño: aléjate y avisa.",
+   "why": "Reconocerlos no es cosa tuya; la distancia, sí.",
+   "src": "propio",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 14,
+   "redo": 14,
+   "rank": 8,
+   "g": "paquete"
+  },
+  {
+   "id": "sabotaje.rutas",
+   "t": [
+    "sabotage",
+    "transport"
+   ],
+   "text": "Ten una ruta de vuelta a casa que no dependa del tren ni del metro.",
+   "why": "Un cable cortado para una línea entera durante horas.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 180,
+   "rank": 8,
+   "max": "act",
+   "deps": [
+    "publicTransport"
+   ],
+   "g": "ruta"
+  },
+  {
+   "id": "sabotaje.normal",
+   "t": [
+    "sabotage"
+   ],
+   "text": "Sigue con tu rutina: el riesgo para ti son los cortes, no el ataque.",
+   "why": "Los objetivos son vías, almacenes y cables. Prepárate para quedarte sin servicio unas horas.",
+   "src": "propio",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 30,
+   "redo": 30,
+   "rank": 5,
+   "max": "prepare",
+   "g": "normal"
+  },
+  {
+   "id": "atentado.corre",
+   "t": [
+    "terror"
+   ],
+   "text": "Corre si puedes; si no, escóndete tras una pared sólida, en silencio; llama al 112 a salvo.",
+   "why": "Los segundos que se pierden son los de recoger cosas o grabar.",
+   "src": "uk_rht",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 3,
+   "rank": 9,
+   "g": "corre"
+  },
+  {
+   "id": "atentado.zona",
+   "t": [
+    "terror"
+   ],
+   "text": "No vayas a la zona ni a buscar a nadie: escribe y espera respuesta.",
+   "why": "Estorbas el paso de ambulancias y puede haber un segundo ataque.",
+   "src": "propio",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 3,
+   "rank": 8,
+   "g": "zona"
+  },
+  {
+   "id": "atentado.salidas",
+   "t": [
+    "terror"
+   ],
+   "text": "Localiza dos salidas al entrar en un sitio lleno.",
+   "why": "Todo el mundo huye por donde entró; la otra puerta queda libre.",
+   "src": "propio",
+   "u": "calm",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 14,
+   "redo": 30,
+   "rank": 5,
+   "max": "act",
+   "g": "salidas"
+  },
+  {
+   "id": "atentado.dia",
+   "t": [
+    "terror"
+   ],
+   "text": "Haz tu día normal, con el móvil cargado y los tuyos sabiendo dónde estás.",
+   "why": "El riesgo de una persona concreta sigue siendo muy pequeño.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 7,
+   "redo": 7,
+   "rank": 4,
+   "max": "act",
+   "g": "normal"
+  },
+  {
+   "id": "disturbio.rodea",
+   "t": [
+    "unrest"
+   ],
+   "text": "Rodea la zona y cambia la hora de tus recados; mira por dónde pasa la marcha.",
+   "why": "Lo peor pasa al final, cuando se disuelve y ya es de noche.",
+   "src": "gb_crisis",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 8,
+   "max": "act",
+   "g": "rodea"
+  },
+  {
+   "id": "disturbio.sal",
+   "t": [
+    "unrest"
+   ],
+   "text": "Camina hacia un lado si te pilla dentro, no a contracorriente, y sal por la primera calle.",
+   "why": "Correr atrae a los dos bandos; ir de frente te atrapa.",
+   "src": "propio",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 2,
+   "rank": 8,
+   "g": "sal"
+  },
+  {
+   "id": "disturbio.coche",
+   "t": [
+    "unrest"
+   ],
+   "text": "Mueve el coche a otra calle antes de que empiece.",
+   "why": "Los coches y los contenedores son lo primero que arde.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 6,
+   "max": "act",
+   "deps": [
+    "car"
+   ],
+   "g": "coche"
+  },
+  {
+   "id": "disturbio.compra",
+   "t": [
+    "unrest",
+    "strike"
+   ],
+   "text": "Haz la compra y saca dinero un día antes.",
+   "why": "Ese día cierran tiendas y cajeros de la zona.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 4,
+   "redo": 5,
+   "rank": 5,
+   "max": "act",
+   "g": "antes"
+  },
+  {
+   "id": "huelga.mira",
+   "t": [
+    "strike",
+    "transport"
+   ],
+   "text": "Mira la víspera qué trenes salen: publican el horario reducido un día antes.",
+   "why": "Ir a la estación a ver qué hay es perder la mañana.",
+   "src": "sncb",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 4,
+   "redo": 2,
+   "rank": 8,
+   "max": "act",
+   "g": "horario"
+  },
+  {
+   "id": "huelga.trabajo",
+   "t": [
+    "strike"
+   ],
+   "text": "Acuerda hoy con el trabajo si vas, a qué hora o si lo haces desde casa.",
+   "why": "Avisado antes, nadie te lo discute.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 5,
+   "redo": 5,
+   "rank": 6,
+   "max": "act",
+   "g": "pacto"
+  },
+  {
+   "id": "huelga.cole",
+   "t": [
+    "strike"
+   ],
+   "text": "Pregunta al colegio si abre y ten a alguien pensado para los niños.",
+   "why": "Avisan el día antes, y a esa hora todos buscan canguro.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 5,
+   "redo": 5,
+   "rank": 7,
+   "max": "act",
+   "deps": [
+    "children"
+   ],
+   "g": "cuidado"
+  },
+  {
+   "id": "huelga.vuelo",
+   "t": [
+    "strike",
+    "transport"
+   ],
+   "text": "Mira el estado de tu vuelo en la app de la compañía y no factures maletas.",
+   "why": "Con cancelaciones, quien lleva solo equipaje de mano se recoloca antes.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 5,
+   "redo": 3,
+   "rank": 5,
+   "max": "act",
+   "g": "vuelo",
+   "only": [
+    "vuel",
+    "aére",
+    "aeropuerto",
+    "nacional",
+    "general"
+   ]
+  },
+  {
+   "id": "huelga.medicinas",
+   "t": [
+    "strike"
+   ],
+   "text": "Recoge antes las medicinas y mueve la cita que caiga ese día.",
+   "why": "Farmacias y consultas pueden abrir a medias.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 5,
+   "redo": 5,
+   "rank": 6,
+   "max": "act",
+   "deps": [
+    "medication",
+    "elderly"
+   ],
+   "g": "reserva"
+  },
+  {
+   "id": "transporte.alt",
+   "t": [
+    "transport"
+   ],
+   "text": "Decide hasta qué hora esperas y qué haces después: bici, compartir coche o dormir fuera.",
+   "why": "Con un límite puesto dejas de esperar un tren que no viene.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 4,
+   "redo": 5,
+   "rank": 6,
+   "max": "act",
+   "g": "limite"
+  },
+  {
+   "id": "transporte.kit",
+   "t": [
+    "transport",
+    "sabotage",
+    "storm"
+   ],
+   "text": "Lleva agua, batería, abrigo y zapato cómodo cuando salgas lejos.",
+   "why": "Si paran un tren entre estaciones, son dos o tres horas ahí.",
+   "src": "propio",
+   "u": "calm",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 30,
+   "rank": 4,
+   "max": "act",
+   "deps": [
+    "publicTransport"
+   ],
+   "g": "kitviaje"
+  },
+  {
+   "id": "viaje.consejo",
+   "t": [
+    "travel"
+   ],
+   "text": "Lee el consejo de viaje oficial de tu país y el de otro más, y compara.",
+   "why": "Cada gobierno tiene sus motivos: si los dos dicen que no vayas, no vayas.",
+   "src": "viaje",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 30,
+   "redo": 7,
+   "rank": 9,
+   "max": "act",
+   "g": "consejo"
+  },
+  {
+   "id": "viaje.registro",
+   "t": [
+    "travel"
+   ],
+   "text": "Apunta el viaje en Travellers Online.",
+   "why": "Es la lista que usa la embajada para saber que estás allí.",
+   "src": "viaje",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 30,
+   "rank": 7,
+   "max": "act",
+   "g": "registro"
+  },
+  {
+   "id": "viaje.salida",
+   "t": [
+    "travel"
+   ],
+   "text": "Decide ya qué señal te haría volver y ten billete cambiable.",
+   "why": "La gente se queda tarde porque nunca fijó el límite. Los vuelos se acaban antes que el peligro.",
+   "src": "gb_crisis",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 21,
+   "redo": 30,
+   "rank": 8,
+   "max": "act",
+   "g": "salida"
+  },
+  {
+   "id": "viaje.sal",
+   "t": [
+    "travel"
+   ],
+   "text": "Sal mientras haya vuelos comerciales; no esperes una evacuación.",
+   "why": "Las evacuaciones son pocas, lentas y sin sitio para todos.",
+   "src": "gb_crisis",
+   "u": "now",
+   "tier": "act",
+   "reach": 1,
+   "days": 7,
+   "redo": 7,
+   "rank": 9,
+   "g": "salida"
+  },
+  {
+   "id": "viaje.dinero",
+   "t": [
+    "travel"
+   ],
+   "text": "Lleva dólares o euros en efectivo y los teléfonos apuntados en papel.",
+   "why": "En una crisis fallan primero las tarjetas y la red.",
+   "src": "viaje",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 60,
+   "rank": 5,
+   "max": "act",
+   "g": "dineroviaje"
+  },
+  {
+   "id": "nuclear.lejos",
+   "t": [
+    "nuclear"
+   ],
+   "text": "No hagas nada especial por ahora: Centinela mira las estaciones de radiación.",
+   "why": "A esta distancia, lo que decide es el viento de varios días, y daría tiempo a avisar.",
+   "src": "propio",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 21,
+   "redo": 30,
+   "rank": 6,
+   "max": "watch",
+   "g": "normal"
+  },
+  {
+   "id": "nuclear.entra",
+   "t": [
+    "nuclear"
+   ],
+   "text": "Entra ya en un edificio, a la parte de dentro o al sótano, y quédate.",
+   "why": "Las paredes paran casi todo. Correr al coche te deja sin ellas en el peor momento.",
+   "src": "cdc_rad",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 9,
+   "g": "entra"
+  },
+  {
+   "id": "nuclear.cierra",
+   "t": [
+    "nuclear",
+    "chemical"
+   ],
+   "text": "Cierra puertas y ventanas y apaga ventilación, extractor y aire acondicionado.",
+   "why": "Cuanto menos aire entre de fuera, menos respiras.",
+   "src": "cc_ref",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 8,
+   "g": "cierra"
+  },
+  {
+   "id": "nuclear.ropa",
+   "t": [
+    "nuclear"
+   ],
+   "text": "Quítate la ropa de fuera en la puerta, métela en una bolsa y dúchate.",
+   "why": "Casi todo el polvo se queda en la ropa y el pelo.",
+   "src": "cdc_rad",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 7,
+   "g": "ropafuera"
+  },
+  {
+   "id": "nuclear.yodo",
+   "t": [
+    "nuclear"
+   ],
+   "text": "Recoge gratis el yodo en la farmacia si hay menores o embarazadas, o vives cerca de una central.",
+   "why": "Hay que tenerlo antes. No protege de todo: solo la tiroides, y solo a tiempo.",
+   "src": "yodo",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 90,
+   "redo": 1460,
+   "rank": 8,
+   "max": "prepare",
+   "g": "yodo"
+  },
+  {
+   "id": "nuclear.yodo.no",
+   "t": [
+    "nuclear"
+   ],
+   "text": "No tomes yodo hasta que lo pidan las autoridades sanitarias.",
+   "why": "Tomado antes de hora no protege y puede sentar mal.",
+   "src": "yodo",
+   "u": "now",
+   "tier": "act",
+   "reach": 1,
+   "days": 7,
+   "redo": 7,
+   "rank": 7,
+   "g": "yodo"
+  },
+  {
+   "id": "nuclear.huerto",
+   "t": [
+    "nuclear"
+   ],
+   "text": "No comas nada del huerto ni leche de la zona hasta que haya medidas.",
+   "why": "Lo que cae del aire se queda en hojas y pasto; lo envasado de antes vale.",
+   "src": "cc_nuclear",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 21,
+   "redo": 7,
+   "rank": 5,
+   "deps": [
+    "house"
+   ],
+   "g": "huerto"
+  },
+  {
+   "id": "nuclear.cole",
+   "t": [
+    "nuclear",
+    "chemical"
+   ],
+   "text": "No salgas a por los niños: el colegio los mete dentro y te avisará.",
+   "why": "El riesgo está en la calle, y ellos ya están a cubierto.",
+   "src": "cc_nuclear",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 2,
+   "rank": 8,
+   "deps": [
+    "children"
+   ],
+   "g": "cole"
+  },
+  {
+   "id": "nuclear.mascota",
+   "t": [
+    "nuclear",
+    "chemical",
+    "wildfire"
+   ],
+   "text": "Mete a la mascota en casa y límpiale patas y pelo antes de que ande por dentro.",
+   "why": "Trae en el pelo lo mismo que tú en la ropa.",
+   "src": "cr_masc",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 4,
+   "deps": [
+    "pet"
+   ],
+   "g": "mascota"
+  },
+  {
+   "id": "quimica.entra",
+   "t": [
+    "chemical"
+   ],
+   "text": "Entra en el edificio más cercano y quédate en un cuarto interior de la planta baja, sin ventanas.",
+   "why": "El sótano no: muchos gases pesan más que el aire y se acumulan abajo.",
+   "src": "cc_ref",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 1,
+   "rank": 9,
+   "g": "entra"
+  },
+  {
+   "id": "quimica.ropa",
+   "t": [
+    "chemical"
+   ],
+   "text": "Quítate la ropa y dúchate enseguida si te ha caído algo encima o te pica la piel.",
+   "why": "Cuanto antes, menos daño: los primeros diez minutos son los que más cuentan.",
+   "src": "cdc_quim",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 1,
+   "rank": 6,
+   "g": "ropafuera"
+  },
+  {
+   "id": "quimica.rendijas",
+   "t": [
+    "chemical"
+   ],
+   "text": "Tapa con toallas mojadas las rendijas de puertas y ventanas.",
+   "why": "La nube suele pasar en horas; basta con que entre menos.",
+   "src": "propio",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 1,
+   "rank": 5,
+   "g": "toallas"
+  },
+  {
+   "id": "quimica.viento",
+   "t": [
+    "chemical"
+   ],
+   "text": "Aléjate con el viento de cara si estás en la calle, y de lado si la nube está en medio.",
+   "why": "La nube va a favor del viento: huir con él es ir con ella.",
+   "src": "cdc_quim",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 1,
+   "rank": 7,
+   "g": "viento"
+  },
+  {
+   "id": "quimica.ventila",
+   "t": [
+    "chemical"
+   ],
+   "text": "Ventila a fondo cuando den el aviso por terminado.",
+   "why": "Al final queda más gas dentro que fuera.",
+   "src": "propio",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 1,
+   "rank": 3,
+   "g": "despues"
+  },
+  {
+   "id": "quimica.plan",
+   "t": [
+    "chemical"
+   ],
+   "text": "Mira si vives cerca de una industria de riesgo y qué dice su plan.",
+   "why": "Los planes son públicos y dicen a qué distancia y cómo te avisarían.",
+   "src": "propio",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 2,
+   "days": 90,
+   "redo": 730,
+   "rank": 6,
+   "max": "prepare",
+   "g": "industria"
+  },
+  {
+   "id": "riada.sube",
+   "t": [
+    "flood"
+   ],
+   "text": "Sube a un sitio alto ahora; no bajes al sótano ni al garaje.",
+   "why": "El agua entra de golpe y la puerta ya no se abre. En los sótanos es donde más se muere.",
+   "src": "cr_agua",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 1,
+   "rank": 9,
+   "g": "sube"
+  },
+  {
+   "id": "riada.coche",
+   "t": [
+    "flood"
+   ],
+   "text": "No cruces agua a pie ni en coche: da la vuelta.",
+   "why": "Con 15 cm te tira y con 30 se lleva el coche.",
+   "src": "cr_agua",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 1,
+   "rank": 9,
+   "g": "cruza"
+  },
+  {
+   "id": "riada.corta",
+   "t": [
+    "flood"
+   ],
+   "text": "Corta luz y gas si puedes llegar sin pisar agua.",
+   "why": "Agua y corriente en el mismo suelo es lo que no se ve venir.",
+   "src": "cr_agua",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 1,
+   "rank": 7,
+   "deps": [
+    "house"
+   ],
+   "g": "corta"
+  },
+  {
+   "id": "riada.sube.cosas",
+   "t": [
+    "flood"
+   ],
+   "text": "Sube a otra planta papeles, medicinas, aparatos y productos químicos.",
+   "why": "Lo que se moja no se recupera, y lo tóxico acaba en tu suelo.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 4,
+   "redo": 5,
+   "rank": 7,
+   "max": "act",
+   "deps": [
+    "house"
+   ],
+   "g": "cosas"
+  },
+  {
+   "id": "riada.coche.alto",
+   "t": [
+    "flood"
+   ],
+   "text": "Aparca en alto, lejos del río y fuera del garaje.",
+   "why": "Se hace en diez minutos la víspera y nunca con el agua en la calle.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 3,
+   "redo": 3,
+   "rank": 6,
+   "max": "prepare",
+   "deps": [
+    "car"
+   ],
+   "g": "aparca"
+  },
+  {
+   "id": "riada.no.esperes",
+   "t": [
+    "flood"
+   ],
+   "text": "Vete antes si vives junto al río y el agua sube, aunque no haya llegado la orden.",
+   "why": "En 2021, en Valonia, muchas órdenes de evacuar llegaron tarde.",
+   "src": "cr_agua",
+   "u": "now",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 6,
+   "max": "act",
+   "deps": [
+    "house"
+   ],
+   "g": "vete"
+  },
+  {
+   "id": "riada.despues",
+   "t": [
+    "flood"
+   ],
+   "text": "Limpia con botas, guantes y mascarilla, y seca la casa en dos días.",
+   "why": "El barro lleva aguas fecales, y el moho empieza a los dos días.",
+   "src": "cr_agua",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 14,
+   "redo": 7,
+   "rank": 4,
+   "g": "despues",
+   "only": [
+    "barro",
+    "retira",
+    "baja el agua",
+    "tras la"
+   ]
+  },
+  {
+   "id": "riada.seguro",
+   "t": [
+    "flood",
+    "storm"
+   ],
+   "text": "Haz fotos de cada habitación y mira qué cubre tu seguro.",
+   "why": "Después, sin fotos de antes, discutes de memoria.",
+   "src": "propio",
+   "u": "week",
+   "tier": "watch",
+   "reach": 2,
+   "days": 60,
+   "redo": 365,
+   "rank": 5,
+   "max": "prepare",
+   "deps": [
+    "house"
+   ],
+   "g": "seguro"
+  },
+  {
+   "id": "viento.dentro",
+   "t": [
+    "storm"
+   ],
+   "text": "Quédate dentro y lejos de ventanas hasta que baje el viento.",
+   "why": "Casi todos los muertos de un temporal son por árboles y cosas que vuelan.",
+   "src": "cr_tormenta",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 2,
+   "redo": 1,
+   "rank": 9,
+   "g": "dentro"
+  },
+  {
+   "id": "viento.recoge",
+   "t": [
+    "storm"
+   ],
+   "text": "Mete o ata lo que haya en balcón y jardín.",
+   "why": "Una maceta desde un tercero mata.",
+   "src": "cr_tormenta",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 8,
+   "max": "prepare",
+   "g": "recoge"
+  },
+  {
+   "id": "viento.bosque",
+   "t": [
+    "storm"
+   ],
+   "text": "No pases por parques ni bosques, tampoco al día siguiente.",
+   "why": "Las ramas partidas caen horas después.",
+   "src": "cr_tormenta",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 6,
+   "max": "act",
+   "g": "arboles"
+  },
+  {
+   "id": "viento.viaje",
+   "t": [
+    "storm"
+   ],
+   "text": "Adelanta o aplaza el viaje: ese rato no habrá trenes fiables.",
+   "why": "Un árbol en la vía te deja a mitad de camino.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 7,
+   "max": "act",
+   "deps": [
+    "publicTransport",
+    "car"
+   ],
+   "g": "aplaza"
+  },
+  {
+   "id": "viento.cables",
+   "t": [
+    "storm",
+    "blackout"
+   ],
+   "text": "Aléjate de cables caídos y avisa; no los muevas.",
+   "why": "Pueden tener corriente aunque no haya luz en la calle.",
+   "src": "cr_agua",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 5,
+   "g": "cables"
+  },
+  {
+   "id": "calor.casa",
+   "t": [
+    "heat"
+   ],
+   "text": "Cierra persianas y ventanas de día y abre de noche, cuando fuera esté más fresco.",
+   "why": "La casa se enfría de madrugada y guarda ese fresco hasta la tarde.",
+   "src": "oms_calor",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 7,
+   "redo": 3,
+   "rank": 8,
+   "max": "act",
+   "g": "persianas"
+  },
+  {
+   "id": "calor.bebe",
+   "t": [
+    "heat"
+   ],
+   "text": "Bebe un vaso de agua cada hora, sin esperar a tener sed.",
+   "why": "Con calor la sed llega tarde. Si te han limitado los líquidos, pregunta a tu médico.",
+   "src": "oms_calor",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 1,
+   "rank": 7,
+   "g": "bebe"
+  },
+  {
+   "id": "calor.mayor",
+   "t": [
+    "heat"
+   ],
+   "text": "Llama o pásate dos veces al día por quien viva solo o tenga más de 65.",
+   "why": "Mueren en casa, sin quejarse. Preguntar si ha bebido y tocar la piel basta.",
+   "src": "oms_calor",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 1,
+   "rank": 9,
+   "g": "mayores"
+  },
+  {
+   "id": "calor.fresco",
+   "t": [
+    "heat"
+   ],
+   "text": "Pasa dos o tres horas al día en un sitio fresco: biblioteca, súper, iglesia.",
+   "why": "Un rato de fresco al día le da al cuerpo tiempo de recuperarse.",
+   "src": "oms_hoja",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 1,
+   "rank": 6,
+   "g": "fresco"
+  },
+  {
+   "id": "calor.ventilador",
+   "t": [
+    "heat"
+   ],
+   "text": "Moja la piel y no te fíes solo del ventilador si dentro hay más de 35 grados.",
+   "why": "A esa temperatura mueve aire caliente y ya no enfría.",
+   "src": "oms_calor",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 3,
+   "rank": 5,
+   "g": "ventilador"
+  },
+  {
+   "id": "calor.coche",
+   "t": [
+    "heat"
+   ],
+   "text": "No dejes a niños ni animales en el coche, ni un minuto.",
+   "why": "Dentro se pasa de calor a peligro en lo que tardas en pagar.",
+   "src": "oms_calor",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 5,
+   "rank": 7,
+   "deps": [
+    "children",
+    "pet"
+   ],
+   "g": "cochecalor"
+  },
+  {
+   "id": "calor.golpe",
+   "t": [
+    "heat"
+   ],
+   "text": "Llama al 112 si alguien está muy caliente y confuso, y enfríalo con agua mientras llegan.",
+   "why": "Puede ser un golpe de calor: es una urgencia y se decide en minutos.",
+   "src": "oms_hoja",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 5,
+   "rank": 8,
+   "g": "golpe"
+  },
+  {
+   "id": "calor.medicina",
+   "t": [
+    "heat"
+   ],
+   "text": "Pregunta a tu médico si alguna de tus medicinas va mal con el calor.",
+   "why": "Algunas hacen perder líquido o quitan la sed. No las dejes por tu cuenta.",
+   "src": "oms_hoja",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 30,
+   "redo": 365,
+   "rank": 6,
+   "max": "act",
+   "deps": [
+    "medication",
+    "elderly"
+   ],
+   "g": "medcalor"
+  },
+  {
+   "id": "calor.sitio",
+   "t": [
+    "heat"
+   ],
+   "text": "Busca ya el sitio fresco más cercano y compra un termómetro para el dormitorio.",
+   "why": "En los pisos altos, la noche a más de 24 grados es lo que agota.",
+   "src": "oms_calor",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 60,
+   "redo": 365,
+   "rank": 6,
+   "max": "prepare",
+   "deps": [
+    "highFloor",
+    "elderly"
+   ],
+   "g": "fresco"
+  },
+  {
+   "id": "frio.capas",
+   "t": [
+    "cold"
+   ],
+   "text": "Ponte varias capas finas, gorro y nada mojado.",
+   "why": "El aire entre capas abriga; la ropa húmeda te roba calor.",
+   "src": "oms_inv",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 7,
+   "redo": 5,
+   "rank": 6,
+   "max": "act",
+   "g": "capas"
+  },
+  {
+   "id": "frio.coche",
+   "t": [
+    "cold"
+   ],
+   "text": "Lleva en el coche manta, agua, comida, pala, linterna y cargador.",
+   "why": "Si la carretera se corta, la noche se pasa ahí.",
+   "src": "cdc_inv",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 30,
+   "redo": 60,
+   "rank": 8,
+   "max": "act",
+   "deps": [
+    "car"
+   ],
+   "g": "kitcoche"
+  },
+  {
+   "id": "frio.atrapado",
+   "t": [
+    "cold"
+   ],
+   "text": "Quédate en el coche si te atrapa la nieve; motor a ratos y tubo de escape despejado.",
+   "why": "Se te ve mejor y abriga. Con el escape tapado, el humo entra dentro.",
+   "src": "cdc_inv",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 4,
+   "redo": 5,
+   "rank": 7,
+   "deps": [
+    "car"
+   ],
+   "g": "atrapado"
+  },
+  {
+   "id": "frio.tuberias",
+   "t": [
+    "cold"
+   ],
+   "text": "Deja gotear un grifo y abre el mueble de las tuberías que den a la calle.",
+   "why": "Una tubería helada revienta al descongelarse y te deja sin agua.",
+   "src": "cdc_inv",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 7,
+   "redo": 5,
+   "rank": 6,
+   "max": "act",
+   "deps": [
+    "house"
+   ],
+   "g": "tuberias"
+  },
+  {
+   "id": "frio.senal",
+   "t": [
+    "cold"
+   ],
+   "text": "Abriga, seca y pide ayuda si alguien tiembla sin parar, habla raro o deja de temblar.",
+   "why": "Dejar de temblar es peor, no mejor. Nada de alcohol ni friegas.",
+   "src": "cdc_inv",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 7,
+   "redo": 5,
+   "rank": 6,
+   "g": "hipotermia"
+  },
+  {
+   "id": "frio.hielo",
+   "t": [
+    "cold"
+   ],
+   "text": "Echa sal o arena en tu entrada y sal con calzado que agarre.",
+   "why": "Con hielo, lo que llena urgencias son muñecas y caderas.",
+   "src": "cdc_inv",
+   "u": "today",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 2,
+   "rank": 5,
+   "deps": [
+    "elderly",
+    "house"
+   ],
+   "g": "hielo"
+  },
+  {
+   "id": "humo.dentro",
+   "t": [
+    "wildfire"
+   ],
+   "text": "Quédate dentro con ventanas cerradas y una habitación limpia para todos.",
+   "why": "El humo hace daño aunque el fuego esté lejos.",
+   "src": "epa",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 5,
+   "redo": 2,
+   "rank": 8,
+   "g": "dentro"
+  },
+  {
+   "id": "humo.vacaciones",
+   "t": [
+    "wildfire"
+   ],
+   "text": "Mira el riesgo de incendio de tu destino y por qué dos carreteras saldrías.",
+   "why": "Los atrapados suelen ser quienes solo conocían una salida.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 14,
+   "rank": 7,
+   "max": "act",
+   "g": "dossalidas",
+   "only": [
+    "españa",
+    "portugal",
+    "francia",
+    "italia",
+    "grecia",
+    "vacacion",
+    "veran"
+   ]
+  },
+  {
+   "id": "humo.vete",
+   "t": [
+    "wildfire"
+   ],
+   "text": "Vete en cuanto lo pidan, por la ruta que digan y con las ventanillas cerradas.",
+   "why": "El fuego corre más que un coche en caravana.",
+   "src": "epa",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 2,
+   "rank": 8,
+   "g": "vete"
+  },
+  {
+   "id": "terremoto.quieto",
+   "t": [
+    "quake"
+   ],
+   "text": "Agáchate bajo una mesa y agárrate hasta que pare; no salgas corriendo.",
+   "why": "Lo que hiere es lo que cae al salir: cornisas, cristales, tejas.",
+   "src": "usgs",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 3,
+   "rank": 9,
+   "g": "quieto"
+  },
+  {
+   "id": "terremoto.gas",
+   "t": [
+    "quake"
+   ],
+   "text": "Revisa olor a gas y grietas antes de encender nada.",
+   "why": "La réplica o la chispa hacen más daño que el primer temblor.",
+   "src": "usgs",
+   "u": "now",
+   "tier": "act",
+   "reach": 2,
+   "days": 3,
+   "redo": 3,
+   "rank": 7,
+   "g": "gas"
+  },
+  {
+   "id": "terremoto.mueble",
+   "t": [
+    "quake"
+   ],
+   "text": "Atornilla a la pared estanterías altas y quita lo pesado de encima de la cama.",
+   "why": "En Bélgica son raros y casi siempre pequeños: esto basta.",
+   "src": "usgs",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 2,
+   "days": 90,
+   "redo": 1825,
+   "rank": 5,
+   "max": "prepare",
+   "deps": [
+    "children",
+    "house"
+   ],
+   "g": "muebles"
+  },
+  {
+   "id": "terremoto.familia",
+   "t": [
+    "quake"
+   ],
+   "text": "Escribe a tu gente de allí y espera: no llames sin parar.",
+   "why": "Las redes se saturan justo cuando más se necesitan.",
+   "src": "fcc",
+   "u": "today",
+   "tier": "act",
+   "reach": 1,
+   "days": 4,
+   "redo": 2,
+   "rank": 7,
+   "deps": [
+    "familyAbroad"
+   ],
+   "g": "familia"
+  },
+  {
+   "id": "volcan.vuelo",
+   "t": [
+    "quake",
+    "transport"
+   ],
+   "text": "Pregunta a la aerolínea antes de ir al aeropuerto si la ceniza va hacia tu ruta.",
+   "why": "La ceniza cierra cielos enteros varios días y a mucha distancia.",
+   "src": "propio",
+   "u": "today",
+   "tier": "act",
+   "reach": 1,
+   "days": 6,
+   "redo": 3,
+   "rank": 3,
+   "g": "vuelo",
+   "only": [
+    "volc",
+    "ceniza"
+   ]
+  },
+  {
+   "id": "gps.mapa",
+   "t": [
+    "gnss",
+    "space"
+   ],
+   "text": "Mira la ruta antes de salir y descárgala; no te fíes solo del puntito.",
+   "why": "Con interferencias, el móvil puede situarte a kilómetros sin avisar.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 30,
+   "redo": 90,
+   "rank": 7,
+   "max": "act",
+   "g": "descarga"
+  },
+  {
+   "id": "gps.vuelo",
+   "t": [
+    "gnss"
+   ],
+   "text": "Cuenta con retrasos en vuelos hacia esa zona, no con peligro.",
+   "why": "Los aviones tienen otras formas de orientarse; lo que hacen es desviarse.",
+   "src": "viaje",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 30,
+   "redo": 30,
+   "rank": 6,
+   "max": "act",
+   "g": "vuelo"
+  },
+  {
+   "id": "sol.nada",
+   "t": [
+    "space"
+   ],
+   "text": "No cambies nada: lo normal son auroras y algún fallo corto de radio o GPS.",
+   "why": "Hay decenas de días así en cada ciclo solar y la gente no lo nota.",
+   "src": "noaa",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 4,
+   "redo": 14,
+   "rank": 7,
+   "max": "prepare",
+   "g": "normal"
+  },
+  {
+   "id": "sol.extrema",
+   "t": [
+    "space"
+   ],
+   "text": "Carga baterías, llena agua y ten la radio a mano estas 48 horas.",
+   "why": "Una tormenta extrema puede tirar partes de la red. El aviso llega con uno o dos días.",
+   "src": "propio",
+   "u": "today",
+   "tier": "act",
+   "reach": 1,
+   "days": 3,
+   "redo": 5,
+   "rank": 9,
+   "g": "cargar"
+  },
+  {
+   "id": "dinero.garantia",
+   "t": [
+    "money",
+    "payments"
+   ],
+   "text": "Comprueba que no tienes más de 100.000 euros en un mismo banco.",
+   "why": "Hasta ahí responde el fondo de garantía, por persona y banco.",
+   "src": "garantia",
+   "u": "week",
+   "tier": "watch",
+   "reach": 1,
+   "days": 60,
+   "redo": 365,
+   "rank": 7,
+   "max": "act",
+   "g": "garantia"
+  },
+  {
+   "id": "dinero.colchon",
+   "t": [
+    "money"
+   ],
+   "text": "Aparta un colchón de gastos básicos de tres meses, aunque sea poco a poco.",
+   "why": "Lo que te salva de una crisis es no tener que decidir con prisa.",
+   "src": "propio",
+   "u": "calm",
+   "tier": "watch",
+   "reach": 1,
+   "days": 90,
+   "redo": 180,
+   "rank": 6,
+   "max": "act",
+   "g": "colchon"
+  },
+  {
+   "id": "dinero.variable",
+   "t": [
+    "money"
+   ],
+   "text": "Pide al banco qué pasaría con tu cuota si suben los tipos dos puntos.",
+   "why": "Con el número delante decides con calma si te conviene cambiar.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 45,
+   "redo": 180,
+   "rank": 8,
+   "max": "act",
+   "deps": [
+    "variableDebt"
+   ],
+   "g": "cuota"
+  },
+  {
+   "id": "dinero.no.vendas",
+   "t": [
+    "money"
+   ],
+   "text": "No tomes decisiones grandes con tu dinero la misma semana del susto.",
+   "why": "Esta app no da consejos de inversión: solo que con miedo se decide mal.",
+   "src": "propio",
+   "u": "today",
+   "tier": "act",
+   "reach": 0,
+   "days": 14,
+   "redo": 30,
+   "rank": 7,
+   "g": "decidir",
+   "far": true
+  },
+  {
+   "id": "dinero.chollo",
+   "t": [
+    "money",
+    "payments",
+    "cyber"
+   ],
+   "text": "Desconfía de quien ofrezca «poner a salvo» tu dinero.",
+   "why": "Es la estafa que sigue a cada susto bancario. Tu banco nunca te pide moverlo a otra cuenta.",
+   "src": "propio",
+   "u": "today",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 21,
+   "redo": 30,
+   "rank": 6,
+   "max": "act",
+   "g": "chollo"
+  },
+  {
+   "id": "dinero.empleo",
+   "t": [
+    "money"
+   ],
+   "text": "Pon al día el currículum y habla con dos conocidos de tu sector.",
+   "why": "Se hace mejor con trabajo que buscándolo.",
+   "src": "propio",
+   "u": "calm",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 60,
+   "redo": 180,
+   "rank": 5,
+   "max": "act",
+   "deps": [
+    "privateJob"
+   ],
+   "g": "empleo"
+  },
+  {
+   "id": "plan.mascota",
+   "t": [
+    "flood",
+    "wildfire",
+    "war",
+    "nuclear"
+   ],
+   "text": "Ten listos transportín, correa, cartilla y foto de tu mascota, y con quién iría.",
+   "why": "Muchos refugios no admiten animales, y hay gente que se queda por ellos.",
+   "src": "cr_masc",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 60,
+   "redo": 365,
+   "rank": 6,
+   "max": "prepare",
+   "deps": [
+    "pet"
+   ],
+   "g": "mascota"
+  },
+  {
+   "id": "plan.mayores",
+   "t": [
+    "general",
+    "heat",
+    "cold",
+    "blackout",
+    "telecom",
+    "outbreakAir"
+   ],
+   "text": "Acuerda con otra persona quién mira cada día a tus mayores si tú no llegas.",
+   "why": "Un cuidador solo es un punto débil: hacen falta dos.",
+   "src": "propio",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 1,
+   "days": 45,
+   "redo": 180,
+   "rank": 5,
+   "max": "prepare",
+   "deps": [
+    "elderly"
+   ],
+   "g": "mayores"
+  },
+  {
+   "id": "plan.cole",
+   "t": [
+    "war",
+    "terror",
+    "chemical",
+    "nuclear",
+    "blackout"
+   ],
+   "text": "Pregunta al colegio cuál es su plan y quién puede recoger a tus hijos.",
+   "why": "Si no llegas, solo los dejan ir con quien esté apuntado.",
+   "src": "cc_ref",
+   "u": "week",
+   "tier": "prepare",
+   "reach": 2,
+   "days": 60,
+   "redo": 365,
+   "rank": 3,
+   "max": "prepare",
+   "deps": [
+    "children"
+   ],
+   "g": "cole"
+  }
+ ]
+}
