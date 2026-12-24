@@ -120,6 +120,7 @@ void main() {
     test('según memoria, espacio y procesador', () {
       BrainPlan p(int ram, int free, {int cores = 8, bool arm = true}) => BrainPlan.choose(DeviceFacts(ramMb: ram, freeMb: free, cores: cores, arm64: arm));
       expect(p(7300, 60000).writer!.id, BrainPlan.strong);
+      expect(p(5500, 60000).writer, isNull);
       expect(p(3700, 60000).writer, isNull, reason: 'con poca memoria, los análisis salen de reglas');
       expect(p(3700, 60000).models.single.id, BrainPlan.embeddings);
       expect(p(7300, 2500).problem, contains('Falta espacio'));

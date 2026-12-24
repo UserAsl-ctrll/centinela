@@ -80,7 +80,8 @@ class BrainPlan {
   static const embeddings = 'embeddinggemma-270m';
 
   /// Los de 8 GB dicen ~7.300 MB; los de 6 GB, ~5.500; los de 4 GB, ~3.700.
-  static const strongRamMb = 5200;
+  /// Solo en los de 8 GB: en la prueba pidió unos 2,5 GB suyos más el archivo.
+  static const strongRamMb = 6800;
   static const lightRamMb = 2700;
 
   static AiModelSpec _spec(String id) => AiCatalog.byId(id)!;
