@@ -193,7 +193,7 @@ Future<void> _walk(ModuleHost host) async {
   await show('mas', () => Scaffold(body: MoreScreen(host: host, onSearch: ({section}) {})));
   await show('ajustes', () => QuickSettingsScreen(host: host), scroll: const [900]);
   await show('nuclear', () => CbrnScreen(board: b));
-  await show('acierta', () => AccuracyScreen(board: b, bus: bus));
+  await show('acierta', () => AccuracyScreen(board: b));
   await show('prensa', () => Scaffold(body: PressScreen(board: b, bus: bus)));
   await show('salud', () => HealthScreen(host: host), scroll: const [900]);
   unawaited(SosScreen.open(n.context, host));
