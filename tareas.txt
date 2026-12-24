@@ -1,0 +1,2 @@
+  * Recent #0: Task{2c3f8f4 #7 type=home I=com.google.android.apps.nexuslauncher/.NexusLauncherActivity}
+  * Recent #1: Task{7b5a949 #5 type=home A=1000:com.android.settings.FallbackHome}

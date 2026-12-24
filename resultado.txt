@@ -1,0 +1,74 @@
+BIEN  segundo móvil encendido
+== Pantalla de la app
+FALLO primer arranque
+FALLO paso 3, a quién avisar
+FALLO pide el permiso de SMS al configurarlo
+FALLO el contacto del paso 3 queda guardado
+FALLO permiso de SMS concedido
+FALLO SOS de la portada abre el botón de emergencia con el contacto
+== Accesos
+BIEN  los dos widgets están disponibles
+BIEN  acceso directo del icono
+== Cuenta atrás y cancelar (desde el panel rápido)
+BIEN  el panel rápido abre la cuenta atrás
+BIEN  cancelada
+BIEN  cancelar no manda nada
+== Simulacro
+BIEN  simulacro en marcha
+BIEN  el simulacro no abre el teléfono
+BIEN  el simulacro no manda SMS
+BIEN  simulacro terminado
+== Alarma de verdad
+BIEN  en marcha
+FALLO el sistema confirma el SMS
+FALLO el SMS está en enviados
+SIN COMPROBAR el emulador no pasa SMS de uno a otro: tampoco llega uno mandado por el propio Android
+FALLO el mensaje lleva enlace, coordenadas y batería
+BIEN  se abre el teléfono
+BIEN  con el 112 puesto (país visto por GPS, aunque la red virtual sea de Estados Unidos)
+      número: text="112", mCallState=0
+BIEN  sin llamar
+BIEN  servicio en primer plano
+BIEN  se abre una sola vez
+BIEN  la notificación enseña «Estoy bien, parar»
+== Cerrar la app y matar procesos
+BIEN  la app está en recientes
+BIEN  la app ya no está en recientes
+BIEN  sobrevive a quitar la app de recientes
+BIEN  sobrevive a que muera la app
+BIEN  si muere su propio proceso, vuelve solo
+BIEN  y sigue en marcha
+BIEN  al volver no repite el aviso
+== Moverse
+FALLO tras moverse un kilómetro sale otra posición
+== Batería
+FALLO aviso al bajar del 15 %
+FALLO último aviso al 5 %
+== Reiniciar el móvil
+BIEN  tras reiniciar, la alarma sigue
+BIEN  fase activa
+BIEN  con «Permitir siempre», tras reiniciar vuelve a leer la ubicación sin tocar nada
+== Parar
+BIEN  pide confirmar
+BIEN  parada
+FALLO sale «Estoy bien»
+BIEN  el servicio se apaga
+== Sin cobertura
+BIEN  sin contar, empieza al momento
+BIEN  dice que no ha salido y por qué
+      motivo: falta el permiso de SMS
+FALLO sale sola al volver la cobertura
+== Sin contactos y modo discreto
+BIEN  sin contactos también abre el teléfono
+FALLO discreto: manda el SMS
+BIEN  discreto: ni teléfono ni pantalla
+== Móvil bloqueado con PIN
+FALLO bloqueado: manda el SMS
+BIEN  al desbloquear se abre el teléfono
+== Widget en el inicio
+FALLO el widget se instala
+FALLO tocar el widget abre la cuenta atrás
+FALLO y se cancela
+BIEN  nunca ha habido una llamada
+BIEN  sin fallos de la app
+FIN
