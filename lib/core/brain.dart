@@ -199,7 +199,19 @@ class Threat {
     this.firstAt,
     this.updatedAt,
     this.reach = 0,
+    this.noOutlook,
+    this.unconfirmed = false,
+    this.topics = const {},
   });
+
+  /// Por qué no hay porcentaje (null: lo hay, en [outlook]).
+  final String? noOutlook;
+
+  /// Lo propone la inteligencia y aún no lo respaldan dos orígenes.
+  final bool unconfirmed;
+
+  /// De qué va, para elegir consejos (ver `CrisisTopic`).
+  final Set<String> topics;
   final String id;
   final String title;
   final SituationDomain domain;
@@ -313,6 +325,89 @@ class ResearchResult extends AppEvent {
   final List<String> queries;
   final String? failed;
   final bool working;
+}
+
+// ─────────────────────────────────────────── Propuestas de la inteligencia ──
+
+/// Un informe público sobre un punto débil (la red eléctrica en invierno, un
+/// fallo sin parche, un medicamento que escasea). Lo publica quien lo recoge;
+/// la inteligencia lo lee y saca de él, si procede, una [ThreatProposal].
+class WeaknessReport extends AppEvent {
+  const WeaknessReport({
+    required super.source,
+    required super.at,
+    required this.id,
+    required this.title,
+    required this.text,
+    this.outlet = '',
+    this.url,
+    this.lang = 'es',
+    this.kind = EvidenceKind.press,
+    this.domain,
+    this.countries = const {},
+  });
+  final String id;
+  final String title;
+
+  /// Lo que dice, recortado.
+  final String text;
+  final String outlet;
+  final String? url;
+  final String lang;
+  final EvidenceKind kind;
+  final SituationDomain? domain;
+  final Set<String> countries;
+}
+
+/// Un problema posible, todavía sin pasar, sacado de un informe. No es un
+/// aviso ni lleva probabilidad: quien arma las amenazas decide qué hacer.
+class ThreatProposal extends AppEvent {
+  const ThreatProposal({
+    required super.source,
+    required super.at,
+    required this.id,
+    required this.title,
+    required this.domain,
+    required this.weakness,
+    required this.quote,
+    required this.evidence,
+    this.countries = const {},
+    this.byAi = false,
+  });
+
+  /// Estable: el mismo informe da siempre el mismo id.
+  final String id;
+
+  /// Qué podría pasar, corto y sin alarmar.
+  final String title;
+  final SituationDomain domain;
+
+  /// El punto débil que lo hace posible, en claro.
+  final String weakness;
+
+  /// Frase corta copiada del informe, comprobada letra a letra.
+  final String quote;
+  final List<SituationEvidence> evidence;
+
+  /// Códigos de país (ISO de dos letras).
+  final Set<String> countries;
+  final bool byAi;
+}
+
+/// Qué piensa la inteligencia de un titular dudoso («señal débil»).
+class SignalReview extends AppEvent {
+  const SignalReview({
+    required super.source,
+    required super.at,
+    required this.situationId,
+    required this.strategic,
+    this.domain,
+    this.why = '',
+  });
+  final String situationId;
+  final bool strategic;
+  final SituationDomain? domain;
+  final String why;
 }
 
 // ───────────────────────────────────────────────── Botón de emergencia ──

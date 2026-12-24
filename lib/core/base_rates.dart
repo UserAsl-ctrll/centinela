@@ -222,12 +222,17 @@ abstract final class BaseRates {
     if (s.closed) return null;
     final r = rateFor(s);
     if (r == null) return null;
+    return outlookOf(r, lr: r.adjustable ? ratio(s, about: r) : 1.0);
+  }
+
+  /// La probabilidad de una clase de pregunta. [lr]: cuánto la mueven las
+  /// señales de ahora (1: nada). [series]: a qué serie del libro pertenece.
+  static SituationOutlook outlookOf(BaseRate r, {double lr = 1, String series = 'sit'}) {
     final e = r.estimate(r.days);
-    final lr = r.adjustable ? ratio(s, about: r) : 1.0;
     double fit(double p) => RatesMath.shift(p, lr).clamp(floor, ceiling);
     final x = lr.toStringAsFixed(1).replaceAll('.', ',');
     return SituationOutlook(
-      forecastId: 'sit:${r.id}',
+      forecastId: '$series:${r.id}',
       question: r.question,
       p: fit(e.p),
       low: fit(e.low),
