@@ -136,7 +136,7 @@ void main() {
     ]);
     final a = await Ask.answer('¿Se puede confundir el perejil con algo?', plants: plants);
     expect(a.hits.first.passage.title, 'Cicuta');
-    expect(a.hits.first.passage.source, 'Plantas de Saber');
+    expect(a.hits.first.passage.source, 'Fichas de plantas');
     expect(a.warnings, ['Cicuta: Mortal.']);
   });
 

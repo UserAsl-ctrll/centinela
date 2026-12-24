@@ -16,6 +16,24 @@ class GroupScreen extends StatefulWidget {
   final EventBus bus;
   final DateTime Function() now;
 
+  static Future<void> open(
+    BuildContext context, {
+    required Blackboard board,
+    required EventBus bus,
+    DateTime Function() now = DateTime.now,
+  }) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        backgroundColor: Ui.bg,
+        appBar: AppBar(title: const Text('Grupo'), backgroundColor: Ui.bg),
+        body: ListenableBuilder(
+          listenable: board,
+          builder: (_, _) => GroupScreen(board: board, bus: bus, now: now),
+        ),
+      ),
+    ),
+  );
+
   /// Mensajes rápidos: un toque los escribe, otro los envía.
   static const quick = [
     (Icons.check_circle_outline_rounded, 'Estoy bien'),
@@ -138,7 +156,7 @@ class _GroupScreenState extends State<GroupScreen> {
               const SizedBox(height: 16),
               Text('La malla no está activa', style: Txt.title),
               const SizedBox(height: 6),
-              Text('Revisa la pestaña Módulos.', style: Txt.bodySoft, textAlign: TextAlign.center),
+              Text('Míralo en Ajustes, Módulos.', style: Txt.bodySoft, textAlign: TextAlign.center),
             ],
           ),
         ),
@@ -349,7 +367,7 @@ class _GroupScreenState extends State<GroupScreen> {
             child: messages.isEmpty
                 ? Center(
                     child: SingleChildScrollView(
-                      padding: const EdgeInsets.only(bottom: Ui.navClearance - 40),
+                      padding: const EdgeInsets.only(bottom: 24),
                       child: Column(
                         children: [
                           Padding(
@@ -390,7 +408,7 @@ class _GroupScreenState extends State<GroupScreen> {
                         ),
                       ),
                       suggestions,
-                      Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, Ui.navClearance - 20), child: prompt),
+                      Padding(padding: const EdgeInsets.fromLTRB(16, 10, 16, 16), child: prompt),
                     ],
                   ),
           ),

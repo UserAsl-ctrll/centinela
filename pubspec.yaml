@@ -93,11 +93,7 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
-  # Mapa del mundo cuantizado (Natural Earth, dominio público). Ver tool/worldmap.
   assets:
-    - assets/map/world.cwm
-    # Muestras de cada tipo de mapa para el selector de capas.
-    - assets/map/capas/
     # Fronteras y números de emergencia (tool/emergency/build_emergency.py).
     - assets/emergency/paises.bin
     - assets/emergency/numeros.json

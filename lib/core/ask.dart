@@ -38,7 +38,7 @@ class AskPassage {
   /// Artículo o planta.
   final String title;
 
-  /// Nombre del libro ("Manual de supervivencia…", "Plantas de Saber").
+  /// Nombre del libro ("Manual de supervivencia…", "Fichas de plantas").
   final String source;
 
   /// Para abrir el artículo en el lector (null en las plantas).
@@ -232,7 +232,7 @@ abstract final class Ask {
     for (final w in words) {
       found.addAll(plants.search(w).take(perWord));
     }
-    const source = 'Plantas de Saber';
+    const source = 'Fichas de plantas';
     return [
       for (final p in found) ...[
         for (final t in [p.general, p.description, p.habitat, p.warning].whereType<String>())

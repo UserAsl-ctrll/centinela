@@ -47,7 +47,7 @@ class Appearance extends ChangeNotifier {
 }
 
 /// Raíz visual: aplica la paleta vigente y, al cambiar, reconstruye toda la
-/// interfaz sin perder su estado (pestaña abierta, textos, mapa…).
+/// interfaz sin perder su estado (pestaña abierta, textos…).
 class AppearanceScope extends StatefulWidget {
   const AppearanceScope({super.key, required this.appearance, required this.builder});
   final Appearance appearance;

@@ -113,7 +113,7 @@ void main() {
     final a = (await at(DateTime.utc(2026, 12, 21, 16, 20)))!;
     expect(a.ruleId, 'dark_info');
     expect(a.level, AlertLevel.info);
-    expect(a.body, contains('Marca el campamento'));
+    expect(a.body, contains('Guarda dónde está el campamento'));
   });
 
   test('sin GPS reciente no se inventa nada', () async {
