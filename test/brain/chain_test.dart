@@ -115,7 +115,7 @@ void main() {
         return jsonEncode({
           'what': 'El cable dejó de funcionar a las 06:00. Finlandia sostiene que un barco lo cortó y Rusia lo niega. Un barco cortó el cable. Hubo 40 heridos.',
           'matters': 'Puede hacer más lentas las conexiones en el norte de Europa.',
-          'next': ['Que Finlandia abra una investigación', 'Sin duda habrá guerra'],
+          'next': ['Que Finlandia retenga el barco', 'Que se discutan las implicaciones', 'Sin duda habrá guerra'],
         });
       }
       return '{"bad":[]}';
@@ -150,7 +150,7 @@ void main() {
       expect(a.what, isNot(contains('Un barco cortó el cable.')));
       expect(a.what, contains('Rusia lo niega'));
       expect(a.unverified, hasLength(2));
-      expect(a.next, ['Que Finlandia abra una investigación.']);
+      expect(a.next, ['Que Finlandia retenga el barco.']);
     });
 
     test('la crítica quita la frase señalada; si lo señala todo, no cuenta', () async {
@@ -189,6 +189,14 @@ void main() {
       expect(said('Rusia', 'Estados Unidos saboteó el gasoducto'), 'Rusia sostiene que Estados Unidos saboteó el gasoducto.');
       expect(said('Fiscalía de Alemania', 'Acusan a un exoficial'), 'La Fiscalía de Alemania acusa a un exoficial.');
       expect(said('ONU', 'Documentó 73 muertes'), 'Según la ONU, documentó 73 muertes.');
+    });
+    test('hablar de alguien no es ponerle palabras en la boca', () async {
+      final n = SourceNote(
+        id: 'o', title: 'WHO: all hypotheses remain open', body: 'China has not shared the data needed to rule out a leak.', //
+        kind: EvidenceKind.official, origin: 'oms', outlet: 'OMS', at: now, lang: 'en',
+      );
+      final m = FakeModel((_, _) => jsonEncode({'claims': [{'who': 'China', 'says': 'China no ha compartido los datos necesarios', 'denies': false, 'quote': 'China has not shared the data'}]}));
+      expect((await BrainChain(m).read(n)).single.side, 'OMS');
     });
     test('las dos versiones espejo se dicen igual', () {
       expect(said('Rusia', 'Ucrania cortó el gas').replaceAll('Rusia', 'X').replaceAll('Ucrania', 'Y'),

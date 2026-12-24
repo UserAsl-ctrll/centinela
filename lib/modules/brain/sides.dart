@@ -68,7 +68,7 @@ abstract final class Sides {
   static final _institution = RegExp(
     r'fiscal|tribunal|juez|jueza|corte |court|prosecut|juzgado|justicia|judge|oiea|iaea|onu\b|\bun\b|naciones unidas|united nations|'
     r'\boms\b|\bwho\b|opaq|opcw|entso|enisa|ecdc|osce|human rights|amnist|cruz roja|red cross|comision de investigacion|'
-    r'\boaci\b|icao|investigadores|investigators|informe|report|periodista|journalist|hersh|operador|abogad|defensa del|lawyer',
+    r'\boaci\b|icao|panel|experto|expert|comision indep|commission|mision de|investigadores|investigators|informe|report|periodista|journalist|hersh|operador|abogad|defensa del|lawyer',
   );
 
   static bool institution(String name) => _institution.hasMatch(NewsDesk.fold(name));
@@ -154,6 +154,24 @@ abstract final class Sides {
   static final _voice = RegExp(
     r'\b(?:dice|afirma|sostiene|niega|asegura|acusa|rechaza|considera|denuncia|atribuye|alega|defiende|reconoce|admite|pide|exige|insta|presenta|califica|responde|cree|descarta|apunta|dijo|nego|afirmo|acuso)',
   );
+
+  static final _spoke = RegExp(
+    r'\b(?:sa(?:y|ys|id)|den(?:y|ies|ied)|claim|accus|acknowledg|admit|announc|call|reject|blam|insist|told|consider|warn|urg|agree|'
+    r'dic|dij|nieg|neg|afirm|acus|reconoc|admit|anunci|rechaz|sostien|asegur|culp|advi|pid|exig|responsab|zeg|ontken|dit|nie |affirm|заяв|отриц|обвин|запереч|звинув|каже)',
+  );
+
+  /// ¿El original pone a [side] diciendo algo? «China no ha dado los datos»
+  /// habla de China, pero no lo dice China.
+  static bool spoke(String side, String text) {
+    final names = _names[side] ?? [NewsDesk.fold(side)];
+    for (final part in NewsDesk.fold(text).split(RegExp(r'[.;]'))) {
+      for (final n in names) {
+        final i = _find(n, part);
+        if (i >= 0 && _spoke.hasMatch(part.substring(i, i + 60 > part.length ? part.length : i + 60))) return true;
+      }
+    }
+    return false;
+  }
 
   /// La primera parte que nombra una frase: de quién se habla.
   static String? subject(String text) {

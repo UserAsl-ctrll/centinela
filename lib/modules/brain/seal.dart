@@ -89,7 +89,7 @@ abstract final class Seal {
   static bool quoted(SourceClaim c) {
     final n = c.note;
     if (c.side == 'Lo publicado' || c.side == n.side || Sides.institution(c.side)) return false;
-    return n.outlet.isNotEmpty && Sides.of(n.outlet) != c.side;
+    return n.outlet.isNotEmpty && Sides.of(n.outlet) != c.side && !Sides.mentioned(c.side, n.outlet);
   }
 
   /// Cuánto pesa una afirmación por lo que la sostiene (0–4):
