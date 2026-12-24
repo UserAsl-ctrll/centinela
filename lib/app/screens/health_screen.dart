@@ -122,14 +122,14 @@ class HealthScreen extends StatelessWidget {
             : Tone.green,
       ),
       (
-        name: 'IA local',
+        name: 'Inteligencia',
         text: ai == null
             ? 'Arrancando.'
             : !ai.supported
-            ? (ai.reason ?? 'Este móvil no puede con los modelos.')
+            ? (ai.reason ?? 'Este móvil no puede con ella.')
             : ai.active.containsKey(AiTask.intel)
             ? 'Lista: investiga sola los sucesos principales.'
-            : 'Sin modelo descargado: las noticias salen igual, sin su explicación.',
+            : 'Sin activar: las noticias salen igual, sin su explicación.',
         tone: ai?.active.containsKey(AiTask.intel) ?? false ? Tone.green : Tone.neutral,
       ),
       (

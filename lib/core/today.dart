@@ -3,6 +3,7 @@
 library;
 
 import 'alert_prefs.dart';
+import 'brain.dart';
 import 'situation.dart';
 
 /// La respuesta de la cabecera.
@@ -437,10 +438,10 @@ class TodayModel {
   }
 
   /// El parte hablado: entre 30 y 60 segundos.
-  List<String> spoken({String Function(String)? es}) {
+  List<String> spoken({String Function(String)? es, String? line}) {
     String t(String s) => es?.call(s) ?? s;
     String end(String s) => RegExp(r'[.!?]$').hasMatch(s) ? s : '$s.';
-    final out = <String>[end(headline)];
+    final out = <String>[end(line ?? headline)];
     if (ask == TodayAsk.act || ask == TodayAsk.prepare) {
       for (final s in steps.take(2)) {
         out.add(end(s));
@@ -502,4 +503,191 @@ abstract final class MorningText {
       if (m.stale) 'Los datos son de ${SituationText.ago(b.at, now)}.',
     ].join(' ');
   }
+}
+
+/// Lo que cabe en la primera pantalla: una frase, qué ha pasado, qué amenaza y
+/// qué conviene hacer. Usa el resumen y las amenazas de la inteligencia si los
+/// hay; si no, lo saca de las situaciones abiertas. Nunca se inventa nada para
+/// llenar el hueco: si no hay o no se sabe, se dice.
+class Glance {
+  const Glance._({
+    required this.line,
+    required this.happened,
+    required this.threats,
+    required this.advice,
+    required this.noNews,
+    required this.noThreats,
+    required this.noAdvice,
+  });
+
+  final String line;
+  final List<DigestItem> happened;
+  final List<Threat> threats;
+
+  /// De más a menos urgente, sin repetidos ni caducados.
+  final List<Advice> advice;
+
+  /// Qué decir si no hay nada en cada parte.
+  final String noNews;
+  final String noThreats;
+  final String noAdvice;
+
+  /// Un resumen más viejo que esto ya no habla de hoy.
+  static const digestFor = Duration(hours: 6);
+  static const newsFor = Duration(hours: 24);
+
+  factory Glance.of(TodayModel m, {DayDigest? digest, ThreatBoard? threats}) {
+    final d = digest != null && m.now.difference(digest.at) <= digestFor ? digest : null;
+    final t = threats != null && m.now.difference(threats.at) <= digestFor ? threats.threats : threatsOf(m);
+    // Si hay algo que hacer ya, o no se ve nada, manda eso y no el resumen.
+    final own = m.ask == TodayAsk.act || m.ask == TodayAsk.blind || m.ask == TodayAsk.waiting;
+    final fromDigest = d != null && d.happened.isNotEmpty;
+    return Glance._(
+      line: d == null || own || d.line.trim().isEmpty ? m.headline : d.line,
+      happened: fromDigest ? d.happened : _happened(m),
+      threats: t,
+      advice: _advice(m, d, t),
+      noNews: switch (m.ask) {
+        TodayAsk.waiting => 'Aún no lo sabemos.',
+        TodayAsk.blind => 'Vigilando a ciegas: no sabemos qué ha pasado.',
+        _ => m.partial ? 'Nada nuevo en lo que vemos.' : 'Nada nuevo en las últimas 24 horas.',
+      },
+      noThreats: switch (m.ask) {
+        TodayAsk.waiting => 'Aún no lo sabemos.',
+        TodayAsk.blind => 'Vigilando a ciegas: puede haberlas y no verlas.',
+        _ => m.partial ? 'Ninguna en lo que vemos.' : 'Ninguna abierta ahora.',
+      },
+      noAdvice: switch (m.ask) {
+        TodayAsk.waiting => 'Aún no hay nada que recomendarte.',
+        TodayAsk.blind => 'Hasta que volvamos a ver, sigue BE-Alert y la radio pública.',
+        TodayAsk.act => 'Primero, lo de arriba.',
+        _ => 'Nada por hoy. Sigue con tu día.',
+      },
+    );
+  }
+
+  /// Lo último de cada situación, contado por alguien que no sea parte y que
+  /// sea más que palabras.
+  static List<DigestItem> _happened(TodayModel m) {
+    final out = <DigestItem>[];
+    final seen = <String>{};
+    for (final s in m.shown) {
+      final e = s.evidence
+          .where((e) => !e.against && !e.interested && !e.kind.cheap && m.now.difference(e.at) <= newsFor)
+          .firstOrNull;
+      if (e == null || !seen.add(e.title.toLowerCase())) continue;
+      out.add(
+        DigestItem(text: e.title, effect: SituationText.touch(s), situationId: s.id, at: e.at, origins: s.origins.length),
+      );
+      if (out.length == 5) break;
+    }
+    return out;
+  }
+
+  static List<Threat> threatsOf(TodayModel m) => [for (final s in m.shown) threatOf(s)];
+
+  /// Una situación vista como amenaza, mientras no haya un tablero propio.
+  static Threat threatOf(Situation s) => Threat(
+    id: 'de:${s.id}',
+    title: s.title,
+    domain: s.domain,
+    severity: _severity(s),
+    stage: s.tier.index >= ActionTier.act.index
+        ? ThreatStage.active
+        : s.tier == ActionTier.prepare || s.trend > 0
+        ? ThreatStage.building
+        : ThreatStage.horizon,
+    why: [if (s.summary.isNotEmpty) s.summary, ...SituationText.confidenceWhy(s)],
+    outlook: s.outlook,
+    confidence: s.confidence,
+    advice: _fromActions(s),
+    evidence: s.evidence,
+    situationId: s.id,
+    firstAt: s.firstAt,
+    updatedAt: s.updatedAt,
+    reach: s.reach,
+  );
+
+  /// Cuánto daño te haría si pasa: lo dice el tipo de problema y lo cerca que
+  /// está, y nunca menos de lo que ya pide su nivel. No es lo probable que es.
+  static int _severity(Situation s) {
+    final kind = switch (s.domain) {
+      SituationDomain.military || SituationDomain.cbrn => 3,
+      SituationDomain.hybrid ||
+      SituationDomain.cyber ||
+      SituationDomain.energy ||
+      SituationDomain.health ||
+      SituationDomain.natural => 2,
+      SituationDomain.political || SituationDomain.social || SituationDomain.economic || SituationDomain.space => 1,
+    };
+    final near = s.reach == 0 && kind > 1 ? kind - 1 : kind;
+    final asked = switch (s.tier) {
+      ActionTier.watch => 1,
+      ActionTier.prepare => 2,
+      ActionTier.act || ActionTier.official => 3,
+    };
+    return near > asked ? near : asked;
+  }
+
+  static List<Advice> _fromActions(Situation s) => [
+    for (final a in s.actions)
+      Advice(
+        id: '${s.id}:$a',
+        text: a,
+        why: s.title,
+        urgency: s.tier.index >= ActionTier.act.index ? AdviceUrgency.now : AdviceUrgency.today,
+        until: s.validUntil,
+        situationId: s.id,
+      ),
+  ];
+
+  static List<Advice> _advice(TodayModel m, DayDigest? d, List<Threat> threats) {
+    final act = m.ask == TodayAsk.act;
+    final all = <Advice>[
+      ...?d?.advice,
+      // Con algo que hacer ya, sus pasos van arriba, en grande: no se repiten.
+      // El resumen ya contó con las situaciones que había: de ahí solo se suma
+      // lo urgente y lo que haya cambiado después.
+      for (final s in m.asking)
+        if ((!act || s != m.asking.first) &&
+            (d == null || d.advice.isEmpty || s.tier.index >= ActionTier.act.index || s.updatedAt.isAfter(d.at)))
+          ..._fromActions(s),
+      for (final t in threats)
+        if (!act || t.situationId == null || t.situationId != m.asking.firstOrNull?.id) ...t.advice,
+    ];
+    final ids = <String>{};
+    final texts = <String>{};
+    final out = [
+      for (final a in all)
+        if ((a.until == null || a.until!.isAfter(m.now)) && ids.add(a.id) && texts.add(a.text.trim().toLowerCase())) a,
+    ];
+    // Orden estable: a igual urgencia, el que venía antes.
+    return [
+      for (final u in AdviceUrgency.values)
+        for (final a in out)
+          if (a.urgency == u) a,
+    ];
+  }
+}
+
+/// Las palabras de las amenazas, iguales en todas las pantallas.
+abstract final class ThreatText {
+  static String severity(int s) => switch (s) {
+    <= 1 => 'Molestia',
+    2 => 'Serio',
+    _ => 'Grave',
+  };
+
+  /// «20 % en 30 días»; vacío si no hay cifra honesta.
+  static String likely(SituationOutlook? o) {
+    if (o == null) return '';
+    final h = o.horizon;
+    return '${SituationText.percent(o.p)} en ${h.inHours < 48 ? '${h.inHours} horas' : '${h.inDays} días'}';
+  }
+
+  static String reach(int r) => switch (r) {
+    2 => 'En tu país',
+    1 => 'En Europa',
+    _ => 'Lejos',
+  };
 }

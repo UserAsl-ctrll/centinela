@@ -71,7 +71,7 @@ class SatWindows {
   final DateTime afterFrom;
   final DateTime afterTo;
 
-  /// Sin suceso concreto (abierto desde el mapa): lo último frente a unos
+  /// Sin suceso concreto (un sitio guardado): lo último frente a unos
   /// meses antes.
   final bool recent;
 

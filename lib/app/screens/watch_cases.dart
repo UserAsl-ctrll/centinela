@@ -162,7 +162,7 @@ class CaseScreen extends StatelessWidget {
             _section('LO QUE LEYÓ LA IA LOCAL (${proposals.length})'),
             Text(
               'Propuestas de la IA para titulares que las reglas no resolvían. Cuentan si las confirmas o corriges, o '
-              'solas si el modelo aprobó la prueba y su validación es buena. ${ai.mode.label}.',
+              'solas si la IA aprobó la prueba y su validación es buena. ${ai.mode.label}.',
               style: Txt.bodySoft.copyWith(fontSize: 11),
             ),
             const SizedBox(height: 8),

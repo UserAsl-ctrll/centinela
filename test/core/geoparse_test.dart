@@ -1,8 +1,4 @@
-import 'package:centinela/app/map/signals.dart';
-import 'package:centinela/core/events.dart';
 import 'package:centinela/core/geoparse.dart';
-import 'package:centinela/core/watch.dart';
-import 'package:centinela/core/watch_voices.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -42,95 +38,5 @@ void main() {
     expect(GeoParse.find('En 40.4168, -3.7038 (40.41681, -3.70381)'), hasLength(1));
     // Fuera del mundo: no.
     expect(GeoParse.find('Lectura 95.1234, 200.5678'), isEmpty);
-  });
-
-  test('señales: las que traen sitio y las que lo llevan escrito, sin las viejas', () {
-    final now = DateTime.utc(2026, 12, 22, 12);
-    final world = WorldSnapshot(
-      source: 'osint',
-      at: now,
-      index: 20,
-      trend: WorldTrend.steady,
-      checkedAt: now,
-      feeds: const [WorldFeedStatus(id: 'usgs', name: 'USGS · terremotos', ok: true, count: 2)],
-      items: [
-        WorldItem(
-          id: 'usgs:1',
-          feed: 'usgs',
-          hazard: WorldHazard.earthquake,
-          level: WorldLevel.high,
-          title: 'Terremoto M6,1',
-          at: now.subtract(const Duration(hours: 3)),
-          point: const GeoPoint(38.1, 20.4),
-        ),
-        WorldItem(
-          id: 'cap:2',
-          feed: 'cap',
-          hazard: WorldHazard.wildfire,
-          level: WorldLevel.elevated,
-          title: 'Incendio forestal',
-          detail: 'Frente activo en 37.1234, -3.4567. Evitar la zona.',
-          at: now.subtract(const Duration(hours: 1)),
-        ),
-        WorldItem(
-          id: 'usgs:viejo',
-          feed: 'usgs',
-          hazard: WorldHazard.earthquake,
-          level: WorldLevel.critical,
-          title: 'Terremoto de hace un mes',
-          at: now.subtract(const Duration(days: 30)),
-          point: const GeoPoint(10, 10),
-        ),
-        WorldItem(
-          id: 'gdelt:3',
-          feed: 'gdelt',
-          hazard: WorldHazard.unrest,
-          level: WorldLevel.low,
-          title: 'Sin sitio',
-          at: now,
-        ),
-      ],
-    );
-    final voices = VoicesBoard(
-      source: 'watch',
-      at: now,
-      volume: const {},
-      sources: const [],
-      topics: [
-        VoiceTopic(
-          id: 't',
-          label: 'Ucrania',
-          headline: 'x',
-          firstAt: now,
-          lastAt: now,
-          slots: [
-            VoiceSlot(
-              bloc: Bloc.values.first,
-              items: [
-                VoiceItem(
-                  sourceId: 'canal',
-                  sourceName: 'Canal público',
-                  bloc: Bloc.values.first,
-                  kind: WatchSourceKind.values.first,
-                  reliability: Reliability.values.first,
-                  title: 'Ataque con drones en 37U DQ 12345 67890',
-                  url: 'https://t.me/s/canal/1',
-                  at: now.subtract(const Duration(hours: 2)),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ],
-    );
-    final s = MapSignals.collect(world: world, voices: voices, now: now);
-    expect(s.map((x) => x.title), ['Terremoto M6,1', 'Incendio forestal', 'Ataque con drones en 37U DQ 12345 67890']);
-    expect(s[0].source, 'USGS · terremotos');
-    expect(s[0].fromText, isFalse);
-    expect(s[1].written, '37.1234, -3.4567');
-    expect(s[1].point.lon, closeTo(-3.4567, 1e-9));
-    expect(s[2].fromText, isTrue);
-    expect(s[2].source, startsWith('Canal público'));
-    expect(s[2].url, 'https://t.me/s/canal/1');
   });
 }
