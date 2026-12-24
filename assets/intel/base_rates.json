@@ -1,6 +1,39 @@
 {
- "version": "2026-12-23",
+ "version": "2026-12-24",
  "rates": [
+  {
+   "id": "quake_be",
+   "q": "¿Se sentirá un terremoto en Bélgica o muy cerca?",
+   "k": 80,
+   "from": "1901-01-01",
+   "to": "2000-12-31",
+   "cluster": 2,
+   "days": 365,
+   "source": "Real Observatorio de Bélgica",
+   "url": "https://astro.oma.be/en/20th-century-felt-earthquakes-in-belgium",
+   "checked": "2026-12-24",
+   "fact": "80 sentidos en el siglo XX",
+   "note": "De magnitud 2,4 a 5,8; casi ninguno causa daños. Vienen en grupos: contamos uno por cada dos (supuesto nuestro).",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "natural"
+    ],
+    "places": [
+     "BE"
+    ],
+    "words": [
+     "terremoto",
+     "sismo",
+     "seísmo",
+     "earthquake",
+     "aardbeving",
+     "séisme"
+    ]
+   }
+  },
   {
    "id": "quake8",
    "q": "¿Habrá un terremoto de magnitud 8 o más en algún lugar del mundo?",
@@ -214,6 +247,96 @@
    }
   },
   {
+   "id": "geomag2",
+   "q": "¿Habrá una tormenta geomagnética moderada o peor (G2 o más)?",
+   "k": 554,
+   "from": "2000-01-01",
+   "to": "2010-12-31",
+   "cluster": 2,
+   "days": 7,
+   "probe": 7,
+   "source": "NOAA, escalas de clima espacial",
+   "url": "https://www.spaceweather.gov/noaa-scales-explanation",
+   "checked": "2026-12-24",
+   "fact": "554 días G2 o peor por ciclo solar de 11 años",
+   "note": "Los días de tormenta vienen juntos: contamos una tormenta por cada dos días (supuesto nuestro). La frecuencia sube y baja con el ciclo solar de 11 años.",
+   "rule": {
+    "kind": "swpc",
+    "scale": "G",
+    "min": 2,
+    "feed": "swpc",
+    "memory": 1
+   },
+   "match": {
+    "domains": [
+     "space"
+    ],
+    "words": [
+     "g2"
+    ]
+   }
+  },
+  {
+   "id": "radiation2",
+   "q": "¿Habrá una tormenta de radiación solar moderada o peor (S2 o más)?",
+   "k": 38,
+   "from": "2000-01-01",
+   "to": "2010-12-31",
+   "days": 90,
+   "probe": 30,
+   "source": "NOAA, escalas de clima espacial",
+   "url": "https://www.spaceweather.gov/noaa-scales-explanation",
+   "checked": "2026-12-24",
+   "fact": "25 tormentas S2, 10 S3 y 3 S4 por ciclo solar de 11 años",
+   "note": "La frecuencia sube y baja con el ciclo solar de 11 años.",
+   "rule": {
+    "kind": "swpc",
+    "scale": "S",
+    "min": 2,
+    "feed": "swpc",
+    "memory": 1
+   },
+   "match": {
+    "domains": [
+     "space"
+    ],
+    "words": [
+     "s2",
+     "radiation storm"
+    ]
+   }
+  },
+  {
+   "id": "radio4",
+   "q": "¿Habrá un apagón de radio severo por una erupción solar (R4 o más)?",
+   "k": 8,
+   "from": "2000-01-01",
+   "to": "2010-12-31",
+   "cluster": 2,
+   "days": 365,
+   "probe": 90,
+   "source": "NOAA, escalas de clima espacial",
+   "url": "https://www.spaceweather.gov/noaa-scales-explanation",
+   "checked": "2026-12-24",
+   "fact": "8 días R4 por ciclo solar de 11 años",
+   "note": "Los días de tormenta vienen juntos: contamos una tormenta por cada dos días (supuesto nuestro). La frecuencia sube y baja con el ciclo solar de 11 años.",
+   "rule": {
+    "kind": "swpc",
+    "scale": "R",
+    "min": 4,
+    "feed": "swpc",
+    "memory": 1
+   },
+   "match": {
+    "domains": [
+     "space"
+    ],
+    "words": [
+     "r4"
+    ]
+   }
+  },
+  {
    "id": "geomag3",
    "q": "¿Habrá una tormenta geomagnética fuerte o peor (G3 o más)?",
    "k": 194,
@@ -312,6 +435,37 @@
    "adjust": true
   },
   {
+   "id": "hospital_be",
+   "q": "¿Paralizará un ciberataque los sistemas de otro hospital belga?",
+   "k": 5,
+   "from": "2021-01-01",
+   "to": "2026-11-16",
+   "days": 365,
+   "source": "The Brussels Times, Bx1, La Libre y Wikipedia",
+   "url": "https://www.belganewsagency.eu/three-in-four-belgian-hospitals-lack-strong-cyber-security",
+   "checked": "2026-12-24",
+   "fact": "5 desde 2021: CHwapi, Vivalia, CHC Montlégia, Saint-Pierre y AZ Monica",
+   "note": "La lista la hemos hecho nosotros con prensa: puede faltar alguno.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "cyber",
+     "health"
+    ],
+    "places": [
+     "BE"
+    ],
+    "words": [
+     "hospital",
+     "ziekenhuis",
+     "hôpita"
+    ]
+   },
+   "adjust": true
+  },
+  {
    "id": "ddos_be",
    "q": "¿Habrá otra campaña coordinada de ataques que saturen webs públicas belgas?",
    "k": 5,
@@ -372,6 +526,39 @@
     ],
     "places": [
      "BE"
+    ]
+   }
+  },
+  {
+   "id": "storm_be",
+   "q": "¿Habrá rachas de 130 km/h o más en Bélgica?",
+   "k": 16,
+   "from": "1960-01-01",
+   "to": "2014-05-20",
+   "days": 365,
+   "source": "KMI/IRM, tormentas desde 1901",
+   "url": "https://www.meteo.be/nl/klimaat/klimaat-van-belgie/uitzonderlijke-gebeurtenissen-sinds-1901/uitzonderlijke-gebeurtenissen/gebeurtenissen/storm",
+   "checked": "2026-12-24",
+   "fact": "16 días en 54 años",
+   "note": "La lista leída llega a mayo de 2014. En 1990 hubo cuatro en cinco semanas.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "natural"
+    ],
+    "places": [
+     "BE"
+    ],
+    "words": [
+     "viento",
+     "temporal",
+     "borrasca",
+     "vendaval",
+     "storm",
+     "tempête",
+     "tormenta"
     ]
    }
   },
@@ -598,6 +785,36 @@
    "adjust": true
   },
   {
+   "id": "znpp_power",
+   "q": "¿Volverá a quedarse sin luz exterior la central de Zaporiyia?",
+   "k": 28,
+   "from": "2022-02-24",
+   "to": "2026-12-02",
+   "cluster": 2,
+   "days": 30,
+   "source": "American Nuclear Society",
+   "url": "https://www.ans.org/news/2026-12-02/article-8627/latest-localized-ceasefire-in-the-works-at-zaporizhzhia/",
+   "checked": "2026-12-24",
+   "fact": "28 veces en 57 meses de guerra",
+   "note": "Los cortes vienen en rachas: contamos uno por cada dos (supuesto nuestro). Quedarse sin luz no es un accidente: arrancan los generadores.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "cbrn",
+     "energy",
+     "military"
+    ],
+    "words": [
+     "zaporiyia",
+     "zaporizh",
+     "zaporozh"
+    ]
+   },
+   "adjust": true
+  },
+  {
    "id": "ines4",
    "q": "¿Habrá en algún lugar del mundo un accidente nuclear o radiológico de nivel 4 o más (escala INES)?",
    "k": 3,
@@ -814,6 +1031,343 @@
      "invasie",
      "declara la guerra",
      "declares war"
+    ]
+   }
+  },
+  {
+   "id": "hurricane5",
+   "q": "¿Habrá un huracán de categoría 5 en el Atlántico en un año?",
+   "k": 12,
+   "n": 26,
+   "step": 365,
+   "from": "2000-01-01",
+   "to": "2025-12-31",
+   "days": 365,
+   "source": "Wikipedia, lista con datos de NOAA",
+   "url": "https://en.wikipedia.org/wiki/List_of_Category_5_Atlantic_hurricanes",
+   "checked": "2026-12-24",
+   "fact": "12 de 26 temporadas",
+   "note": "De junio a noviembre; el resto del año, casi nunca.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "natural"
+    ],
+    "words": [
+     "huracán",
+     "hurricane"
+    ]
+   }
+  },
+  {
+   "id": "vei4",
+   "q": "¿Habrá en el mundo una erupción volcánica muy grande (VEI 4 o más)?",
+   "k": 26,
+   "from": "2000-01-01",
+   "to": "2024-12-31",
+   "days": 365,
+   "source": "Wikipedia, erupciones del siglo XXI",
+   "url": "https://en.wikipedia.org/wiki/List_of_volcanic_eruptions_in_the_21st_century",
+   "checked": "2026-12-24",
+   "fact": "26 en 25 años",
+   "note": "Pueden cerrar el espacio aéreo varios días, como en 2010.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "natural"
+    ],
+    "words": [
+     "volc",
+     "erupción",
+     "eruption"
+    ]
+   }
+  },
+  {
+   "id": "ebola",
+   "q": "¿Empezará un brote nuevo de ébola?",
+   "k": 28,
+   "from": "2000-01-01",
+   "to": "2026-12-20",
+   "days": 180,
+   "source": "CDC, historial de brotes",
+   "url": "https://www.cdc.gov/ebola/outbreaks/index.html?utm",
+   "checked": "2026-12-24",
+   "fact": "28 brotes en 27 años",
+   "note": "Todos en África. Contado sin los casos de laboratorio.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "health",
+     "cbrn"
+    ],
+    "words": [
+     "ébola",
+     "ebola",
+     "marburg"
+    ]
+   }
+  },
+  {
+   "id": "flu_pandemic",
+   "q": "¿Empezará una pandemia de gripe?",
+   "k": 13,
+   "from": "1500-01-01",
+   "to": "2008-12-31",
+   "days": 365,
+   "source": "Morens y Taubenberger, en PMC",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2720801",
+   "checked": "2026-12-24",
+   "fact": "13 en cinco siglos, una cada 38 años más o menos",
+   "note": "Después de esa cuenta hubo otra en 2009. Las de antes de 1889 son menos seguras.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "health"
+    ],
+    "words": [
+     "gripe",
+     "influenza",
+     "h5n1",
+     "flu pandemic"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "coronavirus",
+   "q": "¿Saltará a las personas otro coronavirus nuevo y grave?",
+   "k": 3,
+   "from": "2002-01-01",
+   "to": "2026-12-22",
+   "days": 365,
+   "source": "Revisión en PMC (NIH)",
+   "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7876959",
+   "checked": "2026-12-24",
+   "fact": "3 desde 2002: SARS, MERS y COVID-19",
+   "note": "Tres casos son muy pocos: el margen es ancho.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "health"
+    ],
+    "words": [
+     "coronavirus",
+     "sars",
+     "mers"
+    ]
+   }
+  },
+  {
+   "id": "seveso_eu",
+   "q": "¿Habrá un accidente grave en una fábrica de la UE con sustancias peligrosas?",
+   "k": 62,
+   "from": "2019-01-01",
+   "to": "2022-12-31",
+   "days": 30,
+   "source": "Comisión Europea, informe Seveso 2019-2022",
+   "url": "https://data.consilium.europa.eu/doc/document/ST-13063-2025-INIT/en/pdf",
+   "checked": "2026-12-24",
+   "fact": "62 en 4 años",
+   "note": "En toda la UE. Los registros llegan con meses de retraso.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "cbrn",
+     "hybrid",
+     "natural"
+    ],
+    "words": [
+     "químic",
+     "quimic",
+     "chemical",
+     "seveso",
+     "nube tóxica",
+     "incendio industrial"
+    ]
+   }
+  },
+  {
+   "id": "telecom_attack_eu",
+   "q": "¿Habrá en la UE una caída grave de teléfono o internet por un ataque?",
+   "k": 15,
+   "from": "2024-01-01",
+   "to": "2024-12-31",
+   "days": 30,
+   "source": "ENISA, incidentes de telecomunicaciones 2024",
+   "url": "https://enisa.europa.eu/sites/default/files/2025-07/ENISA_Telecom_Security_Incidents_2024_en_0.pdf",
+   "checked": "2026-12-24",
+   "fact": "15 en 2024",
+   "note": "Un solo año de datos y en toda la UE. La mayoría de las caídas son averías, no ataques.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "cyber",
+     "hybrid"
+    ],
+    "words": [
+     "telecom",
+     "operador de telefon",
+     "red móvil",
+     "proximus",
+     "telenet"
+    ]
+   }
+  },
+  {
+   "id": "eu_sanctions",
+   "q": "¿Aprobará la UE otro paquete de sanciones a Rusia?",
+   "k": 22,
+   "from": "2022-02-23",
+   "to": "2026-12-17",
+   "cluster": 1.5,
+   "days": 90,
+   "source": "Servicio Exterior de la UE y Kyiv Independent",
+   "url": "https://kyivindependent.com/eu-passes-new-russia-sanctions-package-but-the-system-is-showing-signs-of-fatigue/",
+   "checked": "2026-12-24",
+   "fact": "22 paquetes desde febrero de 2022",
+   "note": "Los tres primeros salieron en días: contamos uno por cada 1,5 (supuesto nuestro).",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "political",
+     "economic"
+    ],
+    "words": [
+     "paquete de sanciones",
+     "sanctions package",
+     "sanciones a rusia"
+    ]
+   }
+  },
+  {
+   "id": "airliner",
+   "q": "¿Será derribado algún avión civil de pasajeros o de carga?",
+   "k": 11,
+   "from": "2000-01-01",
+   "to": "2026-12-14",
+   "days": 365,
+   "source": "Wikipedia, aviones civiles derribados",
+   "url": "https://en.wikipedia.org/wiki/Airliner_shootdown_incident",
+   "checked": "2026-12-24",
+   "fact": "11 de los 13 casos de la lista desde 2000",
+   "note": "Quitamos uno en que el misil falló y otro que las autoridades niegan. Casi todos, sobre guerras abiertas.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "military",
+     "hybrid",
+     "political"
+    ],
+    "words": [
+     "avión civil",
+     "avión de pasajeros",
+     "airliner",
+     "passenger plane"
+    ]
+   },
+   "adjust": true
+  },
+  {
+   "id": "leader_killed",
+   "q": "¿Matarán a algún jefe de Estado o de Gobierno en ejercicio?",
+   "k": 7,
+   "from": "2000-01-01",
+   "to": "2025-12-31",
+   "days": 365,
+   "source": "Wikipedia, líderes asesinados",
+   "url": "https://www.wikiwand.com/en/articles/List_of_assassinated_and_executed_heads_of_state_and_government",
+   "checked": "2026-12-24",
+   "fact": "7 en 26 años",
+   "note": "Hasta 2025. Incluye un caso con cargo en disputa.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "political",
+     "military"
+    ],
+    "words": [
+     "magnicidio",
+     "asesinato del presidente",
+     "asesinan al presidente",
+     "assassinat"
+    ]
+   }
+  },
+  {
+   "id": "bear_market",
+   "q": "¿Empezará una caída del 20 % o más en la bolsa de Estados Unidos?",
+   "k": 25,
+   "from": "1928-01-01",
+   "to": "2018-12-26",
+   "days": 365,
+   "source": "Fox Business, con datos de Ned Davis Research",
+   "url": "https://www.foxbusiness.com/markets/history-of-bear-markets-since-1929",
+   "checked": "2026-12-24",
+   "fact": "25 en 91 años",
+   "note": "No es un consejo de inversión. Varias fueron en los años treinta.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "economic"
+    ],
+    "words": [
+     "bolsa",
+     "wall street",
+     "stock market",
+     "mercado bajista",
+     "bear market"
+    ]
+   }
+  },
+  {
+   "id": "iceland",
+   "q": "¿Habrá otra erupción en la península de Reykjanes (Islandia)?",
+   "k": 12,
+   "from": "2021-01-01",
+   "to": "2025-07-16",
+   "days": 180,
+   "source": "Al Jazeera, duodécima erupción",
+   "url": "https://www.aljazeera.com/news/2025/7/16/twelfth-volcanic-eruption-in-four-years-felt-in-iceland-near-capital",
+   "checked": "2026-12-24",
+   "fact": "12 en cuatro años y medio",
+   "note": "Contado hasta julio de 2025. Casi nunca para los vuelos.",
+   "rule": {
+    "kind": "manual"
+   },
+   "match": {
+    "domains": [
+     "natural"
+    ],
+    "places": [
+     "IS"
+    ],
+    "words": [
+     "reykjan",
+     "islandia",
+     "iceland"
     ]
    }
   }

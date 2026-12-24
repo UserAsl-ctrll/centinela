@@ -1,1 +1,1866 @@
-{"version":"2026-12-23","weaknesses":[]}
+{
+ "version": "2026-12-24",
+ "weaknesses": [
+  {
+   "id": "red_2028",
+   "title": "Que falte electricidad en Bélgica en los días de más consumo",
+   "weakness": "Elia calcula que, desde 2028, la demanda superará a la capacidad que hoy está prevista si no se añade más.",
+   "domain": "energy",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "blackout"
+   ],
+   "date": "2025-06",
+   "source": {
+    "name": "Elia, estudio de adecuación 2026-2036",
+    "url": "https://www.elia.be/press/2025/06/20250627-key-priorities-from-belgium-adequacy-and-flexibility-study-2026-2036",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "blackout"
+     ],
+     "level": 2
+    },
+    {
+     "kind": "dim",
+     "ref": "price",
+     "level": 2
+    }
+   ],
+   "rate": "blackout_eu"
+  },
+  {
+   "id": "importa_luz",
+   "title": "Quedarse corta de luz si los vecinos también la necesitan",
+   "weakness": "Bélgica compra fuera más electricidad que nunca: 12,5 TWh netos en la primera mitad de 2026. Si hay frío en toda la región, todos piden a la vez.",
+   "domain": "energy",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "blackout",
+    "cold"
+   ],
+   "date": "2026-10",
+   "source": {
+    "name": "The Brussels Times",
+    "url": "https://www.brusselstimes.com/2384840/electricity-production-in-belgium-reaches-20-year-low-point",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "blackout"
+     ],
+     "level": 1
+    },
+    {
+     "kind": "world",
+     "ref": "cold",
+     "level": 2
+    },
+    {
+     "kind": "dim",
+     "ref": "price",
+     "level": 2
+    }
+   ],
+   "rate": "blackout_eu"
+  },
+  {
+   "id": "ola_frio_red",
+   "title": "Cortes de luz por turnos en una ola de frío fuerte",
+   "weakness": "Los operadores europeos ven el invierno 2026-27 bien cubierto y Bélgica no sale entre las zonas de riesgo, pero avisan de que irá más justo si hace peor tiempo del que han supuesto.",
+   "domain": "energy",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "blackout",
+    "cold"
+   ],
+   "date": "2026-11",
+   "source": {
+    "name": "ENTSO-E, previsión de invierno 2026-27",
+    "url": "https://www.entsoe.eu/news/2026/11/13/entso-e-winter-outlook-2026-2027-europe-is-prepared-some-risks-remain-in-specific-areas/",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "world",
+     "ref": "cold",
+     "level": 2
+    },
+    {
+     "kind": "world",
+     "ref": "snow",
+     "level": 2
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "cold"
+     ],
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "apagon_tension",
+   "title": "Un apagón grande y repentino como el de España y Portugal en 2025",
+   "weakness": "El informe final europeo lo atribuye a subidas de tensión y oscilaciones encadenadas: una red puede caer en segundos aunque sobre energía.",
+   "domain": "energy",
+   "severity": 3,
+   "reach": 1,
+   "topics": [
+    "blackout",
+    "telecom",
+    "payments"
+   ],
+   "date": "2026-03",
+   "source": {
+    "name": "PV Tech, sobre el informe final de ENTSO-E",
+    "url": "https://www.pv-tech.org/combination-of-voltage-and-oscillation-caused-iberian-blackout-says-entso-e-report/",
+    "checked": "2026-12-23",
+    "seen": "vista"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "blackout"
+     ],
+     "level": 1
+    }
+   ],
+   "rate": "blackout_eu"
+  },
+  {
+   "id": "ciber_red",
+   "title": "Un ciberataque o un sabotaje contra la red eléctrica",
+   "weakness": "La red cuenta cada vez con más equipos conectados. Un grupo de expertos de la UE pide limitar los inversores solares de proveedores de riesgo, porque se manejan a distancia.",
+   "domain": "cyber",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "blackout",
+    "cyber"
+   ],
+   "date": "2026-10",
+   "source": {
+    "name": "pv magazine, sobre el grupo de expertos de la UE",
+    "url": "https://www.pv-magazine.com/2026/10/08/eu-expert-group-urges-curbs-on-high-risk-solar-suppliers/",
+    "checked": "2026-12-23",
+    "seen": "vista"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "blackout",
+      "sabotage"
+     ],
+     "level": 1,
+     "words": [
+      "eléctric",
+      "electric",
+      "energía",
+      "power",
+      "grid",
+      "subestaci"
+     ]
+    },
+    {
+     "kind": "east",
+     "ref": "sabotage",
+     "level": 3
+    }
+   ],
+   "rate": "blackout_eu"
+  },
+  {
+   "id": "transformadores",
+   "title": "Un apagón local que dure semanas por no haber recambios",
+   "weakness": "Pedir un transformador grande lleva hasta cuatro años, el doble que en 2021. Si se rompen varios, no hay repuesto rápido.",
+   "domain": "energy",
+   "severity": 3,
+   "reach": 1,
+   "topics": [
+    "blackout"
+   ],
+   "date": "2025-02",
+   "source": {
+    "name": "Agencia Internacional de la Energía",
+    "url": "https://www.iea.org/news/rising-component-prices-and-supply-chain-pressures-are-hindering-the-development-of-transmission-grid-infrastructure",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "blackout",
+      "sabotage"
+     ],
+     "level": 1,
+     "words": [
+      "transformador",
+      "subestaci",
+      "transformer",
+      "substation"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "gas_reservas",
+   "title": "Que el gas escasee o se dispare al final del invierno",
+   "weakness": "Europa entró en el invierno 2026-27 con los almacenes al 75 %, por debajo de la media de nueve años.",
+   "domain": "energy",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "heating"
+   ],
+   "date": "2026-10",
+   "source": {
+    "name": "EU Reporter",
+    "url": "https://www.eureporter.co/energy/2026/10/29/eu-gas-storage-is-75-filled/",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "dim",
+     "ref": "gas:BE",
+     "level": 1
+    },
+    {
+     "kind": "dim",
+     "ref": "gas:EU",
+     "level": 1
+    },
+    {
+     "kind": "dim",
+     "ref": "gas:DE",
+     "level": 1
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "heating"
+     ],
+     "level": 1
+    },
+    {
+     "kind": "world",
+     "ref": "cold",
+     "level": 3
+    }
+   ]
+  },
+  {
+   "id": "ormuz",
+   "title": "Otro corte del gas y el petróleo que salen por Ormuz",
+   "weakness": "Los envíos de gas licuado de Catar pasan por ese estrecho y en 2026 ya se interrumpieron.",
+   "domain": "energy",
+   "severity": 2,
+   "reach": 1,
+   "topics": [
+    "fuel",
+    "heating"
+   ],
+   "date": "2026-10",
+   "source": {
+    "name": "EU Reporter",
+    "url": "https://www.eureporter.co/energy/2026/10/29/eu-gas-storage-is-75-filled/",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "fuel",
+      "heating"
+     ],
+     "level": 0,
+     "words": [
+      "ormuz",
+      "hormuz",
+      "catar",
+      "qatar",
+      "golfo"
+     ]
+    },
+    {
+     "kind": "warning",
+     "ref": "IR",
+     "level": 3
+    }
+   ]
+  },
+  {
+   "id": "diesel",
+   "title": "Que suba o falte el gasóleo",
+   "weakness": "La Agencia Internacional de la Energía ve el mercado del gasóleo justo hasta bien entrado 2027, y Europa es de las que más importa.",
+   "domain": "energy",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "fuel"
+   ],
+   "date": "2026-10",
+   "source": {
+    "name": "Euronews, sobre el informe de la AIE",
+    "url": "https://www.euronews.com/2026/10/14/iea-warns-diesel-prices-in-europe-could-rise-as-global-crunch-lasts-into-2027",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "fuel"
+     ],
+     "level": 1
+    }
+   ]
+  },
+  {
+   "id": "eolica_mar",
+   "title": "Daños a los parques eólicos o cables del mar del Norte",
+   "weakness": "La protección se reparte entre policía, ejército y empresas, y muchos avistamientos de drones no se comunican.",
+   "domain": "hybrid",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "blackout",
+    "sabotage"
+   ],
+   "date": "2026-05",
+   "source": {
+    "name": "Euronews",
+    "url": "https://euronews.com/2026/05/16/europes-offshore-wind-power-is-vulnerable-to-attacks-who-is-responsible-for-protecting-it",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "sabotage"
+     ],
+     "level": 1,
+     "words": [
+      "mar del norte",
+      "eólic",
+      "wind farm",
+      "offshore",
+      "north sea"
+     ]
+    },
+    {
+     "kind": "east",
+     "ref": "seabed",
+     "level": 3
+    }
+   ]
+  },
+  {
+   "id": "cables_mar",
+   "title": "Internet más lento o cortado por daños a cables submarinos",
+   "weakness": "Llevan más del 95 % del tráfico entre continentes y hay 63 barcos cableros en el mundo: si se rompen varios a la vez, la reparación espera.",
+   "domain": "hybrid",
+   "severity": 2,
+   "reach": 1,
+   "topics": [
+    "internet"
+   ],
+   "date": "2026-03",
+   "source": {
+    "name": "ECDPM",
+    "url": "https://ecdpm.org/work/troubled-waters-europes-subsea-telecommunications-network",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "east",
+     "ref": "seabed",
+     "level": 2
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "internet"
+     ],
+     "level": 1,
+     "words": [
+      "cable"
+     ]
+    }
+   ],
+   "rate": "baltic_cable"
+  },
+  {
+   "id": "nube",
+   "title": "Que caigan a la vez muchas webs, bancos y servicios",
+   "weakness": "Tres empresas de Estados Unidos tienen el 70 % de la nube que se usa en Europa. Un fallo suyo se nota en todas partes.",
+   "domain": "cyber",
+   "severity": 2,
+   "reach": 1,
+   "topics": [
+    "internet",
+    "payments"
+   ],
+   "date": "2025-07",
+   "source": {
+    "name": "Synergy Research Group",
+    "url": "https://srgresearch.com/articles/european-cloud-providers-local-market-share-now-holds-steady-at-15",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "internet"
+     ],
+     "level": 0
+    },
+    {
+     "kind": "dim",
+     "ref": "outages",
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "cdn",
+   "title": "Un fallo de una sola empresa que deja medio internet sin abrir",
+   "weakness": "Cinco proveedores sirven la portada del 60 % de las webs más visitadas, y la concentración crece desde 2021.",
+   "domain": "cyber",
+   "severity": 1,
+   "reach": 1,
+   "topics": [
+    "internet"
+   ],
+   "date": "2025-11",
+   "source": {
+    "name": "Internet Society",
+    "url": "https://pulse.internetsociety.org/blog/how-consolidation-is-eroding-internet-resilience",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "internet"
+     ],
+     "level": 0,
+     "words": [
+      "cloudflare",
+      "cdn",
+      "dns",
+      "nube",
+      "aws",
+      "azure"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "antenas",
+   "title": "Quedarse sin móvil poco después de un apagón",
+   "weakness": "La batería de las antenas dura desde unos minutos hasta pocas horas, según el operador.",
+   "domain": "energy",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "telecom",
+    "blackout"
+   ],
+   "date": "2013-12",
+   "source": {
+    "name": "ENISA",
+    "url": "https://www.enisa.europa.eu/sites/default/files/publications/Power%20Supply%20Dependencies%20in%20the%20Ecomms%20Sector.pdf",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "blackout",
+      "telecom"
+     ],
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "teleco_fallo",
+   "title": "Una avería nacional de teléfono o internet",
+   "weakness": "La UE registró 188 incidentes graves de telecomunicaciones en 2024; seis de cada diez fueron fallos propios, no ataques.",
+   "domain": "cyber",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "telecom",
+    "internet"
+   ],
+   "date": "2025-07",
+   "source": {
+    "name": "ENISA, incidentes de telecomunicaciones 2024",
+    "url": "https://enisa.europa.eu/sites/default/files/2025-07/ENISA_Telecom_Security_Incidents_2024_en_0.pdf",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "telecom"
+     ],
+     "level": 2
+    },
+    {
+     "kind": "dim",
+     "ref": "outages",
+     "level": 1
+    }
+   ],
+   "rate": "telecom_attack_eu"
+  },
+  {
+   "id": "pagos",
+   "title": "No poder pagar con tarjeta ni sacar dinero durante horas",
+   "weakness": "Casi todo pasa por la misma red. El 7 de noviembre de 2025 falló casi cuatro horas en todo el país por un problema interno.",
+   "domain": "cyber",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "payments"
+   ],
+   "date": "2025-11",
+   "source": {
+    "name": "The Brussels Times",
+    "url": "https://www.brusselstimes.com/1829511/mass-outage-across-bancontact-network-causes-payment-problems",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "payments"
+     ],
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "gps",
+   "title": "Vuelos desviados y navegación que falla por interferencias",
+   "weakness": "Las autoridades de aviación europeas han tenido que publicar un plan común para volar con seguridad cuando el GPS falla.",
+   "domain": "hybrid",
+   "severity": 1,
+   "reach": 1,
+   "topics": [
+    "gnss",
+    "transport"
+   ],
+   "date": "2026-03",
+   "source": {
+    "name": "EASA y EUROCONTROL",
+    "url": "https://www.easa.europa.eu/en/newsroom-and-events/press-releases/easa-and-eurocontrol-publish-joint-action-plan-ensure-safe-operations-during-gnss-interference",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "east",
+     "ref": "gnss",
+     "level": 3
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "gnss"
+     ],
+     "level": 1
+    }
+   ]
+  },
+  {
+   "id": "control_aereo",
+   "title": "El espacio aéreo belga cerrado por una avería",
+   "weakness": "Un solo fallo del sistema de control aéreo ya dejó en tierra los principales aeropuertos del país.",
+   "domain": "cyber",
+   "severity": 1,
+   "reach": 2,
+   "topics": [
+    "transport"
+   ],
+   "date": "2025-01",
+   "source": {
+    "name": "Belga",
+    "url": "https://www.belganewsagency.eu/technical-problem-temporarily-disrupts-belgian-airspace",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "transport"
+     ],
+     "level": 2,
+     "words": [
+      "aéreo",
+      "aeropuerto",
+      "skeyes",
+      "airport",
+      "vuelos"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "empresas_ciber",
+   "title": "Un servicio que usas parado por un secuestro de datos",
+   "weakness": "El centro belga de ciberseguridad recibió 588 avisos de incidentes hasta septiembre de 2026, más que en todo 2025.",
+   "domain": "cyber",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "cyber"
+   ],
+   "date": "2026-10",
+   "source": {
+    "name": "The Brussels Times, con datos del CCB",
+    "url": "https://www.brusselstimes.com/2364134/belgian-businesses-report-more-cyber-incidents-in-nine-months-than-in-all-of-2025",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "dim",
+     "ref": "ransom",
+     "level": 2
+    },
+    {
+     "kind": "dim",
+     "ref": "ccb",
+     "level": 2
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "cyber"
+     ],
+     "level": 2
+    }
+   ],
+   "rate": "ddos_be"
+  },
+  {
+   "id": "estafas",
+   "title": "Que te estafen con un mensaje falso",
+   "weakness": "Bélgica contó más de 3,6 millones de intentos en tres meses, unos 40.000 al día. Tras cada crisis se usan las noticias del momento como gancho.",
+   "domain": "cyber",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "cyber",
+    "payments"
+   ],
+   "date": "2026-04",
+   "source": {
+    "name": "The Brussels Times, con datos del CCB",
+    "url": "https://www.brusselstimes.com/2065074/phishing-scams-double-in-belgium-with-thousands-of-cases-reported-daily",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "payments",
+      "cyber"
+     ],
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "fallos_programas",
+   "title": "Que entren en tu móvil u ordenador por un fallo conocido",
+   "weakness": "Cada semana se confirman fallos que ya se están usando. El riesgo es no actualizar a tiempo.",
+   "domain": "cyber",
+   "severity": 1,
+   "reach": 2,
+   "topics": [
+    "cyber"
+   ],
+   "date": "2026-01",
+   "source": {
+    "name": "CCB (Centro de Ciberseguridad de Bélgica)",
+    "url": "https://ccb.belgium.be/news/more-attacks-more-reporting-belgiums-cyber-reality-2025",
+    "checked": "2026-12-23",
+    "seen": "vista"
+   },
+   "wakes": [
+    {
+     "kind": "dim",
+     "ref": "kev",
+     "level": 2
+    },
+    {
+     "kind": "dim",
+     "ref": "ccb",
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "medicinas",
+   "title": "No encontrar tu medicina en la farmacia",
+   "weakness": "La UE depende por completo de Asia para los principios activos de analgésicos comunes y en torno al 80 % para otros que ya escasean, como la amoxicilina.",
+   "domain": "health",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "medicines"
+   ],
+   "date": "2025-07",
+   "source": {
+    "name": "Tribunal de Cuentas Europeo",
+    "url": "https://www.eca.europa.eu/ECAPublications/SR-2025-19/SR-2025-19_EN.pdf",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "medicines"
+     ],
+     "level": 1
+    }
+   ]
+  },
+  {
+   "id": "gripe_aviar",
+   "title": "Que la gripe aviar empiece a pasar entre personas",
+   "weakness": "El virus sigue muy extendido en aves de 27 países. Para la población general, el riesgo hoy es bajo.",
+   "domain": "health",
+   "severity": 3,
+   "reach": 1,
+   "topics": [
+    "outbreakAir"
+   ],
+   "date": "2026-12",
+   "source": {
+    "name": "EFSA y ECDC",
+    "url": "https://ecdc.europa.eu/en/publications-data/avian-influenza-overview-september-november-2026",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "outbreakAir"
+     ],
+     "level": 0,
+     "words": [
+      "aviar",
+      "h5n1",
+      "h5",
+      "avian",
+      "bird flu"
+     ],
+     "origins": 2
+    }
+   ],
+   "rate": "flu_pandemic"
+  },
+  {
+   "id": "resistencia",
+   "title": "Infecciones corrientes que no se curan con antibióticos",
+   "weakness": "Matan a más de 35.000 personas al año en la UE, y solo se cumple uno de los cinco objetivos para 2030.",
+   "domain": "health",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "medicines",
+    "outbreakTouch"
+   ],
+   "date": "2026-11",
+   "source": {
+    "name": "ECDC",
+    "url": "https://www.ecdc.europa.eu/sites/default/files/documents/Key%20messages%20-%20EAAD%202026.pdf",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "medicines"
+     ],
+     "level": 1,
+     "words": [
+      "resisten",
+      "antibi"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sarampion",
+   "title": "Brotes de sarampión",
+   "weakness": "Solo el 73 % de la población infantil belga tenía las dos dosis en 2025, según la OCDE. Para frenarlo hace falta el 95 %.",
+   "domain": "health",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "outbreakAir"
+   ],
+   "date": "2026-11",
+   "source": {
+    "name": "The Brussels Times, con datos de la OCDE",
+    "url": "https://www.brusselstimes.com/2423992/belgiums-measles-vaccination-rate-second-lowest-in-eu",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "outbreakAir"
+     ],
+     "level": 1,
+     "words": [
+      "sarampi",
+      "measles",
+      "rougeole",
+      "mazelen"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "hospital_ciber",
+   "title": "Un hospital sin sistemas que desvía ambulancias",
+   "weakness": "Tres de cada cuatro hospitales belgas no llegan al nivel de ciberseguridad que se les pide.",
+   "domain": "cyber",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "hospital"
+   ],
+   "date": "2026-01",
+   "source": {
+    "name": "Belga, con datos del servicio federal de salud",
+    "url": "https://www.belganewsagency.eu/three-in-four-belgian-hospitals-lack-strong-cyber-security",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "hospital"
+     ],
+     "level": 2
+    },
+    {
+     "kind": "dim",
+     "ref": "ransom",
+     "level": 2
+    }
+   ],
+   "rate": "hospital_be"
+  },
+  {
+   "id": "pandemia",
+   "title": "Otra pandemia",
+   "weakness": "En lo que va de siglo han aparecido tres coronavirus nuevos en personas, y uno paró el mundo.",
+   "domain": "health",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "outbreakAir"
+   ],
+   "date": "2021-02",
+   "source": {
+    "name": "Revisión en PMC (NIH)",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC7876959",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "outbreakAir"
+     ],
+     "level": 0,
+     "words": [
+      "desconocid",
+      "nuevo virus",
+      "coronavirus",
+      "emergencia sanitaria",
+      "pandemia"
+     ],
+     "origins": 2
+    }
+   ],
+   "rate": "pheic"
+  },
+  {
+   "id": "ebola",
+   "title": "Que llegue un caso de ébola a Europa",
+   "weakness": "Hubo 28 brotes entre 2000 y 2026, todos en África. Se contagia por contacto con fluidos, no por el aire.",
+   "domain": "health",
+   "severity": 2,
+   "reach": 0,
+   "topics": [
+    "outbreakTouch"
+   ],
+   "date": "2026-12",
+   "source": {
+    "name": "CDC, historial de brotes",
+    "url": "https://www.cdc.gov/ebola/outbreaks/index.html?utm",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "outbreakTouch"
+     ],
+     "level": 1,
+     "words": [
+      "ébola",
+      "ebola",
+      "marburg"
+     ]
+    }
+   ],
+   "rate": "ebola"
+  },
+  {
+   "id": "mosquito_tigre",
+   "title": "Dengue o chikunguña contagiados aquí",
+   "weakness": "El mosquito tigre se vio en 22 municipios belgas en 2026, 11 de ellos por primera vez. El riesgo hoy es bajo.",
+   "domain": "health",
+   "severity": 1,
+   "reach": 2,
+   "topics": [
+    "outbreakBite"
+   ],
+   "date": "2026-11",
+   "source": {
+    "name": "The Brussels Times, con datos de Sciensano y el ITG",
+    "url": "https://www.brusselstimes.com/2429533/asian-tiger-mosquito-reported-in-11-belgian-communes-for-the-first-time",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "outbreakBite"
+     ],
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "calor",
+   "title": "Otra ola de calor que mate a miles",
+   "weakness": "El verano de 2026 dejó en Bélgica 2.935 muertes más de las normales.",
+   "domain": "natural",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "heat"
+   ],
+   "date": "2026-09",
+   "source": {
+    "name": "Euronews, con datos de Sciensano",
+    "url": "https://www.euronews.com/2026/09/03/belgium-logs-nearly-3000-excess-deaths-during-summer-heatwaves-health-institute-says",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "world",
+     "ref": "heat",
+     "level": 1
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "heat"
+     ],
+     "level": 2
+    }
+   ],
+   "rate": "heatwave_be"
+  },
+  {
+   "id": "inundacion",
+   "title": "Una riada como la de Valonia en 2021",
+   "weakness": "Murieron 39 personas. En muchos sitios la orden de irse llegó tarde y el aviso máximo saltó con el agua ya encima.",
+   "domain": "natural",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "flood"
+   ],
+   "date": "2026-07",
+   "source": {
+    "name": "The Brussels Times",
+    "url": "https://www.brusselstimes.com/2216598/wallonia-floods-five-years-on-how-one-of-belgiums-worst-tragedies-unfolded",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "world",
+     "ref": "flood",
+     "level": 2
+    },
+    {
+     "kind": "world",
+     "ref": "storm",
+     "level": 3
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "flood"
+     ],
+     "level": 2
+    }
+   ],
+   "rate": "kmi_red"
+  },
+  {
+   "id": "viento",
+   "title": "Un temporal que tumbe árboles y líneas",
+   "weakness": "El instituto meteorológico belga registra 16 días con rachas de 130 km/h o más entre 1960 y mayo de 2014.",
+   "domain": "natural",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "storm",
+    "blackout"
+   ],
+   "date": "2014-05",
+   "source": {
+    "name": "KMI/IRM",
+    "url": "https://www.meteo.be/nl/klimaat/klimaat-van-belgie/uitzonderlijke-gebeurtenissen-sinds-1901/uitzonderlijke-gebeurtenissen/gebeurtenissen/storm",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "world",
+     "ref": "wind",
+     "level": 2
+    },
+    {
+     "kind": "world",
+     "ref": "storm",
+     "level": 2
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "storm"
+     ],
+     "level": 2
+    }
+   ],
+   "rate": "storm_be"
+  },
+  {
+   "id": "sequia",
+   "title": "Restricciones de agua en verano",
+   "weakness": "Bélgica gasta cada año cerca del 80 % del agua de la que dispone.",
+   "domain": "natural",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "water"
+   ],
+   "date": "2024-05",
+   "source": {
+    "name": "Comisión Europea",
+    "url": "https://environment.ec.europa.eu/topics/water/water-wise-eu/belgium_en",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "world",
+     "ref": "drought",
+     "level": 1
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "water"
+     ],
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "agua_ciber",
+   "title": "Un corte de agua por un fallo o un ataque informático",
+   "weakness": "La empresa de aguas de Bruselas ve cómo aumentan los intentos de entrar en sus sistemas.",
+   "domain": "cyber",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "water",
+    "cyber"
+   ],
+   "date": "2026-06",
+   "source": {
+    "name": "VRT",
+    "url": "https://www.vrt.be/vrtnws/nl/2026/06/23/waterbedrijf-vivaqua-ziet-stijging-van-cyberaanvallen/",
+    "checked": "2026-12-23",
+    "seen": "vista"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "water"
+     ],
+     "level": 1,
+     "words": [
+      "ciber",
+      "ataque",
+      "cyber",
+      "hack"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "rin",
+   "title": "Que falten combustible y productos químicos por el Rin seco",
+   "weakness": "En agosto de 2026 el río bajó en Kaub a unos 25 cm, cuando lo normal son dos metros, y las barcazas cargaron mucho menos.",
+   "domain": "economic",
+   "severity": 1,
+   "reach": 1,
+   "topics": [
+    "fuel",
+    "shortage"
+   ],
+   "date": "2026-08",
+   "source": {
+    "name": "SCI",
+    "url": "https://www.soci.org/news/2026/8/rhine-levels-drop-to-record-lows-putting-pressure-on-industry",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "world",
+     "ref": "drought",
+     "level": 2,
+     "places": [
+      "DE",
+      "NL"
+     ]
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "fuel",
+      "shortage"
+     ],
+     "level": 1,
+     "words": [
+      "rin ",
+      "rhine",
+      "rijn",
+      "rhin"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "incendios",
+   "title": "Humo e incendios en los países donde se veranea",
+   "weakness": "En 2025 ardió más de un millón de hectáreas en la UE, casi el doble que la media desde 2006.",
+   "domain": "natural",
+   "severity": 1,
+   "reach": 1,
+   "topics": [
+    "wildfire"
+   ],
+   "date": "2026-03",
+   "source": {
+    "name": "Centro Común de Investigación de la UE",
+    "url": "https://joint-research-centre.ec.europa.eu/jrc-news-and-updates/2025-was-eus-most-destructive-wildfire-season-record-2026-03-31_en",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "world",
+     "ref": "wildfire",
+     "level": 2,
+     "places": [
+      "ES",
+      "PT",
+      "FR",
+      "IT",
+      "GR"
+     ]
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "wildfire"
+     ],
+     "level": 1
+    }
+   ]
+  },
+  {
+   "id": "sol",
+   "title": "Una tormenta solar extrema que afecte a la red y al GPS",
+   "weakness": "El centro científico de la UE avisó de que no había un estudio común de cómo aguantaría la red europea.",
+   "domain": "space",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "space",
+    "blackout",
+    "gnss"
+   ],
+   "date": "2017-03",
+   "source": {
+    "name": "JRC, en PreventionWeb",
+    "url": "https://www.preventionweb.net/news/extreme-space-weather-protecting-our-critical-infrastructure",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "dim",
+     "ref": "geomag",
+     "level": 2
+    },
+    {
+     "kind": "dim",
+     "ref": "geomag-forecast",
+     "level": 2
+    },
+    {
+     "kind": "world",
+     "ref": "space",
+     "level": 2
+    }
+   ],
+   "rate": "geomag5"
+  },
+  {
+   "id": "terremoto_be",
+   "title": "Un terremoto que se note en casa",
+   "weakness": "En el siglo XX se sintieron 80 en Bélgica y alrededores, de magnitud 2,4 a 5,8. Casi ninguno hizo daño.",
+   "domain": "natural",
+   "severity": 1,
+   "reach": 2,
+   "topics": [
+    "quake"
+   ],
+   "date": "2000-12",
+   "source": {
+    "name": "Real Observatorio de Bélgica",
+    "url": "https://astro.oma.be/en/20th-century-felt-earthquakes-in-belgium",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "world",
+     "ref": "earthquake",
+     "level": 1
+    }
+   ],
+   "rate": "quake_be"
+  },
+  {
+   "id": "sabotaje",
+   "title": "Más incendios y sabotajes en trenes, almacenes o fábricas",
+   "weakness": "El IISS cuenta un 16 % más en un año. Más de la mitad fueron contra industria militar y transporte. Rusia niega estar detrás.",
+   "domain": "hybrid",
+   "severity": 2,
+   "reach": 1,
+   "topics": [
+    "sabotage",
+    "transport"
+   ],
+   "date": "2026-11",
+   "source": {
+    "name": "Al Jazeera, sobre el informe del IISS",
+    "url": "https://aljazeera.com/news/2026/11/27/russias-hybrid-war-on-europe-evolving-but-failing-iiss",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "east",
+     "ref": "sabotage",
+     "level": 2
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "sabotage"
+     ],
+     "level": 1,
+     "origins": 2
+    }
+   ]
+  },
+  {
+   "id": "amberes_drones",
+   "title": "El puerto de Amberes parado por drones o un ataque",
+   "weakness": "Es de los mayores de Europa y clave para la OTAN. Su defensa contra drones no llega hasta 2027.",
+   "domain": "hybrid",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "shortage",
+    "chemical",
+    "transport"
+   ],
+   "date": "2026-02",
+   "source": {
+    "name": "The Maritime Executive",
+    "url": "https://maritime-executive.com/article/antwerp-port-to-get-air-defense-and-anti-drone-system-in-2027",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "transport",
+      "sabotage",
+      "chemical",
+      "shortage"
+     ],
+     "level": 2,
+     "words": [
+      "amberes",
+      "antwerp",
+      "puerto"
+     ]
+    }
+   ],
+   "rate": "drone_airport_be"
+  },
+  {
+   "id": "drones_be",
+   "title": "Aeropuertos cerrados por drones",
+   "weakness": "Ya ha pasado en Bélgica. Cada cierre deja vuelos y paquetes parados unas horas.",
+   "domain": "hybrid",
+   "severity": 1,
+   "reach": 2,
+   "topics": [
+    "transport"
+   ],
+   "date": "2026-02",
+   "source": {
+    "name": "The Maritime Executive",
+    "url": "https://maritime-executive.com/article/antwerp-port-to-get-air-defense-and-anti-drone-system-in-2027",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "transport"
+     ],
+     "level": 2,
+     "words": [
+      "dron",
+      "drone"
+     ]
+    }
+   ],
+   "rate": "drone_airport_be"
+  },
+  {
+   "id": "escalada_otan",
+   "title": "Que un choque con Rusia acabe tocando a un país de la OTAN",
+   "weakness": "Las incursiones de drones y aviones aumentan las ocasiones de un error. El ministro de Defensa belga dice que faltan defensa aérea y reservas.",
+   "domain": "military",
+   "severity": 3,
+   "reach": 1,
+   "topics": [
+    "war"
+   ],
+   "date": "2026-09",
+   "source": {
+    "name": "Euronews",
+    "url": "https://www.euronews.com/2026/09/30/belgian-minister-theo-francken-warns-europe-everything-has-to-go-faster-on-defence",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "east",
+     "ref": "incursion",
+     "level": 3
+    },
+    {
+     "kind": "east",
+     "ref": "military",
+     "level": 3
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "war"
+     ],
+     "level": 1,
+     "places": [
+      "EE",
+      "LV",
+      "LT",
+      "PL",
+      "FI",
+      "RO",
+      "DE",
+      "SE",
+      "NO",
+      "DK",
+      "BE"
+     ],
+     "origins": 2
+    }
+   ],
+   "rate": "nato_russia"
+  },
+  {
+   "id": "zaporiyia",
+   "title": "Un accidente en la central nuclear de Zaporiyia",
+   "weakness": "El 25 de noviembre de 2026 perdió su última línea eléctrica exterior y tiró de generadores por 28.ª vez en la guerra. Sus reactores están parados, lo que da más margen.",
+   "domain": "cbrn",
+   "severity": 2,
+   "reach": 1,
+   "topics": [
+    "nuclear"
+   ],
+   "date": "2026-12",
+   "source": {
+    "name": "American Nuclear Society",
+    "url": "https://www.ans.org/news/2026-12-02/article-8627/latest-localized-ceasefire-in-the-works-at-zaporizhzhia/",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "nuclear"
+     ],
+     "level": 0,
+     "words": [
+      "zapor",
+      "iaea",
+      "oiea"
+     ]
+    }
+   ],
+   "rate": "znpp_power"
+  },
+  {
+   "id": "nuclear_be",
+   "title": "Un accidente en Doel, Tihange o una central vecina",
+   "weakness": "Es muy poco probable. El yodo es gratis en la farmacia, pero solo sirve si ya lo tienes: es para menores, embarazadas y quien vive a menos de 20 km de una central.",
+   "domain": "cbrn",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "nuclear"
+   ],
+   "date": "2024-01",
+   "source": {
+    "name": "Ciudad de Bruselas",
+    "url": "https://www.brussels.be/box-iodine-tablets-home",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "nuclear"
+     ],
+     "level": 2
+    }
+   ],
+   "rate": "ines4"
+  },
+  {
+   "id": "quimica",
+   "title": "Una nube tóxica por un accidente industrial",
+   "weakness": "La UE contó 62 accidentes graves en fábricas con sustancias peligrosas entre 2019 y 2022.",
+   "domain": "cbrn",
+   "severity": 3,
+   "reach": 2,
+   "topics": [
+    "chemical"
+   ],
+   "date": "2025-09",
+   "source": {
+    "name": "Comisión Europea, informe Seveso 2019-2022",
+    "url": "https://data.consilium.europa.eu/doc/document/ST-13063-2025-INIT/en/pdf",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "chemical"
+     ],
+     "level": 2
+    }
+   ],
+   "rate": "seveso_eu"
+  },
+  {
+   "id": "euroclear",
+   "title": "Represalias por el dinero ruso congelado en Bruselas",
+   "weakness": "Euroclear guarda unos 200.000 millones de euros del banco central ruso. Moscú ha abierto pleitos y Bélgica teme quedarse sola si se usan.",
+   "domain": "political",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "money",
+    "cyber"
+   ],
+   "date": "2026-10",
+   "source": {
+    "name": "The Kyiv Independent",
+    "url": "https://kyivindependent.com/russias-legal-siege-over-assets-continues-costing-euroclear-hundreds-of-millions-of-euros-in-2026/",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "money",
+      "war",
+      "cyber"
+     ],
+     "level": 1,
+     "words": [
+      "euroclear",
+      "activos rusos",
+      "frozen assets",
+      "activos congelados"
+     ]
+    }
+   ],
+   "rate": "ddos_be"
+  },
+  {
+   "id": "taiwan",
+   "title": "Un bloqueo de Taiwán que deje sin chips a medio mundo",
+   "weakness": "Es el mayor productor de chips avanzados. Un bloqueo restaría en torno a un 5 % a la economía mundial, según Bloomberg.",
+   "domain": "military",
+   "severity": 2,
+   "reach": 0,
+   "topics": [
+    "war",
+    "shortage"
+   ],
+   "date": "2026-04",
+   "source": {
+    "name": "Chatham House",
+    "url": "https://www.chathamhouse.org/2026/04/taiwan-crisis-would-cause-far-more-global-economic-damage-strait-hormuz-disruption",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "warning",
+     "ref": "TW",
+     "level": 3
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "war"
+     ],
+     "level": 0,
+     "places": [
+      "TW"
+     ],
+     "origins": 2
+    }
+   ]
+  },
+  {
+   "id": "chips",
+   "title": "Que falten coches, máquinas y recambios por los chips",
+   "weakness": "La UE fabrica menos del 10 % de los chips del mundo y no llegará al 20 % que quería para 2030.",
+   "domain": "economic",
+   "severity": 1,
+   "reach": 1,
+   "topics": [
+    "shortage"
+   ],
+   "date": "2025-04",
+   "source": {
+    "name": "Tribunal de Cuentas Europeo",
+    "url": "https://www.eca.europa.eu/ECAHTMLNews/NEWS-SR-2025-12/en/body.html",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "dim",
+     "ref": "exportctl",
+     "level": 2
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "shortage"
+     ],
+     "level": 0,
+     "words": [
+      "chip",
+      "semiconductor"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tierras_raras",
+   "title": "Que un país corte materiales que Europa no tiene",
+   "weakness": "El Tribunal de Cuentas Europeo ve una dependencia peligrosa de unos pocos países, China entre ellos.",
+   "domain": "economic",
+   "severity": 1,
+   "reach": 1,
+   "topics": [
+    "shortage"
+   ],
+   "date": "2026-02",
+   "source": {
+    "name": "The Brussels Times",
+    "url": "https://www.brusselstimes.com/eu-affairs/1955486/europe-is-dangerously-dependent-on-non-eu-countries-for-critical-raw-materials-warns-court-of-auditors/",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "dim",
+     "ref": "exportctl",
+     "level": 2
+    },
+    {
+     "kind": "situation",
+     "topics": [
+      "shortage"
+     ],
+     "level": 0,
+     "words": [
+      "tierras raras",
+      "rare earth",
+      "materias primas"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "fertilizantes",
+   "title": "Comida más cara por los fertilizantes",
+   "weakness": "El abono nitrogenado cuesta en Europa en torno a un 70 % más que en 2024. Lo que hoy no se abona, falta en la cosecha siguiente.",
+   "domain": "economic",
+   "severity": 2,
+   "reach": 1,
+   "topics": [
+    "shortage"
+   ],
+   "date": "2026-05",
+   "source": {
+    "name": "Al Jazeera",
+    "url": "https://www.aljazeera.com/amp/news/2026/5/27/how-badly-is-europe-affected-by-fertiliser-shortages-due-to-the-iran-war",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "shortage"
+     ],
+     "level": 0,
+     "words": [
+      "fertiliz",
+      "fertilis",
+      "abono",
+      "urea"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "suez",
+   "title": "Retrasos y precios más altos si vuelve a cerrarse el mar Rojo",
+   "weakness": "En otoño de 2026 volvió por Suez el 63 % de la capacidad entre Asia y Europa. Si hay ataques, dará otra vez el rodeo por África.",
+   "domain": "economic",
+   "severity": 1,
+   "reach": 1,
+   "topics": [
+    "shortage"
+   ],
+   "date": "2026-10",
+   "source": {
+    "name": "Ship & Bunker, con datos de Alphaliner",
+    "url": "https://shipandbunker.com/news/emea/932812-container-lines-shift-63-of-far-east-europe-capacity-back-to-suez-canal-alphaliner",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "shortage"
+     ],
+     "level": 0,
+     "words": [
+      "mar rojo",
+      "suez",
+      "hutíes",
+      "houthi",
+      "red sea"
+     ]
+    },
+    {
+     "kind": "warning",
+     "ref": "YE",
+     "level": 4
+    }
+   ]
+  },
+  {
+   "id": "deuda_be",
+   "title": "Recortes o subidas de impuestos por la deuda belga",
+   "weakness": "La Comisión Europea prevé un déficit del 5,5 % en 2027 y una deuda cercana al 116 % del PIB en 2028.",
+   "domain": "economic",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "money",
+    "strike"
+   ],
+   "date": "2026-11",
+   "source": {
+    "name": "The Brussels Times",
+    "url": "https://www.brusselstimes.com/2410440/european-commission-interest-costs-to-increase-belgiums-budget-deficit-in-2027",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "money"
+     ],
+     "level": 2
+    }
+   ]
+  },
+  {
+   "id": "huelgas_be",
+   "title": "Huelgas que paren trenes, vuelos y colegios",
+   "weakness": "El recorte del gasto alimenta el conflicto: hubo 11 jornadas nacionales entre 2025 y noviembre de 2026.",
+   "domain": "social",
+   "severity": 1,
+   "reach": 2,
+   "topics": [
+    "strike",
+    "transport"
+   ],
+   "date": "2026-11",
+   "source": {
+    "name": "Travelers Today",
+    "url": "https://www.travelerstoday.com/articles/61385/20261123/belgian-air-traffic-strike-grounds-brussels-charleroi-flights-most-monday-during-national-protest.htm",
+    "checked": "2026-12-23",
+    "seen": "vista"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "strike"
+     ],
+     "level": 2
+    }
+   ],
+   "rate": "strike_be"
+  },
+  {
+   "id": "casas_sin_kit",
+   "title": "Que un corte corto te pille sin nada",
+   "weakness": "Seis de cada diez hogares belgas no tienen reservas para una emergencia ni piensan hacerlas; solo el 3 % las tiene completas.",
+   "domain": "social",
+   "severity": 2,
+   "reach": 2,
+   "topics": [
+    "general",
+    "shortage"
+   ],
+   "date": "2026-06",
+   "source": {
+    "name": "YouGov",
+    "url": "https://yougov.com/articles/54902-emergency-kits-in-belgium-high-awareness-low-action",
+    "checked": "2026-12-23",
+    "seen": "leida"
+   },
+   "wakes": [
+    {
+     "kind": "situation",
+     "topics": [
+      "blackout",
+      "shortage",
+      "water"
+     ],
+     "level": 2
+    }
+   ]
+  }
+ ]
+}
