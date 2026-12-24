@@ -24,7 +24,6 @@ class Palette {
     required this.accent,
     required this.shadowAlpha,
     required this.tones,
-    required this.map,
   });
 
   final Brightness brightness;
@@ -51,7 +50,6 @@ class Palette {
 
   /// Por cada [Tone]: (texto/icono, fondo suave).
   final Map<Tone, (Color, Color)> tones;
-  final MapPalette map;
 
   bool get isDark => brightness == Brightness.dark;
 
@@ -63,7 +61,8 @@ class Palette {
     line: Color(0xFFEDECE9),
     ink: Color(0xFF111111),
     onInk: Color(0xFFFFFFFF),
-    inkSoft: Color(0xFF6E6E6A),
+    // 5,2:1 sobre el fondo: también se lee en letra pequeña.
+    inkSoft: Color(0xFF5F5F5B),
     inkFaint: Color(0xFFA5A49F),
     track: Color(0xFFEFEEEB),
     outline: Color(0xFFD5D3CE),
@@ -79,36 +78,8 @@ class Palette {
       Tone.red: (Color(0xFFE5484D), Color(0xFFFDECEC)),
       Tone.green: (Color(0xFF22A851), Color(0xFFE4F6EA)),
       Tone.amber: (Color(0xFFD98A0B), Color(0xFFFEF2DE)),
-      Tone.neutral: (Color(0xFF6E6E6A), Color(0xFFF0EFEC)),
+      Tone.neutral: (Color(0xFF5F5F5B), Color(0xFFF0EFEC)),
     },
-    map: MapPalette(
-      ocean: Color(0xFFDCE7EB),
-      land: Color(0xFFF8F7F3),
-      river: Color(0xFFA8CADB),
-      border: Color(0xFFC9C2B6),
-      road: Color(0xFFFFE3A0),
-      roadCasing: Color(0xFFDDB35C),
-      minor: Color(0xFFFFFFFF),
-      minorCasing: Color(0xFFD5CFC3),
-      dirtTrack: Color(0xFF9C7448),
-      footpath: Color(0xFFC2452D),
-      cliff: Color(0xFF6E6259),
-      peak: Color(0xFF7A5230),
-      water: Color(0xFF2C8DD6),
-      halo: Color(0xFFFFFFFF),
-      trackHalo: Color(0xFFFFFFFF),
-      // Tintas de mapa topográfico: verde para el monte, ocre para el relieve.
-      forest: Color(0xFFD3E6C1),
-      scrub: Color(0xFFE3ECCD),
-      grass: Color(0xFFEDF2DA),
-      bare: Color(0xFFEEE8DC),
-      crop: Color(0xFFF4F1E1),
-      wetland: Color(0xFFD6EAE8),
-      urban: Color(0xFFEDEAE5),
-      building: Color(0xFFD3CBBF),
-      contour: Color(0xFFDCC2A0),
-      contourMajor: Color(0xFFC29C6E),
-    ),
   );
 
   /// Negro puro de fondo: en pantallas OLED los píxeles negros no gastan
@@ -126,7 +97,7 @@ class Palette {
     outline: Color(0xFF3A3935),
     navBar: Color(0xFF1F1F1D),
     navActive: Color(0xFFF2F1EE),
-    navIcon: Color(0xFF8A8984),
+    navIcon: Color(0xFFA3A29C),
     navOnActive: Color(0xFF111111),
     accent: Color(0xFFFF7A45),
     shadowAlpha: 0,
@@ -138,79 +109,7 @@ class Palette {
       Tone.amber: (Color(0xFFF2AE3D), Color(0xFF33250C)),
       Tone.neutral: (Color(0xFFA3A29C), Color(0xFF242422)),
     },
-    map: MapPalette(
-      ocean: Color(0xFF0D2130),
-      land: Color(0xFF151514),
-      river: Color(0xFF2B5468),
-      border: Color(0xFF4A4740),
-      road: Color(0xFF6E5C2F),
-      roadCasing: Color(0xFF2C2618),
-      minor: Color(0xFF4A4945),
-      minorCasing: Color(0xFF242422),
-      dirtTrack: Color(0xFFB38B5D),
-      footpath: Color(0xFFC98A78),
-      cliff: Color(0xFF8F857C),
-      peak: Color(0xFFC9A27A),
-      water: Color(0xFF5CB8F7),
-      halo: Color(0xFF000000),
-      // Tu camino de vuelta, lo más importante del mapa: borde claro para que
-      // no se confunda con los senderos.
-      trackHalo: Color(0xFFE8E6E1),
-      forest: Color(0xFF16231A),
-      scrub: Color(0xFF1B211A),
-      grass: Color(0xFF1A1E17),
-      bare: Color(0xFF221F1B),
-      crop: Color(0xFF1D1C17),
-      wetland: Color(0xFF122123),
-      urban: Color(0xFF1E1D1B),
-      building: Color(0xFF34312C),
-      contour: Color(0xFF3A3024),
-      contourMajor: Color(0xFF5C4A33),
-    ),
   );
-}
-
-/// Colores del mapa para cada paleta.
-class MapPalette {
-  const MapPalette({
-    required this.ocean,
-    required this.land,
-    required this.river,
-    required this.border,
-    required this.road,
-    required this.roadCasing,
-    required this.minor,
-    required this.minorCasing,
-    required this.dirtTrack,
-    required this.footpath,
-    required this.cliff,
-    required this.peak,
-    required this.water,
-    required this.halo,
-    required this.trackHalo,
-    required this.forest,
-    required this.scrub,
-    required this.grass,
-    required this.bare,
-    required this.crop,
-    required this.wetland,
-    required this.urban,
-    required this.building,
-    required this.contour,
-    required this.contourMajor,
-  });
-  final Color ocean, land, river, border;
-  final Color road, roadCasing, minor, minorCasing, dirtTrack, footpath, cliff;
-  final Color peak, water;
-
-  /// Contorno de textos y marcas sobre el mapa, y del camino recorrido.
-  final Color halo, trackHalo;
-
-  /// Cubierta del suelo y edificios (rellenos).
-  final Color forest, scrub, grass, bare, crop, wetland, urban, building;
-
-  /// Curvas de nivel: normales y maestras (con su cota).
-  final Color contour, contourMajor;
 }
 
 abstract final class Ui {
@@ -251,9 +150,6 @@ abstract final class Ui {
   static const rInner = 14.0;
   static const pad = 20.0;
   static const gap = 12.0;
-
-  /// Hueco inferior para que el contenido no quede bajo la barra flotante.
-  static const navClearance = 104.0;
 
   static const font = 'Inter';
 
@@ -398,7 +294,7 @@ ThemeData buildTheme([Palette? palette]) {
   final scheme = ColorScheme.fromSeed(
     seedColor: p.ink,
     brightness: p.brightness,
-  ).copyWith(primary: p.ink, onPrimary: p.onInk, surface: p.card, onSurface: p.ink, error: p.tones[Tone.red]!.$1);
+  ).copyWith(secondaryContainer: p.outline, onSecondaryContainer: p.ink, primary: p.ink, onPrimary: p.onInk, surface: p.card, onSurface: p.ink, error: p.tones[Tone.red]!.$1);
   return ThemeData(
     useMaterial3: true,
     brightness: p.brightness,

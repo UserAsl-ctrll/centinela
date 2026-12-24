@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/sanctions.dart';
 import '../../core/situation.dart';
 import '../../core/today.dart';
 import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'world_home.dart' show openSource;
 
 /// Piezas comunes de «Hoy», la ficha de situación y la lista completa.
 
@@ -208,7 +210,8 @@ class LinkRow extends StatelessWidget {
   Widget build(BuildContext context) => InkWell(
     onTap: onTap,
     borderRadius: BorderRadius.circular(Ui.rInner),
-    child: Padding(
+    child: Container(
+      constraints: const BoxConstraints(minHeight: 48),
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
@@ -261,4 +264,177 @@ class BlockNote extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 4),
     child: Text(text, style: Txt.body.copyWith(fontSize: 15)),
   );
+}
+
+/// Una parte de una ficha: título pequeño y su contenido, en tarjeta.
+class SheetCard extends StatelessWidget {
+  const SheetCard(this.title, this.children, {super.key});
+  final String title;
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: double.infinity,
+    child: SurfaceCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            header: true,
+            child: Text(title, style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: Ui.inkSoft)),
+          ),
+          const SizedBox(height: 10),
+          ...children,
+        ],
+      ),
+    ),
+  );
+}
+
+/// Cómo de probable es, como frecuencia y con su margen; o por qué no se da
+/// una cifra.
+class LikelihoodCard extends StatelessWidget {
+  const LikelihoodCard({super.key, required this.outlook, this.why});
+  final SituationOutlook? outlook;
+  final String? why;
+
+  @override
+  Widget build(BuildContext context) {
+    final o = outlook;
+    if (o == null) {
+      return SheetCard('Cómo de probable', [
+        Text('No damos una cifra', style: Txt.title.copyWith(fontSize: 18)),
+        const SizedBox(height: 8),
+        Text(
+          why ?? 'No hay historial de casos parecidos con el que calcularla de forma honesta.',
+          style: Txt.body.copyWith(fontSize: 15),
+        ),
+      ]);
+    }
+    final often = SituationText.often(o.p);
+    return SheetCard('Cómo de probable', [
+      TrText(o.question, style: Txt.body.copyWith(fontSize: 15)),
+      const SizedBox(height: 10),
+      Text('${often[0].toUpperCase()}${often.substring(1)}', style: Txt.title),
+      const SizedBox(height: 4),
+      Text(
+        '${SituationText.percent(o.p)}, entre ${SituationText.percent(o.low)} y ${SituationText.percent(o.high)}, '
+        '${SituationText.horizon(o.horizon)}.',
+        style: Txt.body.copyWith(fontSize: 15),
+      ),
+      const SizedBox(height: 14),
+      _RangeBar(outlook: o),
+      const SizedBox(height: 12),
+      PointRow(SituationText.versusNormal(o)),
+      if (o.basis.isNotEmpty) PointRow(o.basis),
+      PointRow(
+        o.scored == 0
+            ? 'Todavía no se ha comprobado ningún pronóstico de esta clase: tómalo con cautela.'
+            : o.scored == 1
+            ? 'Se ha comprobado 1 pronóstico de esta clase: aún es muy poco.'
+            : 'Se han comprobado ${o.scored} pronósticos de esta clase${o.scored < 20 ? ': aún son pocos' : ''}.',
+      ),
+    ]);
+  }
+}
+
+/// El intervalo entero, el punto central y la marca de lo normal, de 0 a 100 %.
+class _RangeBar extends StatelessWidget {
+  const _RangeBar({required this.outlook});
+  final SituationOutlook outlook;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    label:
+        'De 0 a 100 %: entre ${SituationText.percent(outlook.low)} y ${SituationText.percent(outlook.high)}. '
+        'Lo normal, ${SituationText.percent(outlook.baseRate)}.',
+    excludeSemantics: true,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          height: 22,
+          width: double.infinity,
+          child: CustomPaint(
+            painter: _RangePainter(outlook, track: Ui.track, range: Ui.inkSoft, point: Ui.ink, normal: Tone.blue.fg),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 14,
+          runSpacing: 4,
+          children: [
+            const Fact(icon: Icons.circle, text: 'Ahora, con su margen'),
+            Fact(icon: Icons.height_rounded, text: 'Lo normal: ${SituationText.percent(outlook.baseRate)}'),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+class _RangePainter extends CustomPainter {
+  _RangePainter(this.o, {required this.track, required this.range, required this.point, required this.normal});
+  final SituationOutlook o;
+  final Color track, range, point, normal;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    const pad = 7.0;
+    final y = size.height / 2;
+    double x(double p) => pad + p.clamp(0.0, 1.0) * (size.width - 2 * pad);
+    final line = Paint()
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 8;
+    canvas
+      ..drawLine(Offset(x(0), y), Offset(x(1), y), line..color = track)
+      ..drawLine(Offset(x(o.low), y), Offset(x(o.high), y), line..color = range.withValues(alpha: 0.45))
+      ..drawLine(
+        Offset(x(o.baseRate), 1),
+        Offset(x(o.baseRate), size.height - 1),
+        Paint()
+          ..strokeWidth = 2.5
+          ..color = normal,
+      )
+      ..drawCircle(Offset(x(o.p), y), 7, Paint()..color = point);
+  }
+
+  @override
+  bool shouldRepaint(_RangePainter old) => old.o != o || old.track != track || old.point != point;
+}
+
+/// Una prueba con su origen, su tipo, su hora y su enlace.
+class EvidenceCard extends StatelessWidget {
+  const EvidenceCard({super.key, required this.evidence, required this.now});
+  final SituationEvidence evidence;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final e = evidence;
+    // Los medios sancionados en la UE no se enlazan.
+    final url = EuSanctions.isBlockedUrl(e.url) ? null : e.url;
+    return SurfaceCard(
+      padding: const EdgeInsets.all(16),
+      onTap: url == null ? null : () => openSource(url),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TrText(e.title, style: Txt.body.copyWith(fontSize: 15, fontWeight: FontWeight.w500)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 14,
+            runSpacing: 6,
+            children: [
+              Fact(icon: Icons.call_split_rounded, text: 'Origen: ${e.origin}'),
+              if (e.outlet.isNotEmpty && e.outlet != e.origin) Fact(icon: Icons.article_outlined, text: 'Leído en ${e.outlet}'),
+              Fact(icon: Icons.fact_check_outlined, text: e.kind.label),
+              Fact(icon: Icons.schedule_rounded, text: SituationText.ago(e.at, now)),
+              if (url != null) const Fact(icon: Icons.open_in_new_rounded, text: 'Abrir la fuente'),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

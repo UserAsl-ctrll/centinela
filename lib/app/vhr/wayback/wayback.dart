@@ -84,7 +84,7 @@ class WaybackRelease {
   String tileUrl(int z, int x, int y) =>
       tileTemplate.replaceAll('{level}', '$z').replaceAll('{row}', '$y').replaceAll('{col}', '$x');
 
-  /// La misma plantilla con {z}, {x} e {y}, para el mapa de teselas.
+  /// La misma plantilla con {z}, {x} e {y}, para juntar la foto.
   String get xyzTemplate =>
       tileTemplate.replaceAll('{level}', '{z}').replaceAll('{row}', '{y}').replaceAll('{col}', '{x}');
 

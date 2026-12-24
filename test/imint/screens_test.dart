@@ -1,5 +1,5 @@
-import 'package:centinela/app/map/tile_cache.dart';
-import 'package:centinela/app/map/tile_map.dart';
+import 'package:centinela/app/sat/photo_tiles.dart';
+import 'package:centinela/app/sat/sat_photo.dart';
 import 'package:centinela/app/screens/intel_hub.dart';
 import 'package:centinela/app/screens/watch_imint.dart';
 import 'package:centinela/app/ui/tokens.dart';
@@ -74,7 +74,7 @@ void main() {
     expect(find.textContaining('Tope de datos'), findsNothing);
   });
 
-  testWidgets('pantalla: mapa por estado, filtros por lado y por zona, cambios, sitios y datos de hoy', (tester) async {
+  testWidgets('pantalla: sitios por estado, filtros por lado y por zona, cambios, sitios y datos de hoy', (tester) async {
     tall(tester, 3200);
     noTiles();
     final bus = EventBus();
@@ -88,9 +88,9 @@ void main() {
     bus.publish(imintDemoBoard(now));
     await tester.pump();
     await tester.pump();
-    expect(find.byType(TileMap), findsOneWidget);
-    expect(find.byTooltip('Kamenka (Víborg)'), findsOneWidget);
-    expect(find.byTooltip('Rukla'), findsOneWidget);
+    expect(find.byType(SatPhoto), findsNothing, reason: 'los sitios van en lista, sin mapa');
+    expect(find.text('Kamenka (Víborg)'), findsOneWidget);
+    expect(find.text('Rukla'), findsOneWidget);
     expect(find.text(imintHonest), findsOneWidget);
     expect(find.text('4,2 MB de 25,0 MB'), findsOneWidget);
     expect(find.text('Con cambio importante (2)'), findsOneWidget);
@@ -104,7 +104,6 @@ void main() {
     await tapKey(tester, 'side:nato');
     expect(find.text('Rukla'), findsOneWidget);
     expect(find.text('Kamenka (Víborg)'), findsNothing);
-    expect(find.byTooltip('Kamenka (Víborg)'), findsNothing);
     expect(find.byKey(const ValueKey('zone:karelia')), findsNothing);
     expect(find.text('Rukla · Menos vehículos o material'), findsOneWidget);
 
@@ -162,7 +161,7 @@ void main() {
     expect(find.text('82 %'), findsOneWidget);
     expect(find.text('Radar Sentinel-1 · asc:29'), findsOneWidget);
     expect(find.byType(BeforeAfter), findsOneWidget);
-    expect(find.byType(TileMap), findsNWidgets(2), reason: 'antes y después, la misma escena del recuadro');
+    expect(find.byType(SatPhoto), findsNWidgets(3), reason: 'el sitio, y el antes y después del recuadro');
 
     // Lo que la IA cree ver, separado de lo medido; la segunda opinión, marcada.
     expect(find.text('Lo que la IA del móvil cree ver'), findsOneWidget);
@@ -173,8 +172,8 @@ void main() {
     expect(find.text('Puede ser'), findsNWidgets(2));
     expect(find.text('Lo que no se puede saber'), findsNWidgets(2));
     expect(find.text('• Contenedores o material de obra.'), findsOneWidget);
-    expect(find.text('Confianza media · escrita por Gemma 4 E2B · prompt imint-1'), findsOneWidget);
-    expect(find.text('Confianza alta · escrita por gemini-3.8-flash · prompt imint-1'), findsOneWidget);
+    expect(find.text('Confianza media'), findsOneWidget);
+    expect(find.text('Confianza alta'), findsOneWidget);
     expect(find.text('La validación quitó: un recuento de vehículos.'), findsOneWidget);
 
     // Explicar con la IA del móvil: publica la petición y espera.

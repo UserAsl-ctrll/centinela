@@ -1,3 +1,4 @@
+import '../core/backup.dart';
 import '../core/ble_scan_hub.dart';
 import '../core/key_value_store.dart';
 import '../core/module.dart';
@@ -11,6 +12,8 @@ import 'translate/mlkit_engine.dart';
 import 'features.dart';
 import 'night_probe.dart';
 import '../modules/background/background_module.dart';
+import '../modules/brain/brain_module.dart';
+import '../modules/backup/backup_module.dart';
 import '../modules/channels/channels_module.dart';
 import '../modules/compass/compass_module.dart';
 import '../modules/desk/desk_module.dart';
@@ -24,6 +27,8 @@ import '../modules/mesh/mesh_module.dart';
 import '../modules/navigation/navigation_module.dart';
 import '../modules/osint/osint_module.dart';
 import '../modules/situation/situation_module.dart';
+import '../modules/sos/sos_module.dart';
+import '../modules/threats/threats_module.dart';
 import '../modules/watch/brief/brief_part.dart';
 import '../modules/watch/cases/cases_part.dart';
 import '../modules/watch/cbrn/cbrn_part.dart';
@@ -50,7 +55,15 @@ List<SurvivalModule> buildModules() {
   final bleHub = Features.radar || Features.group ? UniversalBleScanHub() : null;
   // Un traductor para el vigía y los canales: comparten modelos y caché.
   final translator = Translator(engine: MlKitEngine.maybe());
+  final sos = SosModule();
+  // Los contactos de emergencia viven en Android: entran en la copia por aquí.
+  BackupHooks.list
+    ..removeWhere((h) => h.id == sos.id)
+    ..add(BackupHook(id: sos.id, read: sos.exported, restore: sos.imported));
   return [
+    // La copia de seguridad, antes que nadie: escribe lo recuperado antes de
+    // que los demás lean lo suyo.
+    BackupModule(),
     // El único que decide qué llega a la persona y qué suena.
     DeskModule(store: PrefsStore()),
     // Junta todas las capas en unas pocas situaciones estratégicas. Antes que
@@ -58,11 +71,14 @@ List<SurvivalModule> buildModules() {
     SituationModule(store: PrefsStore()),
     // El libro de pronósticos, antes que quien los hace: no se pierde ninguno.
     ForecastModule(store: PrefsStore()),
+    // Amenazas: lo que aún no ha pasado, con lo que conviene hacer.
+    ThreatsModule(store: PrefsStore()),
     IntelModule(),
     WatchModule(
       parts: [
         // Las noticias, lo primero: es lo que se enseña al abrir.
-        NewsPart(),
+        // Cientos de fuentes: 36 MB al día como mucho con wifi, 15 MB sin él.
+        NewsPart(unmetered: NetworkKind().unmetered),
         SweepPart(),
         EastPart(),
         VoicesPart(),
@@ -81,19 +97,23 @@ List<SurvivalModule> buildModules() {
       // solo la IA local si la hay.
       translator: translator,
     ),
-    // Centro de inteligencia: canales OSINT de Telegram, situados en el mapa.
+    // Centro de inteligencia: canales OSINT de Telegram, con el sitio del que hablan.
     ChannelsModule(translator: translator),
     EnergyModule(),
     EnvironmentModule(),
     // En pausa hasta la siguiente fase (ver features.dart).
     if (Features.radar) RadarBleModule(hub: bleHub),
     if (Features.group) MeshModule(hub: bleHub),
+    // Antes que la ubicación y el número del país: los guarda para la alarma.
+    sos,
     NavigationModule(),
     EmergencyModule(),
     CompassModule(),
     PdrModule(),
     OsintModule(worldEvery: const Duration(hours: 1), night: FlutterNightProbe(), translator: translator),
     AiModule(runtime: EdgeAiRuntime(), vectors: FileVectorCache()),
+    // La inteligencia: después del motor, para saber qué hay instalado.
+    BrainModule(store: PrefsStore(), unmetered: NetworkKind().unmetered, keys: AppWatchKeys().read),
     BackgroundModule(),
   ];
 }

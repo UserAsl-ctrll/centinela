@@ -55,10 +55,11 @@ class BriefPart implements WatchPart {
     var announced = m['announced'] == edition;
 
     final h = run.board.latest<SourceHealthReport>();
-    final ok = h?.health.values.where((x) => x.fresh(run.now, const Duration(hours: 24))).length ?? 0;
+    final listed = h?.sources ?? const <IntelSource>[];
+    final ok = listed.where((s) => h!.health[s.id]?.alive(run.now) ?? false).length;
     final stale = [
-      for (final s in h?.sources ?? const <IntelSource>[])
-        if (!(h!.health[s.id]?.fresh(run.now, const Duration(hours: 24)) ?? false)) s.name,
+      for (final s in listed)
+        if (!(h!.health[s.id]?.alive(run.now) ?? false)) s.name,
     ];
 
     final b = DailyBriefing(
@@ -68,7 +69,7 @@ class BriefPart implements WatchPart {
       sections: sections,
       newSinceYesterday: fresh,
       sourcesOk: ok,
-      sourcesTotal: h?.health.length ?? 0,
+      sourcesTotal: listed.length,
       stale: stale,
       translated: {
         for (final l in sections.values)

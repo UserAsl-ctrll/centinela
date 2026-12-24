@@ -6,10 +6,10 @@ import '../../core/event_bus.dart';
 import '../../core/news.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
-import 'ai_sheet.dart';
+import 'brain_card.dart';
 
 /// «Investigar con la IA»: la IA del móvil ordena lo que dicen las fuentes de
-/// un suceso o de una situación y contesta preguntas. No pone probabilidades
+/// un suceso de la prensa y contesta preguntas. No pone probabilidades
 /// ni niveles, y lo que no sale en las fuentes se marca.
 class InvestigateCard extends StatefulWidget {
   const InvestigateCard({
@@ -19,8 +19,6 @@ class InvestigateCard extends StatefulWidget {
     required this.now,
     required this.storyId,
     this.ids = const {},
-    this.evidence,
-    this.about = 'este suceso',
   });
   final Blackboard board;
   final EventBus bus;
@@ -29,10 +27,6 @@ class InvestigateCard extends StatefulWidget {
 
   /// Otros ids con los que se pudo investigar lo mismo.
   final Set<String> ids;
-
-  /// Las pruebas de una situación; null si es un suceso de la prensa.
-  final List<AiEvidence>? evidence;
-  final String about;
 
   @override
   State<InvestigateCard> createState() => _InvestigateCardState();
@@ -48,7 +42,7 @@ class _InvestigateCardState extends State<InvestigateCard> {
   }
 
   void _investigate([String? q]) => widget.bus.publish(
-    StoryInvestigate(source: 'ui', at: widget.now(), storyId: widget.storyId, question: q, evidence: widget.evidence),
+    StoryInvestigate(source: 'ui', at: widget.now(), storyId: widget.storyId, question: q),
   );
 
   void _send() {
@@ -74,16 +68,16 @@ class _InvestigateCardState extends State<InvestigateCard> {
           const SizedBox(height: 10),
           if (!hasModel) ...[
             Text(
-              'Con un modelo descargado, la IA del móvil compara lo que dice cada fuente, busca contradicciones y contesta tus preguntas. Sin conexión y sin enviar nada fuera.',
+              'Con la inteligencia activa, tu móvil compara lo que dice cada fuente, busca contradicciones y contesta tus preguntas. Sin conexión y sin enviar nada fuera.',
               style: Txt.bodySoft.copyWith(fontSize: 13),
             ),
             TextButton(
-              onPressed: () => AiSheet.show(context, widget.board, widget.bus, widget.now),
-              child: const Text('Elegir modelo'),
+              onPressed: () => BrainSheet.show(context, widget.board, widget.bus, widget.now),
+              child: const Text('Activar la inteligencia'),
             ),
           ] else ...[
             if (main == null)
-              TextButton(onPressed: _investigate, child: Text('Investigar ${widget.about}'))
+              TextButton(onPressed: _investigate, child: const Text('Investigar este suceso'))
             else
               _dossier(main),
             if (asked != null) ...[
@@ -98,7 +92,7 @@ class _InvestigateCardState extends State<InvestigateCard> {
               onSubmitted: (_) => _send(),
               textInputAction: TextInputAction.send,
               decoration: InputDecoration(
-                hintText: 'Pregunta sobre ${widget.about}',
+                hintText: 'Pregunta sobre este suceso',
                 suffixIcon: IconButton(tooltip: 'Preguntar', icon: const Icon(Icons.arrow_upward_rounded), onPressed: _send),
               ),
             ),

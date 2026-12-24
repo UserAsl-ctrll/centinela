@@ -8,76 +8,8 @@ import '../ui/tokens.dart';
 import 'world_home.dart' show openSource;
 import 'world_screen.dart' show fmtAgo;
 
-/// Tarjeta «Lo explica la IA local»: la última explicación del modelo de
-/// inteligencia, o cómo empezar si aún no hay modelo.
-class AiCard extends StatelessWidget {
-  const AiCard({super.key, required this.board, required this.bus, required this.now});
-  final Blackboard board;
-  final EventBus bus;
-  final DateTime Function() now;
-
-  @override
-  Widget build(BuildContext context) {
-    final st = board.latest<AiState>();
-    final b = board.latest<AiBrief>();
-    final model = st?.active[AiTask.intel];
-    final working = model != null && st?.of(model).status == AiModelStatus.working;
-    return SurfaceCard(
-      onTap: () => AiSheet.show(context, board, bus, now),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CardHeader(
-            tag: const TagPill(icon: Icons.auto_awesome_outlined, label: 'IA local', tone: Tone.violet),
-            trailing: model == null ? null : 'Sin conexión',
-          ),
-          const SizedBox(height: 8),
-          if (st != null && !st.supported)
-            Text(st.reason ?? 'Este móvil no puede ejecutar modelos locales.', style: Txt.bodySoft.copyWith(fontSize: 12))
-          else if (model == null)
-            Text(
-              'Descarga un modelo pequeño y Centinela te explicará en claro lo que vigila, dentro del móvil y sin enviar nada. '
-              'El recomendado ocupa ${AiCatalog.byId('qwen3.5-2b')!.sizeLabel}: mejor con wifi.',
-              style: Txt.bodySoft.copyWith(fontSize: 12),
-            )
-          else if (working)
-            Text('Leyendo lo que ha recogido el vigía…', style: Txt.bodySoft.copyWith(fontSize: 12))
-          else if (b == null || b.failed != null)
-            Text(b?.failed ?? 'Aún sin explicación: se hará sola en la próxima vuelta con cambios, o pídela ahora.', style: Txt.bodySoft.copyWith(fontSize: 12))
-          else ...[
-            Text(b.situation, style: Txt.body.copyWith(fontSize: 13), maxLines: 4, overflow: TextOverflow.ellipsis),
-            if (b.doNow.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Text(b.doNow, style: Txt.body.copyWith(fontSize: 12, color: Tone.blue.fg), maxLines: 2, overflow: TextOverflow.ellipsis),
-            ],
-            const SizedBox(height: 6),
-            Text(
-              '${AiCatalog.byId(b.modelId)?.name ?? b.modelId} · ${fmtAgo(b.at, now())}'
-              '${b.unverified.isEmpty ? '' : ' · ${b.unverified.length} cifra(s) sin verificar'}',
-              style: Txt.caption.copyWith(letterSpacing: 0),
-            ),
-          ],
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              if (model != null && !working)
-                SoftChip(
-                  icon: Icons.refresh_rounded,
-                  label: 'Explicar ahora',
-                  onTap: () => bus.publish(AiBriefRequest(source: 'ui', at: now())),
-                ),
-              SoftChip(icon: Icons.tune_rounded, label: 'Modelos', onTap: () => AiSheet.show(context, board, bus, now)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// La explicación completa (con su evidencia) y los modelos de cada tarea.
+/// Para quien quiera verlo por dentro (Ajustes, Avanzado): la explicación
+/// completa con su evidencia y los modelos de cada tarea.
 class AiSheet extends StatelessWidget {
   const AiSheet({super.key, required this.board, required this.bus, required this.now});
   final Blackboard board;
@@ -107,7 +39,7 @@ class AiSheet extends StatelessWidget {
           controller: scroll,
           padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
           children: [
-            Text('IA local', style: Txt.headline.copyWith(fontSize: 22)),
+            Text('Modelos de la inteligencia', style: Txt.headline.copyWith(fontSize: 22)),
             const SizedBox(height: 6),
             Text(
               'Un modelo pequeño para cada tarea, dentro del móvil: no envía nada y funciona sin conexión. Los modelos no '
