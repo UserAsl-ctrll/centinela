@@ -234,7 +234,7 @@ void main() {
     final asked = <BrainActivate>[];
     host.bus.on<BrainActivate>().listen(asked.add);
     expect(find.textContaining('Lee cientos de medios, compara versiones'), findsOneWidget);
-    expect(find.textContaining('Funciona dentro de tu móvil y no envía tus datos.'), findsOneWidget);
+    expect(find.textContaining('Funciona dentro de tu móvil: tus datos no salen. Si busca en Internet, solo envía lo que busca.'), findsOneWidget);
     expect(find.textContaining(' GB'), findsOneWidget);
     await tester.tap(find.text('Activar'));
     await tester.pump();
