@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/brain.dart';
+import '../../core/module.dart';
 import '../../core/module_host.dart';
 import '../../modules/sos/sos_module.dart';
 import '../ui/components.dart';
@@ -26,6 +27,15 @@ class SosScreen extends StatefulWidget {
     final sos = host.modules.whereType<SosModule>().firstOrNull;
     if (sos == null) return;
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => SosScreen(sos: sos)));
+  }
+
+  /// El contacto de los primeros pasos. Lo guarda y pide el permiso de SMS, que
+  /// allí ya se ha explicado: así no se pide en mitad de una emergencia.
+  static Future<void> saveFirst(ModuleHost host, SosContact contact) async {
+    final sos = host.modules.whereType<SosModule>().firstOrNull;
+    if (sos == null || !sos.supported) throw const ModuleFailure('El botón de emergencia no está en este móvil.');
+    await sos.addContact(contact);
+    await sos.ask(SosPermission.sms);
   }
 
   @override
@@ -592,16 +602,7 @@ class _ContactsCard extends StatelessWidget {
       builder: (_) => _ContactDialog(sos: sos, name: name, phone: phone),
     );
     if (added == null) return;
-    final now = sos.snapshot.value.settings;
-    await onSave(
-      now.copyWith(
-        contacts: [
-          for (final c in now.contacts)
-            if (c.phone != added.phone) c,
-          added,
-        ],
-      ),
-    );
+    await onSave(sos.snapshot.value.settings.withContact(added));
   }
 
   Future<void> _replace(SosContact old, SosContact? fresh) => onSave(

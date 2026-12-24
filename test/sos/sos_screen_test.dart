@@ -221,6 +221,31 @@ void main() {
     expect(find.textContaining('En modo discreto no se abre el teléfono'), findsOneWidget);
   });
 
+  testWidgets('el contacto de los primeros pasos se suma a los que hay y pide el SMS una vez', (t) async {
+    await open(t, FakeSosBridge(settings: withAna, can: {...FakeSosBridge.ready, 'sms': false}));
+    final host = ModuleHost(modules: [sos]);
+    await SosScreen.saveFirst(host, const SosContact(name: 'Leo', phone: '+32470000002'));
+    await t.pumpAndSettle();
+    expect([for (final c in sos.snapshot.value.settings.contacts) c.name], ['Ana', 'Leo']);
+    expect(native.calls, ['save', 'ask:sms']);
+    await expectLater(SosScreen.saveFirst(ModuleHost(modules: []), ana), throwsException, reason: 'quien llama lo guarda en otro sitio');
+  });
+
+  testWidgets('desde la portada, SOS abre esta pantalla', (t) async {
+    final host = ModuleHost(modules: [SosModule(bridge: FakeSosBridge(settings: withAna), isAndroid: true)]);
+    await t.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: Builder(
+          builder: (c) => TextButton(onPressed: () => SosScreen.open(c, host), child: const Text('SOS')),
+        ),
+      ),
+    );
+    await t.tap(find.text('SOS'));
+    await t.pumpAndSettle();
+    expect(find.byType(SosHoldButton), findsOneWidget);
+  });
+
   testWidgets('cabe con la letra al doble', (t) async {
     await open(t, FakeSosBridge(settings: withAna, can: const {}), scale: 2);
     expect(t.takeException(), isNull);

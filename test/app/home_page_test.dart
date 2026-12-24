@@ -252,6 +252,33 @@ void main() {
     expect(await FirstRun.check(), FirstRunState.done, reason: 'no vuelve a salir');
   });
 
+  testWidgets('si el botón de emergencia no puede guardar el contacto, no se pierde', (tester) async {
+    phone(tester);
+    final host = ModuleHost(modules: []);
+    final plans = <FamilyPlanChanged>[];
+    host.bus.on<FamilyPlanChanged>().listen(plans.add);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: HomePage(
+          host: host,
+          tapped: () async => null,
+          slots: HomeSlots(saveContact: (_) async => throw const FormatException('sin sitio')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    for (final t in ['Ahora no', 'Saltar']) {
+      await tester.tap(find.text(t));
+      await tester.pump();
+    }
+    await tester.enterText(find.byKey(const Key('contacto-nombre')), 'Ana');
+    await tester.enterText(find.byKey(const Key('contacto-telefono')), '+32 400 00 00 00');
+    await tester.tap(find.text('Terminar'));
+    await tester.pumpAndSettle();
+    expect(plans.last.plan.outsideContact, contains('Ana +32400000000'));
+  });
+
   testWidgets('los primeros pasos se pueden saltar enteros', (tester) async {
     phone(tester);
     final ear = _Ear();

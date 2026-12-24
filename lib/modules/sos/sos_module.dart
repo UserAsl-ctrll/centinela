@@ -108,6 +108,9 @@ class SosModule implements SurvivalModule {
 
   Future<void> save(SosSettings s) async => _seen(await _bridge.save(s));
 
+  /// Añade un contacto a lo que haya guardado en el móvil.
+  Future<void> addContact(SosContact c) async => save((await _bridge.get()).settings.withContact(c));
+
   /// Empieza la cuenta atrás. Devuelve por qué no se ha podido, o null.
   Future<String?> begin({bool drill = false}) => _order(() => _bridge.begin(drill: drill));
 

@@ -4,8 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/first_run.dart';
 import 'app/home_page.dart';
+import 'app/home_slots.dart';
 import 'app/imint/cloud_vision.dart';
 import 'app/registry.dart';
+import 'app/screens/sos_screen.dart';
 import 'app/translate/translations.dart';
 import 'app/ui/appearance.dart';
 import 'app/ui/tokens.dart';
@@ -49,7 +51,13 @@ class CentinelaApp extends StatelessWidget {
         title: 'Centinela',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        home: HomePage(host: host),
+        home: HomePage(
+          host: host,
+          slots: HomeSlots(
+            sos: (context) => SosScreen.open(context, host),
+            saveContact: (contact) => SosScreen.saveFirst(host, contact),
+          ),
+        ),
       ),
     );
   }

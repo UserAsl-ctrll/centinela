@@ -137,7 +137,13 @@ class _HomePageState extends State<HomePage> {
   /// Si aún no hay quien guarde los contactos de emergencia, va al plan
   /// familiar: lo escrito no se pierde.
   Future<void> _saveContact(SosContact c) async {
-    if (widget.slots.saveContact case final save?) return save(c);
+    if (widget.slots.saveContact case final save?) {
+      try {
+        return await save(c);
+      } on Exception {
+        // El botón de emergencia no ha podido guardarlo: que no se pierda.
+      }
+    }
     final plan = await FamilyPlanStore.load();
     final before = plan.outsideContact.trim();
     final next = plan.copyWith(outsideContact: '${before.isEmpty ? '' : '$before, '}${c.name} ${c.phone}');

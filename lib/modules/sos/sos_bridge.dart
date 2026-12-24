@@ -78,6 +78,15 @@ class SosSettings {
     contacts: contacts ?? this.contacts,
   );
 
+  /// Con [c] al final; si su teléfono ya estaba, lo sustituye.
+  SosSettings withContact(SosContact c) => copyWith(
+    contacts: [
+      for (final x in contacts)
+        if (x.phone != c.phone) x,
+      c,
+    ],
+  );
+
   Map<String, dynamic> toJson() => {
     'name': name,
     'lang': lang,
