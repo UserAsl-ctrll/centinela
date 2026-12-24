@@ -125,7 +125,7 @@ class BrainChain {
     for (final x in list.take(3)) {
       if (x is! Map) continue;
       final says = BrainText.neutral(BrainText.field(x['says'], max: 220));
-      if (says.length < 8) continue;
+      if (says.length < 8 || RegExp(r'^(?:lo )?publica |^el medio ', caseSensitive: false).hasMatch(says)) continue;
       if (!BrainText.spanish(says)) {
         spanish = false;
         continue;
@@ -166,8 +166,13 @@ class BrainChain {
     final s = Sides.of(who);
     // «El Ministerio de Defensa» de una nota de Rusia es Rusia.
     if (n.side != null && n.interested && !Sides.known(s)) return mine;
-    return Sides.mentioned(s, '${n.text} ${n.outlet}') ? s : mine;
+    if (_things.hasMatch(NewsDesk.fold(s))) return mine;
+    if (!Sides.mentioned(s, '${n.text} ${n.outlet}')) return mine;
+    return n.side == null && Sides.known(s) && s != own && !Sides.spoke(s, n.text) ? mine : s;
   }
+
+  /// Datos y papeles no «sostienen»: es de quien los publica.
+  static final _things = RegExp(r'\b(?:data|datos|record|recorder|registros?|images?|imagenes|documents?|documentos|study|estudio)\b');
 
   /// La parte de lo que cuenta un medio como hecho.
   static const fact = 'Lo publicado';
@@ -436,6 +441,13 @@ class BrainChain {
     final who = BrainText.upperFirst(Sides.withArticle(c.side));
     if (t.startsWith('«')) return '$who: $t.';
     // El nombre de quien habla, delante, sobra: ya se dice.
+    final office = RegExp(
+      r'^(?:el |la |los |las )?(?:gobierno|ministerio|presidencia|oficiales|funcionarios|autoridades|delegación|ejército)\b[^,.]{0,32}? (?=(?:niega|acusa|dice|afirma|rechaza|pide|descarta|asegura|sostiene|exige|reconoce|admite|atribuye|considera|denuncia)n?\b)',
+      caseSensitive: false,
+    ).firstMatch(t);
+    if (office != null && Sides.known(c.side)) t = t.substring(office.end);
+    // «Rusia dice que…» dentro de lo que dice Rusia.
+    if (RegExp(r'^(?:dice|afirma|asegura|sostiene)n? que ', caseSensitive: false).firstMatch(t) case final m?) t = t.substring(m.end);
     final name = RegExp('^(?:el gobierno de |las autoridades de |el |la )?${RegExp.escape(c.side)}\\s+', caseSensitive: false).firstMatch(t);
     if (name != null) t = t.substring(name.end);
     final plural = RegExp(r'^(?:Las|Los|Autoridades|Inspectores|Investigadores)\b| y ').hasMatch(who);
@@ -462,7 +474,7 @@ class BrainChain {
     if (first.length > 1 && first == first.toUpperCase()) return t;
     if (w.length > 1 && w[1].isNotEmpty && w[1][0] != w[1][0].toLowerCase() && !BrainText.article(first)) return t;
     if (Sides.subject(first) != null && !BrainText.article(first)) return t;
-    if (RegExp('[a-zñáéíóú,] ${RegExp.escape(first)}').hasMatch(source)) return t;
+    if (RegExp('[a-zñáéíóú,] ${RegExp.escape(first)}(?![a-zñáéíóú])').hasMatch(source)) return t;
     return t[0].toLowerCase() + t.substring(1);
   }
 
@@ -478,12 +490,28 @@ class BrainChain {
     }
     if (proven.isEmpty) out.add('Aún no hay nada probado del todo.');
     final sides = <String>{};
-    final rest = [for (final g in _ordered(groups)) if (!done.contains(g)) for (final c in g.claims) if (c.side != fact) (g, c)];
-    // Primero una acusación formal o un organismo; luego, los Estados.
-    for (final (_, c) in rest) {
-      if (sides.length >= 4) break;
-      if (sides.add(c.side)) out.add(said(c));
+    final rest = [
+      for (final g in _ordered(groups))
+        if (!done.contains(g))
+          for (final c in g.claims)
+            if (c.side != fact) c,
+    ];
+    void add(Iterable<SourceClaim> from, int max) {
+      var n = 0;
+      for (final c in from) {
+        if (n >= max || sides.length >= 5) return;
+        if (sides.add(c.side)) {
+          out.add(said(c));
+          n++;
+        }
+      }
     }
+
+    // Una acusación formal o un organismo; luego, una frase por cada parte
+    // enfrentada; si queda sitio, lo demás.
+    add(rest.where((c) => !c.note.interested && Seal.weight(c) >= 2), proven.isEmpty ? 1 : 0);
+    add(rest.where((c) => c.note.interested), 4);
+    add(rest, sides.length < 3 ? 1 : 0);
     if (sides.isEmpty) {
       for (final g in _ordered(groups).where((g) => !done.contains(g)).take(2)) {
         out.add('Según la prensa, ${BrainText.dot(BrainText.lowerFirst(g.head.text))}');
@@ -594,7 +622,9 @@ class BrainChain {
       bool ok(String s) => s.isNotEmpty && fault(s, groups, given) == null;
       if (situation.impact.isNotEmpty && ok(w.matters)) matters = BrainText.dot(w.matters);
       final paths = [for (final s in w.next) if (fault(s, groups, given, future: true) == null && !_certain.hasMatch(NewsDesk.fold(s))) s];
-      if (paths.isNotEmpty) next = paths;
+      // Primero lo que dicen las reglas (qué haría subir o bajar esto); de la
+      // IA, solo lo concreto.
+      next = [...plain.next, for (final p in paths) if (!_filler.hasMatch(NewsDesk.fold(p))) p].take(3).toList();
     }
     final parts = split(groups);
     final vs = versions(groups, '${situation.title} ${situation.summary}');
@@ -619,6 +649,11 @@ class BrainChain {
       byAi: true,
     );
   }
+
+  /// «Que se realicen investigaciones»: vale para todo y no dice nada.
+  static final _filler = RegExp(
+    r'^que (?:se |haya |las? |los |el )?.{0,40}?(?:discut|analic|analiz|evalu|declaracion|comunicado|mas detalles|nuevos detalles|mas informacion|investigacion|informes|implicaciones|mas estudios|respuesta oficial|mas pruebas)',
+  );
 
   /// Un «va a pasar» no es un camino posible, es una predicción.
   static final _certain = RegExp(r'\b(?:seguro que|sin duda|inevitable|inevitablemente|va a ocurrir|ocurrira|estallara)\b');

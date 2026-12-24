@@ -5,7 +5,7 @@ import 'seal.dart';
 /// su forma de respuesta. Lo que decide el código no se le pregunta al modelo.
 abstract final class BrainPrompts {
   /// Sube cuando cambian: se apunta en docs/INTELIGENCIA.md con sus medidas.
-  static const version = 'b3';
+  static const version = 'b4';
 
   static Map<String, Object?> _obj(Map<String, Object?> props) => {
     'type': 'object',
