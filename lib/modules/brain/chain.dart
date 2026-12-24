@@ -343,7 +343,8 @@ class BrainChain {
 
   /// Frases que no pueden quedarse: juzgan, traen cifras nuevas, no están en
   /// español o dan por hecho lo que no está probado.
-  static String? fault(String s, List<ClaimGroup> groups, List<String> given) {
+  /// [future]: es un camino posible, que por fuerza dice algo nuevo.
+  static String? fault(String s, List<ClaimGroup> groups, List<String> given, {bool future = false}) {
     if (BrainText.judging(s).isNotEmpty) return 'usa palabras que toman partido';
     if (BrainText.newNumbers(s, given).isNotEmpty) return 'da una cifra que no está en las fuentes';
     if (!BrainText.spanish(s)) return 'no está en español';
@@ -352,7 +353,7 @@ class BrainChain {
     // Cada frase tiene que salir de las notas: sus palabras están en ellas.
     final known = {for (final x in given) ...NewsDesk.words(x)};
     final near = w.where((x) => known.contains(x) || (x.length > 5 && known.any((k) => k.length > 5 && k.substring(0, 5) == x.substring(0, 5)))).length;
-    if (w.length >= 3 && near / w.length < 0.55) return 'da datos que no están en las fuentes';
+    if (!future && w.length >= 3 && near / w.length < 0.55) return 'da datos que no están en las fuentes';
     final twisted = _twists(f, groups);
     if (twisted != null) return twisted;
     if (_attributes.hasMatch(f)) return null;
@@ -549,7 +550,7 @@ class BrainChain {
       }
       bool ok(String s) => s.isNotEmpty && fault(s, groups, given) == null;
       if (situation.impact.isNotEmpty && ok(w.matters)) matters = BrainText.dot(w.matters);
-      final paths = [for (final s in w.next) if (ok(s) && !_certain.hasMatch(NewsDesk.fold(s))) s];
+      final paths = [for (final s in w.next) if (fault(s, groups, given, future: true) == null && !_certain.hasMatch(NewsDesk.fold(s))) s];
       if (paths.isNotEmpty) next = paths;
     }
     final parts = split(groups);
