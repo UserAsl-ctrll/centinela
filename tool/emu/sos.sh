@@ -61,18 +61,37 @@ $ANDROID_HOME/emulator/emulator -avd dos -port 5556 -no-window -no-audio -no-boo
 until_ 240 bash -c '[ "$(adb -s emulator-5556 shell getprop sys.boot_completed 2>/dev/null | tr -d "\r")" = 1 ]' && ok "segundo móvil encendido" || bad "segundo móvil"
 adb root; sleep 3; adb wait-for-device
 adb install -r app.apk
-for x in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS SEND_SMS; do adb shell pm grant $P android.permission.$x; done
+for x in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$x; done
 adb shell settings put global hide_error_dialogs 1
 adb emu geo fix 4.35171 50.85034
 adb logcat -c; adb logcat -v time > out/log.txt &
 sleep 20
 
 echo "== Pantalla de la app" >> $R
-adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 15; snap 01-app-sin-configurar
-check "sin contactos, la app lo dice" sees "No tienes contactos"
-config 10 "$PEOPLE"
-adb shell input keyevent 3; sleep 2; adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 4; snap 02-app-con-contacto
-check "el contacto se ve en la app" sees "Ana"
+adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 25
+check "primer arranque" until_ 30 sees "Paso 1 de 3"
+tap "Ahora no"; sleep 2; tap "Saltar"; sleep 2
+check "paso 3, a quién avisar" sees "Paso 3 de 3"
+# El campo lleva su nombre en «hint»: se toca por su sitio.
+field() { ui > /tmp/u.xml; python3 - "$1" <<'PY'
+import re,sys
+f=[n for n in re.findall(r'<node [^>]*>',open('/tmp/u.xml').read()) if 'EditText' in n]
+a=list(map(int,re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',f[int(sys.argv[1])]).groups())); print((a[0]+a[2])//2,(a[1]+a[3])//2)
+PY
+}
+adb shell input tap $(field 0); sleep 2; adb shell input text Ana; sleep 1
+adb shell input tap $(field 1); sleep 2; adb shell input text "$ME"; sleep 1; snap 01-primer-arranque
+tap "Terminar"; sleep 5; snap 01b-permiso-sms
+check "pide el permiso de SMS al configurarlo" sees "SMS"
+tap "Allow"; sleep 3
+sh_ cat /data/data/$P/files/sos/config.json > out/config.json
+check "el contacto del paso 3 queda guardado" grep -q '"phone":"+15555215556"' out/config.json
+check "permiso de SMS concedido" bash -c "adb shell dumpsys package $P | grep -q 'SEND_SMS: granted=true'"
+snap 02-portada
+app() { adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 5; sees "Mantén pulsado" || { tap SOS; sleep 4; }; }
+app; snap 02b-emergencia
+check "SOS de la portada abre el botón de emergencia con el contacto" sees "Ana"
+sees "Permisos\|Dar permiso" && ui | grep -oE 'content-desc="[^"]*"' > out/faltan.txt
 
 echo "== Accesos" >> $R
 check "los dos widgets están disponibles" test "$(sh_ dumpsys appwidget | grep -c "$N.SosWidget")" -ge 2
@@ -136,9 +155,14 @@ adb shell cmd statusbar expand-notifications; sleep 2; snap 08-notificacion; adb
 
 echo "== Cerrar la app y matar procesos" >> $R
 adb shell input keyevent 3
-adb shell am stack list > out/tareas.txt 2>&1
-for t in $(grep -B1 "$P" out/tareas.txt | grep -oE 'taskId=[0-9]+' | cut -d= -f2 | sort -u); do adb shell am task remove $t; done
-sleep 3
+# Como lo haría una persona: recientes y deslizar hacia arriba.
+tasks() { sh_ dumpsys activity recents | grep -E "Recent #" | grep -c "$P"; }
+adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 4
+check "la app está en recientes" test "$(tasks)" -ge 1
+adb shell input keyevent 187; sleep 3; snap 08b-recientes
+adb shell input swipe 540 1300 540 100 150; sleep 3
+sh_ dumpsys activity recents | grep "Recent #" > out/tareas.txt
+check "la app ya no está en recientes" test "$(tasks)" = 0
 check "sobrevive a quitar la app de recientes" fg
 adb shell kill -9 $(sh_ pidof $P); sleep 3
 check "sobrevive a que muera la app" fg
@@ -229,7 +253,7 @@ check "al desbloquear se abre el teléfono" grep -qi dialer out/encima4.txt
 stop_all; adb shell locksettings clear --old 1234; config 10 "$PEOPLE"
 
 echo "== Widget en el inicio" >> $R
-adb shell input keyevent 82; adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 8
+adb shell input keyevent 82; app
 for _ in 1 2 3 4 5 6; do sees "Poner el widget" && break; adb shell input swipe 540 1900 540 700 300; sleep 1; done
 tap "Poner el widget"; sleep 4; snap 16-poner-widget
 tap "Add to home screen" || tap "Add automatically" || tap "Add"
@@ -241,7 +265,7 @@ snap 18-widget-tocado; cancel_; sleep 2
 check "y se cancela" phase idle
 
 check "nunca ha habido una llamada" test "$(calls)" = "mCallState=0"
-check "sin fallos de la app" bash -c "! grep -q 'FATAL EXCEPTION' out/log.txt"
+check "sin fallos de la app" bash -c "! grep -A1 'FATAL EXCEPTION' out/log.txt | grep -q 'Process: $P'"
 grep -A25 "FATAL EXCEPTION" out/log.txt | head -80 > out/caidas.txt
 grep -iE "centinela" out/log.txt | tail -400 | cut -c1-400 > out/corto.txt; rm -f out/log.txt
 adb -s emulator-5556 emu kill; tail -5 /tmp/dos.txt > out/dos.txt
