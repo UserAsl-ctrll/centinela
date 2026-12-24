@@ -142,7 +142,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
           LinkRow(
             icon: Icons.eco_outlined,
             title: 'Plantas silvestres',
-            detail: 'Cuáles se comen, cuáles son tóxicas y qué hacer si alguien se intoxica.',
+            detail: 'Fichas, cuáles son tóxicas, con cuáles se confunden y qué hacer si alguien se intoxica.',
             onTap: () => SaberScreen.open(context, library: widget.library),
           ),
           LinkRow(
