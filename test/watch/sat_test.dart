@@ -3,11 +3,9 @@ import 'dart:typed_data';
 
 import 'package:centinela/app/keys/keys_screen.dart';
 import 'package:centinela/app/keys/user_keys.dart';
-import 'package:centinela/app/map/tile_cache.dart';
-import 'package:centinela/app/map/tile_map.dart';
+import 'package:centinela/app/sat/photo_tiles.dart';
 import 'package:centinela/app/sat/sat_service.dart';
 import 'package:centinela/app/screens/satellite_sheet.dart';
-import 'package:centinela/app/screens/world_map_screen.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/imagery.dart';
 import 'package:centinela/modules/watch/net.dart';
@@ -245,54 +243,6 @@ void main() {
     });
   });
 
-  group('buscar lugares', () {
-    test('primero las capitales conocidas, sin red; luego OpenStreetMap', () async {
-      expect(PlaceSearch.local('kiev').single.detail, 'UA');
-      expect(PlaceSearch.local('BRUSELAS').single.lat, 50.85);
-      expect(PlaceSearch.uri('Barič').queryParameters['format'], 'jsonv2');
-      final p = PlaceSearch.parse([
-        {'lat': '44.6', 'lon': '20.3', 'name': 'Barič', 'display_name': 'Barič, Obrenovac, Serbia'},
-        {'lat': 'x', 'lon': '1'},
-      ]);
-      expect(p.single.name, 'Barič');
-      final s = PlaceSearch(net: FakeWatchNet({'https://nominatim.openstreetmap.org/search': [
-        {'lat': '44.6', 'lon': '20.3', 'display_name': 'Barič, Obrenovac, Serbia'},
-      ]}));
-      expect((await s.search('Baric')).single.name, 'Barič');
-    });
-  });
-
-  testWidgets('«Ver el mundo» se construye con marcas y encuentra un lugar', (tester) async {
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: buildTheme(),
-        home: WorldMapScreen(
-          now: now,
-          search: PlaceSearch(net: FakeWatchNet()),
-          markers: const [MapMarker(lat: 50.85, lon: 4.35, label: 'Bruselas')],
-          here: (50.85, 4.35),
-        ),
-      ),
-    );
-    await tester.pump();
-    expect(find.byType(TileMap), findsOneWidget);
-    expect(find.byTooltip('Bruselas'), findsOneWidget);
-    expect(find.textContaining('EOxCloudless'), findsOneWidget);
-    await tester.enterText(find.byKey(const Key('map-search')), 'ma');
-    await tester.testTextInput.receiveAction(TextInputAction.search);
-    await tester.pump();
-    await tester.pump();
-    expect(find.text('Madrid'), findsOneWidget);
-    expect(find.text('Manila'), findsOneWidget);
-    expect(find.text(PlaceSearch.attribution), findsOneWidget);
-    await tester.tap(find.text('Madrid'));
-    await tester.pump();
-    expect(find.text('Manila'), findsNothing);
-  });
-
   testWidgets('«Fuentes y claves» guarda sin enseñar la clave', (tester) async {
     final keys = UserKeys(MemorySecretStore());
     await tester.pumpWidget(
@@ -500,33 +450,6 @@ void main() {
     });
   });
 
-  group('capas base con clave del usuario', () {
-    test('EOX sin clave; las demás, solo con clave y sin escribirla en la caché', () {
-      final eox = Basemaps.byId(Basemaps.eox);
-      expect(eox.needsKey, isFalse);
-      expect(eox.source(null)!.id, startsWith('eox'));
-      final esri = Basemaps.byId(Basemaps.esri);
-      expect(esri.source(null), isNull);
-      expect(esri.source('  '), isNull);
-      final src = esri.source('MI-CLAVE')!;
-      expect(
-        src.url(12, 2280, 1460),
-        'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/12/1460/2280?token=MI-CLAVE',
-      );
-      expect(src.attribution, startsWith('Powered by Esri'));
-      expect(src.cacheKey(12, 2280, 1460), 'esri/12/2280/1460');
-      expect(src.cacheFor, Basemaps.keyedCache);
-      expect(src.keepStale, isFalse);
-      expect(Basemaps.byId(Basemaps.maptiler).source('k')!.url(3, 4, 5), 'https://api.maptiler.com/tiles/satellite-v2/3/4/5.jpg?key=k');
-      expect(Basemaps.byId(Basemaps.mapbox).source('pk.x')!.url(3, 4, 5), contains('mapbox.satellite/3/4/5@2x.jpg90?access_token=pk.x'));
-      expect(Basemaps.byId('nada').id, Basemaps.eox);
-      for (final b in Basemaps.all.where((b) => b.needsKey)) {
-        expect(UserKeySpecs.all.map((k) => k.id), contains(b.keyId));
-        expect(b.terms, isNotEmpty);
-      }
-    });
-  });
-
   testWidgets('hoja del satélite sin cuenta: nubes → lo explica y lleva al radar', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 1600 * 3);
     tester.view.devicePixelRatio = 3;
@@ -573,30 +496,5 @@ void main() {
     expect(find.text('Antes · 6/12/2026 · ascendente, órbita 102'), findsOneWidget);
     expect(find.textContaining('misma geometría'), findsOneWidget);
     expect(find.textContaining('a través de las nubes'), findsWidgets);
-  });
-
-  testWidgets('«Capas del mapa»: sin clave pide añadirla; con clave cambia a Esri', (tester) async {
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    final cache = TileCache(dir: () async => null, fetch: (_) async => pngBytes());
-    final keys = UserKeys(MemorySecretStore({'esri': 'MI-CLAVE'}));
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: buildTheme(),
-        home: WorldMapScreen(now: now, search: PlaceSearch(net: FakeWatchNet()), keys: keys, cache: cache),
-      ),
-    );
-    await tester.pump();
-    expect(find.textContaining('EOxCloudless'), findsOneWidget);
-    await tester.tap(find.byTooltip('Capas del mapa'));
-    await tester.pumpAndSettle();
-    expect(find.text('Esri World Imagery'), findsOneWidget);
-    expect(find.textContaining('2.000.000 teselas'), findsOneWidget);
-    expect(find.descendant(of: find.byKey(const Key('base-maptiler')), matching: find.text('Añadir clave')), findsOneWidget);
-    await tester.tap(find.byKey(const Key('base-esri')));
-    await tester.pumpAndSettle();
-    expect(find.textContaining('Powered by Esri'), findsOneWidget);
-    expect(find.textContaining('EOxCloudless'), findsNothing);
   });
 }

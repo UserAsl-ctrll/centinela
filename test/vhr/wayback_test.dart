@@ -2,8 +2,8 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:centinela/app/map/tile_cache.dart';
-import 'package:centinela/app/map/tile_map.dart';
+import 'package:centinela/app/sat/photo_tiles.dart';
+import 'package:centinela/app/sat/sat_photo.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/app/vhr/wayback/wayback.dart';
 import 'package:centinela/app/vhr/wayback/wayback_screen.dart';

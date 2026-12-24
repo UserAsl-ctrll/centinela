@@ -70,33 +70,6 @@ abstract final class UserKeySpecs {
       help: 'El secret del mismo cliente OAuth.',
     ),
     KeySpec(
-      id: 'esri',
-      service: 'Esri (ArcGIS Location Platform)',
-      label: 'API key',
-      url: 'https://location.arcgis.com',
-      help:
-          'Opcional: satélite de mucho detalle (submétrico en muchas ciudades) en «Ver el mundo». Cuenta gratuita: '
-          '2.000.000 teselas al mes. Crea una API key con permiso de «Basemaps».',
-    ),
-    KeySpec(
-      id: 'maptiler',
-      service: 'MapTiler',
-      label: 'API key',
-      url: 'https://cloud.maptiler.com',
-      help:
-          'Opcional: satélite y fotos aéreas de detalle. Plan gratuito: 100.000 peticiones al mes, solo uso personal '
-          'o no comercial. La clave está en «API keys» de tu cuenta.',
-    ),
-    KeySpec(
-      id: 'mapbox',
-      service: 'Mapbox',
-      label: 'Token público',
-      url: 'https://account.mapbox.com',
-      help:
-          'Opcional: satélite de detalle. Cuenta gratuita: 750.000 teselas al mes. Usa el token público por defecto '
-          '(empieza por pk.).',
-    ),
-    KeySpec(
       id: 'earthdata',
       service: 'NASA Earthdata',
       label: 'Token',

@@ -51,7 +51,7 @@ class CenterAiLine extends StatelessWidget {
   );
 
   static String _short(CenterAiMode m) => switch (m) {
-    CenterAiMode.noModel => 'sin modelo, solo reglas',
+    CenterAiMode.noModel => 'sin IA, solo reglas',
     CenterAiMode.unevaluated => 'sin probar, propone y tú revisas',
     CenterAiMode.active => 'activa',
     CenterAiMode.rulesOnly => 'suspendida por la prueba, solo reglas',
@@ -129,7 +129,6 @@ class _ProposalTileState extends State<ProposalTile> {
             Text(
               [
                 'Validación ${(p.score * 100).round()} %',
-                if (p.modelId.isNotEmpty) p.modelId,
                 'prompt ${p.promptVersion}',
                 ...p.problems,
               ].join(' · '),
@@ -276,7 +275,7 @@ class AiCenterScreen extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(ai.modelId ?? 'Sin modelo de inteligencia', style: Txt.headline.copyWith(fontSize: 20))),
+              Expanded(child: Text(ai.modelId == null ? 'La inteligencia no está activa' : 'La inteligencia está activa', style: Txt.headline.copyWith(fontSize: 20))),
               TagPill(icon: Icons.memory_rounded, label: CenterAiLine._short(ai.mode), tone: aiModeTone(ai.mode)),
             ],
           ),
@@ -375,7 +374,7 @@ class _EvalView extends StatelessWidget {
     final r = rules;
     if (e == null) {
       return Text(
-        'Aún no se ha probado este modelo. Hasta entonces, lo que propone queda pendiente de tu revisión.',
+        'Aún no se ha probado. Hasta entonces, lo que propone queda pendiente de tu revisión.',
         style: Txt.bodySoft.copyWith(fontSize: 12),
       );
     }

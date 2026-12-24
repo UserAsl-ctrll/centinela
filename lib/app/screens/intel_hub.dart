@@ -23,29 +23,6 @@ import 'watch_voices.dart';
 import 'world_home.dart' show openSource;
 import 'world_screen.dart';
 
-/// Entrada al centro de inteligencia desde Mundo.
-class IntelHubEntry extends StatelessWidget {
-  const IntelHubEntry({super.key, required this.board, required this.bus, required this.now});
-  final Blackboard board;
-  final EventBus bus;
-  final DateTime Function() now;
-
-  @override
-  Widget build(BuildContext context) {
-    final h = board.latest<SourceHealthReport>();
-    final t = now();
-    final ok = h?.health.values.where((x) => x.fresh(t, const Duration(hours: 24))).length ?? 0;
-    return EntryTile(
-      icon: Icons.hub_outlined,
-      title: 'Centro de inteligencia',
-      detail: h == null
-          ? 'Satélite, Flanco Este, casos, voces y tu país a fondo.'
-          : 'Satélite, Flanco Este, casos, voces y tu país a fondo · $ok de ${h.health.length} fuentes al día.',
-      onTap: () => IntelHubScreen.open(context, board: board, bus: bus, now: now),
-    );
-  }
-}
-
 /// El centro de inteligencia: todas sus partes en una pantalla.
 class IntelHubScreen extends StatelessWidget {
   const IntelHubScreen({super.key, required this.board, required this.bus, required this.now});
