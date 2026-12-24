@@ -165,7 +165,7 @@ check "servicio en primer plano" fg
 check "se abre una sola vez" is "r['dialed']" True
 adb shell input keyevent 4; adb shell input keyevent 4; sleep 2
 screen SHOW; sleep 3; snap 07-alarma
-adb shell cmd statusbar expand-notifications; sleep 2; snap 08-notificacion; adb shell cmd statusbar collapse; sleep 1
+adb shell cmd statusbar expand-notifications; sleep 2; snap 08-notificacion; check "la notificación enseña «Estoy bien, parar»" sees "Estoy bien, parar"; adb shell cmd statusbar collapse; sleep 1
 
 echo "== Cerrar la app y matar procesos" >> $R
 adb shell input keyevent 3
@@ -174,10 +174,15 @@ tasks() { sh_ dumpsys activity recents | grep -E "Recent #" | grep -c "MainActiv
 adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 4
 check "la app está en recientes" test "$(tasks)" -ge 1
 adb shell input keyevent 187; sleep 3; snap 08b-recientes
-for _ in 1 2 3 4; do
-  adb shell input swipe 540 1100 540 50 250; sleep 3
-  [ "$(tasks)" = 0 ] && break
-done
+adb shell input tap 540 2350; sleep 1 # quita la burbuja de ayuda
+adb shell input keyevent 3; sleep 1; adb shell input keyevent 187; sleep 3
+adb shell "input motionevent DOWN 540 1200; for y in 1100 1000 900 800 700 600 500 400 300 200 100; do input motionevent MOVE 540 \$y; done; input motionevent UP 540 60"; sleep 3
+if [ "$(tasks)" != 0 ]; then
+  # El otro modo de siempre: ir al final de la lista y «Clear all».
+  adb shell input keyevent 3; sleep 1; adb shell input keyevent 187; sleep 3
+  for _ in 1 2 3 4 5 6; do tap_exact "Clear all" && break; adb shell input swipe 200 1100 950 1100 200; sleep 2; done
+  sleep 3
+fi
 snap 08c-recientes-despues
 sh_ dumpsys activity recents | grep "Recent #" > out/tareas.txt
 check "la app ya no está en recientes" test "$(tasks)" = 0
