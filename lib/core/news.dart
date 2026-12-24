@@ -5,9 +5,11 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'ai.dart';
 import 'events.dart';
+import 'situation.dart' show SituationDomain;
 import 'watch.dart';
 
 enum NewsTopic {
@@ -46,7 +48,27 @@ class NewsRef {
     this.lang = 'en',
     this.bloc = Bloc.intl,
     this.titleEs,
+    this.kind = WatchSourceKind.media,
+    this.stake,
+    this.owner,
+    this.layers = const {},
   });
+
+  /// Medio, agencia, organismo, empresa…
+  final WatchSourceKind kind;
+
+  /// En nombre de quién habla: un Estado, la OTAN, la propia empresa
+  /// («company»). Null: de nadie, que se sepa.
+  final String? stake;
+
+  /// Dueño que comparte con otros medios.
+  final String? owner;
+
+  /// Las capas que mira su autor (la primera, la suya por defecto).
+  final Set<SituationDomain> layers;
+
+  /// Un comunicado: dice algo sobre lo suyo. Son palabras, no una prueba.
+  bool get statement => kind == WatchSourceKind.company || stake == 'company' || (kind == WatchSourceKind.official && stake != null);
   final String id;
   final String outlet;
   final String title;
@@ -170,11 +192,11 @@ abstract final class NewsDesk {
 
   static const _from = 'áàâäãéèêëíìîïóòôöõúùûüñç';
   static const _to = 'aaaaaeeeeiiiiooooouuuunc';
+  static final _plain = {for (var i = 0; i < _from.length; i++) _from.codeUnitAt(i): _to.codeUnitAt(i)};
   static String fold(String s) {
     final b = StringBuffer();
-    for (final c in s.toLowerCase().split('')) {
-      final i = _from.indexOf(c);
-      b.write(i < 0 ? c : _to[i]);
+    for (final c in s.toLowerCase().codeUnits) {
+      b.writeCharCode(c < 0x80 ? c : _plain[c] ?? c);
     }
     return b.toString();
   }
@@ -289,36 +311,76 @@ abstract final class NewsDesk {
             : names.contains(w)
             ? 1.8
             : 1);
-    double like(Set<String> a, Set<String> b) {
-      final common = a.intersection(b);
-      final strong = common.where((w) => !_weak.contains(w)).length;
-      if (common.length < 2 || strong == 0) return 0;
-      if (common.length == 2 && strong < 2 && !common.any((w) => names.contains(w) && !_weak.contains(w))) return 0;
-      double sum(Iterable<String> x) => x.fold(0, (s, w) => s + idf(w));
-      final m = math.min(sum(a), sum(b));
-      return m == 0 ? 0 : sum(common) / m;
-    }
-
+    // Con miles de titulares, comparar todos con todos no cabe en un móvil:
+    // un índice por palabra lleva solo a los que comparten algo.
+    // Una palabra que sale en casi todos no distingue nada, y es la que más
+    // cuesta comparar.
+    bool everywhere(String w) => df[w]! > 300 && df[w]! > n * 0.06;
+    final weight = {for (final w in df.keys) if (!everywhere(w)) w: idf(w)};
+    final total = Float64List(list.length);
+    final posts = <String, List<int>>{};
+    final groupOf = Int32List(list.length);
+    final common = Float64List(list.length);
+    final shared = Uint8List(list.length);
+    final strong = Uint8List(list.length);
+    final named = Uint8List(list.length);
     final groups = <List<NewsRef>>[];
-    for (final r in list) {
-      List<NewsRef>? best;
-      var top = 0.0;
-      for (final g in groups) {
-        if (r.at.difference(g.last.at) > const Duration(hours: 30)) continue;
-        final sims = [for (final x in g) like(bag[r.id]!, bag[x.id]!)];
-        final hi = sims.reduce(math.max);
-        // Que se parezca a uno no basta en un grupo grande: evita cadenas.
-        final mean = sims.reduce((a, b) => a + b) / sims.length;
-        final s = hi * 0.7 + mean * 0.3;
-        if (s > top) {
-          top = s;
-          best = g;
+    for (final (i, r) in list.indexed) {
+      final words = bag[r.id]!;
+      final hits = <int>[];
+      for (final w in words) {
+        final p = posts[w];
+        final x = weight[w];
+        if (x == null) continue;
+        total[i] += x;
+        if (p == null) continue;
+        final solid = !_weak.contains(w);
+        final name = solid && names.contains(w);
+        for (final j in p) {
+          if (shared[j] == 0) hits.add(j);
+          shared[j]++;
+          common[j] += x;
+          if (solid) strong[j]++;
+          if (name) named[j]++;
         }
       }
-      if (best != null && top >= 0.4) {
-        best.add(r);
+      // Por grupo: el parecido mayor y la suma, para la media.
+      final near = <int, ({double hi, double sum})>{};
+      for (final j in hits) {
+        final enough = shared[j] >= 2 && strong[j] > 0 && !(shared[j] == 2 && strong[j] < 2 && named[j] == 0);
+        final m = math.min(total[i], total[j]);
+        if (enough && m > 0) {
+          final s = common[j] / m;
+          final g = groupOf[j];
+          final o = near[g];
+          near[g] = o == null ? (hi: s, sum: s) : (hi: math.max(o.hi, s), sum: o.sum + s);
+        }
+        shared[j] = 0;
+        strong[j] = 0;
+        named[j] = 0;
+        common[j] = 0;
+      }
+      var best = -1;
+      var top = 0.0;
+      for (final e in near.entries) {
+        final g = groups[e.key];
+        if (r.at.difference(g.last.at) > const Duration(hours: 30)) continue;
+        // Que se parezca a uno no basta en un grupo grande: evita cadenas.
+        final s = e.value.hi * 0.7 + e.value.sum / g.length * 0.3;
+        if (s > top || (s == top && e.key < best)) {
+          top = s;
+          best = e.key;
+        }
+      }
+      if (best >= 0 && top >= 0.4) {
+        groups[best].add(r);
+        groupOf[i] = best;
       } else {
+        groupOf[i] = groups.length;
         groups.add([r]);
+      }
+      for (final w in words) {
+        if (weight.containsKey(w)) (posts[w] ??= []).add(i);
       }
     }
     return groups;
@@ -386,7 +448,14 @@ abstract final class NewsDesk {
 
   /// Los sucesos, ordenados: cuántos medios, de cuántos bloques, si es grave,
   /// si te queda cerca y, sobre todo, si es de ahora.
-  static List<NewsStory> stories(List<NewsRef> refs, DateTime now, {String home = 'BE', int max = 60}) {
+  /// [keep] marca los que no se pueden perder al recortar a [max].
+  static List<NewsStory> stories(
+    List<NewsRef> refs,
+    DateTime now, {
+    String home = 'BE',
+    int max = 60,
+    bool Function(NewsStory s)? keep,
+  }) {
     final fresh = [
       for (final r in refs)
         if (now.difference(r.at) <= window && !r.at.isAfter(now.add(const Duration(hours: 1)))) r,
@@ -440,7 +509,9 @@ abstract final class NewsDesk {
       );
     }
     out.sort((a, b) => b.score.compareTo(a.score));
-    return out.take(max).toList();
+    if (out.length <= max || keep == null) return out.take(max).toList();
+    final chosen = {...out.take(60), ...out.where(keep).take(max)};
+    return [for (final s in out) if (chosen.contains(s)) s];
   }
 
   /// Por qué te puede tocar, sin inventar: sale del tema y de lo cerca que está.

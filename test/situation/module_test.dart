@@ -10,7 +10,7 @@ import 'package:centinela/core/news.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/situations.dart';
 import 'package:centinela/core/warning.dart';
-import 'package:centinela/core/watch.dart' show Bloc, BriefContribution, EventType;
+import 'package:centinela/core/watch.dart' show Bloc, BriefContribution, EventType, WatchSourceKind;
 import 'package:centinela/core/watch_east.dart';
 import 'package:centinela/modules/situation/situation_module.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -248,5 +248,23 @@ void main() {
     final s = m.evaluate()!.situations.single;
     expect(s.places, {'TR'});
     expect(s.tier, ActionTier.watch);
+  });
+
+  test('un comunicado de empresa o de gobierno son palabras; un organismo, un origen propio; el especialista pone la capa', () async {
+    await boot();
+    NewsRef r(String id, String outlet, String title, {WatchSourceKind kind = WatchSourceKind.media, String? stake, Set<SituationDomain> layers = const {}}) =>
+        NewsRef(id: id, outlet: outlet, title: title, at: now, kind: kind, stake: stake, layers: layers);
+    final refs = [
+      r('a', 'Elia', 'Russia sabotage against Belgium and Germany power grid ruled out', kind: WatchSourceKind.company, stake: 'company', layers: const {SituationDomain.energy}),
+      r('b', 'Kremlin', 'Russia denies sabotage against Belgium and Germany power grid', kind: WatchSourceKind.official, stake: 'RU', layers: const {SituationDomain.political}),
+      r('c', 'OIEA', 'Belgium and Germany report sabotage of power grid', kind: WatchSourceKind.official, layers: const {SituationDomain.cbrn}),
+    ];
+    bus().publish(board([NewsStory(id: 's', title: refs.first.title, topic: NewsTopic.other, reach: NewsReach.world, score: 1, refs: refs)]));
+    await pumpEventQueue();
+    final e = {for (final x in [...m.evaluate()!.situations, ...m.evaluate()!.weak].expand((s) => s.evidence)) x.id: x};
+    expect((e['a']!.kind, e['a']!.interested), (EvidenceKind.words, true));
+    expect((e['b']!.kind, e['b']!.interested), (EvidenceKind.words, true));
+    expect((e['c']!.kind, e['c']!.interested), (EvidenceKind.press, false));
+    expect(e['c']!.origin, startsWith('Organismo'));
   });
 }

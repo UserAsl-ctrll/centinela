@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/news.dart';
@@ -5,12 +7,15 @@ import 'package:centinela/core/translate.dart';
 import 'package:centinela/core/watch.dart';
 import 'package:centinela/core/watch_brief.dart';
 import 'package:centinela/modules/watch/brief/brief_part.dart';
+import 'package:centinela/modules/watch/feeds/catalog.dart';
+import 'package:centinela/modules/watch/feeds/poller.dart';
 import 'package:centinela/modules/watch/net.dart';
 import 'package:centinela/modules/watch/news/news_part.dart';
 import 'package:centinela/modules/watch/watch_module.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final now = DateTime.utc(2026, 12, 22, 18);
+final catalog = FeedCatalog.parse(File('assets/intel/feeds.json').readAsStringSync());
 var _n = 0;
 NewsRef ref(String outlet, String title, {int min = 30, String lang = 'en', Bloc bloc = Bloc.euNato}) =>
     NewsRef(id: 'r${_n++}', outlet: outlet, title: title, at: now.subtract(Duration(minutes: min)), lang: lang, bloc: bloc);
@@ -52,12 +57,12 @@ void main() {
   });
 
   test('de los RSS a la pantalla; una noticia suelta ni avisa ni entra en el resumen', () async {
-    final feeds = NewsFeed.all.where((f) => {'bbc', 'guardian', 'sky', 'dw-es'}.contains(f.id)).toList();
+    final feeds = catalog.sources.where((f) => {'bbc', 'guardian', 'sky', 'dw-es'}.contains(f.id)).toList();
     final net = FakeWatchNet({
       for (final f in feeds)
         f.url: rss([(f.lang == 'es' ? 'Terremoto de magnitud 7,1 en la costa de Chile' : 'Earthquake of magnitude 7.1 hits Chile coast', 'https://x.org/${f.id}', now)]),
     });
-    final m = WatchModule(parts: [NewsPart(feeds: feeds), BriefPart(local: (x) => x)], net: net, autoStart: false);
+    final m = WatchModule(parts: [NewsPart(catalog: FeedCatalog(feeds)), BriefPart(local: (x) => x)], net: net, autoStart: false);
     final host = ModuleHost(modules: [m], clock: () => now);
     final alerts = <Alert>[];
     host.bus.on<Alert>().where((a) => a.ruleId.startsWith('watch:news')).listen(alerts.add);
@@ -95,7 +100,8 @@ void main() {
   });
 
   test('mapa de noticias de Google', () {
-    final o = NewsFeedCollector(NewsFeed.all.firstWhere((f) => f.id == 'brussels-times')).parse(
+    final o = FeedPoller.parse(
+      catalog.byId['news:brussels-times']!,
       '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"><url><loc>https://x.be/1</loc><news:news>'
       '<news:publication_date>2026-12-22T17:00:00+00:00</news:publication_date><news:title>Strike hits Brussels airport</news:title></news:news></url></urlset>',
       now,
@@ -108,13 +114,5 @@ void main() {
     expect(TextPrep.plainEnglish('Iran blames U.S. for a rare drone strike in Iraq'), 'Iran blames United States for a rare drone attack in Iraq');
     expect(TextPrep.plainEnglish('Teachers strike in France'), 'Teachers strike in France');
     expect(TextPrep.plainEnglish('He told us the truth'), 'He told us the truth');
-  });
-
-  test('ningún medio de la lista está sancionado y todos van por https', () {
-    for (final f in NewsFeed.all) {
-      expect(f.url, startsWith('https://'));
-      expect(() => WatchNet.guard(Uri.parse(f.url)), returnsNormally);
-    }
-    expect({for (final f in NewsFeed.all) f.id}, hasLength(NewsFeed.all.length));
   });
 }

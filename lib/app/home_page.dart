@@ -212,7 +212,7 @@ class _HomePageState extends State<HomePage> {
       body: ListenableBuilder(
         listenable: host.blackboard,
         builder: (context, _) => switch (_tab) {
-          HomeTab.today => TodayScreen(host: host, now: widget.now),
+          HomeTab.today => TodayScreen(host: host, now: widget.now, restore: widget.slots.restoreBackup),
           HomeTab.threats => ThreatsScreen(board: host.blackboard, bus: host.bus, now: widget.now, slots: widget.slots),
           HomeTab.survival => SurvivalScreen(
             host: host,

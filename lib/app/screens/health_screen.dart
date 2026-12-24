@@ -45,7 +45,7 @@ class HealthScreen extends StatelessWidget {
     final feed = b.latest<ChannelFeed>();
     final tr = b.latest<TranslationState>();
     final ai = b.latest<AiState>();
-    final ok = health?.health.values.where((h) => h.fresh(now, const Duration(hours: 24))).length ?? 0;
+    final ok = health?.sources.where((s) => health.health[s.id]?.alive(now) ?? false).length ?? 0;
     final stuck = [
       for (final m in host.modules)
         if (host.status.value[m.id] case final s? when s.state == ModuleState.error) '${m.name}: ${s.message}',
@@ -83,7 +83,8 @@ class HealthScreen extends StatelessWidget {
         text: news == null
             ? 'Primera vuelta en marcha.'
             : '${news.outletsOk} de ${news.outletsTotal} medios, ${news.headlines} titulares, ${_ago(news.at, now)}.',
-        tone: news == null || news.outletsOk < 5 ? Tone.amber : Tone.green,
+        // Con cientos de medios, cinco no son noticias de todas las partes.
+        tone: news == null || news.outletsOk < 5 || news.outletsOk * 4 < news.outletsTotal ? Tone.amber : Tone.green,
       ),
       (
         name: 'Mundo',
@@ -94,7 +95,7 @@ class HealthScreen extends StatelessWidget {
       ),
       (
         name: 'Centro de inteligencia',
-        text: health == null ? 'Primera vuelta en marcha.' : '$ok de ${health.sources.length} fuentes con datos de hoy.',
+        text: health == null ? 'Primera vuelta en marcha.' : 'Responden $ok de ${health.sources.length} fuentes.',
         tone: health == null || ok < health.sources.length ~/ 2 ? Tone.amber : Tone.green,
       ),
       (
