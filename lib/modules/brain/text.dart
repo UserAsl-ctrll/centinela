@@ -203,6 +203,8 @@ abstract final class BrainText {
     return words.length <= 15 ? q : words.take(15).join(' ');
   }
 
+  static bool article(String w) => const {'El', 'La', 'Los', 'Las', 'Un', 'Una', 'Su', 'Sus', 'En'}.contains(w);
+
   static String lowerFirst(String s) {
     if (s.length < 2) return s;
     final first = s.split(' ').first;

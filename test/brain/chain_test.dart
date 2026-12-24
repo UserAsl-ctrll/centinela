@@ -179,6 +179,35 @@ void main() {
     });
   });
 
+  group('decirlo bien', () {
+    String said(String side, String text, {String source = 'x', EvidenceKind kind = EvidenceKind.words}) =>
+        BrainChain.said(SourceClaim(side: side, text: text, note: note('a', source, kind: kind, side: side, interested: true)));
+    test('una frase por parte, sin repetir nombre ni verbo', () {
+      expect(said('Rusia', 'Reducirá su actividad cerca de Kiev'), 'Rusia sostiene que reducirá su actividad cerca de Kiev.');
+      expect(said('Rusia', 'Niega haber atacado'), 'Rusia niega haber atacado.');
+      expect(said('China', 'China no acepta el fallo'), 'China sostiene que no acepta el fallo.');
+      expect(said('Rusia', 'Estados Unidos saboteó el gasoducto'), 'Rusia sostiene que Estados Unidos saboteó el gasoducto.');
+      expect(said('Fiscalía de Alemania', 'Acusan a un exoficial'), 'La Fiscalía de Alemania acusa a un exoficial.');
+      expect(said('ONU', 'Documentó 73 muertes'), 'Según la ONU, documentó 73 muertes.');
+    });
+    test('las dos versiones espejo se dicen igual', () {
+      expect(said('Rusia', 'Ucrania cortó el gas').replaceAll('Rusia', 'X').replaceAll('Ucrania', 'Y'),
+          said('Ucrania', 'Rusia cortó el gas').replaceAll('Ucrania', 'X').replaceAll('Rusia', 'Y'));
+    });
+    test('«A disparó primero» y «B disparó primero» no son lo mismo', () async {
+      final a = SourceClaim(side: 'India', text: 'Pakistán abrió fuego primero en la línea de control', note: note('a', 'x', side: 'India', interested: true));
+      final b = SourceClaim(side: 'Pakistán', text: 'India abrió fuego primero en la línea de control', note: note('b', 'y', side: 'Pakistán', interested: true));
+      final g = await BrainChain(FakeModel((_, _) => '{"rel":"lo mismo"}')).compare([a, b]);
+      expect(g, hasLength(2));
+      expect(g.first.clashes, isNotEmpty);
+    });
+    test('lo que dijo alguien citado en un documento no queda probado como hecho', () {
+      final n = SourceNote(id: 'a', title: 'Los documentos muestran que Baker dijo que la OTAN no avanzaría', kind: EvidenceKind.measurement, origin: 'archivo', outlet: 'Archivo Nacional', at: now);
+      expect(Seal.judge(ClaimGroup([SourceClaim(side: 'James Baker', text: 'La OTAN no avanzaría', note: n)])).$1, isNot(ClaimStanding.proven));
+      expect(Seal.judge(ClaimGroup([SourceClaim(side: BrainChain.fact, text: 'Baker dijo que la OTAN no avanzaría', note: n)])).$1, ClaimStanding.proven);
+    });
+  });
+
   group('sin IA', () {
     test('el análisis y el día salen de las reglas', () {
       final s = situation([

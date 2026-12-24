@@ -84,6 +84,14 @@ abstract final class Seal {
   static bool verdict(SourceNote n) => _verdict.hasMatch(NewsDesk.fold(n.text));
   static bool charge(SourceNote n) => _charge.hasMatch(NewsDesk.fold(n.text));
 
+  /// Alguien a quien cita la fuente, no la fuente misma. Lo que está probado
+  /// es que lo dijo, no que sea verdad.
+  static bool quoted(SourceClaim c) {
+    final n = c.note;
+    if (c.side == 'Lo publicado' || c.side == n.side || Sides.institution(c.side)) return false;
+    return n.outlet.isNotEmpty && Sides.of(n.outlet) != c.side;
+  }
+
   /// Cuánto pesa una afirmación por lo que la sostiene (0–4):
   /// 4 sentencia · 3 medición u organismo que no es parte · 2 acusación
   /// formal, decisión costosa o alguien que reconoce algo · 1 prensa · 0 solo
@@ -95,6 +103,7 @@ abstract final class Seal {
     // Lo que alega una parte y recoge un documento oficial sigue siendo su
     // palabra.
     if (c.denies && c.side != 'Lo publicado' && !Sides.institution(c.side)) return 0;
+    if (quoted(c)) return 1;
     if (n.kind == EvidenceKind.official && _verdict.hasMatch(f)) return 4;
     if (n.kind == EvidenceKind.measurement) return 3;
     if (n.kind == EvidenceKind.official) return _charge.hasMatch(f) ? 2 : 3;
