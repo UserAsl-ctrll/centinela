@@ -184,6 +184,10 @@ abstract final class AdviceBook {
       summary: s.summary.split('Lo último:').first,
       headlines: [for (final e in s.evidence) if (!e.against) e.title],
     );
+    // Una guerra lejos no se prepara llenando garrafas: para eso tiene que
+    // jugarse en Europa, o estar pasando ya.
+    const nearWar = {'BE', 'NL', 'LU', 'FR', 'DE', 'GB', 'DK', 'NO', 'SE', 'FI', 'EE', 'LV', 'LT', 'PL', 'RO', 'UA'};
+    if (s.tier == ActionTier.watch && !s.places.any(nearWar.contains)) topics.remove(CrisisTopic.war);
     final tense =
         s.domain == SituationDomain.military || s.domain == SituationDomain.political || topics.contains(CrisisTopic.unrest);
     return pick(

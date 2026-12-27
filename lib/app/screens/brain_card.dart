@@ -14,8 +14,8 @@ abstract final class BrainText {
   static const local = 'Funciona dentro de tu móvil: tus datos no salen. Si busca en Internet, solo envía lo que busca.';
   /// Donde no cabe el modelo que analiza: se dice, no se promete lo mismo.
   static const light =
-      'En este móvil cabe la parte ligera: junta lo que va de lo mismo y busca por significado. '
-      'La comparación de versiones y los consejos salen de reglas, porque la completa necesita 8 GB de memoria.';
+      'En este móvil cabe la parte ligera: agrupa noticias y busca por significado. '
+      'El análisis sale de reglas: la completa pide 8 GB de memoria.';
   static const lost =
       'Te quedas sin la comparación de versiones ni las búsquedas. Las fuentes, los avisos y los consejos siguen igual.';
 

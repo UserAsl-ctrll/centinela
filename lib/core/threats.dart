@@ -23,7 +23,9 @@ import 'crisis_topics.dart';
 import 'events.dart';
 import 'forecast.dart';
 import 'personal.dart';
+import 'rings.dart';
 import 'situation.dart';
+import 'situation_theatres.dart';
 import 'warning.dart';
 import 'watch.dart' show Dimension;
 import 'watch_dims.dart';
@@ -346,6 +348,10 @@ class ThreatEngine {
 
   /// Cuánto daño te haría, por capa y cercanía. No depende de lo probable.
   static int severityOf(Situation s) {
+    // Un tablero lleva la suya: unas elecciones tensas en los Balcanes no son
+    // el flanco este.
+    final board = Theatres.ofSituation(s.id);
+    if (board != null && s.tier.index < ActionTier.act.index) return board.severity;
     final base = switch (s.domain) {
       SituationDomain.military || SituationDomain.cbrn => 3,
       SituationDomain.hybrid ||
@@ -541,6 +547,10 @@ class ThreatEngine {
 
   static bool _about(Wake k, Situation s) {
     if (k.places.isNotEmpty && !s.places.any(k.places.contains)) return false;
+    // Un punto débil de aquí no lo despierta algo que pasa solo en otro
+    // continente, salvo que lo pida su propia regla (Ormuz, Taiwán…).
+    final region = Rings.of('BE').region;
+    if (k.level > 0 && s.places.isNotEmpty && !s.places.any(region.contains)) return false;
     if (k.words.isNotEmpty) {
       final t = s.title.toLowerCase();
       if (!k.words.any(t.contains)) return false;

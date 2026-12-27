@@ -114,5 +114,10 @@ void main() {
     expect(TextPrep.plainEnglish('Iran blames U.S. for a rare drone strike in Iraq'), 'Iran blames United States for a rare drone attack in Iraq');
     expect(TextPrep.plainEnglish('Teachers strike in France'), 'Teachers strike in France');
     expect(TextPrep.plainEnglish('He told us the truth'), 'He told us the truth');
+    expect(TextPrep.plainEnglish('Israeli Strike Kills Senior Hezbollah Commander'), 'Israeli attack kills senior Hezbollah commander');
+    expect(TextPrep.plainEnglish('Houthi Missile Debris Kills 2 in Riyadh'), 'Houthi missile debris kills 2 in Riyadh');
+    expect(TextPrep.plainEnglish('Israeli strike kills two'), 'Israeli attack kills two');
+    expect(TextPrep.plainEnglish('Belgian rail workers strike over pay'), 'Belgian rail workers strike over pay');
+    expect(TextPrep.plainEnglish('EU and India strike a deal'), 'European Union and India strike a deal');
   });
 }

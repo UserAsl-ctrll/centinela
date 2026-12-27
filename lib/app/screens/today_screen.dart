@@ -139,10 +139,6 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
               const SizedBox(height: 8),
               BrainCard(board: _board, bus: _bus, now: widget.now),
             ],
-            if (!act && widget.restore != null && (_board.latest<BackupState>()?.offer ?? false)) ...[
-              const SizedBox(height: 8),
-              _RestoreCard(restore: widget.restore!),
-            ],
             const _Section('Qué ha pasado'),
             if (g.happened.isEmpty) _Nothing(g.noNews),
             for (final d in g.happened.take(TodayScreen.rows))
@@ -157,6 +153,10 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
               ),
             const _Section('Qué te recomiendo'),
             _advice(g),
+            if (!act && widget.restore != null && (_board.latest<BackupState>()?.offer ?? false)) ...[
+              const SizedBox(height: 8),
+              _RestoreCard(restore: widget.restore!),
+            ],
             const SizedBox(height: 4),
             TextButton(
               key: const Key('hoy-ver-mas'),

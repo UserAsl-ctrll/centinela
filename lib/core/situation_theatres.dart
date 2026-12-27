@@ -17,6 +17,7 @@ class Theatre {
     this.organizations = const {},
     this.chokepoints = const {},
     this.reach = 0,
+    this.severity = 2,
   });
   final String id;
   final String title;
@@ -36,6 +37,9 @@ class Theatre {
 
   /// Lo cerca que toca a Europa aunque pase lejos (1: energía, comercio).
   final int reach;
+
+  /// Cuánto daño te haría si se tuerce del todo (1 a 3).
+  final int severity;
 
   int fit(SignalPiece p) =>
       2 * p.states.where(core.contains).length +
@@ -59,6 +63,7 @@ abstract final class Theatres {
   static const all = [
     Theatre(
       id: 'ucrania',
+      severity: 3,
       title: 'Guerra de Rusia contra Ucrania',
       stakes: 'Decide la seguridad de Europa: frentes, ayuda militar, treguas y sanciones.',
       couldMean: 'Más gasto en defensa, energía más cara y ciberataques a empresas y servicios europeos. Una tregua lo aliviaría.',
@@ -70,6 +75,7 @@ abstract final class Theatres {
     ),
     Theatre(
       id: 'flanco-este',
+      severity: 3,
       title: 'Presión sobre el flanco este de Europa',
       stakes: 'La frontera de la OTAN con Rusia y Bielorrusia: cables, GPS, drones, sabotajes y tropas.',
       couldMean: 'Vuelos desviados, cortes de internet o de luz en la zona y sabotajes a transportes. Bélgica está obligada a ayudar si atacan a un aliado.',
@@ -109,6 +115,7 @@ abstract final class Theatres {
     ),
     Theatre(
       id: 'taiwan',
+      severity: 3,
       title: 'China, Taiwán y el mar de China Meridional',
       stakes: 'De ahí salen casi todos los chips avanzados y pasa gran parte del comercio mundial.',
       couldMean: 'Escasez y precios altos de móviles, coches y aparatos con chips, y problemas en el puerto de Amberes.',
@@ -184,6 +191,12 @@ abstract final class Theatres {
       side: {'IN', 'CN'},
     ),
   ];
+
+  /// El tablero de una situación, por su id (`sit:ucrania:2026-12-22`).
+  static Theatre? ofSituation(String id) {
+    final p = id.split(':');
+    return p.length >= 3 && p.first == 'sit' ? byId(p[1]) : null;
+  }
 
   static Theatre? byId(String id) => all.where((t) => t.id == id).firstOrNull;
 

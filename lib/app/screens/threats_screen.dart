@@ -79,21 +79,10 @@ class ThreatsScreen extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
                 child: Text(_meaning(stage), style: Txt.bodySoft),
               ),
-              SurfaceCard(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                child: Column(
-                  children: [
-                    for (final (i, x) in list.indexed) ...[
-                      if (i > 0) Divider(height: 1, color: Ui.line),
-                      ThreatRow(
-                        key: ValueKey('amenaza:${x.id}'),
-                        threat: x,
-                        grouped: true,
-                        onTap: () => ThreatScreen.open(context, x.id, board: board, bus: bus, now: now),
-                      ),
-                    ],
-                  ],
-                ),
+              _StageCard(
+                key: ValueKey('etapa:${stage.name}'),
+                list: list,
+                onOpen: (x) => ThreatScreen.open(context, x.id, board: board, bus: bus, now: now),
               ),
             ],
           if (g.threats.isNotEmpty)
@@ -246,6 +235,45 @@ class _ThreatScreenState extends State<ThreatScreen> {
           for (final e in t.evidence.take(12)) ...[EvidenceCard(evidence: e, now: now), const SizedBox(height: 8)],
         ],
       ],
+    );
+  }
+}
+
+/// Las de una etapa: las que más importan, y el resto a un toque.
+class _StageCard extends StatefulWidget {
+  const _StageCard({super.key, required this.list, required this.onOpen});
+  final List<Threat> list;
+  final ValueChanged<Threat> onOpen;
+
+  static const few = 8;
+
+  @override
+  State<_StageCard> createState() => _StageCardState();
+}
+
+class _StageCardState extends State<_StageCard> {
+  bool _all = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.list;
+    final shown = _all || list.length <= _StageCard.few + 1 ? list : list.take(_StageCard.few).toList();
+    return SurfaceCard(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+      child: Column(
+        children: [
+          for (final (i, x) in shown.indexed) ...[
+            if (i > 0) Divider(height: 1, color: Ui.line),
+            ThreatRow(key: ValueKey('amenaza:${x.id}'), threat: x, grouped: true, onTap: () => widget.onOpen(x)),
+          ],
+          if (shown.length < list.length)
+            TextButton(
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: () => setState(() => _all = true),
+              child: Text('Ver las otras ${list.length - shown.length}'),
+            ),
+        ],
+      ),
     );
   }
 }

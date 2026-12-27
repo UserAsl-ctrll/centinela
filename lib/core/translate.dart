@@ -296,19 +296,75 @@ abstract final class TextPrep {
     caseSensitive: false,
   );
 
+  /// Palabras corrientes de un titular. Los medios de EE. UU. Las Escriben Con
+  /// Mayúscula, y el traductor las toma por nombres propios y no las traduce.
+  static final _plain = {
+    ...'''
+    after against air airport airports all amid among an and announces anti appeals approves are arms army
+    arrest arrested arrests as asks at attack attacks back ban bans base bases before begins behind bill
+    block blocked blocks bomb bombing border breach breaches budget by call calls can cash ceasefire charges
+    chief civil civilians claims clash clashes close closes commander company concern concerns condemns
+    confirms could court crash crisis cut cuts cyber cyberattack dam damage dead deadly deal death deaths
+    debris debt defence defense delays demands deploys despite detained detains died dies diplomat diplomats
+    disease down drill drills drone drones due during earthquake economy election elections emergency end
+    ends energy engulfs envoy evacuated evacuates explosion explosions export exports face faces fears
+    fighter fighters fighting fire fired fires first flights flood floods food for force forces foreign from
+    fuel gas global government governor grid ground group halt halts have health helicopter high hit hits
+    hospital hostages hours house hundreds hurt in incident indictment industry inflation injured inside
+    intelligence into invasion investigation is issues its jet jets joint journalist journalists judge kill
+    killed killing kills law lawmakers leader leaders least leaves left lift linked major march market
+    markets mass may meets migrants military minister ministers ministry missile missiles missing month more
+    mount mounts naval navy near new next no north nuclear of off officer officers official officials oil on
+    one open opens operation opposition orders out outage outbreak over parliament patrol peace plan plane
+    planes plans plant police policy polls port ports possible power president presidential pressure price
+    prices prime prison probe production protest protester protesters protests public radar raid raids
+    refugees region rejects released reports request rescue response rise rises risk rocket rockets rule
+    ruling sailors sanctions says sea security seeks sends senior sentenced sets several shelling ship ships
+    shoots shot should since soldier soldiers south spies spill spills spy spying stockpiles storm strategy
+    strike strikes submarine summit supply support suspected suspects talks tanker tankers target targets
+    tariffs tensions terror test tests than that the their this thousands threat threatens threats to trade
+    train trains treaty trial troops truce two under union until up urges vaccine vessel vessels victims
+    virus visit visits vote voters votes vows war warn warning warnings warns warship warships was weapon
+    weapons were west when while will wind with withdraw withdraws without women workers world wounded year
+    years
+'''.split(RegExp(r'\s+')),
+  };
+
+  /// Huelgas de verdad: aquí «strike» no es un ataque.
+  static final _labour = RegExp(
+    r'\b(?:workers?|unions?|teachers?|nurses?|doctors?|pilots?|staff|drivers?|rail|railway|walkout|pay|wages?|general strike|hunger strike|labou?r|employees|dockers?|strikers?)\b',
+    caseSensitive: false,
+  );
+  static final _deal = RegExp(r'\b[Ss]tr(?:ike|ikes|uck) (?:an?|the) (?:\w+ )?(?:deal|balance|agreement|pact|chord|tone)\b');
+
+  /// «Israeli Strike Kills Senior Commander» → «Israeli strike kills senior commander».
+  static String untitle(String s) {
+    final w = s.split(' ');
+    final big = [for (final x in w) if (RegExp(r'^[A-Za-z]').hasMatch(x)) x];
+    if (big.length < 4) return s;
+    final caps = big.where((x) => RegExp(r'^[A-Z][a-z]').hasMatch(x) || RegExp(r'^[A-Z]{2,}').hasMatch(x)).length;
+    if (caps / big.length < 0.7) return s;
+    return [
+      for (final (i, x) in w.indexed)
+        i > 0 && RegExp(r'^[A-Z][a-z]').hasMatch(x) && _plain.contains(x.toLowerCase().replaceAll(RegExp('[^a-z]'), '')) ? x.toLowerCase() : x,
+    ].join(' ');
+  }
+
   /// Inglés de titular que el traductor del móvil entiende mal: «U.S.» salía
   /// «nosotros» y «strike» (ataque), «huelga».
   static String plainEnglish(String s) {
-    var t = s
+    var t = untitle(s)
         .replaceAll(RegExp(r'\bU\.S\.A?\.?(?=\W|$)'), 'United States')
         .replaceAll(RegExp(r'\bUSA?\b'), 'United States')
         .replaceAll(RegExp(r'\bU\.K\.|\bUK\b'), 'United Kingdom')
         .replaceAll(RegExp(r'\bE\.U\.|\bEU\b'), 'European Union')
         .replaceAll(RegExp(r'\b[Dd]eath toll\b'), 'Number of deaths');
-    if (_military.hasMatch(t)) {
+    if (_military.hasMatch(t) || (!_labour.hasMatch(t) && !_deal.hasMatch(t))) {
       t = t
-          .replaceAll(RegExp(r'\b[Ss]trikes\b(?= (?:on|in|against|kill|hit|near)|[,.;]|$)'), 'attacks')
-          .replaceAll(RegExp(r'\bstrike\b'), 'attack');
+          .replaceAll(RegExp(r'\b[Aa]ir ?strikes\b'), 'air attacks')
+          .replaceAll(RegExp(r'\b[Aa]ir ?strike\b'), 'air attack')
+          .replaceAll(RegExp(r'\b[Ss]trikes\b'), 'attacks')
+          .replaceAll(RegExp(r'\b[Ss]trike\b'), 'attack');
     }
     return t;
   }

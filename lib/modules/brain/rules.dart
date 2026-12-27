@@ -81,7 +81,7 @@ abstract final class BrainRules {
     final groups = <String, List<SourceNote>>{};
     for (final x in notesOf) {
       if (!x.interested || !(StrategicFilter.judge(x.title).kept || _denies.hasMatch(NewsDesk.fold(x.title)))) continue;
-      final mine = groups[x.side ?? Origins.label(x.origin)] ??= [];
+      final mine = groups[x.side ?? Origins.label(x.origin).replaceFirst('Voz del Estado: ', '')] ??= [];
       if (mine.length < 3 && mine.every((y) => NewsDesk.fold(y.title) != NewsDesk.fold(x.title))) mine.add(x);
     }
     return SituationAnalysis(
