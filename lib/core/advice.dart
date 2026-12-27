@@ -21,6 +21,7 @@ import 'crisis_topics.dart';
 import 'events.dart';
 import 'personal.dart';
 import 'situation.dart';
+import 'situation_theatres.dart';
 
 /// De dónde sale un consejo o un punto débil.
 class BookSource {
@@ -187,7 +188,8 @@ abstract final class AdviceBook {
     // Una guerra lejos no se prepara llenando garrafas: para eso tiene que
     // jugarse en Europa, o estar pasando ya.
     const nearWar = {'BE', 'NL', 'LU', 'FR', 'DE', 'GB', 'DK', 'NO', 'SE', 'FI', 'EE', 'LV', 'LT', 'PL', 'RO', 'UA'};
-    if (s.tier == ActionTier.watch && !s.places.any(nearWar.contains)) topics.remove(CrisisTopic.war);
+    final where = Theatres.ofSituation(s.id)?.core ?? s.places;
+    if (s.tier == ActionTier.watch && !where.any(nearWar.contains)) topics.remove(CrisisTopic.war);
     final tense =
         s.domain == SituationDomain.military || s.domain == SituationDomain.political || topics.contains(CrisisTopic.unrest);
     return pick(

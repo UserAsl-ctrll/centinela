@@ -89,6 +89,21 @@ class _TrTextState extends State<TrText> {
               return (text: x.text, original: widget.text, hint: x.hint, doubtful: x.doubtful, ok: x.translated);
             }();
       if (!r.ok) {
+        // En otro alfabeto y aún sin traducir: se dice, en vez de poner a la
+        // persona a leer ruso. El original, a un toque.
+        final script = Scripts.of(widget.text);
+        if (!_original && done == null && script != Script.latin && script != Script.other) {
+          final from = RegExp('[іїєґІЇЄҐ]').hasMatch(widget.text) ? 'uk' : Scripts.guess(script);
+          return InkWell(
+            onTap: () => setState(() => _original = true),
+            child: Text(
+              '${widget.prefix}Traduciendo${from == null ? '' : ' ${Langs.from(from)}'}… Toca para ver el original.${widget.suffix}',
+              style: (widget.style ?? Txt.body).copyWith(color: Ui.inkSoft),
+              maxLines: widget.maxLines,
+              overflow: widget.overflow,
+            ),
+          );
+        }
         return Text(
           '${widget.prefix}${widget.text}${widget.suffix}',
           style: widget.style,

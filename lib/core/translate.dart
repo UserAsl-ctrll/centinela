@@ -724,7 +724,7 @@ class TranslationPrefs {
     this.enabled = true,
     this.wifiOnly = false,
     this.auto = true,
-    this.maxAuto = 6,
+    this.maxAuto = 9,
     this.target = Translator.defaultTarget,
   });
 

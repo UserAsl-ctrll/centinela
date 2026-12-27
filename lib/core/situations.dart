@@ -360,7 +360,8 @@ class SituationEngine {
         : tierOf(base, local: local, reach: reach, home: c.home, now: now, actions: effect.actions);
 
     final trend = over ? -1 : _trend(base, now);
-    final evidence = _evidence(all);
+    final events = _events(base, theatre, now);
+    final evidence = _evidence(all, first: {for (final e in events) ...e.evidence});
     final hypotheses = _hypotheses(book, base);
     final layers = 1 + also.length;
     final confidence = _confidence(base, independentNow, c.coverage, domain);
@@ -383,7 +384,6 @@ class SituationEngine {
         base.where((p) => !p.evidence.kind.cheap && !p.evidence.interested && !p.weak).firstOrNull ??
         base.where((p) => !p.evidence.interested).firstOrNull ??
         base.first;
-    final events = _events(base, theatre, now);
     final stakes = theatre?.stakes ?? theme?.stakes;
     final couldMean = theatre?.couldMean ?? theme?.couldMean;
     final impact = [...effect.impact, if (couldMean != null) 'Si va a más: ${couldMean[0].toLowerCase()}${couldMean.substring(1)}'];
@@ -654,10 +654,13 @@ class SituationEngine {
 
   /// De la más nueva a la más vieja, con pocas por origen: diez copias no
   /// llenan la ficha.
-  static List<SituationEvidence> _evidence(List<SignalPiece> sorted) {
+  /// Las de los sucesos ([first]) entran siempre: sin ellas no se podría ver
+  /// en qué se basa lo que se dice que ha pasado.
+  static List<SituationEvidence> _evidence(List<SignalPiece> sorted, {Set<String> first = const {}}) {
     final perOrigin = <String, int>{};
     final out = <SituationEvidence>[];
-    for (final p in sorted) {
+    final order = [for (final p in sorted) if (first.contains(p.id)) p, for (final p in sorted) if (!first.contains(p.id)) p];
+    for (final p in order) {
       final o = p.evidence.origin;
       final n = perOrigin[o] ?? 0;
       if (n >= 10) continue;
@@ -665,7 +668,7 @@ class SituationEngine {
       out.add(p.evidence);
       if (out.length >= maxEvidence) break;
     }
-    return out;
+    return out..sort((a, b) => b.at.compareTo(a.at));
   }
 
   static String _name(String code) => Countries.byCode(code)?.name ?? code;

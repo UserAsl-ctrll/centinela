@@ -4,6 +4,7 @@ import '../../core/origins.dart';
 import '../../core/personal.dart';
 import '../../core/situation.dart';
 import '../../core/strategic_filter.dart';
+import '../../core/translate.dart' show Script, Scripts;
 import 'chain.dart';
 import 'seal.dart';
 import 'sides.dart';
@@ -61,7 +62,7 @@ abstract final class BrainRules {
     // están medidos. El nombre del tema no es un hecho.
     final agreed = <Finding>[
       for (final e in s.events)
-        if (_about(notesOf, e) case final about when about.isNotEmpty && (e.origins >= 2 || about.any((x) => x.kind == EvidenceKind.measurement)))
+        if (_about(notesOf, e) case final about when about.isNotEmpty && ({for (final x in about) x.origin}.length >= 2 || about.any((x) => x.kind == EvidenceKind.measurement)))
           Seal.of(
             ClaimGroup([for (final x in about) SourceClaim(side: x.side ?? BrainChain.fact, text: e.title, note: x)]),
             text: e.title,
@@ -193,7 +194,7 @@ abstract final class BrainRules {
         for (final s in list)
           DigestItem(
             // Lo que ha pasado, tal y como se contó. Sin un suceso claro, el tema.
-            text: s.events.firstOrNull?.title ?? BrainText.dot(BrainText.neutral(s.title)),
+            text: s.events.where((e) => Scripts.of(e.title) == Script.latin).firstOrNull?.title ?? BrainText.dot(BrainText.neutral(s.title)),
             effect: s.impact.firstOrNull ?? (s.reach == 0 ? 'Nada por ahora' : s.tier.meaning),
             situationId: s.id,
             at: s.updatedAt,

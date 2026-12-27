@@ -4,6 +4,7 @@ import '../../core/ai.dart';
 import '../../core/events.dart';
 import '../../core/module.dart';
 import '../../core/news.dart';
+import '../../core/situation.dart';
 import '../../core/translate.dart';
 import '../../core/watch.dart';
 import '../../core/watch_dims.dart';
@@ -65,7 +66,10 @@ class TranslateStep {
     translator.onModels = () => unawaited(refreshModels());
     translator.onState = publishState;
     restore();
-    _subs.add(ctx.bus.on<TranslationCommand>().listen((c) => unawaited(command(c))));
+    _open = true;
+    _subs
+      ..add(ctx.bus.on<TranslationCommand>().listen((c) => unawaited(command(c))))
+      ..add(ctx.bus.on<SituationBoard>().listen(_onBoard));
     _needed = _languages();
     translator.autoLangs = _auto(_needed);
     publishBook();
@@ -73,6 +77,9 @@ class TranslateStep {
   }
 
   Future<void> stop() async {
+    _open = false;
+    _soon?.cancel();
+    _soon = null;
     for (final s in _subs) {
       await s.cancel();
     }
@@ -125,9 +132,38 @@ class TranslateStep {
       if (_dirty) publishBook();
       return;
     }
-    _running = backlog();
+    _running = _rounds();
     unawaited(_running);
   }
+
+  /// Lo que queda no espera a la vuelta siguiente (un cuarto de hora leyendo
+  /// ruso): unas cuantas tandas seguidas, con un respiro.
+  Future<void> _rounds() async {
+    for (var k = 0; k < 4; k++) {
+      final before = pending;
+      await backlog();
+      if (pending == 0 || _saver || !_open || (k > 0 && pending >= before)) return;
+      await Future<void>.delayed(pause);
+    }
+  }
+
+  /// Entre tanda y tanda.
+  static const pause = Duration(seconds: 3);
+  bool _open = false;
+  Timer? _soon;
+
+  /// Situaciones nuevas: se traducen en cuanto salen.
+  void _onBoard(SituationBoard b) {
+    final key = [for (final s in b.situations) '${s.id}${s.evidence.firstOrNull?.id}'].join('|');
+    if (key == _seen) return;
+    _seen = key;
+    _soon ??= Timer(const Duration(seconds: 4), () {
+      _soon = null;
+      if (_open) afterCycle();
+    });
+  }
+
+  String _seen = '';
 
   Future<void> backlog() async {
     if (_busy) return;
@@ -210,6 +246,26 @@ class TranslateStep {
       out[t] = _Want(t, lang: lang ?? o?.lang, obs: summary ? null : o?.id, detect: detect, summary: summary);
     }
 
+    // 0) Las situaciones: lo que ha pasado y lo que dice cada parte. Es lo que
+    // se lee en la portada y en las fichas, así que va lo primero, y sus
+    // idiomas (ruso, ucraniano, chino…) se bajan los primeros.
+    final board = b.latest<SituationBoard>();
+    for (final s in board?.situations ?? const <Situation>[]) {
+      for (final e in s.events) {
+        final l = Langs.canon(e.lang);
+        if (l != null && l != translator.target) translator.want(l);
+        add(e.title, lang: e.lang, detect: true);
+      }
+    }
+    for (final mine in [true, false]) {
+      for (final s in board?.situations ?? const <Situation>[]) {
+        for (final e in s.evidence.where((e) => e.interested == mine).take(12)) {
+          final l = Langs.canon(e.lang);
+          if (mine && l != null && l != translator.target) translator.want(l);
+          add(e.title, lang: e.lang);
+        }
+      }
+    }
     // 1) Lo que se ve en pantalla: primero, las noticias de Hoy. Sus idiomas
     // (francés, neerlandés…) se bajan aunque sean pocos titulares.
     for (final (i, s) in (b.latest<NewsBoard>()?.stories ?? const <NewsStory>[]).indexed) {
