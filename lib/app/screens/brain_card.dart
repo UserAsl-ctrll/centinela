@@ -12,6 +12,10 @@ import '../ui/tokens.dart';
 abstract final class BrainText {
   static const pitch = 'Lee cientos de medios, compara versiones y te dice qué hacer.';
   static const local = 'Funciona dentro de tu móvil: tus datos no salen. Si busca en Internet, solo envía lo que busca.';
+  /// Donde no cabe el modelo que analiza: se dice, no se promete lo mismo.
+  static const light =
+      'En este móvil cabe la parte ligera: junta lo que va de lo mismo y busca por significado. '
+      'La comparación de versiones y los consejos salen de reglas, porque la completa necesita 8 GB de memoria.';
   static const lost =
       'Te quedas sin la comparación de versiones ni las búsquedas. Las fuentes, los avisos y los consejos siguen igual.';
 
@@ -84,7 +88,7 @@ class _BrainCardState extends State<BrainCard> {
           BrainPhase.off => [
             _title('Activa la inteligencia'),
             const SizedBox(height: 6),
-            Text('${BrainText.pitch} ${BrainText.local} ${BrainText.size(s)}', style: Txt.body),
+            Text('${s?.analyses ?? true ? BrainText.pitch : BrainText.light} ${BrainText.local} ${BrainText.size(s)}', style: Txt.body),
             const SizedBox(height: 10),
             _asked ? _wait(widget.onActivate == null ? 'Empezando…' : 'Empieza al terminar estos pasos.') : _button('Activar', _activate),
           ],
@@ -135,7 +139,7 @@ class _BrainCardState extends State<BrainCard> {
           BrainPhase.ready || BrainPhase.working => [
             _title('La inteligencia está activa'),
             const SizedBox(height: 6),
-            Text(BrainText.line(s!), style: Txt.body),
+            Text([BrainText.line(s!), if (!s.analyses) BrainText.light].map(_end).join(' '), style: Txt.body),
           ],
         },
       ),

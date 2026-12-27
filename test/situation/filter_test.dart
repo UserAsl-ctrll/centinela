@@ -82,6 +82,12 @@ void main() {
     expect(StrategicFilter.judge('Krieg der Sterne: neue Serie').gate, StrategicGate.drop);
   });
 
+  test('«seul» en francés no es Seúl', () {
+    expect(StrategicFilter.places('Un seul homme arrêté à Liège').states, isNot(contains('KR')));
+    expect(StrategicFilter.places('Protestas en Seúl contra el presidente').states, contains('KR'));
+    expect(StrategicFilter.places('Talks open in Seoul').states, contains('KR'));
+  });
+
   test('dice por qué, y de qué capa', () {
     final v = StrategicFilter.judge('Cortan otro cable submarino entre Finlandia y Alemania');
     expect(v.gate, StrategicGate.keep);

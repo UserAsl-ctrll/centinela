@@ -9,7 +9,7 @@ import 'track_record.dart';
 /// Servicios de los que depende la vida diaria, y de qué dependen ellos.
 enum LifeService {
   power('Electricidad', 'Batería externa cargada, linterna y radio a pilas, mantas.'),
-  internet('Internet en casa', 'Datos del móvil como respaldo; mapas, documentos y libros descargados.'),
+  internet('Internet en casa', 'Datos del móvil como respaldo; documentos y libros descargados.'),
   mobile('Red móvil', 'Un punto de encuentro acordado de antemano y la malla de Centinela.'),
   payments('Pagos con tarjeta y móvil', 'Efectivo para una o dos semanas, en billetes pequeños.'),
   transport('Transporte público', 'Una ruta alternativa a pie o en bici y un acuerdo con tu trabajo.'),

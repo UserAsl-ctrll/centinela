@@ -78,6 +78,13 @@ class SituationEngine {
   /// Hechos distintos en el mismo sitio con menos de esto se leen juntos si
   /// son de las capas de presión encubierta.
   static const convergeWithin = Duration(hours: 72);
+  /// Países que salen en todo: que dos noticias nombren a uno de ellos no
+  /// dice que vayan de lo mismo.
+  static const _everywhere = {'US', 'RU', 'CN', 'GB', 'FR', 'DE', 'IN', 'IL', 'IR', 'TR', 'UA', 'SA'};
+
+  /// Lo que cuenta como «ha pasado».
+  static const eventsFor = Duration(hours: 30);
+  static const maxEvents = 3;
   static const _pressure = {
     SituationDomain.cyber,
     SituationDomain.hybrid,
@@ -125,7 +132,7 @@ class SituationEngine {
     if (theatre != null) return 't:${theatre.id}';
     final theme = Theatres.themeOf(p);
     if (theme != null) return 'm:$theme';
-    if (Theatres.hard.contains(p.domain) && p.states.length == 2) {
+    if (Theatres.hard.contains(p.domain) && p.states.length == 2 && !p.states.every(_everywhere.contains)) {
       return 'p:${(p.states.toList()..sort()).join('-')}';
     }
     return null;
@@ -152,7 +159,7 @@ class SituationEngine {
             p.states.isNotEmpty &&
             !p.weak &&
             _pressure.contains(p.domain) &&
-            g.pieces.values.any((x) => _pressure.contains(x.domain) && !x.weak && x.states.any(p.states.contains))) {
+            g.pieces.values.any((x) => _pressure.contains(x.domain) && !x.weak && x.states.any((s) => p.states.contains(s) && !_everywhere.contains(s)))) {
           s = 0.41;
         }
         if (s >= 0.4 && s > top) {
@@ -334,10 +341,13 @@ class SituationEngine {
     // Lo que puede llegar a casa sale de lo que pasa en casa, no de todo el
     // tablero: un corte en Kiev no apaga Bruselas.
     final local = reach == 2 ? [for (final p in base) if (p.states.contains(c.home) || p.authority) p] : base;
+    final here = reach == 2 ? _mainDomain(local) : domain;
     final effect = HomeEffects.of(
-      domain: reach == 2 ? _mainDomain(local) : domain,
-      domains: {for (final p in local) ...p.domains},
-      ideas: {for (final p in local) ...p.ideas},
+      domain: here,
+      // Solo lo que de verdad pesa: una mención suelta a lo ciber en una
+      // discusión sobre aviones no manda a nadie al cajero.
+      domains: _carried(local, here),
+      ideas: {for (final p in local) if (p.domain == here || p.authority || _carried(local, here).contains(p.domain)) ...p.ideas},
       chokepoints: chokes,
       reach: reach,
       home: c.home,
@@ -373,6 +383,7 @@ class SituationEngine {
         base.where((p) => !p.evidence.kind.cheap && !p.evidence.interested && !p.weak).firstOrNull ??
         base.where((p) => !p.evidence.interested).firstOrNull ??
         base.first;
+    final events = _events(base, theatre, now);
     final stakes = theatre?.stakes ?? theme?.stakes;
     final couldMean = theatre?.couldMean ?? theme?.couldMean;
     final impact = [...effect.impact, if (couldMean != null) 'Si va a más: ${couldMean[0].toLowerCase()}${couldMean.substring(1)}'];
@@ -384,7 +395,7 @@ class SituationEngine {
         ?stakes,
         if (layers >= 2) 'Se juntan $layers capas: ${[domain, ...also].map((d) => d.label.toLowerCase()).join(', ')}.',
         if (stakes != null || base.length > 1)
-          'Lo último: «${newest.headline ?? newest.evidence.title}».',
+          'Lo último: «${events.firstOrNull?.title ?? newest.headline ?? newest.evidence.title}».',
       ].join(' '),
       domain: domain,
       also: also,
@@ -415,6 +426,7 @@ class SituationEngine {
       version: g.version,
       validUntil: base.map((p) => p.until).nonNulls.firstOrNull ?? last.add(book.ttl),
       closed: over,
+      events: events,
     );
 
     final plain = make();
@@ -511,7 +523,14 @@ class SituationEngine {
     Theatre? theatre,
     List<SignalPiece> base,
   ) {
-    if (states.contains(home) || base.any((p) => p.authority)) return 2;
+    if (base.any((p) => p.authority)) return 2;
+    if (states.contains(home)) {
+      if (theatre == null || theatre.core.contains(home)) return 2;
+      // En un tablero grande tu país sale nombrado a menudo: toca de cerca si
+      // de verdad va de él.
+      final mine = [for (final p in base) if (p.states.contains(home)) p];
+      if (mine.length >= 3 && mine.length * 5 >= base.length) return 2;
+    }
     final region = Rings.of(home).region;
     // En un tablero cuenta dónde se juega, no quién más se mete: que Rusia
     // opine de Corea no acerca Corea.
@@ -519,6 +538,62 @@ class SituationEngine {
     if (states.any(region.contains)) return 1;
     if (orgs.contains('EU') || orgs.contains('NATO')) return 1;
     return chokes.isEmpty ? 0 : 1;
+  }
+
+  /// Las capas que llevan al menos una cuarta parte de las pruebas, y nunca una
+  /// sola.
+  static Set<SituationDomain> _carried(List<SignalPiece> pieces, SituationDomain main) {
+    final n = <SituationDomain, int>{};
+    for (final p in pieces) {
+      n[p.domain] = (n[p.domain] ?? 0) + 1;
+    }
+    return {
+      main,
+      for (final e in n.entries)
+        if (e.value >= 2 && e.value * 4 >= pieces.length) e.key,
+      for (final p in pieces)
+        if (p.authority) ...p.domains,
+    };
+  }
+
+  /// Los sucesos concretos: lo que cuentan más orígenes a la vez. De un solo
+  /// medio, solo si no hay otra cosa.
+  static List<SituationEvent> _events(List<SignalPiece> base, Theatre? theatre, DateTime now) {
+    final facts = <String, List<SignalPiece>>{};
+    for (final p in base) {
+      if (p.weak || p.resolved || p.evidence.interested || p.evidence.kind.cheap) continue;
+      if (p.evidence.origin == gdelt || now.difference(p.at) > eventsFor) continue;
+      // En un tablero, tiene que ir de quien se la juega ahí.
+      if (theatre != null && theatre.core.isNotEmpty && p.states.isNotEmpty && !p.states.any(theatre.core.contains)) continue;
+      (facts[p.fact ?? p.id] ??= []).add(p);
+    }
+    final list = [
+      for (final f in facts.values)
+        (pieces: f..sort((a, b) => b.at.compareTo(a.at)), n: independent(f).length, outlets: {for (final p in f) p.evidence.outlet}.length),
+    ]..sort((a, b) {
+        for (final d in [b.n - a.n, b.outlets - a.outlets, b.pieces.first.ideas.length - a.pieces.first.ideas.length]) {
+          if (d != 0) return d;
+        }
+        return b.pieces.first.at.compareTo(a.pieces.first.at);
+      });
+    return [
+      for (final f in list.take(maxEvents))
+        () {
+          final said =
+              f.pieces.where((p) => p.evidence.lang == 'es').firstOrNull ??
+              f.pieces.where((p) => p.headline != null).firstOrNull ??
+              f.pieces.where((p) => p.evidence.lang == 'en').firstOrNull ??
+              f.pieces.first;
+          final es = said.evidence.lang == 'es' || said.headline != null;
+          return SituationEvent(
+            title: said.evidence.lang == 'es' ? said.evidence.title : said.headline ?? said.evidence.title,
+            lang: es ? 'es' : said.evidence.lang,
+            at: f.pieces.first.at,
+            evidence: [for (final p in f.pieces) p.id],
+            origins: f.n,
+          );
+        }(),
+    ];
   }
 
   static SituationDomain _mainDomain(List<SignalPiece> pieces) {

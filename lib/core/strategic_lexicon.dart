@@ -82,7 +82,7 @@ TW: taiwan*, tajwan*, тайван*
 HK: hong kong
 JP: japan*, japon*, япон*, tokyo, tokio, takaichi
 KP: north korea*, corea del norte, norcorean*, coree du nord, nord coreen*, noord korea*, nordkorea*, korea polnocna, polnocnokorean*, кндр, північн* коре*, pyongyang, pionyang, pjongjang, kim jong, n korea*, dprk
-KR: south korea*, corea del sur, surcorean*, coree du sud, zuid korea*, sudkorea*, южн* коре*, seoul, seul, s korea*
+KR: south korea*, corea del sur, surcorean*, coree du sud, zuid korea*, sudkorea*, южн* коре*, seoul, en seul, de seul, con seul, s korea*
 IN: india, indian, indians, indio*, inde, indien*, індій*, инди*, new delhi, nueva delhi, modi
 PK: pakist*, пакист*
 AF: afghan*, afgan*, афган*

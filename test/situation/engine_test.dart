@@ -205,6 +205,27 @@ void main() {
       expect(b.weak.map((s) => s.places), contains(contains('BE')), reason: 'un origen: señal débil hasta que otro lo confirme');
     });
 
+    test('lo que ha pasado es un suceso que cuentan varios, no el nombre del tema', () {
+      final b = run([
+        for (final o in ['Agencia Reuters', 'Agencia AFP', 'Prensa de EE. UU. en inglés'])
+          piece(fact: 'odesa', origin: o, outlet: o, title: 'Ataque con drones deja Odesa sin luz', states: {'UA', 'RU'}, domain: SituationDomain.military, ideas: {'battle'}),
+        piece(origin: 'Agencia EFE', title: 'Moscú celebra un concierto', states: {'RU'}, domain: SituationDomain.military, ideas: {'battle'}),
+      ]);
+      final s = b.situations.firstWhere((s) => s.places.contains('UA'));
+      expect(s.events.first.title, 'Ataque con drones deja Odesa sin luz');
+      expect(s.events.first.origins, 3);
+      expect([for (final e in s.events) e.title], isNot(contains('Moscú celebra un concierto')));
+    });
+
+    test('que nombren a tu país de paso no acerca una guerra', () {
+      final b = run([
+        for (var i = 0; i < 12; i++)
+          piece(id: 'g$i', fact: 'g$i', origin: 'o${i % 4}', outlet: 'm$i', title: 'Combates en Járkov, parte $i', states: {'UA', 'RU'}, domain: SituationDomain.military, ideas: {'battle'}),
+        piece(id: 'be', fact: 'be', origin: 'o9', outlet: 'm9', title: 'Bélgica promete aviones a Ucrania', states: {'BE', 'UA'}, domain: SituationDomain.military, ideas: {'weapon'}),
+      ]);
+      expect(b.situations.firstWhere((s) => s.places.contains('UA')).reach, 1);
+    });
+
     test('sin nada que te toque, vacío: no tienes que hacer nada', () {
       final s = run([
         for (final o in ['a', 'b']) piece(origin: o, states: {'IN', 'PK'}, domain: SituationDomain.military, ideas: {'kinetic'}),

@@ -143,7 +143,7 @@ void main() {
           on: [
             sit('Falla la fibra en Gante', domain: SituationDomain.political),
             sit('Apagón en Namur', tier: ActionTier.act, evidence: [ev('elia', kind: EvidenceKind.official)]),
-            sit('Protestas en aumento', domain: SituationDomain.social, trend: 1, evidence: [ev('a'), ev('b')]),
+            sit('Protestas en aumento', domain: SituationDomain.social, trend: 1, evidence: [ev('a'), ev('b'), ev('c')]),
           ],
         ),
       );
