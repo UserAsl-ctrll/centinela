@@ -76,13 +76,16 @@ until_ 240 bash -c '[ "$(adb -s emulator-5556 shell getprop sys.boot_completed 2
 adb root; sleep 3; adb wait-for-device
 adb install -r app.apk
 for x in ACCESS_FINE_LOCATION ACCESS_COARSE_LOCATION POST_NOTIFICATIONS; do adb shell pm grant $P android.permission.$x; done
-adb shell settings put global hide_error_dialogs 1
+adb shell settings put global hide_error_dialogs 1; adb shell settings put secure show_first_crash_dialog 0; sleep 40
 adb emu geo fix 4.35171 50.85034
 adb logcat -c; adb logcat -v time > out/log.txt &
 sleep 20
 
 echo "== Pantalla de la app" >> $R
 adb shell am start -n $P/com.centinela.centinela.MainActivity >/dev/null; sleep 25
+# El Android virtual va tan justo que su propia pantalla de inicio se cuelga, y
+# el cartel tapa los toques.
+for i in 1 2 3 4 5 6; do sees "isn.t responding" && { tap "Wait" || tap "Close app"; sleep 6; }; done
 check "primer arranque" until_ 30 sees "Paso 1 de 3"
 tap "Ahora no"; sleep 2; tap "Saltar"; sleep 2
 check "paso 3, a quién avisar" sees "Paso 3 de 3"
