@@ -39,6 +39,9 @@ abstract final class BrainRules {
     ];
   }
 
+  /// Negarlo también es una versión, aunque no diga más.
+  static final _denies = RegExp(r'\bnieg|\bdesmient|\brechaz|\bdenie|\brejects?\b|\bdement|\bontken|опроверг|отрица|спросту');
+
   static List<SourceNote> _about(List<SourceNote> all, SituationEvent e) => [
     for (final x in all)
       if (e.evidence.contains(x.id)) x,
@@ -77,8 +80,8 @@ abstract final class BrainRules {
     // del asunto. La prensa no es una parte: sus sucesos van arriba.
     final groups = <String, List<SourceNote>>{};
     for (final x in notesOf) {
-      if (!x.interested || x.side == null || !StrategicFilter.judge(x.title).kept) continue;
-      final mine = groups[x.side!] ??= [];
+      if (!x.interested || !(StrategicFilter.judge(x.title).kept || _denies.hasMatch(NewsDesk.fold(x.title)))) continue;
+      final mine = groups[x.side ?? Origins.label(x.origin)] ??= [];
       if (mine.length < 3 && mine.every((y) => NewsDesk.fold(y.title) != NewsDesk.fold(x.title))) mine.add(x);
     }
     return SituationAnalysis(

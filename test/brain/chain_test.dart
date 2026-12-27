@@ -225,7 +225,7 @@ void main() {
       final a = BrainRules.analysis(s, const PersonalProfile(), now);
       expect(a.byAi, isFalse);
       expect(a.what, contains('confirmado'));
-      expect(a.versions, hasLength(2));
+      expect(a.versions.single.says, 'Rusia lo niega', reason: 'una versión es de una parte; la prensa y los organismos no lo son');
       final d = BrainRules.digest(SituationBoard(source: 't', at: now, situations: [s], read: 50), const PersonalProfile(), now);
       expect(d.line, contains('no tienes que hacer nada'));
       expect(d.happened.single.situationId, 's1');
