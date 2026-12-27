@@ -3,6 +3,7 @@ import '../../core/news.dart';
 import '../../core/origins.dart';
 import '../../core/personal.dart';
 import '../../core/situation.dart';
+import '../../core/strategic_filter.dart';
 import 'chain.dart';
 import 'seal.dart';
 import 'sides.dart';
@@ -38,6 +39,11 @@ abstract final class BrainRules {
     ];
   }
 
+  static List<SourceNote> _about(List<SourceNote> all, SituationEvent e) => [
+    for (final x in all)
+      if (e.evidence.contains(x.id)) x,
+  ];
+
   static SituationAnalysis analysis(Situation s, PersonalProfile p, DateTime now, {String source = 'brain', Interests? interests}) {
     final n = s.origins.length;
     final kinds = [for (final k in s.kinds) k.label.toLowerCase()];
@@ -47,18 +53,16 @@ abstract final class BrainRules {
         : n >= 2
         ? 'Lo cuentan $n orígenes independientes, sin confirmación oficial.'
         : 'Por ahora lo cuenta un solo origen: hay que tomarlo con cautela.';
-    // En lo que coinciden: el hecho principal, con su sello.
-    final firm = [for (final e in s.evidence) if (!e.interested && !e.against) e];
     final notesOf = notes(s);
+    // En lo que coinciden: los sucesos que cuentan dos orígenes o más, o que
+    // están medidos. El nombre del tema no es un hecho.
     final agreed = <Finding>[
-      if (firm.isNotEmpty)
-        Seal.of(
-          ClaimGroup([
-            for (final x in notesOf)
-              if (!x.interested && !x.against) SourceClaim(side: x.side ?? BrainChain.fact, text: s.title, note: x),
-          ]),
-          text: BrainText.dot(BrainText.neutral(s.title)),
-        ),
+      for (final e in s.events)
+        if (_about(notesOf, e) case final about when about.isNotEmpty && (e.origins >= 2 || about.any((x) => x.kind == EvidenceKind.measurement)))
+          Seal.of(
+            ClaimGroup([for (final x in about) SourceClaim(side: x.side ?? BrainChain.fact, text: e.title, note: x)]),
+            text: e.title,
+          ),
     ];
     final disputed = [
       for (final e in s.evidence.where((e) => e.against).take(3))
@@ -69,11 +73,13 @@ abstract final class BrainRules {
           why: 'Lo publica ${e.outlet.isEmpty ? Origins.label(e.origin) : e.outlet}.',
         ),
     ];
-    // Una versión por parte: los medios que hablan por un Estado, y la prensa
-    // de cada bloque.
+    // Una versión por parte: quien habla por un Estado, y solo si dice algo
+    // del asunto. La prensa no es una parte: sus sucesos van arriba.
     final groups = <String, List<SourceNote>>{};
     for (final x in notesOf) {
-      (groups[x.side ?? Origins.label(x.origin)] ??= []).add(x);
+      if (!x.interested || x.side == null || !StrategicFilter.judge(x.title).kept) continue;
+      final mine = groups[x.side!] ??= [];
+      if (mine.length < 3 && mine.every((y) => NewsDesk.fold(y.title) != NewsDesk.fold(x.title))) mine.add(x);
     }
     return SituationAnalysis(
       source: source,
@@ -81,8 +87,7 @@ abstract final class BrainRules {
       situationId: s.id,
       situationVersion: s.version,
       what: [
-        BrainText.dot(BrainText.neutral(s.title)),
-        if (s.summary.isNotEmpty && NewsDesk.fold(s.summary) != NewsDesk.fold(s.title)) BrainText.dot(BrainText.neutral(s.summary)),
+        BrainText.dot(BrainText.neutral(s.summary.isEmpty ? s.title : s.summary)),
         confirmed,
       ].join(' '),
       agreed: agreed,
@@ -91,11 +96,11 @@ abstract final class BrainRules {
         for (final e in groups.entries.take(5))
           SideVersion(
             side: e.key,
-            says: '«${e.value.first.title}»',
+            says: e.value.first.title,
             interest: interests?.call(e.key, s.title) ?? '',
             claims: [
-              for (final x in e.value.take(2))
-                Seal.of(ClaimGroup([SourceClaim(side: e.key, text: x.title, note: x)]), text: '«${x.title}»'),
+              for (final x in e.value.skip(1))
+                Seal.of(ClaimGroup([SourceClaim(side: e.key, text: x.title, note: x)]), text: x.title),
             ],
           ),
       ],
@@ -150,7 +155,10 @@ abstract final class BrainRules {
     final rank = {for (final (i, s) in b.situations.indexed) s.id: i};
     list.sort((a, c) {
       final t = c.tier.index.compareTo(a.tier.index);
-      return t != 0 ? t : rank[a.id]!.compareTo(rank[c.id]!);
+      if (t != 0) return t;
+      // De lo que ha pasado algo concreto se habla antes.
+      final e = (a.events.isEmpty ? 1 : 0) - (c.events.isEmpty ? 1 : 0);
+      return e != 0 ? e : rank[a.id]!.compareTo(rank[c.id]!);
     });
     return list.take(max).toList();
   }
@@ -181,7 +189,8 @@ abstract final class BrainRules {
       happened: [
         for (final s in list)
           DigestItem(
-            text: BrainText.dot(BrainText.neutral(s.title)),
+            // Lo que ha pasado, tal y como se contó. Sin un suceso claro, el tema.
+            text: s.events.firstOrNull?.title ?? BrainText.dot(BrainText.neutral(s.title)),
             effect: s.impact.firstOrNull ?? (s.reach == 0 ? 'Nada por ahora' : s.tier.meaning),
             situationId: s.id,
             at: s.updatedAt,

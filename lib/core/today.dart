@@ -572,6 +572,13 @@ class Glance {
     final out = <DigestItem>[];
     final seen = <String>{};
     for (final s in m.shown) {
+      if (s.events.firstOrNull case final x?) {
+        if (seen.add(x.title.toLowerCase())) {
+          out.add(DigestItem(text: x.title, effect: SituationText.touch(s), situationId: s.id, at: x.at, origins: x.origins));
+        }
+        if (out.length == 5) break;
+        continue;
+      }
       final e = s.evidence
           .where((e) => !e.against && !e.interested && !e.kind.cheap && m.now.difference(e.at) <= newsFor)
           .firstOrNull;

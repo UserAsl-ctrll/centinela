@@ -321,7 +321,10 @@ class ThreatEngine {
   }
 
   /// ¿Es ya una amenaza, y no algo que solo se sigue?
-  static bool _counts(Situation s) => s.tier.index >= ActionTier.prepare.index || (s.trend > 0 && s.origins.length >= 2);
+  /// Lo lejano se sigue en su sitio, y si te puede llegar lo cuenta su punto
+  /// débil (petróleo, chips, rutas).
+  static bool _counts(Situation s) =>
+      s.tier.index >= ActionTier.prepare.index || (s.trend > 0 && s.origins.length >= 3 && s.reach >= 1);
 
   /// Cuánto te importa: gravedad × cercanía × etapa × confianza, y un poco más
   /// si tu casa depende de ello.
@@ -543,7 +546,12 @@ class ThreatEngine {
       if (!k.words.any(t.contains)) return false;
     }
     if (k.topics.isEmpty) return k.words.isNotEmpty;
-    final topics = CrisisTopic.of(domains: {s.domain, ...s.also}, title: s.title);
+    // Por su capa principal: una mención de paso no despierta nada. Y lo
+    // nuclear de los arsenales no dice nada de las centrales.
+    final topics = {
+      for (final t in CrisisTopic.of(domains: {s.domain}, title: s.title))
+        if (t != CrisisTopic.nuclear || s.domain == SituationDomain.cbrn || s.domain == SituationDomain.energy) t,
+    };
     return k.topics.any(topics.contains);
   }
 

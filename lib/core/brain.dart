@@ -37,6 +37,7 @@ class BrainState extends AppEvent {
     this.lastRun,
     this.readToday = 0,
     this.searchesToday = 0,
+    this.analyses = true,
   });
   final BrainPhase phase;
 
@@ -49,6 +50,10 @@ class BrainState extends AppEvent {
   final DateTime? lastRun;
   final int readToday;
   final int searchesToday;
+
+  /// En este móvil cabe el modelo que analiza. False: la inteligencia solo
+  /// agrupa y busca por significado, y el análisis sale de reglas.
+  final bool analyses;
 
   @override
   bool get keepHistory => false;

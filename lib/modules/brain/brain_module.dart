@@ -323,6 +323,7 @@ class BrainModule implements SurvivalModule {
       lastRun: _lastRun,
       readToday: _today(_readDay) ? _read : 0,
       searchesToday: _today(_budget.day) ? _budget.queries : 0,
+      analyses: _hasWriter || _plan.writer != null,
     );
     final o = _shown;
     if (o != null &&
@@ -332,6 +333,7 @@ class BrainModule implements SurvivalModule {
         o.downloadBytes == s.downloadBytes &&
         o.readToday == s.readToday &&
         o.searchesToday == s.searchesToday &&
+        o.analyses == s.analyses &&
         o.lastRun == s.lastRun) {
       return;
     }
