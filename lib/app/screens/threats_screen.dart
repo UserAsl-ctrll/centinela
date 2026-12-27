@@ -197,7 +197,7 @@ class _ThreatScreenState extends State<ThreatScreen> {
                       ),
                     ],
                   ),
-                  Fact(icon: Icons.near_me_outlined, text: ThreatText.reach(t.reach)),
+                  Fact(icon: Icons.near_me_outlined, text: ThreatText.reach(t)),
                   if (t.updatedAt case final u?) Fact(icon: Icons.schedule_rounded, text: 'Al día ${SituationText.ago(u, now)}'),
                 ],
               ),

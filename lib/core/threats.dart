@@ -26,6 +26,7 @@ import 'personal.dart';
 import 'rings.dart';
 import 'situation.dart';
 import 'situation_theatres.dart';
+import 'strategic_filter.dart';
 import 'warning.dart';
 import 'watch.dart' show Dimension;
 import 'watch_dims.dart';
@@ -326,7 +327,19 @@ class ThreatEngine {
   /// Lo lejano se sigue en su sitio, y si te puede llegar lo cuenta su punto
   /// débil (petróleo, chips, rutas).
   static bool _counts(Situation s) =>
-      s.tier.index >= ActionTier.prepare.index || (s.trend > 0 && s.origins.length >= 3 && s.reach >= 1);
+      s.tier.index >= ActionTier.prepare.index || (s.trend > 0 && s.origins.length >= 3 && s.reach >= 1 && _hard(s));
+
+  /// En un tablero que se sigue siempre, que haya más noticias no basta: unas
+  /// elecciones no son una amenaza. Tiene que haber pasado algo de fuerza.
+  static bool _hard(Situation s) =>
+      Theatres.ofSituation(s.id) == null ||
+      s.events.isEmpty ||
+      s.events.any((e) => StrategicFilter.judge(e.title).ideas.any(_force.contains));
+
+  static const _force = {
+    'weapon', 'battle', 'terror', 'kinetic', 'violation', 'airspace', 'mobilize', 'nucpost', 'troops', 'drills', //
+    'cbrn', 'sabotage', 'seabed', 'gnss', 'cyber', 'shadowfleet', 'seized', 'outage', 'ultimatum', 'borderclose', 'coup',
+  };
 
   /// Cuánto te importa: gravedad × cercanía × etapa × confianza, y un poco más
   /// si tu casa depende de ello.

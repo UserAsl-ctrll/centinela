@@ -156,6 +156,27 @@ void main() {
       expect(b.first.id, 'amenaza:sit:Apagón en Namur', reason: 'grave, aquí y pasando ya');
     });
 
+    test('unas elecciones no son una amenaza militar; un ataque con misiles, sí', () {
+      Situation board(String title) => Situation(
+        id: 'sit:balcanes:1',
+        title: 'Balcanes occidentales',
+        domain: SituationDomain.military,
+        tier: ActionTier.watch,
+        reach: 1,
+        trend: 1,
+        places: const {'RS'},
+        firstAt: now,
+        updatedAt: now,
+        evidence: [ev('a'), ev('b'), ev('c')],
+        events: [
+          SituationEvent(title: title, at: now, evidence: const ['a:x'], origins: 3),
+        ],
+      );
+      List<Threat> of(String t) => [for (final x in ThreatEngine().build(inputs(on: [board(t)]))) if (x.situationId != null) x];
+      expect(of('Serbia vota en las elecciones presidenciales'), isEmpty);
+      expect(of('Missile strike hits army base in Kosovo'), hasLength(1));
+    });
+
     test('gravedad y probabilidad van por separado', () {
       final far = sit('Guerra lejana', domain: SituationDomain.military, reach: 0, tier: ActionTier.act, places: const {'SD'});
       final near = sit('Guerra aquí', domain: SituationDomain.military, tier: ActionTier.act);

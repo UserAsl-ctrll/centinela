@@ -4,7 +4,9 @@ library;
 
 import 'alert_prefs.dart';
 import 'brain.dart';
+import 'rings.dart';
 import 'situation.dart';
+import 'situation_theatres.dart';
 
 /// La respuesta de la cabecera.
 enum TodayAsk {
@@ -84,7 +86,8 @@ abstract final class SituationText {
       s.impact.firstOrNull ??
       switch (s.reach) {
         2 => 'Pasa en tu país. Aún no sabemos si te afecta en el día a día.',
-        1 => 'Pasa en Europa. No vemos que te afecte en el día a día.',
+        1 when Theatres.ofSituation(s.id)?.core.any(Rings.of('BE').region.contains) ?? true => 'Pasa en Europa. No vemos que te afecte en el día a día.',
+        1 => 'Pasa lejos, aunque puede llegar a Europa. No vemos que te afecte en el día a día.',
         _ => 'Pasa lejos. No vemos que te afecte en el día a día.',
       };
 
@@ -692,9 +695,13 @@ abstract final class ThreatText {
     return '${SituationText.percent(o.p)} en ${h.inHours < 48 ? '${h.inHours} horas' : '${h.inDays} días'}';
   }
 
-  static String reach(int r) => switch (r) {
+  /// Dónde te pilla. Lo del mar Rojo no pasa en Europa: puede llegarte.
+  static String reach(Threat t) => switch (t.reach) {
     2 => 'En tu país',
-    1 => 'En Europa',
+    1 when t.situationId != null && _inEurope(Theatres.ofSituation(t.situationId!)) => 'En Europa',
+    1 => 'Puede afectar a Europa',
     _ => 'Lejos',
   };
+
+  static bool _inEurope(Theatre? t) => t == null || t.core.any(Rings.of('BE').region.contains);
 }

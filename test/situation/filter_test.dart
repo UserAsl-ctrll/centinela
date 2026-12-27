@@ -88,6 +88,12 @@ void main() {
     expect(StrategicFilter.places('Talks open in Seoul').states, contains('KR'));
   });
 
+  test('una avalancha en un concierto no es un ataque', () {
+    for (final t in ['At least 21 killed in Cameroon crowd crush before French rapper show', 'Al menos 21 muertos en una avalancha humana en Camerún antes del concierto de un rapero francés']) {
+      expect(StrategicFilter.judge(t).gate, StrategicGate.drop, reason: t);
+    }
+  });
+
   test('dice por qué, y de qué capa', () {
     final v = StrategicFilter.judge('Cortan otro cable submarino entre Finlandia y Alemania');
     expect(v.gate, StrategicGate.keep);

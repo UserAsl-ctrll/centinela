@@ -452,6 +452,7 @@ abstract final class StrategicFilter {
   static const _noiseNames = <String, String>{
     'veto_sport': 'deporte',
     'veto_culture': 'cultura o famosos',
+    'veto_crowd': 'una avalancha de gente',
     'veto_life': 'vida diaria',
     'veto_service': 'servicio o resumen',
     'veto_history': 'historia o aniversario',

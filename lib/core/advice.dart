@@ -175,6 +175,14 @@ abstract final class AdviceBook {
 
   static AdviceCard? byId(String id) => _cards.where((c) => c.id == id).firstOrNull;
 
+  /// Lo único que llega a casa desde lejos mientras solo se vigila: precios,
+  /// medicinas, viajes y lo que viaja con la gente.
+  static const _fromAfar = {
+    CrisisTopic.fuel, CrisisTopic.heating, CrisisTopic.medicines, CrisisTopic.transport, CrisisTopic.travel, //
+    CrisisTopic.outbreakAir, CrisisTopic.outbreakGut, CrisisTopic.outbreakTouch, CrisisTopic.outbreakBite,
+    CrisisTopic.nuclear, CrisisTopic.cyber,
+  };
+
   /// Lo que conviene hacer ante una situación, de más a menos urgente.
   static List<Advice> forSituation(Situation s, PersonalProfile p, DateTime now) {
     if (s.closed) return const [];
@@ -185,11 +193,11 @@ abstract final class AdviceBook {
       summary: s.summary.split('Lo último:').first,
       headlines: [for (final e in s.evidence) if (!e.against) e.title],
     );
-    // Una guerra lejos no se prepara llenando garrafas: para eso tiene que
+    // Lo de lejos no se prepara llenando garrafas: para eso tiene que
     // jugarse en Europa, o estar pasando ya.
     const nearWar = {'BE', 'NL', 'LU', 'FR', 'DE', 'GB', 'DK', 'NO', 'SE', 'FI', 'EE', 'LV', 'LT', 'PL', 'RO', 'UA'};
     final where = Theatres.ofSituation(s.id)?.core ?? s.places;
-    if (s.tier == ActionTier.watch && !where.any(nearWar.contains)) topics.remove(CrisisTopic.war);
+    if (s.tier == ActionTier.watch && !where.any(nearWar.contains)) topics.removeWhere((t) => !_fromAfar.contains(t));
     final tense =
         s.domain == SituationDomain.military || s.domain == SituationDomain.political || topics.contains(CrisisTopic.unrest);
     return pick(

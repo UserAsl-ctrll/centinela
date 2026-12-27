@@ -93,7 +93,7 @@ class ThreatRow extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                     ),
                     Text(
-                      '${grouped ? ThreatText.reach(t.reach) : t.stage.label}${likely.isEmpty ? '' : ', $likely'}',
+                      '${grouped ? ThreatText.reach(t) : t.stage.label}${likely.isEmpty ? '' : ', $likely'}',
                       style: Txt.bodySoft.copyWith(height: 1.3),
                       maxLines: compactLines(context),
                       overflow: TextOverflow.ellipsis,

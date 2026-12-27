@@ -5,6 +5,7 @@ import 'package:centinela/core/brain.dart';
 import 'package:centinela/core/crisis_topics.dart';
 import 'package:centinela/core/personal.dart';
 import 'package:centinela/core/situation.dart';
+import 'package:centinela/core/situation_theatres.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 final now = DateTime.utc(2026, 12, 24, 12);
@@ -41,6 +42,27 @@ List<String> ids(Situation s, [Set<Dependency> deps = const {}, Set<String> coun
 void main() {
   setUpAll(() => AdviceBook.use(File(AdviceBook.asset).readAsStringSync()));
   setUp(() => AdviceBook.done = const {});
+
+  test('mientras solo se vigila, lo de lejos no manda llenar garrafas', () {
+    Situation board(String id, String title, String place) => Situation(
+      id: 'sit:$id:1',
+      title: title,
+      domain: SituationDomain.military,
+      also: const {SituationDomain.hybrid, SituationDomain.energy, SituationDomain.economic},
+      tier: ActionTier.watch,
+      reach: 1,
+      places: {place},
+      firstAt: now,
+      updatedAt: now,
+      evidence: const [],
+    );
+    for (final s in [board('mar-rojo', 'Mar Rojo y canal de Suez', 'YE'), board('balcanes', 'Balcanes occidentales', 'RS')]) {
+      expect(Theatres.ofSituation(s.id), isNotNull, reason: s.id);
+      final text = [for (final a in AdviceBook.forSituation(s, const PersonalProfile(), now)) a.text].join(' ');
+      expect(text, isNot(contains('Guarda agua')), reason: s.title);
+      expect(text, isNot(contains('una semana sola')), reason: s.title);
+    }
+  });
 
   group('la biblioteca', () {
     test('es amplia, sin repetidos, y cada consejo dice por qué y de dónde sale', () {
