@@ -3,6 +3,7 @@ import '../../core/news.dart';
 import '../../core/origins.dart';
 import '../../core/personal.dart';
 import '../../core/situation.dart';
+import '../../core/situation_theatres.dart';
 import '../../core/strategic_filter.dart';
 import '../../core/translate.dart' show Script, Scripts;
 import 'chain.dart';
@@ -43,6 +44,16 @@ abstract final class BrainRules {
   /// Negarlo también es una versión, aunque no diga más.
   static final _denies = RegExp(r'\bnieg|\bdesmient|\brechaz|\bdenie|\brejects?\b|\bdement|\bontken|опроверг|отрица|спросту');
 
+  /// ¿Habla de esto? Que un medio chino cuente algo de Japón no es la versión
+  /// de China sobre Taiwán: tiene que nombrar el sitio, o su propio país.
+  static bool _onTopic(SourceNote x, Situation s) {
+    if (_denies.hasMatch(NewsDesk.fold(x.title))) return true;
+    final v = StrategicFilter.judge(x.title);
+    final board = Theatres.ofSituation(s.id);
+    if (!v.kept || board == null) return v.kept;
+    return v.states.any((c) => board.core.contains(c) || Sides.ofCode(c) == x.side) || v.chokepoints.any(board.chokepoints.contains);
+  }
+
   static List<SourceNote> _about(List<SourceNote> all, SituationEvent e) => [
     for (final x in all)
       if (e.evidence.contains(x.id)) x,
@@ -81,7 +92,7 @@ abstract final class BrainRules {
     // del asunto. La prensa no es una parte: sus sucesos van arriba.
     final groups = <String, List<SourceNote>>{};
     for (final x in notesOf) {
-      if (!x.interested || !(StrategicFilter.judge(x.title).kept || _denies.hasMatch(NewsDesk.fold(x.title)))) continue;
+      if (!x.interested || !_onTopic(x, s)) continue;
       final mine = groups[x.side ?? Origins.label(x.origin).replaceFirst('Voz del Estado: ', '')] ??= [];
       if (mine.length < 3 && mine.every((y) => NewsDesk.fold(y.title) != NewsDesk.fold(x.title))) mine.add(x);
     }

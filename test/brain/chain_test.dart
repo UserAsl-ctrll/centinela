@@ -217,6 +217,24 @@ void main() {
   });
 
   group('sin IA', () {
+    test('un medio chino hablando de Japón no es la versión de China sobre Taiwán', () {
+      List<String> says(String title) {
+        final s = Situation(
+          id: 'sit:taiwan:1',
+          title: 'China, Taiwán y el mar de China Meridional',
+          domain: SituationDomain.military,
+          tier: ActionTier.watch,
+          firstAt: now,
+          updatedAt: now,
+          evidence: [SituationEvidence(id: 'x', title: title, kind: EvidenceKind.words, origin: 'estado:CN', outlet: 'Global Times', at: now, interested: true)],
+        );
+        return [for (final v in BrainRules.analysis(s, const PersonalProfile(), now).versions) v.says];
+      }
+
+      expect(says('Japan agrees to pay for US troops for five years'), isEmpty);
+      expect(says('China warns Taiwan after missile drills'), hasLength(1));
+    });
+
     test('el análisis y el día salen de las reglas', () {
       final s = situation([
         note('a', 'Finland says cable is cut', kind: EvidenceKind.official),
