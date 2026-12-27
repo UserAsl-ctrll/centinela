@@ -270,7 +270,7 @@ abstract final class Capitals {
   };
 }
 
-// ───────────────────────────────────────────── Mapas de teselas (XYZ) ──
+// ───────────────────────────────────── Fotos a trozos (teselas XYZ) ──
 
 /// Coordenadas Web Mercator normalizadas (0–1) y teselas XYZ.
 abstract final class WebMercator {
@@ -318,10 +318,6 @@ class TileSource {
     this.transparent = false,
     this.cacheFor,
     this.keepStale = false,
-    this.vector = false,
-    this.parallel = 6,
-    this.maxDownloadTiles,
-    this.maxDownloadBytes,
   });
   final String id;
   final String label;
@@ -343,88 +339,12 @@ class TileSource {
   /// Sin red, enseñar lo guardado aunque haya caducado (solo datos abiertos).
   final bool keepStale;
 
-  /// Teselas vectoriales (MVT), no imágenes.
-  final bool vector;
-
-  /// Descargas a la vez al guardar una zona, y lo máximo que permite el
-  /// servicio por descarga (null: sin límite propio).
-  final int parallel;
-  final int? maxDownloadTiles;
-  final int? maxDownloadBytes;
-
-  TileSource withTemplate(String t) => TileSource(
-    id: id,
-    label: label,
-    template: t,
-    attribution: attribution,
-    maxZoom: maxZoom,
-    fallback: fallback,
-    transparent: transparent,
-    cacheFor: cacheFor,
-    keepStale: keepStale,
-    vector: vector,
-    parallel: parallel,
-    maxDownloadTiles: maxDownloadTiles,
-    maxDownloadBytes: maxDownloadBytes,
-  );
-
   String url(int z, int x, int y) =>
       template.replaceAll('{z}', '$z').replaceAll('{x}', '$x').replaceAll('{y}', '$y');
 
   /// Nombre en la caché: sin la URL, para que la clave del usuario no quede
   /// escrita en ningún sitio y cambiarla no tire lo guardado.
   String cacheKey(int z, int x, int y) => '$id/$z/$x/$y';
-}
-
-/// Mapas oficiales de España del Instituto Geográfico Nacional, libres (CC BY 4.0):
-/// se pueden descargar y guardar para usarlos sin conexión.
-abstract final class Ign {
-  static const _wmts =
-      'style=default&tilematrixset=GoogleMapsCompatible&Service=WMTS&Request=GetTile&Version=1.0.0'
-      '&Format=image/jpeg&TileMatrix={z}&TileCol={x}&TileRow={y}';
-
-  /// Foto aérea del PNOA: hasta ~30 cm por píxel (zoom 19).
-  static const satellite = TileSource(
-    id: 'ign-pnoa',
-    label: 'Satélite',
-    template: 'https://www.ign.es/wmts/pnoa-ma?layer=OI.OrthoimageCoverage&$_wmts',
-    attribution: 'PNOA © Instituto Geográfico Nacional (CC BY 4.0)',
-    maxZoom: 19,
-    cacheFor: Duration(days: 365),
-    keepStale: true,
-  );
-
-  /// Mapa Topográfico Nacional: el 1:25.000 llega nítido hasta el zoom 15; más
-  /// cerca solo se amplía.
-  static const topo = TileSource(
-    id: 'ign-mtn',
-    label: 'Topográfico',
-    template: 'https://www.ign.es/wmts/mapa-raster?layer=MTN&$_wmts',
-    attribution: 'MTN © Instituto Geográfico Nacional (CC BY 4.0)',
-    maxZoom: 15,
-    cacheFor: Duration(days: 365),
-    keepStale: true,
-  );
-
-  static const all = [satellite, topo];
-
-  /// España (península, Baleares, Canarias, Ceuta y Melilla), en cajas
-  /// oeste, sur, este, norte.
-  static const _boxes = [
-    (-9.6, 35.8, 4.5, 43.9),
-    (-18.4, 27.5, -13.2, 29.5),
-  ];
-
-  static bool covers(double lat, double lon) =>
-      _boxes.any((b) => lon >= b.$1 && lon <= b.$3 && lat >= b.$2 && lat <= b.$4);
-
-  /// Si la caja (oeste, sur, este, norte) cae entera dentro de la cobertura.
-  static bool coversAll(double w, double s, double e, double n) =>
-      _boxes.any((b) => w >= b.$1 && e <= b.$3 && s >= b.$2 && n <= b.$4);
-
-  /// Si la caja toca la cobertura.
-  static bool touches(double w, double s, double e, double n) =>
-      _boxes.any((b) => w <= b.$3 && e >= b.$1 && s <= b.$4 && n >= b.$2);
 }
 
 /// Mosaico sin nubes de Sentinel-2 de EOX (10 m, zoom 0–14 en Web Mercator).
@@ -448,118 +368,6 @@ abstract final class EoxCloudless {
 
   /// El último año publicado; si falla, el anterior.
   static final current = year(2025, fallback: year(2024));
-}
-
-/// Una capa base elegible en el mapa.
-class Basemap {
-  const Basemap({
-    required this.id,
-    required this.label,
-    required this.detail,
-    required this.terms,
-    this.keyId,
-    this.signup,
-    required this.build,
-  });
-  final String id;
-  final String label;
-
-  /// Qué resolución da, en palabras.
-  final String detail;
-
-  /// Cuota gratuita, licencia y atribución obligatoria, dichas claro.
-  final String terms;
-
-  /// Clave del usuario que necesita (en «Fuentes y claves»); null: ninguna.
-  final String? keyId;
-  final String? signup;
-  final TileSource Function(String? key) build;
-
-  bool get needsKey => keyId != null;
-
-  /// La fuente lista para pedir teselas; null si falta la clave.
-  TileSource? source(String? key) => needsKey && (key == null || key.trim().isEmpty) ? null : build(key?.trim());
-}
-
-/// Capas base. Por defecto, EOxCloudless (sin clave, 10 m). Las de más
-/// detalle solo con la clave gratuita del usuario: ninguna de ellas permite
-/// usar sus teselas sin cuenta (las URL antiguas de Esri sin clave están
-/// retiradas y fuera de sus condiciones desde 2022).
-abstract final class Basemaps {
-  static const eox = 'eox';
-  static const esri = 'esri';
-  static const maptiler = 'maptiler';
-  static const mapbox = 'mapbox';
-
-  /// Las teselas de servicios con clave se guardan como mucho 12 horas
-  /// (lo que Mapbox fija para el móvil; lo prudente con las demás).
-  static const keyedCache = Duration(hours: 12);
-
-  static final all = <Basemap>[
-    Basemap(
-      id: eox,
-      label: 'Sentinel-2 sin nubes 2025 (EOX)',
-      detail: '10 m por píxel, todo el planeta, sin nubes',
-      terms: '${EoxCloudless.licence}. Sin cuenta ni clave.',
-      build: (_) => EoxCloudless.current,
-    ),
-    Basemap(
-      id: esri,
-      label: 'Esri World Imagery',
-      detail: 'Hasta 0,3–0,5 m en muchas ciudades; 10–15 m en zonas remotas',
-      keyId: 'esri',
-      signup: 'https://location.arcgis.com',
-      terms:
-          'Cuenta gratuita de ArcGIS Location Platform: 2.000.000 teselas al mes gratis. Atribución obligatoria: '
-          '«Powered by Esri».',
-      build: (k) => TileSource(
-        id: esri,
-        label: 'Esri World Imagery',
-        template: 'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=$k',
-        attribution: 'Powered by Esri | Esri, Maxar, Earthstar Geographics, and the GIS User Community',
-        maxZoom: 19,
-        cacheFor: keyedCache,
-      ),
-    ),
-    Basemap(
-      id: maptiler,
-      label: 'MapTiler Satellite',
-      detail: 'Satélite y fotos aéreas; submétrico en buena parte de Europa',
-      keyId: 'maptiler',
-      signup: 'https://cloud.maptiler.com',
-      terms:
-          'Plan gratuito: 100.000 peticiones al mes, solo uso personal o no comercial, con el logo y '
-          '«© MapTiler © OpenStreetMap contributors» visibles.',
-      build: (k) => TileSource(
-        id: maptiler,
-        label: 'MapTiler Satellite',
-        template: 'https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=$k',
-        attribution: '© MapTiler © OpenStreetMap contributors',
-        maxZoom: 19,
-        cacheFor: keyedCache,
-      ),
-    ),
-    Basemap(
-      id: mapbox,
-      label: 'Mapbox Satellite',
-      detail: 'Satélite y fotos aéreas; submétrico en muchas ciudades',
-      keyId: 'mapbox',
-      signup: 'https://account.mapbox.com',
-      terms:
-          'Cuenta gratuita: 750.000 teselas raster al mes gratis. Atribución obligatoria: '
-          '«© Mapbox © OpenStreetMap».',
-      build: (k) => TileSource(
-        id: mapbox,
-        label: 'Mapbox Satellite',
-        template: 'https://api.mapbox.com/v4/mapbox.satellite/{z}/{x}/{y}@2x.jpg90?access_token=$k',
-        attribution: '© Mapbox © OpenStreetMap © Maxar',
-        maxZoom: 19,
-        cacheFor: keyedCache,
-      ),
-    ),
-  ];
-
-  static Basemap byId(String? id) => all.where((b) => b.id == id).firstOrNull ?? all.first;
 }
 
 // ───────────────────────────────────── Sentinel-2 reciente, sin clave ──
@@ -734,7 +542,7 @@ abstract final class PlanetaryComputer {
     );
   }
 
-  /// La escena tal como se ve en la vista (para el mapa de antes y después).
+  /// La escena tal como se ve en la vista (para el antes y después).
   static TileSource of(SatScene s, SatView view) =>
       scene(s.id ?? '', view: view, offset: hasOffset(s), label: '${view.label} · ${s.mission}');
 
@@ -1068,45 +876,8 @@ enum ImageryIssue {
   ),
   tooCoarse('Esta capa no tiene detalle para una zona tan pequeña.'),
   server('El servidor de imágenes devolvió un error.'),
-  offline('Sin conexión con el servidor de imágenes.'),
-  needsKey('Esta capa necesita tu clave gratuita del servicio: añádela en «Fuentes y claves».');
+  offline('Sin conexión con el servidor de imágenes.');
 
   const ImageryIssue(this.message);
   final String message;
-}
-
-/// Mapa mundial de OpenStreetMap en teselas vectoriales de OpenFreeMap: gratis,
-/// sin clave y con permiso para guardar zonas sin conexión (cada descarga,
-/// como mucho 3.000 teselas y 50 MB, 4 a la vez). Datos © OpenStreetMap (ODbL).
-abstract final class Osm {
-  static const tileJson = 'https://tiles.openfreemap.org/planet';
-
-  /// La versión del planeta cambia cada semana; esta es la de respaldo hasta
-  /// leer la vigente en [tileJson]. En la caché la clave no lleva versión.
-  static const _fallback = 'https://tiles.openfreemap.org/planet/20261220_080001_pt/{z}/{x}/{y}.pbf';
-
-  static const base = TileSource(
-    id: 'osm',
-    label: 'Mapa',
-    template: _fallback,
-    attribution: '© OpenStreetMap · OpenFreeMap',
-    maxZoom: 14,
-    cacheFor: Duration(days: 60),
-    keepStale: true,
-    vector: true,
-    parallel: 4,
-    maxDownloadTiles: 3000,
-    maxDownloadBytes: 50 << 20,
-  );
-
-  /// La fuente con la plantilla vigente (ver [resolve]).
-  static TileSource source = base;
-
-  /// La plantilla de teselas que anuncia el TileJSON, o null si no vale.
-  static String? templateFrom(String tileJsonText) {
-    final m = RegExp(r'"tiles"\s*:\s*\[\s*"([^"]+)"').firstMatch(tileJsonText);
-    final t = m?.group(1);
-    if (t == null || !t.startsWith('https://tiles.openfreemap.org/') || !t.contains('{z}')) return null;
-    return t;
-  }
 }

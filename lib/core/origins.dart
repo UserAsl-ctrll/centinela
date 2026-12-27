@@ -1,11 +1,25 @@
 /// Contar orígenes, no medios: diez medios que copian una agencia son uno.
 library;
 
+import 'countries.dart';
 import 'news.dart';
 import 'strategic_filter.dart';
 import 'watch.dart';
 
 /// Un titular con lo justo para saber de quién sale.
+/// Lo que el catálogo de fuentes sabe de quien firma un titular.
+class OriginHint {
+  const OriginHint({this.stake, this.owner, this.body = false});
+
+  /// En nombre de quién habla: código de país, NATO, EU, UN…, o «company».
+  final String? stake;
+  final String? owner;
+
+  /// Un organismo técnico o científico (OMS, un CERT, el OIEA): tiene sus
+  /// propios datos, no copia a la prensa.
+  final bool body;
+}
+
 typedef OriginText = ({String id, String title, String summary, String outlet, String? url, String lang, Bloc bloc});
 
 abstract final class Origins {
@@ -29,6 +43,7 @@ abstract final class Origins {
   /// agencia sin decirlo. Es a propósito corto: para sonar hacen falta voces
   /// de verdad distintas.
   static String keyOf(NewsRef r) {
+    if (r.stake case final s?) return s == 'company' ? 'empresa:${r.owner ?? r.outlet}' : 'estado:$s';
     final t = NewsDesk.fold('${r.title} ${r.summary}');
     for (final e in _agencies.entries) {
       if (e.value.hasMatch(t)) return 'agencia:${e.key}';
@@ -78,15 +93,43 @@ abstract final class Origins {
     'CN': {'CN', 'TW', 'HK', 'JP', 'PH', 'US', 'IN'},
     'IR': {'IR', 'IL', 'US', 'SA', 'IQ', 'YE', 'LB', 'SY'},
     'TR': {'TR', 'GR', 'CY', 'SY', 'IQ'},
+    'UA': {'UA', 'RU', 'BY'},
+    'US': {'US', 'RU', 'CN', 'IR', 'IL', 'UA', 'VE', 'CU', 'KP', 'TW', 'NATO'},
+    'NATO': {'NATO', 'RU', 'UA', 'BY', 'US', 'EU'},
+    'EU': {'EU', 'RU', 'UA', 'BY', 'GB', 'US', 'CN'},
+    'IL': {'IL', 'PS', 'IR', 'LB', 'SY', 'YE', 'TR', 'QA'},
+    'PS': {'PS', 'IL'},
+    'QA': {'QA', 'PS', 'IL', 'SA', 'AE', 'EG'},
+    'SA': {'SA', 'IR', 'YE', 'QA', 'IL'},
+    'AE': {'AE', 'YE', 'SD', 'IR', 'QA'},
+    'SY': {'SY', 'IL', 'TR', 'IR', 'LB'},
+    'LB': {'LB', 'IL', 'SY', 'IR', 'US'},
+    'IN': {'IN', 'PK', 'CN', 'BD'},
+    'TW': {'TW', 'CN', 'US'},
+    'KR': {'KR', 'KP', 'JP'},
+    'JP': {'JP', 'CN', 'KP', 'KR', 'RU'},
+    'GB': {'GB', 'RU', 'UA', 'EU', 'NATO'},
+    'FR': {'FR', 'RU', 'UA', 'EU', 'NATO', 'ML', 'NE', 'BF', 'DZ'},
+    'DE': {'DE', 'RU', 'UA', 'EU', 'NATO'},
+    'PL': {'PL', 'RU', 'BY', 'UA', 'DE', 'EU', 'NATO'},
+    'LT': {'LT', 'RU', 'BY', 'UA', 'NATO'},
+    'LV': {'LV', 'RU', 'BY', 'UA', 'NATO'},
+    'EE': {'EE', 'RU', 'UA', 'NATO'},
+    'FI': {'FI', 'RU', 'NATO'},
+    'VE': {'VE', 'US', 'CO', 'GY'},
+    'CU': {'CU', 'US'},
   };
 
   static final _wordCache = <String, RegExp>{};
   static bool _hasWord(String text, String w) =>
       text.contains(w) && (_wordCache[w] ??= RegExp('(^|[^a-z0-9])${RegExp.escape(w)}([^a-z0-9]|\$)')).hasMatch(text);
 
+  static final _otherInterfax = RegExp(r'interfax[- ]ukra\w*|interfax\.com\.ua');
+
   /// El Estado por el que habla un medio (null: ninguno que sepamos).
   static String? stateOf(String outlet, String? url) {
-    final o = NewsDesk.fold('$outlet ${url ?? ''}');
+    // Interfax-Ukraine no es la Interfax de Moscú: son dos agencias distintas.
+    final o = NewsDesk.fold('$outlet ${url ?? ''}').replaceAll(_otherInterfax, ' ');
     for (final e in _stateVoices.entries) {
       if (_hasWord(o, e.key)) return e.value;
     }
@@ -99,6 +142,12 @@ abstract final class Origins {
     final s = stateOf(outlet, url);
     return s != null && (_stakes[s] ?? {s}).any(about.contains);
   }
+
+  /// Lo mismo, cuando el catálogo ya dice en nombre de quién habla. Una empresa
+  /// siempre es parte en lo que cuenta; un Estado, en lo suyo y en lo de sus
+  /// rivales.
+  static bool interestedStake(String stake, Set<String> about) =>
+      stake == 'company' || (_stakes[stake] ?? {stake}).any(about.contains);
 
   static String? _agencyIn(String folded) {
     for (final e in _agencies.entries) {
@@ -138,17 +187,25 @@ abstract final class Origins {
   /// 3. es casi igual que otro anterior: el origen de aquel;
   /// 4. comparte dueño con otro medio ya visto: el origen de aquel;
   /// 5. si no, los del mismo bloque e idioma cuentan como uno.
-  static Map<String, String> of(List<OriginText> items) {
+  ///
+  /// [hints] trae, por id, lo que dice el catálogo: manda sobre lo que se
+  /// adivina por el nombre.
+  static Map<String, String> of(List<OriginText> items, {Map<String, OriginHint> hints = const {}}) {
     final out = <String, String>{};
     final seen = <({Set<String> words, String origin})>[];
     // Los que citan agencia, primero: así sus copias heredan la agencia.
     final cited = <String, String>{};
     for (final x in items) {
-      final state = stateOf(x.outlet, x.url);
-      if (state != null) {
+      final h = hints[x.id];
+      final state = h == null ? stateOf(x.outlet, x.url) : h.stake;
+      if (state == 'company') {
+        cited[x.id] = 'empresa:${h?.owner ?? x.outlet}';
+      } else if (state != null) {
         cited[x.id] = 'estado:$state';
       } else if (_agencyIn(NewsDesk.fold('${x.title} ${x.summary}')) case final a?) {
         cited[x.id] = 'agencia:$a';
+      } else if (h?.body ?? false) {
+        cited[x.id] = 'organismo:${h?.owner ?? x.outlet}';
       }
     }
     final byOwner = <String, String>{};
@@ -163,7 +220,7 @@ abstract final class Origins {
           origin = seen.where((s) => likeness(s.words, words) >= copyOver).firstOrNull?.origin;
         }
         final own = 'prensa:${x.bloc.name}:${x.lang}';
-        final owner = _ownerOf(x.outlet);
+        final owner = hints[x.id]?.owner ?? _ownerOf(x.outlet);
         origin ??= owner == null ? own : byOwner[owner] ??= own;
       }
       out[x.id] = origin;
@@ -177,7 +234,10 @@ abstract final class Origins {
     final p = key.split(':');
     return switch (p.first) {
       'agencia' => 'Agencia ${_agencyNames[p.last] ?? p.last}',
-      'estado' => 'Voz del Estado: ${_stateNames[p.last] ?? p.last}',
+      'estado' when _blocks.containsKey(p.last) => 'Voz oficial: ${_blocks[p.last]}',
+      'estado' => 'Voz del Estado: ${_stateNames[p.last] ?? Countries.byCode(p.last)?.name ?? p.last}',
+      'empresa' => 'La propia empresa: ${p.skip(1).join(':')}',
+      'organismo' => 'Organismo: ${p.skip(1).join(':')}',
       'prensa' when p.length == 3 =>
         'Prensa ${_blocNames[p[1]] ?? p[1]} en ${_langNames[p[2]] ?? p[2]}',
       _ => key,
@@ -188,6 +248,7 @@ abstract final class Origins {
     'reuters': 'Reuters', 'afp': 'AFP', 'ap': 'AP', 'efe': 'EFE', 'belga': 'Belga', 'dpa': 'dpa', 'ansa': 'ANSA', //
     'tass': 'TASS', 'xinhua': 'Xinhua', 'interfax': 'Interfax', 'anadolu': 'Anadolu', 'bloomberg': 'Bloomberg',
   };
+  static const _blocks = {'NATO': 'OTAN', 'EU': 'Unión Europea', 'UN': 'Naciones Unidas', 'OPEC': 'OPEP'};
   static const _stateNames = {'RU': 'Rusia', 'BY': 'Bielorrusia', 'CN': 'China', 'IR': 'Irán', 'TR': 'Turquía'};
   static const _blocNames = {
     'euNato': 'europea', 'us': 'de EE. UU.', 'russia': 'rusa', 'china': 'china', 'iran': 'iraní', 'turkey': 'turca', //

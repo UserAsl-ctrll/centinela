@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/alert_prefs.dart';
+import '../core/blackboard.dart';
 import '../core/situation.dart';
 import '../core/today.dart';
 
@@ -56,3 +58,13 @@ abstract final class TodayVisit {
     _loaded = base != null;
   }
 }
+
+/// Lo que hay hoy en la pizarra, ya pensado, para la portada y «Todo lo de hoy».
+TodayModel todayModel(Blackboard board, DateTime now) => TodayModel.of(
+  board: board.latest<SituationBoard>(),
+  deliveries: board.recent<AlertDelivery>(),
+  prefs: board.latest<AlertPrefs>(),
+  coverage: board.latest<CoverageBoard>()?.layers,
+  seen: TodayVisit.base,
+  now: now,
+);

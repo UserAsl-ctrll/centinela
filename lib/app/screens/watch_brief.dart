@@ -101,7 +101,7 @@ class BriefingScreen extends StatelessWidget {
             Text('Salud del sistema', style: Txt.caption),
             const SizedBox(height: 6),
             Text(
-              '${b.sourcesOk} de ${b.sourcesTotal} fuentes con datos de las últimas 24 h.'
+              '${b.sourcesOk} de ${b.sourcesTotal} fuentes al día.'
               '${b.stale.isEmpty ? '' : ' Sin datos recientes: ${b.stale.take(12).join(', ')}${b.stale.length > 12 ? '…' : ''}.'}'
               ' Que una fuente calle no significa que todo esté en calma.',
               style: Txt.bodySoft.copyWith(fontSize: 12),

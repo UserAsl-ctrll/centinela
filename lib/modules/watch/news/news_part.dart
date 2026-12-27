@@ -1,164 +1,127 @@
+import 'dart:isolate';
+
+import 'package:flutter/services.dart' show rootBundle;
+
 import '../../../core/countries.dart';
 import '../../../core/news.dart';
 import '../../../core/strategic_filter.dart';
 import '../../../core/watch.dart';
-import '../dims/feed.dart';
-import '../net.dart';
+import '../feeds/catalog.dart';
+import '../feeds/poller.dart';
 import '../part.dart';
 
-/// Un medio con RSS público: titular, entradilla y enlace (nunca el texto).
-class NewsFeed {
-  const NewsFeed(this.id, this.name, this.url, this.site, this.lang, this.bloc, this.reliability, {this.country});
-  final String id;
-  final String name;
-  final String url;
-  final String site;
-  final String lang;
-  final Bloc bloc;
-  final Reliability reliability;
-  final String? country;
-
-  IntelSource get source => IntelSource(
-    id: 'news:$id',
-    name: name,
-    bloc: bloc,
-    kind: WatchSourceKind.media,
-    reliability: reliability,
-    url: site,
-    lang: lang,
-    country: country,
-  );
-
-  static const all = [
-    // En español: se leen tal cual, sin esperar a la traducción.
-    NewsFeed('bbc-mundo', 'BBC Mundo', 'https://feeds.bbci.co.uk/mundo/rss.xml', 'https://www.bbc.com/mundo', 'es', Bloc.euNato, Reliability.b),
-    NewsFeed('dw-es', 'DW Español', 'https://rss.dw.com/xml/rss-sp-all', 'https://www.dw.com/es', 'es', Bloc.euNato, Reliability.b),
-    NewsFeed('f24-es', 'France 24 Español', 'https://www.france24.com/es/rss', 'https://www.france24.com/es', 'es', Bloc.euNato, Reliability.b),
-    NewsFeed('euronews-es', 'Euronews Español', 'https://es.euronews.com/rss', 'https://es.euronews.com', 'es', Bloc.euNato, Reliability.b),
-    NewsFeed('elpais', 'El País', 'https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada', 'https://elpais.com', 'es', Bloc.euNato, Reliability.b),
-    NewsFeed('abc', 'ABC', 'https://www.abc.es/rss/2.0/internacional/', 'https://www.abc.es', 'es', Bloc.euNato, Reliability.b),
-    NewsFeed('onu', 'Noticias ONU', 'https://news.un.org/feed/subscribe/es/news/all/rss.xml', 'https://news.un.org/es', 'es', Bloc.intl, Reliability.b),
-    // Bélgica.
-    NewsFeed('brussels-times', 'The Brussels Times', 'https://www.brusselstimes.com/google-news-sitemap.xml', 'https://www.brusselstimes.com', 'en', Bloc.euNato, Reliability.b, country: 'BE'),
-    NewsFeed('vrt', 'VRT NWS', 'https://www.vrt.be/vrtnws/nl.rss.headlines.xml', 'https://www.vrt.be/vrtnws/nl', 'nl', Bloc.euNato, Reliability.b, country: 'BE'),
-    NewsFeed('rtbf', 'RTBF', 'https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml', 'https://www.rtbf.be', 'fr', Bloc.euNato, Reliability.b, country: 'BE'),
-    // Mundo.
-    NewsFeed('bbc', 'BBC News', 'https://feeds.bbci.co.uk/news/world/rss.xml', 'https://www.bbc.com/news', 'en', Bloc.euNato, Reliability.b),
-    NewsFeed('guardian', 'The Guardian', 'https://www.theguardian.com/world/rss', 'https://www.theguardian.com', 'en', Bloc.euNato, Reliability.b),
-    NewsFeed('sky', 'Sky News', 'https://feeds.skynews.com/feeds/rss/world.xml', 'https://news.sky.com', 'en', Bloc.euNato, Reliability.b),
-    NewsFeed('politico-eu', 'Politico Europe', 'https://www.politico.eu/feed/', 'https://www.politico.eu', 'en', Bloc.euNato, Reliability.b),
-    NewsFeed('nyt', 'The New York Times', 'https://rss.nytimes.com/services/xml/rss/nyt/World.xml', 'https://www.nytimes.com', 'en', Bloc.us, Reliability.b),
-    NewsFeed('npr', 'NPR', 'https://feeds.npr.org/1004/rss.xml', 'https://www.npr.org', 'en', Bloc.us, Reliability.b),
-    NewsFeed('aljazeera', 'Al Jazeera', 'https://www.aljazeera.com/xml/rss/all.xml', 'https://www.aljazeera.com', 'en', Bloc.arab, Reliability.c),
-    NewsFeed('hindu', 'The Hindu', 'https://www.thehindu.com/news/international/feeder/default.rss', 'https://www.thehindu.com', 'en', Bloc.india, Reliability.b),
-    NewsFeed('scmp', 'South China Morning Post', 'https://www.scmp.com/rss/91/feed/', 'https://www.scmp.com', 'en', Bloc.china, Reliability.c),
-  ];
-}
-
-class NewsFeedCollector implements Collector {
-  NewsFeedCollector(this.feed);
-  final NewsFeed feed;
-
-  @override
-  String get id => 'news:${feed.id}';
-  @override
-  List<IntelSource> get sources => [feed.source];
-  @override
-  Speed get speed => Speed.fast;
-  @override
-  bool get heavy => false;
-
-  @override
-  Future<List<Observation>> collect(CollectContext c) async {
-    final xml = await c.net.text(Uri.parse(feed.url), accept: 'application/rss+xml, application/xml;q=0.9, */*;q=0.5');
-    final out = parse(xml, c.now);
-    if (out.isEmpty) throw const WatchNetError('Sin titulares recientes');
-    return out;
-  }
-
-  List<Observation> parse(String xml, DateTime now) => [
-    for (final e in (xml.contains('<urlset') ? FeedReader.newsSitemap(xml) : FeedReader.parse(xml)).take(40))
-      if (e.at case final at? when now.difference(at) <= NewsDesk.window && e.title.length >= 12)
-        Observation(
-          id: stableId('n:${feed.id}', e.link.isEmpty ? e.title : e.link),
-          sourceId: id,
-          at: at.isAfter(now) ? now : at,
-          title: FeedReader.clean(e.title, max: 220),
-          summary: e.summary,
-          url: e.link.isEmpty ? null : e.link,
-          lang: feed.lang,
-          dimension: Dimension.world,
-          countries: {?feed.country},
-          tags: const {'news'},
-        ),
-  ];
-}
-
-/// Noticias en vivo: agrupa lo que cuentan los medios (y la prensa de
-/// ciberseguridad) en sucesos y los ordena. Una noticia es una prueba, no un
+/// Noticias y comunicados en vivo: sondea el catálogo de fuentes, agrupa lo
+/// que cuentan en sucesos y los ordena. Una noticia es una prueba, no un
 /// producto: ni avisa ni entra en el resumen del día por su cuenta. Alimenta
 /// al motor de situaciones, que junta orígenes y capas y decide.
 class NewsPart implements WatchPart {
-  NewsPart({this.feeds = NewsFeed.all}) : _byId = {for (final f in feeds) 'news:${f.id}': f};
-  final List<NewsFeed> feeds;
-  final Map<String, NewsFeed> _byId;
+  NewsPart({this._catalog, Future<String> Function(String asset)? load, this.unmetered, FeedPoller? poller})
+    : _loadText = load ?? rootBundle.loadString,
+      poller = poller ?? FeedPoller();
+
+  /// ¿Wifi? Con datos móviles se gasta menos de la mitad.
+  final Future<bool> Function()? unmetered;
+  final FeedPoller poller;
+  final Future<String> Function(String asset) _loadText;
+  FeedCatalog? _catalog;
+  Future<FeedCatalog>? _loading;
+
+  Future<FeedCatalog> _load() async {
+    if (_catalog case final c?) return c;
+    try {
+      return await (_loading ??= _read());
+    } catch (_) {
+      _loading = null; // la próxima vuelta lo intenta de nuevo
+      rethrow;
+    }
+  }
+
+  Future<FeedCatalog> _read() async =>
+      _catalog = FeedCatalog.parse(await _loadText(FeedCatalog.asset).timeout(const Duration(seconds: 10)));
 
   /// Los que se enseñan siempre, y el tope contando los estratégicos.
   static const shownStories = 60;
   static const maxStories = 1500;
 
+  /// Titulares que se agrupan de una vez, los más nuevos.
+  static const maxHeadlines = 6000;
+
+  /// Si no llega nada, cada cuánto se rehace el tablero.
+  static const refreshEvery = Duration(minutes: 5);
+  DateTime? _made;
+
   @override
   String get id => 'news';
 
   @override
-  late final List<Collector> collectors = [for (final f in feeds) NewsFeedCollector(f)];
+  late final List<Collector> collectors = [
+    FeedSweep(first: true, poller: poller, load: _load, unmetered: unmetered),
+    FeedSweep(first: false, poller: poller, load: _load, unmetered: unmetered),
+  ];
 
-  static const _cyberNames = {
-    'dims:cyber-record': 'The Record',
-    'dims:cyber-bleeping': 'BleepingComputer',
-    'dims:cyber-securityweek': 'SecurityWeek',
-    'dims:cyber-thn': 'The Hacker News',
-  };
+  /// Un titular del almacén como lo lee el motor.
+  static NewsRef refOf(Observation o, FeedSource? f) => NewsRef(
+    id: o.id,
+    outlet: f?.name ?? o.sourceId,
+    title: o.title,
+    summary: o.shownSummary,
+    url: o.url,
+    at: o.at,
+    lang: o.lang,
+    bloc: f?.bloc ?? Bloc.intl,
+    titleEs: o.titleEs,
+    kind: f?.kind ?? WatchSourceKind.media,
+    stake: f?.stake,
+    owner: f?.owner,
+    layers: f?.layers ?? const {},
+  );
 
   @override
   Future<void> analyze(WatchRun run) async {
-    final since = run.now.subtract(NewsDesk.window);
-    final refs = [
-      for (final o in run.store.observations(since: since))
-        if (o.tags.contains('news') || o.tags.contains('cyberpress'))
-          NewsRef(
-            id: o.id,
-            outlet: _byId[o.sourceId]?.name ?? _cyberNames[o.sourceId] ?? o.sourceId,
-            title: o.title,
-            summary: o.shownSummary,
-            url: o.url,
-            at: o.at,
-            lang: o.lang,
-            bloc: _byId[o.sourceId]?.bloc ?? Bloc.intl,
-            titleEs: o.titleEs,
-          ),
-    ];
-    final home = Countries.byCode(run.home)?.name ?? run.home;
+    final news = run.fresh.any((o) => o.tags.contains('news'));
+    if (!news && !run.full && _made != null && run.now.difference(_made!).abs() < refreshEvery) return;
+    final all = await _load();
+    var found = run.store.observations(since: run.now.subtract(NewsDesk.window), tag: 'news').toList();
+    if (found.length > maxHeadlines) {
+      found.sort((a, b) => b.at.compareTo(a.at));
+      found = found.sublist(0, maxHeadlines);
+    }
+    final refs = [for (final o in found) refOf(o, all.byId[o.sourceId])];
     // Se enseñan los más importantes, y además todos los que pasan el filtro
     // geoestratégico: lo estratégico raro no puede perderse por ir el último.
-    final ranked = NewsDesk.stories(refs, run.now, home: run.home, max: maxStories);
+    final ranked = await _rank(refs, run.now, run.home);
     final stories = [
       for (final (i, s) in ranked.indexed)
-        if (i < shownStories || s.refs.any((r) => StrategicFilter.judge(r.title).kept)) s,
+        if (i < shownStories || _strategic(s)) s,
     ];
+    _made = run.now;
     run.publish(
       NewsBoard(
         source: 'watch',
         at: run.now,
         stories: stories,
-        home: home,
+        home: Countries.byCode(run.home)?.name ?? run.home,
         headlines: refs.length,
         outletsOk: [
-          for (final c in collectors)
-            if (run.store.health[c.id]?.fresh(run.now, const Duration(hours: 3)) ?? false) c,
+          for (final f in all.sources)
+            if (run.store.health[f.sourceId] case final h? when h.fresh(run.now, _patience(h))) f,
         ].length,
-        outletsTotal: collectors.length,
+        outletsTotal: all.sources.length,
       ),
     );
   }
+
+  /// Con muchos titulares, agrupar va aparte para no trabar la pantalla.
+  static Future<List<NewsStory>> _rank(List<NewsRef> refs, DateTime now, String home) async =>
+      refs.length < 800 ? rank(refs, now, home) : await Isolate.run(() => rank(refs, now, home));
+
+  static List<NewsStory> rank(List<NewsRef> refs, DateTime now, String home) =>
+      NewsDesk.stories(refs, now, home: home, max: maxStories, keep: _strategic);
+
+  static Duration _patience(SourceHealth h) {
+    final t = (h.every ?? const Duration(hours: 1)) * 3;
+    return t < const Duration(hours: 8) ? const Duration(hours: 8) : t;
+  }
+
+  static bool _strategic(NewsStory s) => s.refs.any((r) => StrategicFilter.judgeBoth(r.title, r.titleEs).kept);
 }

@@ -8,37 +8,40 @@ import '../../core/module_host.dart';
 import '../../core/personal.dart';
 import '../../core/prep.dart';
 import '../../core/situation.dart';
-import '../features.dart';
-import '../map/packs.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
-import 'dashboard_screen.dart';
 import 'family_message_sheet.dart';
 import 'family_plan_sheet.dart';
 import 'situation_widgets.dart';
 import 'world_home.dart' show openSource;
 import 'world_personal.dart' show PersonalSheet;
 
-/// Pestaña «Preparar»: como mucho tres tareas esta semana, elegidas por cómo
+/// «Qué preparar» (desde Supervivencia): como mucho tres tareas esta semana, elegidas por cómo
 /// es tu casa y por lo que está abierto. Nada de listas interminables.
 class PrepareScreen extends StatefulWidget {
   const PrepareScreen({
     super.key,
     required this.host,
     this.now = DateTime.now,
-    this.packs,
-    this.radar = Features.radar,
-    this.group = Features.group,
     this.share = FamilyMessageSheet.systemShare,
   });
   final ModuleHost host;
   final DateTime Function() now;
-  final PackLibrary? packs;
-
-  /// Para el Panel: en pausa en la app (ver `features.dart`).
-  final bool radar;
-  final bool group;
   final ShareText share;
+
+  static Future<void> open(BuildContext context, ModuleHost host, {DateTime Function() now = DateTime.now}) =>
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => Scaffold(
+            backgroundColor: Ui.bg,
+            appBar: AppBar(title: const Text('Prepararte'), backgroundColor: Ui.bg),
+            body: ListenableBuilder(
+              listenable: host.blackboard,
+              builder: (_, _) => PrepareScreen(host: host, now: now),
+            ),
+          ),
+        ),
+      );
 
   @override
   State<PrepareScreen> createState() => _PrepareScreenState();
@@ -97,7 +100,7 @@ class _PrepareScreenState extends State<PrepareScreen> {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, Ui.navClearance),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 6, 4, 0),
@@ -182,20 +185,6 @@ class _PrepareScreenState extends State<PrepareScreen> {
               ],
             ),
           ),
-          const BlockTitle('Aquí y ahora'),
-          SurfaceCard(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            child: Column(
-              children: [
-                LinkRow(
-                  icon: Icons.space_dashboard_outlined,
-                  title: 'Panel',
-                  detail: 'A quién llamar aquí, batería, luz del día y ajustes de módulos.',
-                  onTap: () => openPanel(context, widget.host, now: widget.now, packs: widget.packs, radar: widget.radar, group: widget.group),
-                ),
-              ],
-            ),
-          ),
           const BlockTitle('Guías oficiales'),
           SurfaceCard(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -234,27 +223,6 @@ class _PrepareScreenState extends State<PrepareScreen> {
     );
   }
 }
-
-/// El Panel de siempre, ahora como pantalla aparte.
-Future<void> openPanel(
-  BuildContext context,
-  ModuleHost host, {
-  DateTime Function() now = DateTime.now,
-  PackLibrary? packs,
-  bool radar = Features.radar,
-  bool group = Features.group,
-}) => Navigator.of(context).push(
-  MaterialPageRoute<void>(
-    builder: (_) => Scaffold(
-      backgroundColor: Ui.bg,
-      appBar: AppBar(title: const Text('Panel'), backgroundColor: Ui.bg),
-      body: ListenableBuilder(
-        listenable: host.blackboard,
-        builder: (_, _) => DashboardScreen(host: host, now: now, packs: packs, radar: radar, group: group),
-      ),
-    ),
-  ),
-);
 
 class _Task extends StatelessWidget {
   const _Task({required this.pick, required this.onDone, this.onPlan});

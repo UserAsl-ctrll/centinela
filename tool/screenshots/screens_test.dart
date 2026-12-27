@@ -1,37 +1,32 @@
 // Capturas de las pantallas con datos de ejemplo y fuentes reales.
 // No forma parte de la batería normal de tests. Para regenerarlas:
 //   flutter test tool/screenshots --update-goldens
-import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import 'package:centinela/app/advice_done.dart';
+import 'package:centinela/app/first_run.dart';
 import 'package:centinela/app/home_page.dart';
+import 'package:centinela/app/home_slots.dart';
 import 'package:centinela/app/keys/user_keys.dart';
 import 'package:centinela/app/library/library.dart';
 import 'package:centinela/app/library/plant_photos.dart';
-import 'package:centinela/app/map/map_view.dart';
-import 'package:centinela/app/map/offline_areas.dart';
-import 'package:centinela/app/map/relief.dart';
-import 'package:centinela/app/map/packs.dart';
-import 'package:centinela/app/map/tile_cache.dart';
-import 'package:centinela/app/map/tile_map.dart';
-import 'package:centinela/app/map/world_map.dart';
+import 'package:centinela/app/sat/photo_tiles.dart';
+import 'package:centinela/app/sat/sat_photo.dart';
 import 'package:centinela/app/sat/sat_service.dart';
 import 'package:centinela/app/screens/ask_screen.dart';
 import 'package:centinela/app/screens/imint_reports.dart';
 import 'package:centinela/app/screens/imint_zones.dart';
 import 'package:centinela/app/screens/intel_hub.dart';
-import 'package:centinela/app/screens/map_layers.dart';
 import 'package:centinela/app/screens/plant_screen.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
 import 'package:centinela/app/screens/satellite_sheet.dart';
-import 'package:centinela/app/screens/situation_screen.dart';
 import 'package:centinela/app/screens/vhr_image.dart';
 import 'package:centinela/app/screens/watch_imint.dart';
-import 'package:centinela/app/screens/world_map_screen.dart';
 import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/blackboard.dart';
+import 'package:centinela/core/brain.dart';
 import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/geo.dart';
@@ -43,19 +38,17 @@ import 'package:centinela/core/remedies.dart';
 import 'package:centinela/core/safety.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/vhr.dart';
-import 'package:centinela/core/watch.dart';
-import 'package:centinela/core/watch_voices.dart';
 import 'package:centinela/modules/osint/engine/casebook.dart';
 import 'package:centinela/modules/osint/engine/impact.dart';
 import 'package:centinela/modules/osint/foresight.dart';
 import 'package:centinela/modules/watch/net.dart';
-import 'package:crypto/crypto.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'intel_fixture.dart';
+import '../../test/support/brain_demo.dart';
 import '../../test/support/fake_tiles.dart';
 import '../../test/support/imint_demo.dart';
 import '../../test/support/situation_demo.dart';
@@ -104,7 +97,7 @@ ModuleHost _host() => ModuleHost(
     _Demo('mesh', 'Grupo (malla)', 'Mensajes entre móviles sin cobertura, por Bluetooth y LoRa.'),
     _Demo('navigation', 'Navegación', 'GPS sin cobertura: puntos marcados y camino de vuelta.'),
     _Demo('emergency', 'Emergencias', 'Número de emergencia del país donde estás, también sin cobertura.'),
-    _Demo('compass', 'Brújula', 'Norte real con el magnetómetro. Solo se enciende con el mapa abierto.'),
+    _Demo('compass', 'Brújula', 'Norte real con el magnetómetro. Solo se enciende mientras se mira.'),
     _Demo('osint', 'Vigía mundial', 'Lo que pasa en el mundo y lo que te afecta a ti: avisos oficiales de tu zona.'),
     _Demo('background', 'Segundo plano', 'Mantiene la vigilancia con la pantalla apagada.', 'Solo en Android'),
   ],
@@ -497,18 +490,6 @@ void _feedWorld(ModuleHost host) {
 
 final _frame = GlobalKey();
 
-/// Teselas reales del IGN guardadas en tool/screenshots/tiles (por el SHA-1 de la URL):
-/// las capturas no dependen de la red. Las que falten se apuntan en faltan.txt y
-/// tool/screenshots/get_tiles.py las descarga.
-Future<Uint8List> _ignTile(String url) async {
-  if (url == Osm.tileJson) throw const TileError('sin red en las capturas'); // la plantilla de respaldo
-  final name = sha1.convert(utf8.encode(url)).toString().substring(0, 16);
-  final f = File('tool/screenshots/tiles/$name.${url.contains('openfreemap') ? 'pbf' : 'jpg'}');
-  if (f.existsSync()) return f.readAsBytesSync();
-  File('tool/screenshots/tiles/faltan.txt').writeAsStringSync('$name $url\n', mode: FileMode.append);
-  throw const TileError('tesela de captura sin guardar');
-}
-
 /// Deja terminar la E/S real (leer fotos del libro, decodificarlas), que el reloj falso de los
 /// tests no avanza.
 Future<void> _settleIo(WidgetTester t) async {
@@ -519,26 +500,10 @@ Future<void> _settleIo(WidgetTester t) async {
 }
 
 void main() {
-  late PackLibrary packs;
-  late WorldMap world;
   late PlantBook plants;
   late BookLibrary books;
   setUpAll(() async {
     await _loadFonts();
-    world = WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync());
-    WorldMapAsset.preload(world);
-    // Paquete de zona real (tool/trailpack) para la excursión de ejemplo.
-    final dir = Directory.systemTemp.createTempSync('packs');
-    File('test/fixtures/cabo_de_gata.cwp').copySync('${dir.path}/cabo_de_gata.cwp');
-    packs = PackLibrary(directory: () async => dir);
-    await packs.load();
-    // El relieve sombreado se calcula aparte: aquí, antes de las capturas.
-    for (final m in packs.maps) {
-      if (m.terrain case final g?) {
-        await ReliefImage.obtain(g, dark: false);
-        await ReliefImage.obtain(g, dark: true);
-      }
-    }
     plants = PlantBook.fromAssets(
       plants: File('assets/saber/plantas.json').readAsStringSync(),
       poisons: File('assets/saber/venenosas.json').readAsStringSync(),
@@ -558,8 +523,7 @@ void main() {
       ..closeSync();
     books = BookLibrary(directory: () async => lib);
     await books.load();
-    TileCache.shared = TileCache(dir: () async => null, fetch: _ignTile);
-    OfflineAreas.shared = OfflineAreas(dir: () async => null);
+    TileCache.shared = TileCache(dir: () async => null, fetch: FakeTiles().call);
   });
 
   Future<void> shot(
@@ -567,21 +531,18 @@ void main() {
     String name,
     HomeTab tab, {
     double height = 844,
+    double width = 390,
+    FirstRunState first = FirstRunState.done,
     bool paused = false, // enciende Radar y Grupo, en pausa en la app
     bool messages = true,
     bool dark = false,
-    MapBase base = MapBase.topo,
-    bool grid = false,
     void Function(ModuleHost host)? feed,
     Future<void> Function(WidgetTester)? before,
   }) async {
-    // Caché y zonas nuevas en cada captura: los futuros de otra prueba se quedan en su
-    // reloj falso y no terminarían nunca.
-    TileCache.shared = TileCache(dir: () async => null, fetch: _ignTile);
-    OfflineAreas.shared = OfflineAreas(dir: () async => null);
     // ignore: invalid_use_of_visible_for_testing_member
-    SharedPreferences.setMockInitialValues({'map.base': base.name, 'map.grid': grid});
-    tester.view.physicalSize = Size(390 * 2, height * 2);
+    SharedPreferences.setMockInitialValues({});
+    AdviceDone.reset();
+    tester.view.physicalSize = Size(width * 2, height * 2);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
     addTearDown(() => Ui.use(Palette.light));
@@ -599,12 +560,13 @@ void main() {
             home: HomePage(
               host: host,
               initialTab: tab,
-              packs: packs,
               books: books,
               now: () => _now,
               radar: paused,
               group: paused,
-              map: true, // la pestaña está quitada, pero su código se sigue probando
+              tapped: () async => null,
+              firstRun: () async => first,
+              slots: HomeSlots(saveBackup: (_) async => '', restoreBackup: (_) async => ''),
             ),
           ),
         ),
@@ -616,13 +578,6 @@ void main() {
     feed?.call(host);
     await tester.pumpAndSettle();
     if (before != null) await before(tester);
-    // Las teselas del mapa se decodifican fuera del reloj falso.
-    if (tab == HomeTab.map || tab == HomeTab.intel) {
-      for (var i = 0; i < 16; i++) {
-        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 120)));
-        await tester.pump();
-      }
-    }
     debugDisableShadows = false; // sombras reales en las capturas
     await tester.pumpAndSettle();
     await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/$name.png'));
@@ -649,329 +604,184 @@ void main() {
     await t.pumpAndSettle();
   }
 
-  testWidgets('hoy: nada que hacer', (t) => shot(t, '10_hoy_nada', HomeTab.today, feed: calm));
-  testWidgets('hoy: preparar y una capa a ciegas', (t) => shot(t, '10b_hoy_preparar', HomeTab.today, feed: busy, height: 2300));
-  testWidgets('hoy: actuar', (t) => shot(t, '10c_hoy_actuar', HomeTab.today, feed: act));
-  testWidgets('hoy: actuar, oscuro', (t) => shot(t, '10d_hoy_oscuro', HomeTab.today, feed: act, dark: true, height: 1500));
+  /// La portada con la inteligencia activa: lo que se ve cada día.
+  void smart(ModuleHost h) {
+    busy(h);
+    h.bus
+      ..publish(BrainDemo.digest(_now))
+      ..publish(BrainDemo.threats(_now))
+      ..publish(BrainDemo.analysis(_now))
+      ..publish(BrainDemo.forecasts(_now))
+      ..publish(BrainDemo.state(_now, BrainPhase.working, line: 'Leyendo 214 titulares'));
+  }
+
+  void downloading(ModuleHost h) {
+    busy(h);
+    h.bus.publish(BrainDemo.state(_now, BrainPhase.downloading, line: 'Faltan 300 MB', progress: 84));
+  }
+
+  Future<void> row(WidgetTester t, String text) async {
+    await t.scrollUntilVisible(find.text(text), 200, scrollable: find.byType(Scrollable).first);
+    await tapText(t, text);
+  }
+
+  testWidgets('hoy a 360×800', (t) => shot(t, '10_hoy', HomeTab.today, feed: smart, width: 360, height: 800));
+  testWidgets('hoy a 360×800, oscuro', (t) => shot(t, '10b_hoy_oscuro', HomeTab.today, feed: smart, width: 360, height: 800, dark: true));
+  testWidgets('hoy: nada que hacer, sin la inteligencia', (t) => shot(t, '10c_hoy_nada', HomeTab.today, feed: calm));
+  testWidgets('hoy: descargando la inteligencia', (t) => shot(t, '10d_hoy_descarga', HomeTab.today, feed: downloading, dark: true));
+  testWidgets('hoy: actuar', (t) => shot(t, '10e_hoy_actuar', HomeTab.today, feed: act, dark: true));
   testWidgets(
-    'situación: ficha',
+    'hoy: ver más',
+    (t) => shot(t, '10f_ver_mas', HomeTab.today, feed: smart, height: 2100, before: (t) => tapText(t, 'Ver más')),
+  );
+  for (final step in [0, 1, 2]) {
+    testWidgets(
+      'primeros pasos ${step + 1}',
+      (t) => shot(
+        t,
+        '11_primeros_pasos_${step + 1}',
+        HomeTab.today,
+        first: FirstRunState.upgraded,
+        dark: true,
+        width: 360,
+        height: 800,
+        before: (t) async {
+          await _settleIo(t);
+          for (var i = 0; i < step; i++) {
+            await tapText(t, i == 0 ? 'Ahora no' : 'Siguiente');
+          }
+        },
+      ),
+    );
+  }
+  testWidgets('amenazas', (t) => shot(t, '12_amenazas', HomeTab.threats, feed: smart, height: 1000));
+  testWidgets('amenazas, oscuro', (t) => shot(t, '12b_amenazas_oscuro', HomeTab.threats, feed: smart, dark: true, height: 1000));
+  testWidgets(
+    'amenaza: ficha',
     (t) => shot(
       t,
-      '10e_situacion',
+      '12c_amenaza',
+      HomeTab.threats,
+      feed: smart,
+      dark: true,
+      height: 1500,
+      before: (t) => tapText(t, 'Cortes de luz por falta de reserva'),
+    ),
+  );
+  testWidgets(
+    'pronósticos',
+    (t) => shot(t, '12d_pronosticos', HomeTab.threats, feed: smart, before: (t) => row(t, 'Qué hemos dicho y qué ha pasado')),
+  );
+  testWidgets(
+    'situación: ficha con análisis',
+    (t) => shot(
+      t,
+      '13_situacion',
       HomeTab.today,
-      feed: busy,
-      height: 3600,
-      before: (t) async {
-        await t.tap(find.byKey(const ValueKey('sit:sit:cables')));
-        await t.pumpAndSettle();
-        expect(find.byType(SituationScreen), findsOneWidget);
-      },
+      feed: smart,
+      dark: true,
+      height: 5600,
+      before: (t) => tapText(t, 'Segundo cable submarino cortado en el Báltico'),
     ),
   );
   testWidgets(
     'mensaje a la familia',
-    (t) => shot(t, '10f_familia', HomeTab.today, feed: act, before: (t) => tapText(t, 'Avisar a mi familia')),
+    (t) => shot(t, '13b_familia', HomeTab.today, feed: act, before: (t) => tapText(t, 'Avisar a mi familia')),
   );
-  testWidgets('preparar', (t) => shot(t, '10g_preparar', HomeTab.prepare, feed: busy, height: 1800));
+  testWidgets('supervivencia', (t) => shot(t, '14_supervivencia', HomeTab.survival, feed: smart, height: 1050));
+  testWidgets('supervivencia, oscuro', (t) => shot(t, '14b_supervivencia_oscuro', HomeTab.survival, feed: smart, dark: true));
   testWidgets(
-    'aciertos',
-    (t) => shot(t, '10h_aciertos', HomeTab.today, feed: busy, height: 2400, before: (t) => tapText(t, '¿Acierta Centinela?')),
+    'prepararte',
+    (t) => shot(t, '14c_prepararte', HomeTab.survival, feed: busy, height: 1700, before: (t) => row(t, 'Qué preparar esta semana')),
   );
   testWidgets(
-    'ajustes rápidos',
+    'brújula y camino de vuelta',
     (t) => shot(
       t,
-      '10i_ajustes',
-      HomeTab.today,
-      feed: busy,
-      height: 1900,
+      '14d_brujula',
+      HomeTab.survival,
+      height: 1700,
       before: (t) async {
-        await t.tap(find.byTooltip('Ajustes rápidos'));
-        await t.pumpAndSettle();
+        await row(t, 'Brújula y camino de vuelta');
+        await row(t, 'Volver por donde vine');
       },
     ),
   );
+  testWidgets('más', (t) => shot(t, '15_mas', HomeTab.more, feed: smart));
+  testWidgets(
+    'aciertos',
+    (t) => shot(t, '15b_aciertos', HomeTab.more, feed: busy, height: 1700, before: (t) => row(t, '¿Acierta Centinela?')),
+  );
+  testWidgets('ajustes', (t) => shot(t, '15c_ajustes', HomeTab.more, feed: smart, height: 2000, before: (t) => row(t, 'Ajustes')));
 
   // Centro de inteligencia: mensajes reales de canales OSINT del 22-12-2026.
   void intel(ModuleHost h) => h.bus.publish(intelFeed(_now));
-  testWidgets('intel', (t) => shot(t, '00_intel', HomeTab.intel, feed: intel));
   testWidgets(
-    'intel: foco',
+    'canales',
+    (t) => shot(t, '00_canales', HomeTab.more, feed: intel, before: (t) => row(t, 'Canales en directo')),
+  );
+  testWidgets(
+    'canales: un sitio',
     (t) => shot(
       t,
-      '00b_intel_foco',
-      HomeTab.intel,
+      '00b_canales_sitio',
+      HomeTab.more,
       feed: intel,
       before: (t) async {
+        await row(t, 'Canales en directo');
         await t.tap(find.text('Kremenchuk').first);
         await t.pumpAndSettle();
       },
     ),
   );
   testWidgets(
-    'intel: mensaje',
+    'canales: lista',
     (t) => shot(
       t,
-      '00c_intel_mensaje',
-      HomeTab.intel,
+      '00d_canales_lista',
+      HomeTab.more,
       feed: intel,
       before: (t) async {
-        await t.tap(find.text('Kremenchuk').first);
-        await t.pumpAndSettle();
-        await t.tap(find.text('3')); // el punto del mapa con los 3 mensajes
-        await t.pumpAndSettle();
-      },
-    ),
-  );
-  testWidgets(
-    'intel: canales',
-    (t) => shot(
-      t,
-      '00d_intel_canales',
-      HomeTab.intel,
-      feed: intel,
-      before: (t) async {
+        await row(t, 'Canales en directo');
         await t.tap(find.byTooltip('Canales'));
         await t.pumpAndSettle();
       },
     ),
   );
-  testWidgets('mundo', (t) => shot(t, '0_mundo', HomeTab.world));
-  testWidgets('mundo completo', (t) => shot(t, '0b_mundo_completo', HomeTab.world, height: 4200));
-  testWidgets('panel', (t) => shot(t, '1_panel', HomeTab.panel, before: _settleIo));
-  testWidgets('panel completo', (t) => shot(t, '1b_panel_completo', HomeTab.panel, height: 1760, before: _settleIo));
-
-  /// Negativo = acercar.
-  Future<void> zoomOut(WidgetTester t, int times) async {
-    for (var i = 0; i < times.abs(); i++) {
-      await t.tap(find.byTooltip(times > 0 ? 'Alejar' : 'Acercar'));
-      await t.pump();
-    }
-  }
-
-  testWidgets('mapa: camino de vuelta', (t) => shot(t, '5_mapa_ruta', HomeTab.map, before: (t) => zoomOut(t, 1)));
+  testWidgets('mundo', (t) => shot(t, '15d_mundo', HomeTab.more, before: (t) => row(t, 'Mundo')));
+  testWidgets('mundo completo', (t) => shot(t, '15e_mundo_completo', HomeTab.more, height: 3600, before: (t) => row(t, 'Mundo')));
   testWidgets(
-    'mapa: detalle de la zona',
-    (t) => shot(t, '5d_mapa_detalle', HomeTab.map, base: MapBase.own, before: (t) => zoomOut(t, -1)),
+    'aquí y ahora',
+    (t) => shot(t, '14e_aqui_y_ahora', HomeTab.survival, height: 1400, before: (t) => row(t, 'Aquí y ahora')),
   );
-  /// Llevar el mapa a otro sitio (fuera de la zona del GPS de las capturas).
-  Future<void> goTo(WidgetTester t, GeoPoint p, double zoom) async {
-    final c = t.widget<WorldMapView>(find.byType(WorldMapView)).controller..following = false;
-    c.moveTo(p, zoom: zoom);
-    await t.pump();
-  }
-
-  testWidgets(
-    'mapa: mundial de OpenStreetMap, con zona militar y cuadrícula',
-    (t) => shot(
-      t,
-      '5m_mapa_mundial',
-      HomeTab.map,
-      base: MapBase.own,
-      grid: true,
-      before: (t) => goTo(t, const GeoPoint(45.9195, 6.862), 14.6),
-    ),
-  );
-  testWidgets(
-    'mapa: mundial de lejos',
-    (t) => shot(
-      t,
-      '5n_mapa_mundial_lejos',
-      HomeTab.map,
-      base: MapBase.own,
-      before: (t) => goTo(t, const GeoPoint(45.90, 6.92), 11.2),
-    ),
-  );
-  /// Un canal público que cita unas coordenadas (lo que sale en el mapa como indicio).
-  void channelPost(ModuleHost host) => host.bus.publish(
-    VoicesBoard(
-      source: 'watch',
-      at: _now,
-      volume: const {},
-      sources: const [],
-      topics: [
-        VoiceTopic(
-          id: 'humo',
-          label: 'España',
-          headline: 'Columna de humo',
-          firstAt: _now,
-          lastAt: _now,
-          slots: [
-            VoiceSlot(
-              bloc: Bloc.values.first,
-              items: [
-                VoiceItem(
-                  sourceId: 'canal',
-                  sourceName: 'Canal de ejemplo',
-                  bloc: Bloc.values.first,
-                  kind: WatchSourceKind.values.first,
-                  reliability: Reliability.values.first,
-                  title: 'Columna de humo negro junto a la autovía en 40.2185, -3.5912',
-                  url: 'https://t.me/s/ejemplo/1',
-                  at: _now.subtract(const Duration(minutes: 40)),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ],
-    ),
-  );
-
-  testWidgets(
-    'mapa: avisos del vigía en su sitio',
-    (t) => shot(
-      t,
-      '5o_mapa_avisos',
-      HomeTab.map,
-      feed: channelPost,
-      before: (t) => goTo(t, const GeoPoint(40.42, -3.62), 8.7),
-    ),
-  );
-  testWidgets(
-    'mapa: ficha de un aviso sacado de un canal',
-    (t) => shot(
-      t,
-      '5p_mapa_aviso',
-      HomeTab.map,
-      feed: channelPost,
-      before: (t) async {
-        await goTo(t, const GeoPoint(40.42, -3.62), 8.7);
-        await t.tap(find.byTooltip('Columna de humo negro junto a la autovía en 40.2185, -3.5912'));
-        await t.pumpAndSettle();
-      },
-    ),
-  );
-  testWidgets(
-    'mapa: capas',
-    (t) => shot(
-      t,
-      '5e_mapa_capas',
-      HomeTab.map,
-      before: (t) async {
-        await t.tap(find.byTooltip('Capas'));
-        await t.pumpAndSettle();
-      },
-    ),
-  );
-  testWidgets(
-    'mapa: satélite con cuadrícula militar',
-    (t) => shot(t, '5j_mapa_satelite', HomeTab.map, base: MapBase.satellite, grid: true, before: (t) => zoomOut(t, -1)),
-  );
-  testWidgets(
-    'mapa: topográfico con cuadrícula militar',
-    (t) => shot(t, '5l_mapa_militar', HomeTab.map, grid: true),
-  );
-  testWidgets(
-    'mapa: descargar la zona',
-    (t) => shot(
-      t,
-      '5k_mapa_descargar',
-      HomeTab.map,
-      before: (t) async {
-        await t.tap(find.text('Descargar esta zona'));
-        await t.pumpAndSettle();
-      },
-    ),
-  );
-  testWidgets(
-    'mapa: marcar un sitio con el dedo',
-    (t) => shot(
-      t,
-      '5g_mapa_marcar',
-      HomeTab.map,
-      before: (t) async {
-        await zoomOut(t, -1);
-        await t.longPressAt(const Offset(195 + 70, 330));
-        await t.pumpAndSettle();
-      },
-    ),
-  );
-  testWidgets(
-    'mapa: brújula hacia el campamento',
-    (t) => shot(
-      t,
-      '5h_mapa_brujula',
-      HomeTab.map,
-      before: (t) async {
-        await t.tap(find.byTooltip('Brújula'));
-        await t.pumpAndSettle();
-      },
-    ),
-  );
-  testWidgets(
-    'mapa: mis puntos',
-    (t) => shot(
-      t,
-      '5i_mapa_puntos',
-      HomeTab.map,
-      before: (t) async {
-        await t.tap(find.byTooltip('Mis puntos'));
-        await t.pumpAndSettle();
-      },
-    ),
-  );
-  testWidgets('mapa: región', (t) => shot(t, '5b_mapa_region', HomeTab.map, before: (t) => zoomOut(t, 8)));
-  testWidgets('mapa: mundo', (t) => shot(t, '5c_mapa_mundo', HomeTab.map, before: (t) => zoomOut(t, 12)));
-  testWidgets('mapa: hospital y farmacias', (t) async {
-    // Campohermoso (Níjar): hospital, policlínica y farmacias del paquete de zona.
-    t.view.physicalSize = const Size(390 * 2, 520 * 2);
-    t.view.devicePixelRatio = 2;
-    addTearDown(t.view.reset);
-    Ui.use(Palette.light);
-    final cam = MapController()..moveTo(const GeoPoint(36.935, -2.132), zoom: 14.6);
-    await t.pumpWidget(
-      RepaintBoundary(
-        key: _frame,
-        child: MaterialApp(
-          debugShowCheckedModeBanner: false,
-          theme: buildTheme(),
-          home: WorldMapView(map: world, controller: cam, packs: packs.maps),
-        ),
-      ),
-    );
-    await t.pumpAndSettle();
-    await expectLater(find.byKey(_frame), matchesGoldenFile('goldens/5f_mapa_emergencias.png'));
-  });
   testWidgets(
     'radar, desde la tarjeta Cerca del Panel',
     (t) => shot(
       t,
-      '2_radar',
-      HomeTab.panel,
+      '14f_radar',
+      HomeTab.survival,
       paused: true,
       before: (t) async {
+        await row(t, 'Aquí y ahora');
         await t.tap(find.text('Cerca'));
         await t.pumpAndSettle();
       },
     ),
   );
-  testWidgets('grupo vacío', (t) => shot(t, '3_grupo', HomeTab.group, messages: false, paused: true));
-  testWidgets('grupo con mensajes', (t) => shot(t, '3b_grupo_chat', HomeTab.group, paused: true));
+  testWidgets('grupo vacío', (t) => shot(t, '15g_grupo', HomeTab.more, messages: false, paused: true, before: (t) => row(t, 'Grupo')));
+  testWidgets('grupo con mensajes', (t) => shot(t, '15h_grupo_chat', HomeTab.more, paused: true, before: (t) => row(t, 'Grupo')));
   testWidgets(
     'ajustes del grupo',
     (t) => shot(
       t,
-      '3c_grupo_clave',
-      HomeTab.group,
+      '15i_grupo_clave',
+      HomeTab.more,
       paused: true,
       before: (t) async {
+        await row(t, 'Grupo');
         await t.tap(find.byTooltip('Ajustes del grupo'));
         await t.pumpAndSettle();
         await t.enterText(find.byType(TextField).at(2), 'K7QF-2MXA-9TRD');
-      },
-    ),
-  );
-  testWidgets(
-    'ajustes y módulos',
-    (t) => shot(
-      t,
-      '4_modulos',
-      HomeTab.panel,
-      height: 1240,
-      before: (t) async {
-        await t.tap(find.byTooltip('Ajustes'));
-        await t.pumpAndSettle();
       },
     ),
   );
@@ -979,17 +789,29 @@ void main() {
     // Las fotos de la lista, leídas antes (E/S real) para que la pantalla las tome de la caché.
     final photos = PlantPhotos.of(books);
     await t.runAsync(() => Future.wait(plants.plants.take(8).map((p) => photos.photo(p.photoKey))));
-    await shot(t, '7_saber', HomeTab.saber, before: _settleIo);
+    await shot(
+      t,
+      '14g_plantas',
+      HomeTab.survival,
+      before: (t) async {
+        await row(t, 'Plantas silvestres');
+        await _settleIo(t);
+      },
+    );
   });
   testWidgets(
     'saber: biblioteca',
     (t) => shot(
       t,
-      '7c_biblioteca',
-      HomeTab.saber,
+      '14h_biblioteca',
+      HomeTab.survival,
       height: 2400,
       before: (t) async {
-        await t.tap(find.text('Abrir biblioteca'));
+        final f = find.textContaining('Biblioteca (');
+        await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).first);
+        await t.ensureVisible(f);
+        await t.pumpAndSettle();
+        await t.tap(f);
         await t.pumpAndSettle();
       },
     ),
@@ -1123,25 +945,7 @@ void main() {
   });
 
   // Tema oscuro.
-  testWidgets('oscuro: mundo', (t) => shot(t, '6e_oscuro_mundo', HomeTab.world, dark: true));
-  testWidgets('oscuro: panel', (t) => shot(t, '6_oscuro_panel', HomeTab.panel, dark: true, before: _settleIo));
-  testWidgets('oscuro: mapa', (t) => shot(t, '6b_oscuro_mapa', HomeTab.map, dark: true, before: (t) => zoomOut(t, 1)));
-  testWidgets('oscuro: grupo', (t) => shot(t, '6c_oscuro_grupo', HomeTab.group, dark: true, paused: true));
-  testWidgets(
-    'oscuro: ajustes',
-    (t) => shot(
-      t,
-      '6d_oscuro_modulos',
-      HomeTab.panel,
-      height: 1240,
-      dark: true,
-      before: (t) async {
-        await t.tap(find.byTooltip('Ajustes'));
-        await t.pumpAndSettle();
-      },
-    ),
-  );
-  testWidgets('oscuro: saber', (t) => shot(t, '6f_oscuro_saber', HomeTab.saber, dark: true, before: _settleIo));
+  testWidgets('oscuro: mundo', (t) => shot(t, '15f_mundo_oscuro', HomeTab.more, dark: true, before: (t) => row(t, 'Mundo')));
 
   // Satélite sin cuenta, con teselas falsas (paisaje con una quemada en las
   // escenas «después»): para revisar el diseño sin red.
@@ -1268,34 +1072,6 @@ void main() {
       (t) => satShot(t, '8c_satelite_radar', sheet(), before: (t) => chip(t, 'Radar (a través de nubes)')),
     );
     testWidgets('satélite: todo nublado', (t) => satShot(t, '8d_satelite_nubes', sheet(clouds: true), height: 1300));
-    Widget world() => WorldMapScreen(
-      lat: 50.2,
-      lon: 18.0,
-      zoom: 5,
-      now: _now,
-      keys: UserKeys(MemorySecretStore({'esri': 'x'})),
-      markers: const [
-        MapMarker(lat: 44.70, lon: 20.30, label: 'Prva Iskra'),
-        MapMarker(lat: 54.69, lon: 25.28, label: 'Vilna', color: Color(0xFFD98A0B)),
-        MapMarker(lat: 50.45, lon: 30.52, label: 'Kiev'),
-      ],
-      here: (50.85, 4.35),
-    );
-    testWidgets('mundo: mapa del satélite', (t) => satShot(t, '8e_mundo_satelite', world(), height: 844));
-    testWidgets(
-      'mundo: capas del mapa',
-      (t) => satShot(
-        t,
-        '8f_mundo_capas',
-        world(),
-        height: 844,
-        before: (t) async {
-          await t.tap(find.byTooltip('Capas del mapa'));
-          await t.pump();
-          await t.pump(const Duration(milliseconds: 400));
-        },
-      ),
-    );
   });
 
   // Vigía por satélite con un tablero de ejemplo y teselas falsas: en el

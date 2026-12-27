@@ -7,7 +7,21 @@ import 'store.dart';
 
 /// Lo que necesita un recolector.
 class CollectContext {
-  const CollectContext({required this.net, required this.now, required this.store, required this.home, this.keys = const {}});
+  const CollectContext({
+    required this.net,
+    required this.now,
+    required this.store,
+    required this.home,
+    this.keys = const {},
+    this.saving = false,
+    this.vigilant = false,
+    this.force = false,
+  });
+
+  /// Batería baja, modo vigilancia, o lo ha pedido la persona.
+  final bool saving;
+  final bool vigilant;
+  final bool force;
   final WatchNet net;
   final DateTime now;
   final WatchStore store;
@@ -33,6 +47,14 @@ abstract class Collector {
 
   /// Devuelve observaciones; puede lanzar [WatchNetError] (se apunta como fallo).
   Future<List<Observation>> collect(CollectContext c);
+}
+
+/// Un recolector que lleva su propio reloj (el sondeo de cientos de fuentes):
+/// decide él si tiene algo que hacer, sin esperas por fallos ajenos.
+abstract class SelfTimed implements Collector {
+  /// Va antes que todo lo demás, y se enseña en cuanto llega.
+  bool get first;
+  bool isDue(WatchStore store, DateTime now, {required bool saving});
 }
 
 /// Lo que recibe una parte al analizar, tras cada vuelta.

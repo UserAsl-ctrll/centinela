@@ -4,14 +4,11 @@ import '../../core/daylight.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
 import '../../core/module_host.dart';
-import '../map/nearby_help.dart';
 import '../features.dart';
-import '../map/packs.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'dashboard_model.dart';
 import 'emergency_card.dart';
-import 'modules_screen.dart';
 import 'radar_screen.dart';
 
 /// Panel: cómo estás aquí y ahora en un bloque, y debajo las cifras que importan.
@@ -22,7 +19,6 @@ class DashboardScreen extends StatelessWidget {
     super.key,
     required this.host,
     this.now = DateTime.now,
-    this.packs,
     this.radar = Features.radar,
     this.group = Features.group,
   });
@@ -33,27 +29,16 @@ class DashboardScreen extends StatelessWidget {
   final bool radar;
   final bool group;
 
-  /// Paquetes de zona: de ahí salen el hospital, la farmacia… más cercanos.
-  final PackLibrary? packs;
-
   @override
   Widget build(BuildContext context) {
     final m = DashboardModel.read(host.blackboard, now());
-    final fix = host.blackboard.latest<LocationFix>();
-    final emergency = ListenableBuilder(
-      listenable: packs ?? const AlwaysStoppedAnimation(0),
-      builder: (context, _) => EmergencyCard(
-        info: host.blackboard.latest<EmergencyInfo>(),
-        hasFix: fix != null,
-        help: fix == null || packs == null ? const [] : NearbyHelp.nearest(packs!.maps, fix.point),
-      ),
-    );
+    final emergency = EmergencyCard(info: host.blackboard.latest<EmergencyInfo>());
     // Con peligro, lo primero es a quién llamar; si no, va después del estado.
     final danger = m.situation.level == SituationLevel.danger;
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, Ui.navClearance),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           _Header(host: host),
           const SizedBox(height: 16),
@@ -93,12 +78,7 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [
-          // El logo de la app, teñido con el color del texto (claro u oscuro).
-          Image.asset('assets/brand/logo.png', height: 24, color: Ui.ink, semanticLabel: 'Centinela'),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text('Centinela', style: Txt.title.copyWith(fontSize: 19), overflow: TextOverflow.ellipsis),
-          ),
+          Expanded(child: Text('Gasto de batería', style: Txt.label.copyWith(fontSize: 14))),
           ValueListenableBuilder(
             valueListenable: host.energyMode,
             builder: (_, mode, _) => PillToggle<EnergyMode>(
@@ -106,12 +86,6 @@ class _Header extends StatelessWidget {
               value: mode,
               onChanged: host.setEnergyMode,
             ),
-          ),
-          const SizedBox(width: 8),
-          RoundOutlineButton(
-            icon: Icons.tune_rounded,
-            tooltip: 'Ajustes',
-            onPressed: () => ModulesScreen.open(context, host),
           ),
         ],
       ),
@@ -430,3 +404,23 @@ class _AlertRow extends StatelessWidget {
     );
   }
 }
+
+/// Abre el estado de aquí y ahora (desde Supervivencia).
+Future<void> openPanel(
+  BuildContext context,
+  ModuleHost host, {
+  DateTime Function() now = DateTime.now,
+  bool radar = Features.radar,
+  bool group = Features.group,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => Scaffold(
+      backgroundColor: Ui.bg,
+      appBar: AppBar(title: const Text('Aquí y ahora'), backgroundColor: Ui.bg),
+      body: ListenableBuilder(
+        listenable: host.blackboard,
+        builder: (_, _) => DashboardScreen(host: host, now: now, radar: radar, group: group),
+      ),
+    ),
+  ),
+);

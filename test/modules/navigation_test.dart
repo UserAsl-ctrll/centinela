@@ -53,14 +53,6 @@ void main() {
       expect(Geo.compass(359), 'N');
     });
 
-    test('Mercator ida y vuelta', () {
-      final (x, y) = Geo.toMercator(madrid);
-      final back = Geo.fromMercator(x, y);
-      expect(back.lat, closeTo(madrid.lat, 1e-9));
-      expect(back.lon, closeTo(madrid.lon, 1e-9));
-      expect(Geo.toMercator(const GeoPoint(0, 0)), (0.5, 0.5));
-    });
-
     test('tiempo andando: 4 km/h y un 30 % más que la línea recta', () {
       expect(Geo.walkMinutes(4000), 78);
     });

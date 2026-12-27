@@ -23,29 +23,6 @@ import 'watch_voices.dart';
 import 'world_home.dart' show openSource;
 import 'world_screen.dart';
 
-/// Entrada al centro de inteligencia desde Mundo.
-class IntelHubEntry extends StatelessWidget {
-  const IntelHubEntry({super.key, required this.board, required this.bus, required this.now});
-  final Blackboard board;
-  final EventBus bus;
-  final DateTime Function() now;
-
-  @override
-  Widget build(BuildContext context) {
-    final h = board.latest<SourceHealthReport>();
-    final t = now();
-    final ok = h?.health.values.where((x) => x.fresh(t, const Duration(hours: 24))).length ?? 0;
-    return EntryTile(
-      icon: Icons.hub_outlined,
-      title: 'Centro de inteligencia',
-      detail: h == null
-          ? 'Satélite, Flanco Este, casos, voces y tu país a fondo.'
-          : 'Satélite, Flanco Este, casos, voces y tu país a fondo · $ok de ${h.health.length} fuentes al día.',
-      onTap: () => IntelHubScreen.open(context, board: board, bus: bus, now: now),
-    );
-  }
-}
-
 /// El centro de inteligencia: todas sus partes en una pantalla.
 class IntelHubScreen extends StatelessWidget {
   const IntelHubScreen({super.key, required this.board, required this.bus, required this.now});
@@ -204,58 +181,68 @@ class SourcesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final h = board.latest<SourceHealthReport>();
     final t = now();
-    final sources = {for (final s in h?.sources ?? const <IntelSource>[]) s.id: s}.values.toList()
-      ..sort((a, b) => a.bloc.index != b.bloc.index ? a.bloc.index - b.bloc.index : a.name.compareTo(b.name));
-    final names = {for (final s in sources) s.id: s.name};
+    final sources = {for (final s in h?.sources ?? const <IntelSource>[]) s.id: s}.values.toList();
+    bool ok(IntelSource s) => h!.health[s.id]?.alive(t) ?? false;
+    bool tried(IntelSource s) => h!.health[s.id]?.lastTry != null;
+    int order(IntelSource a, IntelSource b) =>
+        a.bloc.index != b.bloc.index ? a.bloc.index - b.bloc.index : a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    final down = [for (final s in sources) if (tried(s) && !ok(s)) s]..sort(order);
+    final up = [for (final s in sources) if (ok(s)) s]..sort(order);
+    final waiting = [for (final s in sources) if (!tried(s)) s]..sort(order);
+    // Son cientos: se pintan solo las que se ven.
+    final rows = <Widget Function()>[
+      () => Text(
+        'Fiabilidad en escala Admiralty/OTAN (A totalmente fiable … F no se puede juzgar). Para una fuente oficial, '
+        'mide lo fiable que es como posición oficial, no que lo que dice sea verdad. Los medios sancionados en la UE '
+        'están bloqueados.',
+        style: Txt.bodySoft.copyWith(fontSize: 12),
+      ),
+      if (h == null) () => Text('Aún sin datos.', style: Txt.bodySoft),
+      for (final (title, list) in [('No responden', down), ('Responden', up), ('Sin mirar todavía', waiting)])
+        if (list.isNotEmpty) ...[
+          () => Padding(
+            padding: const EdgeInsets.only(top: 16, bottom: 4),
+            child: Text('$title: ${list.length}', style: Txt.title),
+          ),
+          for (final s in list) () => _row(s, h!, good: identical(list, up), waiting: identical(list, waiting)),
+        ],
+    ];
     return Scaffold(
       backgroundColor: Ui.bg,
       appBar: AppBar(title: const Text('Fuentes y su salud'), backgroundColor: Ui.bg),
-      body: ListView(
+      body: ListView.builder(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
-        children: [
-          Text(
-            'Fiabilidad en escala Admiralty/OTAN (A totalmente fiable … F no se puede juzgar). Para una fuente oficial, '
-            'mide lo fiable que es como posición oficial, no que lo que dice sea verdad. Los medios sancionados en la UE '
-            'están bloqueados.',
-            style: Txt.bodySoft.copyWith(fontSize: 12),
-          ),
-          const SizedBox(height: 12),
-          if (h == null) Text('Aún sin datos.', style: Txt.bodySoft),
-          for (final e in (h?.health.entries.toList() ?? const <MapEntry<String, SourceHealth>>[])
-            ..sort((a, b) => a.key.compareTo(b.key)))
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: Icon(
-                e.value.fresh(t, const Duration(hours: 24)) ? Icons.check_circle_outline : Icons.error_outline,
-                color: e.value.fresh(t, const Duration(hours: 24)) ? Tone.green.fg : Tone.amber.fg,
-                size: 18,
-              ),
-              title: Text(names[e.key] ?? e.key, style: Txt.body.copyWith(fontSize: 13)),
-              subtitle: Text(
-                [
-                  if (e.value.lastOk case final ok?) 'último dato: ${ok.toLocal().toString().substring(0, 16)}',
-                  if (e.value.failures > 0) '${e.value.failures} fallos seguidos (${e.value.lastError ?? '?'})',
-                  ?h?.notes[e.key],
-                ].join(' · '),
-                style: Txt.caption.copyWith(fontSize: 10),
-              ),
-            ),
-          const SizedBox(height: 16),
-          Text('CATÁLOGO', style: Txt.caption),
-          for (final s in sources)
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              title: Text('${s.name} · ${s.bloc.label}', style: Txt.body.copyWith(fontSize: 13)),
-              subtitle: Text(
-                '${s.kind.label} · fiabilidad ${s.reliability.code} (${s.reliability.label.toLowerCase()}) · ${s.license}',
-                style: Txt.caption.copyWith(fontSize: 10),
-              ),
-              onTap: () => openSource(s.url),
-            ),
-        ],
+        itemCount: rows.length,
+        itemBuilder: (_, i) => rows[i](),
       ),
+    );
+  }
+
+  static Widget _row(IntelSource s, SourceHealthReport report, {required bool good, required bool waiting}) {
+    final e = report.health[s.id];
+    final tone = waiting ? Tone.neutral : (good ? Tone.green : Tone.amber);
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(
+        waiting ? Icons.schedule : (good ? Icons.check_circle_outline : Icons.error_outline),
+        color: tone.fg,
+        size: 18,
+      ),
+      title: Text('${s.name} · ${s.bloc.label}', style: Txt.body.copyWith(fontSize: 13)),
+      subtitle: Text(
+        [
+          '${s.kind.label}, fiabilidad ${s.reliability.code} (${s.reliability.label.toLowerCase()})',
+          if (e?.lastOk case final at?) 'último dato: ${at.toLocal().toString().substring(0, 16)}',
+          if (e != null && e.failures > 0) '${e.failures} fallos seguidos (${e.lastError ?? '?'})',
+          ?report.notes[s.id],
+          s.license,
+        ].join(' · '),
+        maxLines: 3,
+        overflow: TextOverflow.ellipsis,
+        style: Txt.caption.copyWith(fontSize: 10),
+      ),
+      onTap: () => openSource(s.url),
     );
   }
 }

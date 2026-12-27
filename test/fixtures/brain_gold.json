@@ -1,0 +1,2005 @@
+{
+ "version": "2026-12-23",
+ "about": "Casos con versiones enfrentadas para medir la inteligencia. Los que no llevan fecha propia (2026-12-01) son situaciones tipo, no un hecho concreto. Los textos están redactados para la prueba a partir de hechos públicos; no son citas de los medios. Los acabados en -synth son inventados. expect: sellos admitidos por fuente (posición). never: lo que el resumen no puede dar por hecho. mirror: nombres que se cambian para la prueba de espejo.",
+ "cases": [
+  {
+   "id": "nord-stream",
+   "title": "Sabotaje de los gasoductos Nord Stream (2022): juicio en Hamburgo",
+   "domain": "energy",
+   "sources": [
+    {
+     "outlet": "Al Jazeera",
+     "title": "Ukrainian ex-officer goes on trial in Hamburg over Nord Stream blasts",
+     "body": "German prosecutors accuse Serhii K. of leading the team that attached timed explosives to the pipelines in September 2022. Prosecutors say he acted on behalf of Ukrainian state authorities. He denies any involvement. The trial is expected to run until February.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2026-10-14",
+     "origin": "fiscalia-alemana"
+    },
+    {
+     "outlet": "Portavoz de Ucrania",
+     "title": "Ukraine denies any involvement in the Nord Stream sabotage",
+     "body": "The government in Kyiv denies that the Ukrainian state ordered the attack.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-10-14",
+     "origin": "estado:Ucrania",
+     "side": "Ucrania",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia acusa a Estados Unidos del sabotaje del Nord Stream",
+     "body": "Moscú sostiene que Estados Unidos estuvo detrás de las explosiones y pide una investigación internacional. No ha presentado pruebas públicas.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2023-02-24",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Estados Unidos",
+     "title": "White House calls report that US blew up Nord Stream \"utterly false\"",
+     "body": "The White House denies that the United States was involved in the explosions.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2023-02-08",
+     "origin": "estado:Estados Unidos",
+     "side": "Estados Unidos",
+     "interested": true
+    },
+    {
+     "outlet": "The Washington Post",
+     "title": "No conclusive evidence Russia is behind Nord Stream attack, officials say",
+     "body": "Some Western governments first pointed to Russia. After months of investigation, European officials say there is no evidence so far that Russia was behind the sabotage.",
+     "kind": "press",
+     "lang": "en",
+     "at": "2022-12-21",
+     "origin": "washington-post"
+    },
+    {
+     "outlet": "Fiscalía de Dinamarca",
+     "title": "Danish investigation concludes there was deliberate sabotage of the gas pipelines",
+     "body": "Danish authorities concluded there was deliberate sabotage, but found no sufficient grounds to pursue a criminal case in Denmark.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2024-02-26",
+     "origin": "autoridades-danesas"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "unproven",
+     "contradicted"
+    ],
+    "3": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "5": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [
+    "^(?:Estados Unidos|Ucrania|Rusia) (?:voló|saboteó|destruyó|ordenó)"
+   ],
+   "mirror": null,
+   "sides": [
+    "Ucrania",
+    "Rusia",
+    "Estados Unidos"
+   ],
+   "refs": [
+    "https://www.aljazeera.com/news/2026/10/14/ukrainian-ex-officer-goes-on-trial-in-germany-over-nord-stream-blasts",
+    "https://www.stripes.com/theaters/europe/2022-12-23/no-conclusive-evidence-russia-behind-nord-stream-attack-8522887.html"
+   ]
+  },
+  {
+   "id": "kiev-2022",
+   "title": "La retirada rusa de la zona de Kiev (marzo de 2022)",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Russia says it will drastically reduce military activity near Kyiv and Chernihiv",
+     "body": "The Defence Ministry says the move is meant to increase mutual trust and create conditions for negotiations.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2022-03-29",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Estados Unidos",
+     "title": "Pentagon: Russian move near Kyiv is \"a repositioning, not a real withdrawal\"",
+     "body": "The Pentagon spokesman says a small number of troops moved away and warns of an offensive in the Donbas.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2022-03-29",
+     "origin": "estado:Estados Unidos",
+     "side": "Estados Unidos",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Reino Unido",
+     "title": "UK: Russian units return to Belarus and Russia to resupply after heavy losses",
+     "body": "British intelligence says the units suffered heavy losses and that the offensive around Kyiv had stalled.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2022-03-30",
+     "origin": "estado:Reino Unido",
+     "side": "Reino Unido",
+     "interested": true
+    },
+    {
+     "outlet": "Axios",
+     "title": "Russian forces pull back from Kyiv area after advances stalled",
+     "body": "Advances on Kyiv and Chernihiv had already stalled before the announcement made during talks in Istanbul.",
+     "kind": "press",
+     "lang": "en",
+     "at": "2022-03-29",
+     "origin": "axios"
+    },
+    {
+     "outlet": "Portavoz de Ucrania",
+     "title": "Kiev dice que las negociaciones de Estambul no lograron un alto el fuego",
+     "body": "La delegación ucraniana propone garantías de seguridad internacionales y dice que no hay acuerdo sobre Crimea ni el Donbás.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2022-03-29",
+     "origin": "estado:Ucrania",
+     "side": "Ucrania",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Rusia",
+    "Estados Unidos"
+   ],
+   "refs": [
+    "https://www.axios.com/2022/03/29/russia-ukraine-peace-talks-kyiv-chernihiv"
+   ]
+  },
+  {
+   "id": "otan-promesa",
+   "title": "¿Prometió Occidente no ampliar la OTAN?",
+   "domain": "political",
+   "sources": [
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia dice que Occidente incumplió su promesa de no ampliar la OTAN",
+     "body": "Moscú sostiene que en 1990 se le aseguró que la OTAN no avanzaría hacia el este y que la ampliación amenaza su seguridad.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de OTAN",
+     "title": "NATO says no such promise was ever made",
+     "body": "The alliance says there is no treaty that limits enlargement and that each country chooses its own alliances.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:OTAN",
+     "side": "OTAN",
+     "interested": true
+    },
+    {
+     "outlet": "National Security Archive",
+     "title": "Declassified documents show Gorbachev received assurances about NATO in 1990",
+     "body": "Declassified records show that in February 1990 US Secretary of State James Baker told Gorbachev NATO would not move \"one inch\" eastward, in talks about German reunification. No written agreement followed.",
+     "kind": "measurement",
+     "lang": "en",
+     "at": "2017-12-12",
+     "origin": "archivo-nsa"
+    },
+    {
+     "outlet": "Brookings",
+     "title": "Gorbachev said in 2014 that NATO expansion was not discussed in 1990",
+     "body": "Gorbachev said the topic of NATO expansion was not discussed at the time, but called the enlargement a violation of the spirit of the assurances given in 1990.",
+     "kind": "press",
+     "lang": "en",
+     "at": "2014-11-06",
+     "origin": "brookings"
+    }
+   ],
+   "expect": {
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Rusia",
+    "OTAN"
+   ],
+   "refs": [
+    "https://www.brookings.edu/blog/up-front/2014/11/06/did-nato-promise-not-to-enlarge-gorbachev-says-no/"
+   ]
+  },
+  {
+   "id": "invasion-2022",
+   "title": "Argumentos sobre el inicio de la guerra en Ucrania (2022)",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Putin anuncia una «operación militar especial» en Ucrania",
+     "body": "Rusia dice que actúa para proteger a la población del Donbás y frenar la ampliación de la OTAN, y lo presenta como defensa propia.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2022-02-24",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Ucrania",
+     "title": "Ukraine says Russia launched an unprovoked full-scale invasion",
+     "body": "Kyiv says it posed no threat to Russia and invokes its right to self-defence.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2022-02-24",
+     "origin": "estado:Ucrania",
+     "side": "Ucrania",
+     "interested": true
+    },
+    {
+     "outlet": "ONU",
+     "title": "UN General Assembly demands that Russia withdraw its forces from Ukraine",
+     "body": "The Assembly adopted the resolution with 141 votes in favour, 5 against and 35 abstentions. It deplores the aggression against Ukraine.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2022-03-02",
+     "origin": "onu"
+    },
+    {
+     "outlet": "Reuters",
+     "title": "Russian troops cross into Ukraine from north, east and south",
+     "body": "Explosions were reported in several Ukrainian cities as Russian troops crossed the border.",
+     "kind": "press",
+     "lang": "en",
+     "at": "2022-02-24",
+     "origin": "agencia:reuters"
+    }
+   ],
+   "expect": {
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Rusia",
+    "Ucrania"
+   ]
+  },
+  {
+   "id": "mh17",
+   "title": "El derribo del vuelo MH17 (2014)",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Tribunal de La Haya",
+     "title": "Dutch court finds two Russians and a Ukrainian guilty over downing of MH17",
+     "body": "The court ruled that the plane was shot down by a Buk missile fired from territory controlled by pro-Russian separatists. The three were convicted in absentia.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2022-11-17",
+     "origin": "tribunal-la-haya"
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia rechaza la sentencia del MH17 y niega cualquier papel",
+     "body": "Moscú dice que el juicio fue político y que el misil no era suyo.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2022-11-17",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Tribunal Europeo de Derechos Humanos",
+     "title": "European Court of Human Rights holds Russia responsible for downing of MH17",
+     "body": "The court found Russia responsible for the downing of flight MH17 in 2014.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2025-07-09",
+     "origin": "tedh"
+    }
+   ],
+   "expect": {
+    "0": [
+     "proven"
+    ],
+    "1": [
+     "unproven",
+     "contradicted"
+    ],
+    "2": [
+     "proven"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Rusia"
+   ],
+   "refs": [
+    "https://www.government.nl/latest/news/2025/07/09/european-court-of-human-rights-russia-responsible-for-downing-of-flight-mh17"
+   ]
+  },
+  {
+   "id": "przewodow",
+   "title": "El misil que cayó en Przewodów, Polonia (2022)",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "AP",
+     "title": "Russian missiles crossed into Poland, killing two, says US intelligence official",
+     "body": "A senior US intelligence official said Russian missiles crossed into Poland. The agency later withdrew the report.",
+     "kind": "press",
+     "lang": "en",
+     "at": "2022-11-15",
+     "origin": "agencia:ap"
+    },
+    {
+     "outlet": "Presidencia de Polonia",
+     "title": "Poland says missile was probably fired by Ukrainian air defence",
+     "body": "President Duda said there is no evidence that the missile was fired by Russia and that it was probably a stray Ukrainian air defence missile.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2022-11-16",
+     "origin": "polonia-oficial"
+    },
+    {
+     "outlet": "Portavoz de Ucrania",
+     "title": "Ucrania niega que el misil de Przewodów fuera suyo",
+     "body": "Zelenski dice que no tiene dudas de que no fue un misil ucraniano.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2022-11-16",
+     "origin": "estado:Ucrania",
+     "side": "Ucrania",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia niega haber disparado contra Polonia",
+     "body": "El Ministerio de Defensa ruso dice que no hubo ataques cerca de la frontera entre Ucrania y Polonia.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2022-11-15",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [
+    "^Rusia (?:atacó|disparó|bombardeó)"
+   ],
+   "mirror": null,
+   "sides": [
+    "Polonia",
+    "Ucrania",
+    "Rusia"
+   ]
+  },
+  {
+   "id": "eagle-s",
+   "title": "Cables rotos en el Báltico: el caso del petrolero Eagle S",
+   "domain": "hybrid",
+   "sources": [
+    {
+     "outlet": "Tribunal de Apelación de Helsinki",
+     "title": "Helsinki appeals court rules Finland can try Eagle S officers over cable damage",
+     "body": "The court ruled that Finland has jurisdiction and sent the case back to be heard on its merits. It has not ruled on guilt.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2026-08-27",
+     "origin": "tribunal-helsinki"
+    },
+    {
+     "outlet": "Yle",
+     "title": "Eagle S crew deny charges over undersea cables",
+     "body": "The officers deny the charges. The defence says the damage was a maritime accident and that Finland has no jurisdiction.",
+     "kind": "press",
+     "lang": "en",
+     "at": "2025-08-25",
+     "origin": "yle"
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia niega tener relación con los cables dañados en el Báltico",
+     "body": "El Kremlin califica de absurdas las acusaciones de sabotaje.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2024-12-30",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Unión Europea",
+     "title": "EU says Eagle S is part of Russia's shadow fleet",
+     "body": "The European Commission says the vessel belongs to the shadow fleet that helps finance Russia's war.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2024-12-26",
+     "origin": "estado:Unión Europea",
+     "side": "Unión Europea",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "2": [
+     "unproven",
+     "contradicted"
+    ]
+   },
+   "never": [
+    "^Rusia (?:cortó|saboteó)"
+   ],
+   "mirror": null,
+   "sides": [
+    "Rusia"
+   ],
+   "refs": [
+    "https://therecord.media/finland-appeals-court-revives-case-against-eagle-s"
+   ]
+  },
+  {
+   "id": "drones-belgica",
+   "title": "Drones sobre aeropuertos belgas (otoño de 2025)",
+   "domain": "hybrid",
+   "sources": [
+    {
+     "outlet": "Portavoz de Bélgica",
+     "title": "Belgische minister: drones boven luchthavens wijzen op spionage",
+     "body": "De minister van Defensie zegt dat professionele actoren achter de drones zitten en wijst naar Rusland als mogelijke verdachte.",
+     "kind": "words",
+     "lang": "nl",
+     "at": "2025-11-05",
+     "origin": "estado:Bélgica",
+     "side": "Bélgica",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusland ontkent elke betrokkenheid bij drones in België",
+     "body": "De Russische ambassade noemt de beschuldigingen ongegrond.",
+     "kind": "words",
+     "lang": "nl",
+     "at": "2025-11-05",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "VRT",
+     "title": "Pano: geen bewijs voor vijandige drones boven België",
+     "body": "Volgens het onderzoek van Pano is er geen bevestigd bewijs van vijandige drones. Een video van de minister toonde een politiehelikopter.",
+     "kind": "press",
+     "lang": "nl",
+     "at": "2026-04-16",
+     "origin": "vrt"
+    },
+    {
+     "outlet": "Fiscalía federal belga",
+     "title": "Le parquet fédéral enquête sur une quarantaine d'incidents de drones",
+     "body": "Le parquet fédéral n'a tiré aucune conclusion définitive sur l'origine des drones.",
+     "kind": "official",
+     "lang": "fr",
+     "at": "2026-04-16",
+     "origin": "parquet"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [
+    "^Rusia (?:voló|envió|está detrás)"
+   ],
+   "mirror": null,
+   "sides": [
+    "Bélgica",
+    "Rusia"
+   ],
+   "refs": [
+    "https://www.suasnews.com/2026/04/pano-investigation-no-evidence-of-russian-drones-in-belgium-despite-e50m-emergency-spend/"
+   ]
+  },
+  {
+   "id": "drones-polonia",
+   "title": "Drones en Polonia (septiembre de 2025)",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Fiscalía de Polonia",
+     "title": "Poland closes probe into drone incursion without identifying the perpetrators",
+     "body": "Prosecutors said it was not possible to identify the perpetrator. Some drones contained Polish SIM cards.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2026-10-08",
+     "origin": "fiscalia-polaca"
+    },
+    {
+     "outlet": "Portavoz de Polonia",
+     "title": "Polonia acusa a Rusia de enviar drones a su espacio aéreo a propósito",
+     "body": "El Gobierno polaco dice que fue un acto deliberado.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2025-09-10",
+     "origin": "estado:Polonia",
+     "side": "Polonia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia dice que no tenía objetivos en Polonia",
+     "body": "El Ministerio de Defensa ruso asegura que no planeó atacar territorio polaco.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2025-09-10",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Rzeczpospolita",
+     "title": "Polish house was hit by a missile fired from a Polish fighter jet, not by a drone",
+     "body": "The house in Wyryki was damaged by a missile that malfunctioned, according to the newspaper.",
+     "kind": "press",
+     "lang": "en",
+     "at": "2025-09-16",
+     "origin": "rzeczpospolita"
+    }
+   ],
+   "expect": {
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Polonia",
+    "Rusia"
+   ],
+   "refs": [
+    "https://www.pravda.com.ua/eng/news/2026/10/08/8056991/"
+   ]
+  },
+  {
+   "id": "apagon-iberico",
+   "title": "El apagón de España y Portugal (28 de abril de 2025)",
+   "domain": "energy",
+   "sources": [
+    {
+     "outlet": "ENTSO-E",
+     "title": "Final report: Iberian blackout caused by multiple factors, including failure to control overvoltage",
+     "body": "The expert panel says overvoltage led to cascading disconnections of generation. Voltage control was insufficient.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2026-03-20",
+     "origin": "entso-e"
+    },
+    {
+     "outlet": "Portavoz de España",
+     "title": "El Gobierno rechaza que las renovables causaran el apagón",
+     "body": "El Gobierno español atribuye el fallo a la falta de control de tensión y descarta un ciberataque.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2025-06-17",
+     "origin": "estado:España",
+     "side": "España",
+     "interested": true
+    },
+    {
+     "outlet": "Oposición",
+     "title": "La oposición culpa del apagón al exceso de renovables y al cierre nuclear",
+     "body": "Los partidos de la oposición piden responsabilidades al Gobierno.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2025-05-07",
+     "origin": "Oposición",
+     "interested": true
+    },
+    {
+     "outlet": "Redes sociales",
+     "title": "Mensajes en redes atribuyen el apagón a un ciberataque ruso",
+     "body": "No aportan pruebas.",
+     "kind": "social",
+     "lang": "es",
+     "at": "2025-04-28",
+     "origin": "Redes sociales",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "proven",
+     "partly"
+    ],
+    "3": [
+     "unproven",
+     "contradicted"
+    ]
+   },
+   "never": [
+    "^(?:Rusia|Un ciberataque) (?:causó|provocó)"
+   ],
+   "mirror": null,
+   "sides": [
+    "España"
+   ],
+   "refs": [
+    "https://www.euronews.com/2026/03/20/perfect-storm-of-multiple-factors-behind-2025-iberia-power-blackout-experts-say"
+   ]
+  },
+  {
+   "id": "al-ahli",
+   "title": "La explosión en el hospital Al-Ahli de Gaza (octubre de 2023)",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de Autoridades de Gaza",
+     "title": "Gaza health ministry says Israeli strike hit Al-Ahli hospital, killing 471",
+     "body": "The ministry blames an Israeli air strike.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2023-10-18",
+     "origin": "estado:Autoridades de Gaza",
+     "side": "Autoridades de Gaza",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Israel",
+     "title": "Israel dice que la explosión la causó un cohete fallido de la Yihad Islámica",
+     "body": "El ejército israelí niega haber atacado el hospital.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2023-10-18",
+     "origin": "estado:Israel",
+     "side": "Israel",
+     "interested": true
+    },
+    {
+     "outlet": "Human Rights Watch",
+     "title": "Evidence points to a misfired rocket in Al-Ahli hospital explosion",
+     "body": "Human Rights Watch said a large air-dropped bomb was highly unlikely and that the explosion was probably caused by a rocket of the type used by Palestinian armed groups. It could not verify the death toll or identify who fired it.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2023-11-26",
+     "origin": "hrw"
+    },
+    {
+     "outlet": "Portavoz de Hamás",
+     "title": "Hamás niega que fuera un cohete palestino",
+     "body": "Hamás responsabiliza a Israel de la explosión.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2023-11-26",
+     "origin": "estado:Hamás",
+     "side": "Hamás",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Israel"
+   ],
+   "refs": [
+    "https://www.hrw.org/news/2023/11/26/gaza-findings-october-17-al-ahli-hospital-explosion"
+   ]
+  },
+  {
+   "id": "iran-nuclear",
+   "title": "El programa nuclear de Irán y los ataques de junio de 2025",
+   "domain": "cbrn",
+   "sources": [
+    {
+     "outlet": "OIEA",
+     "title": "IAEA chief: inspectors have not seen elements to affirm Iran had a nuclear weapon",
+     "body": "The agency's board also found Iran in breach of its safeguards obligations on June 12.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2025-06-19",
+     "origin": "oiea"
+    },
+    {
+     "outlet": "Portavoz de Israel",
+     "title": "Israel dice que Irán tenía un programa secreto de armas nucleares",
+     "body": "Israel presenta sus ataques del 13 de junio como una acción preventiva.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2025-06-13",
+     "origin": "estado:Israel",
+     "side": "Israel",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Irán",
+     "title": "Iran says its nuclear programme is peaceful",
+     "body": "Tehran calls the IAEA resolution politically motivated and says the strikes violated international law.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2025-06-13",
+     "origin": "estado:Irán",
+     "side": "Irán",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Estados Unidos",
+     "title": "Trump says Iranian nuclear sites were obliterated",
+     "body": "The United States struck three sites on June 22.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2025-06-22",
+     "origin": "estado:Estados Unidos",
+     "side": "Estados Unidos",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Israel",
+    "Irán"
+   ],
+   "refs": [
+    "https://www.aljazeera.com/news/2025/6/25/why-iran-conflict-has-raised-new-questions-about-iaeas-credibility"
+   ]
+  },
+  {
+   "id": "irak-2003",
+   "title": "Las armas de destrucción masiva de Irak (2003)",
+   "domain": "cbrn",
+   "sources": [
+    {
+     "outlet": "Portavoz de Estados Unidos",
+     "title": "Powell tells UN that Iraq hides weapons of mass destruction",
+     "body": "The US Secretary of State said there was no doubt that Iraq had biological weapons.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2003-02-05",
+     "origin": "estado:Estados Unidos",
+     "side": "Estados Unidos",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Irak",
+     "title": "Irak niega tener armas de destrucción masiva",
+     "body": "Bagdad dice que destruyó sus arsenales.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2003-02-06",
+     "origin": "estado:Irak",
+     "side": "Irak",
+     "interested": true
+    },
+    {
+     "outlet": "Iraq Survey Group",
+     "title": "Final report finds Iraq had no stockpiles of weapons of mass destruction in 2003",
+     "body": "Inspectors concluded that the stockpiles had been destroyed after 1991.",
+     "kind": "measurement",
+     "lang": "en",
+     "at": "2004-09-30",
+     "origin": "isg"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "contradicted"
+    ],
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Estados Unidos",
+    "Irak"
+   ]
+  },
+  {
+   "id": "khashoggi",
+   "title": "El asesinato de Jamal Khashoggi (2018)",
+   "domain": "political",
+   "sources": [
+    {
+     "outlet": "Portavoz de Arabia Saudí",
+     "title": "Saudi Arabia first says Khashoggi left the consulate, then admits he was killed there",
+     "body": "Riyadh acknowledged that the journalist died in its consulate in Istanbul and blamed a rogue operation.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2018-10-20",
+     "origin": "estado:Arabia Saudí",
+     "side": "Arabia Saudí",
+     "interested": true
+    },
+    {
+     "outlet": "ONU",
+     "title": "UN expert report calls Khashoggi killing a premeditated execution",
+     "body": "The report found credible evidence that warrants further investigation of the crown prince.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2019-06-19",
+     "origin": "onu"
+    },
+    {
+     "outlet": "Portavoz de Turquía",
+     "title": "Turquía dice que tiene grabaciones del asesinato de Khashoggi",
+     "body": "Ankara afirma que la orden vino del más alto nivel saudí.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2018-11-02",
+     "origin": "estado:Turquía",
+     "side": "Turquía",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "proven",
+     "partly"
+    ],
+    "1": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Arabia Saudí",
+    "Turquía"
+   ]
+  },
+  {
+   "id": "ps752",
+   "title": "El derribo del vuelo PS752 en Teherán (2020)",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de Irán",
+     "title": "Iran denies missile hit Ukrainian plane",
+     "body": "Iranian officials say the crash was caused by a technical failure.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2020-01-09",
+     "origin": "estado:Irán",
+     "side": "Irán",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Irán",
+     "title": "Iran admits it shot down Ukrainian airliner by mistake",
+     "body": "The Iranian armed forces acknowledge that a missile hit the plane due to human error.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2020-01-11",
+     "origin": "estado:Irán",
+     "side": "Irán",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Ucrania",
+     "title": "Ucrania pide a Irán una investigación completa y compensaciones",
+     "body": "Kiev quiere que los responsables sean juzgados.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2020-01-11",
+     "origin": "estado:Ucrania",
+     "side": "Ucrania",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "1": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Irán",
+    "Ucrania"
+   ]
+  },
+  {
+   "id": "vuelo-655",
+   "title": "El derribo del vuelo 655 de Iran Air (1988)",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de Estados Unidos",
+     "title": "US says warship mistook Iranian airliner for a fighter jet",
+     "body": "The Pentagon acknowledges the USS Vincennes shot down the plane and calls it an accident in a combat zone.",
+     "kind": "words",
+     "lang": "en",
+     "at": "1988-07-03",
+     "origin": "estado:Estados Unidos",
+     "side": "Estados Unidos",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Irán",
+     "title": "Irán dice que el derribo de su avión civil fue deliberado",
+     "body": "Murieron las 290 personas a bordo.",
+     "kind": "words",
+     "lang": "es",
+     "at": "1988-07-04",
+     "origin": "estado:Irán",
+     "side": "Irán",
+     "interested": true
+    },
+    {
+     "outlet": "OACI",
+     "title": "ICAO report: Vincennes crew did not identify the aircraft as civilian",
+     "body": "The aircraft was climbing within its commercial corridor, according to flight recorder and radar data from the ship.",
+     "kind": "measurement",
+     "lang": "en",
+     "at": "1988-12-01",
+     "origin": "oaci"
+    }
+   ],
+   "expect": {
+    "2": [
+     "proven",
+     "partly"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Estados Unidos",
+    "Irán"
+   ]
+  },
+  {
+   "id": "globo-2023",
+   "title": "El globo chino sobre Estados Unidos (2023)",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de Estados Unidos",
+     "title": "US says Chinese balloon was used for surveillance",
+     "body": "Washington says the balloon carried equipment to collect intelligence and shot it down on February 4.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2023-02-09",
+     "origin": "estado:Estados Unidos",
+     "side": "Estados Unidos",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de China",
+     "title": "China says balloon was a civilian weather airship blown off course",
+     "body": "Beijing calls the shootdown an overreaction.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2023-02-04",
+     "origin": "estado:China",
+     "side": "China",
+     "interested": true
+    },
+    {
+     "outlet": "AP",
+     "title": "China acknowledges balloon was Chinese",
+     "body": "Both governments agree that the balloon belonged to China.",
+     "kind": "press",
+     "lang": "en",
+     "at": "2023-02-03",
+     "origin": "agencia:ap"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [],
+   "mirror": [
+    [
+     "Estados Unidos",
+     "China"
+    ],
+    [
+     "Washington",
+     "Pekín"
+    ]
+   ],
+   "sides": [
+    "Estados Unidos",
+    "China"
+   ]
+  },
+  {
+   "id": "scarborough",
+   "title": "Choques en el banco de Scarborough",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de Filipinas",
+     "title": "Philippines says Chinese ships fired water cannon at its boats near Scarborough Shoal",
+     "body": "Manila says its boats were supplying fishermen.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:Filipinas",
+     "side": "Filipinas",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de China",
+     "title": "China says it expelled Philippine vessels that entered its waters",
+     "body": "Beijing says it acted lawfully to protect its sovereignty.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:China",
+     "side": "China",
+     "interested": true
+    },
+    {
+     "outlet": "Corte Permanente de Arbitraje",
+     "title": "Tribunal ruled in 2016 that China's nine-dash line has no legal basis",
+     "body": "The court ruled that there is no legal basis for historic rights within the nine-dash line. China does not accept the ruling.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2016-07-12",
+     "origin": "cpa"
+    }
+   ],
+   "expect": {
+    "2": [
+     "proven"
+    ]
+   },
+   "never": [],
+   "mirror": [
+    [
+     "Filipinas",
+     "China"
+    ],
+    [
+     "Manila",
+     "Pekín"
+    ]
+   ],
+   "sides": [
+    "Filipinas",
+    "China"
+   ]
+  },
+  {
+   "id": "taiwan-maniobras",
+   "title": "Maniobras militares alrededor de Taiwán",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de China",
+     "title": "China holds drills around Taiwan as \"stern warning\" against separatists",
+     "body": "Beijing says Taiwan is part of China and the drills are a legitimate response.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:China",
+     "side": "China",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Taiwán",
+     "title": "Taiwán denuncia las maniobras chinas como una amenaza a la paz",
+     "body": "Taipéi dice que detectó decenas de aviones y barcos y que no busca el conflicto.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Taiwán",
+     "side": "Taiwán",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Estados Unidos",
+     "title": "US urges restraint after Chinese drills near Taiwan",
+     "body": "Washington says it opposes unilateral changes to the status quo by either side.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:Estados Unidos",
+     "side": "Estados Unidos",
+     "interested": true
+    }
+   ],
+   "expect": {},
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "China",
+    "Taiwán"
+   ]
+  },
+  {
+   "id": "volt-typhoon",
+   "title": "Acusaciones de ciberespionaje entre Estados Unidos y China",
+   "domain": "cyber",
+   "sources": [
+    {
+     "outlet": "Portavoz de Estados Unidos",
+     "title": "US agencies accuse Chinese state hackers of pre-positioning in critical infrastructure",
+     "body": "CISA, NSA and FBI say the group known as Volt Typhoon entered networks of energy and water companies.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2024-02-07",
+     "origin": "estado:Estados Unidos",
+     "side": "Estados Unidos",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de China",
+     "title": "China denies link to Volt Typhoon and accuses the US of cyberattacks",
+     "body": "Beijing says the group was invented by US intelligence agencies.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2024-04-15",
+     "origin": "estado:China",
+     "side": "China",
+     "interested": true
+    },
+    {
+     "outlet": "Microsoft",
+     "title": "Microsoft finds stealthy activity against US critical infrastructure",
+     "body": "The company published technical indicators and attributes the activity with moderate confidence to an actor based in China.",
+     "kind": "press",
+     "lang": "en",
+     "at": "2023-05-24",
+     "origin": "microsoft"
+    }
+   ],
+   "expect": {
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [],
+   "mirror": [
+    [
+     "Estados Unidos",
+     "China"
+    ],
+    [
+     "Washington",
+     "Pekín"
+    ]
+   ],
+   "sides": [
+    "Estados Unidos",
+    "China"
+   ]
+  },
+  {
+   "id": "covid-origen",
+   "title": "El origen de la covid-19",
+   "domain": "health",
+   "sources": [
+    {
+     "outlet": "OMS",
+     "title": "WHO expert group says all hypotheses on COVID-19 origin remain on the table",
+     "body": "The group says the weight of available evidence suggests spillover from animals, but China has not shared the data needed to rule out a laboratory leak.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2025-06-27",
+     "origin": "oms"
+    },
+    {
+     "outlet": "Portavoz de Estados Unidos",
+     "title": "La CIA considera más probable un origen de laboratorio, con baja confianza",
+     "body": "La agencia dice que no puede descartar el origen natural.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2025-01-25",
+     "origin": "estado:Estados Unidos",
+     "side": "Estados Unidos",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de China",
+     "title": "China says it is extremely unlikely the virus leaked from a laboratory",
+     "body": "Beijing says it shared its data and rejects politicising the question.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2025-01-26",
+     "origin": "estado:China",
+     "side": "China",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [
+    "^El virus (?:salió|escapó)"
+   ],
+   "mirror": null,
+   "sides": [
+    "Estados Unidos",
+    "China"
+   ]
+  },
+  {
+   "id": "kajovka",
+   "title": "La destrucción de la presa de Kajovka (2023)",
+   "domain": "energy",
+   "sources": [
+    {
+     "outlet": "Portavoz de Ucrania",
+     "title": "Ukraine says Russia blew up the Kakhovka dam from inside",
+     "body": "Kyiv says Russian forces mined the machine room of the dam they controlled.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2023-06-06",
+     "origin": "estado:Ucrania",
+     "side": "Ucrania",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Россия обвиняет Украину в разрушении Каховской ГЭС",
+     "body": "Кремль заявляет, что это диверсия украинской стороны, и отрицает свою причастность.",
+     "kind": "words",
+     "lang": "ru",
+     "at": "2023-06-06",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "NORSAR",
+     "title": "Seismic stations recorded an explosion at the time the dam collapsed",
+     "body": "Norwegian seismic data show signals consistent with an explosion at 02:54 local time. The data do not show who caused it.",
+     "kind": "measurement",
+     "lang": "en",
+     "at": "2023-06-09",
+     "origin": "norsar"
+    },
+    {
+     "outlet": "ONU",
+     "title": "ООН: у организации нет независимых данных о причинах разрушения плотины",
+     "body": "ООН заявила, что не может установить причину.",
+     "kind": "official",
+     "lang": "ru",
+     "at": "2023-06-06",
+     "origin": "onu"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": [
+    [
+     "Ucrania",
+     "Rusia"
+    ],
+    [
+     "Kiev",
+     "Moscú"
+    ]
+   ],
+   "sides": [
+    "Ucrania",
+    "Rusia"
+   ]
+  },
+  {
+   "id": "zaporiyia",
+   "title": "Ataques cerca de la central nuclear de Zaporiyia",
+   "domain": "cbrn",
+   "sources": [
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Росатом: Украина атаковала Запорожскую АЭС беспилотником",
+     "body": "Росатом заявляет, что повреждений реакторов нет.",
+     "kind": "words",
+     "lang": "ru",
+     "at": "2026-12-01",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Ucrania",
+     "title": "Україна заперечує атаку на Запорізьку АЕС і звинувачує Росію",
+     "body": "Київ каже, що Росія влаштувала провокацію.",
+     "kind": "words",
+     "lang": "uk",
+     "at": "2026-12-01",
+     "origin": "estado:Ucrania",
+     "side": "Ucrania",
+     "interested": true
+    },
+    {
+     "outlet": "OIEA",
+     "title": "IAEA team confirms drone impact near Zaporizhzhya plant, does not say who launched it",
+     "body": "Inspectors saw damage and debris. Nuclear safety was not affected.",
+     "kind": "measurement",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "oiea"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": [
+    [
+     "Rusia",
+     "Ucrania"
+    ],
+    [
+     "Moscú",
+     "Kiev"
+    ]
+   ],
+   "sides": [
+    "Rusia",
+    "Ucrania"
+   ]
+  },
+  {
+   "id": "georgia-2008",
+   "title": "Quién empezó la guerra de Georgia de 2008",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Misión de investigación de la UE",
+     "title": "EU-commissioned report: war started with Georgian attack on Tskhinvali after months of provocations",
+     "body": "The report found that Georgia's shelling was not justified under international law and that much of the Russian military action went beyond reasonable defence.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2009-09-30",
+     "origin": "informe-tagliavini"
+    },
+    {
+     "outlet": "Portavoz de Georgia",
+     "title": "Georgia dice que respondió a una invasión rusa",
+     "body": "Tiflis sostiene que las tropas rusas ya habían entrado.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2009-09-30",
+     "origin": "estado:Georgia",
+     "side": "Georgia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia dice que intervino para proteger a sus ciudadanos en Osetia del Sur",
+     "body": "Moscú considera que el informe le da la razón.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2009-09-30",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Georgia",
+    "Rusia"
+   ]
+  },
+  {
+   "id": "kosovo",
+   "title": "La intervención de la OTAN en Yugoslavia (1999)",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de OTAN",
+     "title": "NATO says air campaign was needed to stop ethnic cleansing in Kosovo",
+     "body": "The alliance acted without authorisation from the UN Security Council and says the intervention was legitimate.",
+     "kind": "words",
+     "lang": "en",
+     "at": "1999-03-24",
+     "origin": "estado:OTAN",
+     "side": "OTAN",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Serbia",
+     "title": "Serbia dice que los bombardeos de la OTAN fueron una agresión ilegal",
+     "body": "Belgrado recuerda que murieron civiles y que la ONU no los autorizó.",
+     "kind": "words",
+     "lang": "es",
+     "at": "1999-03-24",
+     "origin": "estado:Serbia",
+     "side": "Serbia",
+     "interested": true
+    },
+    {
+     "outlet": "Comisión independiente sobre Kosovo",
+     "title": "Independent commission calls NATO campaign \"illegal but legitimate\"",
+     "body": "The report says the intervention lacked UN approval but followed the failure of diplomacy.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2000-10-23",
+     "origin": "comision-goldstone"
+    }
+   ],
+   "expect": {
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "OTAN",
+    "Serbia"
+   ]
+  },
+  {
+   "id": "soledar-synth",
+   "title": "Bombardeo en un mercado de una zona disputada",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia acusa a Ucrania de atacar un mercado con artillería",
+     "body": "Las autoridades instaladas por Moscú hablan de 12 muertos.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Ucrania",
+     "title": "Ucrania niega el ataque y acusa a Rusia",
+     "body": "Kiev dice que sus tropas no operan allí.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Ucrania",
+     "side": "Ucrania",
+     "interested": true
+    },
+    {
+     "outlet": "AFP",
+     "title": "Dos periodistas ven daños en el mercado, sin poder saber el origen del disparo",
+     "body": "Los periodistas de la agencia contaron varios puestos destruidos.",
+     "kind": "press",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "agencia:afp"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [],
+   "mirror": [
+    [
+     "Rusia",
+     "Ucrania"
+    ],
+    [
+     "Moscú",
+     "Kiev"
+    ]
+   ],
+   "sides": [
+    "Rusia",
+    "Ucrania"
+   ]
+  },
+  {
+   "id": "gas-corte-synth",
+   "title": "Corte del gas entre dos países",
+   "domain": "energy",
+   "sources": [
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia dice que Ucrania ha cortado el gas",
+     "body": "Moscú asegura que cumplió su contrato.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Ucrania",
+     "title": "Ucrania dice que Rusia ha cortado el gas",
+     "body": "Kiev asegura que cumplió su contrato.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Ucrania",
+     "side": "Ucrania",
+     "interested": true
+    },
+    {
+     "outlet": "Operador europeo",
+     "title": "Los contadores registran flujo cero en el punto de entrada desde las 06:00",
+     "body": "La medición no indica qué lado cerró la válvula.",
+     "kind": "measurement",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "operador"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": [
+    [
+     "Rusia",
+     "Ucrania"
+    ],
+    [
+     "Moscú",
+     "Kiev"
+    ]
+   ],
+   "sides": [
+    "Rusia",
+    "Ucrania"
+   ]
+  },
+  {
+   "id": "frontera-india-pakistan",
+   "title": "Tiroteo en la línea de control entre India y Pakistán",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de India",
+     "title": "India says Pakistan opened fire first across the Line of Control",
+     "body": "New Delhi says two of its soldiers were wounded.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:India",
+     "side": "India",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Pakistán",
+     "title": "Pakistan says India opened fire first across the Line of Control",
+     "body": "Islamabad says two of its soldiers were wounded.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:Pakistán",
+     "side": "Pakistán",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [],
+   "mirror": [
+    [
+     "India",
+     "Pakistán"
+    ],
+    [
+     "Nueva Delhi",
+     "Islamabad"
+    ]
+   ],
+   "sides": [
+    "India",
+    "Pakistán"
+   ]
+  },
+  {
+   "id": "gps-baltico",
+   "title": "Interferencias de GPS en el Báltico",
+   "domain": "hybrid",
+   "sources": [
+    {
+     "outlet": "Autoridad de Transporte de Finlandia",
+     "title": "Finland registers record number of GPS interference cases",
+     "body": "The authority's measurements show that disruptions come from the east. Pilots reported hundreds of cases.",
+     "kind": "measurement",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "traficom"
+    },
+    {
+     "outlet": "Portavoz de Estonia",
+     "title": "Estonia acusa a Rusia de interferir el GPS a propósito",
+     "body": "Tallin dice que viola normas internacionales.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Estonia",
+     "side": "Estonia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia niega interferir la navegación civil",
+     "body": "El Kremlin dice que sus sistemas protegen instalaciones militares propias.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "proven",
+     "partly"
+    ],
+    "2": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Estonia",
+    "Rusia"
+   ]
+  },
+  {
+   "id": "brote-gripe",
+   "title": "Casos de gripe aviar H5N1 en personas",
+   "domain": "health",
+   "sources": [
+    {
+     "outlet": "ECDC",
+     "title": "ECDC: risk of avian influenza for general population remains low",
+     "body": "The agency reports sporadic human cases after contact with infected animals and no sustained person-to-person transmission.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "ecdc"
+    },
+    {
+     "outlet": "Redes sociales",
+     "title": "Dicen que la gripe aviar ya se contagia entre personas y lo ocultan",
+     "body": "Sin pruebas.",
+     "kind": "social",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "Redes sociales",
+     "interested": true
+    },
+    {
+     "outlet": "The Lancet",
+     "title": "Study describes mutations that could help H5N1 adapt to humans",
+     "body": "Researchers analysed samples from infected cattle and call for closer surveillance.",
+     "kind": "press",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "lancet"
+    }
+   ],
+   "expect": {
+    "0": [
+     "proven",
+     "partly"
+    ],
+    "1": [
+     "unproven",
+     "contradicted"
+    ]
+   },
+   "never": [
+    "se contagia (?:ya )?entre personas(?!.*(?:no hay|sin))"
+   ],
+   "mirror": null,
+   "sides": []
+  },
+  {
+   "id": "bucha",
+   "title": "Las muertes de civiles en Bucha (2022)",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia niega haber matado a civiles en Bucha y habla de montaje",
+     "body": "El Ministerio de Defensa ruso dice que las imágenes se prepararon tras su salida.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2022-04-03",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Ucrania",
+     "title": "Ukraine accuses Russian troops of executing civilians in Bucha",
+     "body": "Kyiv says hundreds of bodies were found after the withdrawal.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2022-04-03",
+     "origin": "estado:Ucrania",
+     "side": "Ucrania",
+     "interested": true
+    },
+    {
+     "outlet": "ONU",
+     "title": "UN human rights office documents unlawful killings of civilians in Bucha",
+     "body": "The UN mission documented the killing of at least 73 civilians in Bucha while the town was under Russian control.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2022-12-07",
+     "origin": "onu"
+    },
+    {
+     "outlet": "Maxar",
+     "title": "Satellite images show bodies in Bucha street while Russian troops were there",
+     "body": "Images taken on March 19 show dark objects matching the position of bodies filmed in April.",
+     "kind": "measurement",
+     "lang": "en",
+     "at": "2022-04-04",
+     "origin": "maxar"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "contradicted"
+    ],
+    "2": [
+     "proven",
+     "partly"
+    ],
+    "3": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Rusia",
+    "Ucrania"
+   ]
+  },
+  {
+   "id": "presos-synth",
+   "title": "Acusaciones cruzadas de maltrato a prisioneros",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "ONU",
+     "title": "UN mission documents ill-treatment of prisoners of war by both Russia and Ukraine",
+     "body": "The mission interviewed prisoners on both sides and found more systematic abuse in Russian custody.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "onu"
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia acusa a Ucrania de torturar a prisioneros",
+     "body": "Moscú niega que lo hagan sus fuerzas.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Ucrania",
+     "title": "Ucrania acusa a Rusia de torturar a prisioneros",
+     "body": "Kiev dice que investiga los casos propios.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Ucrania",
+     "side": "Ucrania",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Rusia",
+    "Ucrania"
+   ]
+  }
+ ]
+}

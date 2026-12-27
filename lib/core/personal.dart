@@ -9,7 +9,7 @@ import 'track_record.dart';
 /// Servicios de los que depende la vida diaria, y de qué dependen ellos.
 enum LifeService {
   power('Electricidad', 'Batería externa cargada, linterna y radio a pilas, mantas.'),
-  internet('Internet en casa', 'Datos del móvil como respaldo; mapas, documentos y libros descargados.'),
+  internet('Internet en casa', 'Datos del móvil como respaldo; documentos y libros descargados.'),
   mobile('Red móvil', 'Un punto de encuentro acordado de antemano y la malla de Centinela.'),
   payments('Pagos con tarjeta y móvil', 'Efectivo para una o dos semanas, en billetes pequeños.'),
   transport('Transporte público', 'Una ruta alternativa a pie o en bici y un acuerdo con tu trabajo.'),
@@ -66,7 +66,14 @@ enum Dependency {
   variableDebt('Tengo hipoteca o deudas a tipo variable', {ImpactDomain.prices: 1.4, ImpactDomain.jobs: 1.1}, {LifeService.bank}),
   privateJob('Trabajo en una empresa privada o que exporta', {ImpactDomain.jobs: 1.3}, {}),
   familyAbroad('Tengo familia en otro país', {ImpactDomain.security: 1.2, ImpactDomain.migration: 1.1}, {LifeService.mobile, LifeService.internet}),
-  highFloor('Vivo en un piso alto (agua y ascensor con bomba)', {ImpactDomain.infrastructure: 1.2}, {LifeService.water, LifeService.power});
+  highFloor('Vivo en un piso alto (agua y ascensor con bomba)', {ImpactDomain.infrastructure: 1.2}, {LifeService.water, LifeService.power}),
+  house('Vivo en una casa con planta baja, sótano o jardín', {ImpactDomain.infrastructure: 1.1}, {LifeService.water}),
+  pet('Hay mascotas en casa', {}, {}),
+  medicalPower(
+    'Alguien depende de un aparato eléctrico (oxígeno, nevera para medicinas…)',
+    {ImpactDomain.energy: 1.6, ImpactDomain.health: 1.3},
+    {LifeService.power},
+  );
 
   const Dependency(this.label, this.weights, this.services);
   final String label;

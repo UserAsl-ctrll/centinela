@@ -28,6 +28,17 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Que el móvil no se duerma a mitad de una vuelta (diez minutos como mucho). -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- Botón de emergencia. SEND_SMS: es lo único que Android deja mandar solo, sin que
+         la persona tenga que tocar «enviar»; solo sale con la alarma en marcha, a los
+         contactos elegidos en la app. No se piden permisos para leer SMS, la agenda ni
+         llamar. La ubicación va con el servicio en primer plano de tipo «location». -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <!-- Opcional, se pide aparte y con su motivo: sin «Permitir siempre», Android no deja
+         volver a leer la ubicación si el móvil se reinicia con la alarma en marcha
+         (los SMS siguen, con la última posición conocida, hasta que se toque el aviso). -->
+    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.barometer" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
@@ -59,6 +70,8 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- «Emergencia» al mantener pulsado el icono. -->
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
@@ -82,6 +95,70 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Botón de emergencia: en su propio proceso, para que un fallo de la app no lo pare. -->
+        <service
+            android:name=".sos.SosService"
+            android:process=":sos"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="location|specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Alarma de emergencia puesta por la persona: sigue avisando por SMS a sus contactos cuando Android no concede el tipo location (tras reiniciar el móvil)" />
+        </service>
+        <activity
+            android:name=".sos.SosActivity"
+            android:process=":sos"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.centinela.sos"
+            android:excludeFromRecents="true"
+            android:label="Emergencia"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" />
+        <receiver
+            android:name=".sos.SosReceiver"
+            android:process=":sos"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+        <receiver
+            android:name=".sos.SosWidget"
+            android:process=":sos"
+            android:exported="false"
+            android:label="Emergencia">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/sos_widget" />
+        </receiver>
+        <receiver
+            android:name=".sos.SosWidgetWide"
+            android:process=":sos"
+            android:exported="false"
+            android:label="Emergencia, ancho">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/sos_widget_wide" />
+        </receiver>
+        <service
+            android:name=".sos.SosTile"
+            android:process=":sos"
+            android:exported="true"
+            android:icon="@drawable/ic_sos"
+            android:label="Emergencia"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <!-- Para que «Emergencia» se marque mientras la alarma está en marcha. -->
+            <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true" />
+        </service>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
@@ -97,6 +174,13 @@
         <intent>
             <action android:name="android.intent.action.DIAL"/>
             <data android:scheme="tel"/>
+        </intent>
+        <!-- Botón de emergencia: saber si WhatsApp está instalado, y la app de SMS y la agenda. -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="smsto"/>
         </intent>
         <!-- «Escuchar el parte»: la voz del móvil. -->
         <intent>

@@ -147,6 +147,23 @@ class SituationOutlook {
   final String basis;
 }
 
+/// Algo concreto que ha pasado dentro de una situación: un suceso contado por
+/// varios, no el nombre del tema.
+class SituationEvent {
+  const SituationEvent({required this.title, required this.at, required this.evidence, this.origins = 1, this.lang = 'es'});
+
+  /// En español si se ha traducido; si no, como lo publicó su fuente.
+  final String title;
+  final DateTime at;
+
+  /// Ids de sus pruebas.
+  final List<String> evidence;
+
+  /// Orígenes independientes que lo cuentan.
+  final int origins;
+  final String lang;
+}
+
 class Situation {
   const Situation({
     required this.id,
@@ -176,6 +193,7 @@ class Situation {
     this.version = 1,
     this.validUntil,
     this.closed = false,
+    this.events = const [],
   });
 
   /// Estable mientras la situación siga viva.
@@ -224,6 +242,9 @@ class Situation {
   final int version;
   final DateTime? validUntil;
   final bool closed;
+
+  /// Lo que ha pasado en las últimas horas, de lo más contado a lo menos.
+  final List<SituationEvent> events;
 
   Set<String> get origins => {for (final e in evidence) if (!e.against && !e.interested) e.origin};
   Set<EvidenceKind> get kinds => {for (final e in evidence) if (!e.against) e.kind};

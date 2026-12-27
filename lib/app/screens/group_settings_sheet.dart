@@ -121,8 +121,8 @@ class _GroupSettingsSheetState extends State<GroupSettingsSheet> {
             ),
             Text(
               _share
-                  ? 'Tu grupo te ve en el mapa (cada 10 min, o al moverte 25 m). Sin cobertura: va por la malla.'
-                  : 'Solo se envía con un SOS. Actívalo para que tu grupo te vea en el mapa.',
+                  ? 'Tu grupo sabe dónde estás (cada 10 min, o al moverte 25 m). Sin cobertura: va por la malla.'
+                  : 'Solo se envía con un SOS. Actívalo para que tu grupo sepa dónde estás.',
               style: Txt.bodySoft,
             ),
             const SizedBox(height: 20),

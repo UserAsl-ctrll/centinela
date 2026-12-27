@@ -4,11 +4,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/imagery.dart';
 import '../keys/keys_screen.dart';
-import '../map/tile_map.dart';
+import '../sat/sat_photo.dart';
 import '../sat/sat_service.dart';
 import '../ui/tokens.dart';
 import 'world_home.dart' show openSource;
-import 'world_map_screen.dart';
 
 /// "Ver desde el satélite": el sitio en el mosaico sin nubes (10 m), qué ha
 /// cambiado SIN CUENTA (Sentinel-2 en color, vegetación y quemado; radar
@@ -216,15 +215,13 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
     return '$what · ${_when(s)}${extra.isEmpty ? '' : ' · $extra'}';
   }
 
-  Widget _sceneMap(SatScene s) => TileMap(
+  SatPhoto _scene(SatScene s) => SatPhoto(
     base: EoxCloudless.current,
     overlay: PlanetaryComputer.of(s, _view),
     lat: widget.lat,
     lon: widget.lon,
-    zoom: 13,
-    interactive: false,
-    showAttribution: false,
-    pin: (widget.lat, widget.lon),
+    showCredit: false,
+    pin: true,
   );
 
   Widget _viewChips() => Wrap(
@@ -315,8 +312,8 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
             _frame(
               BeforeAfter(
                 key: ValueKey('ba-${_view.name}-${p.before!.id}-${p.after!.id}'),
-                before: _sceneMap(p.before!),
-                after: _sceneMap(p.after!),
+                before: _scene(p.before!),
+                after: _scene(p.after!),
                 beforeLabel: 'Antes · ${_d(p.before!.day)}',
                 afterLabel: '${p.window.recent ? 'Ahora' : 'Después'} · ${_d(p.after!.day)}',
               ),
@@ -341,7 +338,7 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (only != null) ...[
-            _frame(_sceneMap(only), height: 260),
+            _frame(_scene(only), height: 260),
             const SizedBox(height: 4),
             Text(_label(only == p.after ? (p.window.recent ? 'Ahora' : 'Después') : 'Antes', only), style: Txt.caption.copyWith(fontSize: 10)),
             _legend(),
@@ -468,31 +465,19 @@ class _SatelliteSheetState extends State<SatelliteSheet> {
             'no tanques ni tropas (eso es satélite de pago).',
           ),
           _section('El sitio · mosaico sin nubes 2025 · 10 m'),
-          // Dentro de la hoja no se arrastra (se movería el mapa en vez de la
-          // hoja): un toque abre el mapa del mundo en este punto.
-          GestureDetector(
-            onTap: () => WorldMapScreen.open(context, lat: w.lat, lon: w.lon, zoom: 12, now: w.now),
-            child: _frame(
-              TileMap(
-                base: EoxCloudless.current,
-                lat: w.lat,
-                lon: w.lon,
-                zoom: 13,
-                pin: (w.lat, w.lon),
-                maxZoom: 15,
-                interactive: false,
+          Semantics(
+            button: true,
+            label: 'Ver la foto en grande',
+            child: GestureDetector(
+              onTap: () => SatPhotoScreen.open(
+                context,
+                title: w.name,
+                photo: SatPhoto(base: EoxCloudless.current, lat: w.lat, lon: w.lon, zoom: 14, pin: true),
               ),
-              height: 240,
+              child: _frame(SatPhoto(base: EoxCloudless.current, lat: w.lat, lon: w.lon, pin: true), height: 240),
             ),
           ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: () => WorldMapScreen.open(context, lat: w.lat, lon: w.lon, zoom: 12, now: w.now),
-              icon: const Icon(Icons.map_outlined, size: 18),
-              label: const Text('Abrir en el mapa del mundo'),
-            ),
-          ),
+          Text('Toca la foto para verla en grande.', style: Txt.caption.copyWith(fontSize: 10)),
           _section('Qué ha cambiado · sin cuenta'),
           _change(),
           _section('Vista amplia · 200 km'),

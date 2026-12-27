@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/alert_prefs.dart';
+import '../../core/brain.dart';
 import '../../core/countries.dart';
 import '../../core/events.dart';
 import '../../core/module_host.dart';
@@ -9,16 +10,18 @@ import '../../core/situation.dart';
 import '../battery_row.dart';
 import '../keys/keys_screen.dart';
 import '../translate/languages_screen.dart';
+import '../ui/appearance.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'ai_sheet.dart';
+import 'brain_card.dart';
 import 'family_plan_sheet.dart';
-import 'health_screen.dart';
 import 'modules_screen.dart';
 import 'situation_widgets.dart';
 import 'world_personal.dart' show PersonalSheet;
 
-/// Ajustes rápidos: lo que cambia lo que ves y lo que suena. El resto de
-/// ajustes, a un toque desde aquí.
+/// Ajustes: la inteligencia, lo que ves y lo que suena. Lo técnico (modelos,
+/// claves, módulos), al final, en Avanzado.
 class QuickSettingsScreen extends StatelessWidget {
   const QuickSettingsScreen({super.key, required this.host, this.now = DateTime.now});
   final ModuleHost host;
@@ -35,7 +38,7 @@ class QuickSettingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: Ui.bg,
-    appBar: AppBar(title: const Text('Ajustes rápidos'), backgroundColor: Ui.bg),
+    appBar: AppBar(title: const Text('Ajustes'), backgroundColor: Ui.bg),
     body: ListenableBuilder(
       listenable: host.blackboard,
       builder: (context, _) {
@@ -49,6 +52,15 @@ class QuickSettingsScreen extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
           children: [
+            BrainCard(board: b, bus: host.bus, now: now),
+            if (BrainText.on(b.latest<BrainState>()?.phase))
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => host.bus.publish(BrainActivate(source: 'ui', at: now(), on: false)),
+                  child: const Text('Apagar la inteligencia'),
+                ),
+              ),
             _section('Dónde vives', [
               Text(Countries.byCode(home)?.name ?? home, style: Txt.title.copyWith(fontSize: 19)),
               const SizedBox(height: 4),
@@ -111,35 +123,41 @@ class QuickSettingsScreen extends StatelessWidget {
             ]),
             const SizedBox(height: Ui.gap),
             const SurfaceCard(child: BatteryRow()),
+            if (AppearanceScope.maybeOf(context) != null)
+              _section('Tema', const [FittedBox(fit: BoxFit.scaleDown, child: AppearanceToggle())]),
             const SizedBox(height: Ui.gap),
-            SurfaceCard(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Column(
-                children: [
-                  LinkRow(
-                    icon: Icons.family_restroom_rounded,
-                    title: 'Plan familiar',
-                    onTap: () => FamilyPlanSheet.show(context, b, host.bus, now, mesh: b.latest<MeshIdentity>() != null),
-                  ),
-                  LinkRow(
-                    icon: Icons.monitor_heart_outlined,
-                    title: 'Salud de Centinela',
-                    onTap: () => HealthScreen.open(context, host, now: now),
-                  ),
-                  LinkRow(
-                    icon: Icons.translate_rounded,
-                    title: 'Idiomas y traducción',
-                    onTap: () => LanguagesScreen.open(context, board: b, bus: host.bus, now: now),
-                  ),
-                  LinkRow(icon: Icons.key_outlined, title: 'Fuentes y claves', onTap: () => KeysScreen.open(context)),
-                  LinkRow(icon: Icons.dark_mode_outlined, title: 'Tema y módulos', onTap: () => ModulesScreen.open(context, host)),
-                ],
+            _links([
+              LinkRow(
+                icon: Icons.family_restroom_rounded,
+                title: 'Plan familiar',
+                onTap: () => FamilyPlanSheet.show(context, b, host.bus, now, mesh: b.latest<MeshIdentity>() != null),
               ),
-            ),
+              LinkRow(
+                icon: Icons.translate_rounded,
+                title: 'Idiomas y traducción',
+                onTap: () => LanguagesScreen.open(context, board: b, bus: host.bus, now: now),
+              ),
+            ]),
+            const BlockTitle('Avanzado'),
+            _links([
+              LinkRow(
+                icon: Icons.memory_rounded,
+                title: 'Modelos de la inteligencia',
+                detail: 'Los elige sola según tu móvil. Aquí se ven y se cambian.',
+                onTap: () => AiSheet.show(context, b, host.bus, now),
+              ),
+              LinkRow(icon: Icons.key_outlined, title: 'Fuentes y claves', onTap: () => KeysScreen.open(context)),
+              LinkRow(icon: Icons.extension_outlined, title: 'Módulos', onTap: () => ModulesScreen.open(context, host)),
+            ]),
           ],
         );
       },
     ),
+  );
+
+  static Widget _links(List<Widget> rows) => SurfaceCard(
+    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+    child: Column(children: rows),
   );
 
   static Widget _section(String title, List<Widget> children) => Column(

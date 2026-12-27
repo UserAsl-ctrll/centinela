@@ -1,8 +1,10 @@
+import 'package:centinela/core/news.dart';
 import 'package:centinela/core/origins.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/situation_signals.dart';
 import 'package:centinela/core/situations.dart';
 import 'package:centinela/core/strategic_filter.dart';
+import 'package:centinela/core/watch.dart' show Bloc;
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
@@ -55,6 +57,46 @@ void main() {
     // ignore: avoid_print
     print('2.000 titulares: ${sw.elapsedMilliseconds} ms');
     expect(kept, 1500);
+    expect(sw.elapsedMilliseconds, lessThan(300));
+  });
+
+  test('5.000 titulares se agrupan sin trabar el móvil', () {
+    final now = DateTime.utc(2026, 12, 23, 12);
+    const who = ['Russia', 'Iran', 'China', 'Israel', 'Ukraine', 'NATO', 'Turkey', 'India'];
+    const what = ['sanctions', 'missile', 'cable', 'election', 'drought', 'strike', 'talks', 'outbreak', 'pipeline', 'summit'];
+    final refs = [
+      for (var i = 0; i < 5000; i++)
+        NewsRef(
+          id: 'r$i',
+          outlet: 'm${i % 300}',
+          title: '${who[i % 8]} ${what[(i ~/ 8) % 10]} report number$i near place${i % 700} district${i % 90}',
+          at: now.subtract(Duration(seconds: 30 * i)),
+          bloc: Bloc.values[i % 12],
+        ),
+    ];
+    NewsDesk.cluster(refs.take(200).toList());
+    final sw = Stopwatch()..start();
+    final g = NewsDesk.cluster(refs);
+    sw.stop();
+    // ignore: avoid_print
+    print('5.000 titulares agrupados: ${sw.elapsedMilliseconds} ms, ${g.length} sucesos');
+    expect(g.fold(0, (n, x) => n + x.length), 5000);
+    expect(sw.elapsedMilliseconds, lessThan(1500));
+  });
+
+  test('3.000 titulares distintos por el filtro en menos de 300 ms', () {
+    const base = [
+      'Russian drone crosses into Estonian airspace near Narva',
+      'Huelga general paraliza los puertos de Amberes',
+      'Late goal wins the cup for the home side',
+    ];
+    final titles = [for (var i = 0; i < 3000; i++) '${base[i % 3]} caso $i'];
+    final sw = Stopwatch()..start();
+    final kept = titles.where((t) => StrategicFilter.judge(t).kept).length;
+    sw.stop();
+    // ignore: avoid_print
+    print('3.000 titulares por el filtro: ${sw.elapsedMilliseconds} ms');
+    expect(kept, 2000);
     expect(sw.elapsedMilliseconds, lessThan(300));
   });
 }

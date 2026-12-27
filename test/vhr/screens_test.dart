@@ -3,8 +3,8 @@ import 'dart:typed_data';
 
 import 'package:centinela/app/imint/client_pdf.dart';
 import 'package:centinela/app/imint/client_report.dart';
-import 'package:centinela/app/map/tile_cache.dart';
-import 'package:centinela/app/map/tile_map.dart';
+import 'package:centinela/app/sat/photo_tiles.dart';
+import 'package:centinela/app/sat/sat_photo.dart';
 import 'package:centinela/app/screens/imint_reports.dart';
 import 'package:centinela/app/screens/imint_zones.dart';
 import 'package:centinela/app/screens/intel_hub.dart';
@@ -148,7 +148,7 @@ void main() {
       await tester.tap(find.byKey(const ValueKey('vhr-box:f1')));
       await tester.pumpAndSettle();
       expect(find.text('Revisar recuadro'), findsOneWidget);
-      expect(find.textContaining('Propuesto por gemini-3.8-flash'), findsOneWidget);
+      expect(find.textContaining('Propuesto por la IA'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('vhr-cls:helicopter')));
       await tester.pump();
       await tester.tap(find.text('posible señuelo'));
@@ -438,33 +438,24 @@ void main() {
       expect((added.site.lat, added.site.lon, added.site.halfKm), (57.35, 28.36, 2.0));
     });
 
-    testWidgets('el mapa del vigía: pulsación larga o «Vigilar aquí» abren la hoja con el punto y la zona', (tester) async {
+    testWidgets('el vigía sin mapa: al escribir las coordenadas propone la zona y el lado más cercanos', (tester) async {
       tall(tester, 3200);
-      noTiles();
       final r = await rig(tester, imint: demoImint());
       await tester.pumpWidget(app(ImintScreen(board: r.board, bus: r.bus, now: () => now)));
       await tester.pump();
       expect(find.text('Zonas activas · 2'), findsOneWidget);
       expect(find.byKey(const ValueKey('imint-reports')), findsOneWidget);
 
-      // En una esquina, lejos de las marcas (que tienen su propio aviso al mantener).
-      await tester.longPressAt(tester.getTopLeft(find.byType(TileMap)) + const Offset(24, 24));
-      await tester.pumpAndSettle();
-      expect(find.text('Vigilar un sitio propio'), findsOneWidget);
-      final coords = tester.widget<TextField>(find.byKey(const ValueKey('user-site-coords'))).controller!.text;
-      expect(imintParseCoords(coords), isNotNull);
-      expect(
-        tester.widgetList<ChoiceChip>(
-          find.descendant(of: find.byType(BottomSheet), matching: find.byWidgetPredicate((w) => w is ChoiceChip && w.selected)),
-        ),
-        hasLength(3),
-        reason: 'zona y lado del sitio más cercano, y el tipo',
-      );
-      await tester.tapAt(const Offset(10, 10));
-      await tester.pumpAndSettle();
-
       await tapKey(tester, 'imint-here', settle: true);
       expect(find.text('Vigilar un sitio propio'), findsOneWidget);
+      Finder chosen() => find.descendant(
+        of: find.byType(BottomSheet),
+        matching: find.byWidgetPredicate((w) => w is ChoiceChip && w.selected),
+      );
+      expect(chosen(), findsOneWidget, reason: 'sin coordenadas, solo el tipo');
+      await tester.enterText(find.byKey(const ValueKey('user-site-coords')), '60.98, 29.05');
+      await tester.pump();
+      expect(chosen(), findsNWidgets(3), reason: 'zona y lado del sitio más cercano, y el tipo');
       expect(imintParseCoords('60.98, 29.05'), (60.98, 29.05));
       expect(imintParseCoords('60,98 29,05'), (60.98, 29.05));
       expect(imintParseCoords('100, 29'), isNull);

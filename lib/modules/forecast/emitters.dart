@@ -1,4 +1,5 @@
 import '../../core/base_rates.dart';
+import '../../core/brain.dart';
 import '../../core/countries.dart';
 import '../../core/events.dart';
 import '../../core/forecast.dart';
@@ -91,6 +92,21 @@ abstract final class Emitters {
               rule: const ResolutionRule(kind: ResolutionKind.manual),
               emitter: 'situation',
             );
+    }
+    return out.values.toList();
+  }
+
+  /// De las amenazas con una frecuencia comprobada. Si la misma pregunta ya
+  /// está abierta por una situación, no se apuesta dos veces.
+  static List<RegisterForecast> threats(ThreatBoard b, DateTime now, WorldSnapshot? w, bool Function(String series) hasOpen) {
+    final out = <String, RegisterForecast>{};
+    for (final t in b.threats) {
+      final o = t.outlook;
+      if (o == null || !o.forecastId.startsWith('amenaza:')) continue;
+      final r = BaseRates.byId(o.forecastId.substring('amenaza:'.length));
+      if (r == null || out.containsKey(r.id) || hasOpen(o.forecastId) || hasOpen('sit:${r.id}')) continue;
+      if (r.rule.kind == ResolutionKind.newItem && (w == null || !_alive(w, r.rule.feed))) continue;
+      out[r.id] = _ofRate(r, now, w, days: r.days, series: o.forecastId, emitter: 'threats', p: o.p, base: o.baseRate);
     }
     return out.values.toList();
   }

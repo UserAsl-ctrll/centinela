@@ -88,9 +88,11 @@ void main() {
     await host.dispose();
   });
 
-  test('en la app, el mostrador arranca el primero y el segundo plano el último', () {
+  test('en la app, el mostrador arranca antes que nadie que diga algo y el segundo plano el último', () {
     final ids = [for (final m in buildModules()) m.id];
-    expect(ids.first, 'desk');
+    // La copia va delante porque escribe lo recuperado antes de que los demás
+    // lean lo suyo; no publica nada que el mostrador tenga que oír.
+    expect(ids.take(2), ['backup', 'desk']);
     expect(ids.last, 'background');
   });
 }

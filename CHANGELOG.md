@@ -3,6 +3,25 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.65.0: de un vistazo, con inteligencia propia y botón de emergencia (27-12-2026)
+
+- **Portada nueva:** qué ha pasado, qué amenazas hay y qué te recomiendo. Todo en la primera
+  pantalla. Cuatro pestañas: Hoy, Amenazas, Supervivencia y Más.
+- **391 medios comprobados**, además de los recolectores que ya había: militares, sanitarios,
+  ciber, energía, comunicados de países y de empresas, de EE. UU., Europa, Rusia, China, India,
+  mundo árabe, Irán, Turquía, África, Asia y América Latina. Tope de datos: 36 MB al día con wifi.
+- **Inteligencia con un botón.** En móviles de 8 GB analiza cada situación dentro del móvil; en
+  los demás instala la parte ligera y el análisis sale de reglas, y se dice.
+- **Cada versión por separado**, con lo que gana cada parte y un sello: probado, en parte, sin
+  probar o desmentido. El sello lo ponen las pruebas, no el nombre de quien habla.
+- **Amenazas que vienen:** 54 puntos débiles conocidos de Bélgica y Europa que se despiertan
+  cuando algo que la app mide apunta a ellos.
+- **218 consejos concretos**, según tu casa y lo cerca que esté.
+- **Copia de seguridad diaria** en Descargas/Centinela, con pronósticos, contactos y ajustes.
+- **Botón de emergencia y widget:** SMS automático con tu ubicación, que se mantiene activa hasta
+  que lo paras; WhatsApp preparado y el teléfono abierto con el número del país.
+- **Fuera los mapas.** Se quedan la brújula, volver al camino y las fotos de satélite.
+
 ## v0.64.0: situaciones, un solo mostrador y pronósticos con nota (23-12-2026)
 
 - **Hoy cambia de pregunta:** «¿Tengo que hacer algo?». Enseña situaciones

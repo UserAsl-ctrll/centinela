@@ -1,8 +1,6 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:centinela/app/map/nearby_help.dart';
-import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/screens/emergency_card.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/blackboard.dart';
@@ -151,42 +149,16 @@ void main() {
     });
   });
 
-  group('lo más cercano', () {
-    final pack = WorldMap.parse(File('test/fixtures/cabo_de_gata.cwp').readAsBytesSync());
-
-    test('el paquete trae hospitales y farmacias con su posición dentro de la zona', () {
-      final points = pack.emergencyPoints;
-      expect(points.where((p) => p.kind == MapKind.pharmacy), isNotEmpty);
-      expect(points.where((p) => p.kind == MapKind.hospital), isNotEmpty);
-      final info = pack.info!;
-      for (final p in points) {
-        expect(info.covers(p.point), isTrue, reason: p.name);
-      }
-    });
-
-    test('uno por tipo, el hospital primero, con distancia y rumbo', () {
-      const sanJose = GeoPoint(36.765, -2.105);
-      final help = NearbyHelp.nearest([pack], sanJose);
-      expect(help.first.point.kind, MapKind.hospital);
-      expect(help.map((h) => h.point.kind).toSet().length, help.length);
-      for (final h in help) {
-        expect(h.distanceM, lessThan(NearbyHelp.maxKm * 1000));
-        expect(h.where, matches(RegExp(r'^[\d,]+ k?m al (N|NE|E|SE|S|SO|O|NO)$')));
-      }
-      expect(NearbyHelp.nearest([pack], const GeoPoint(40.4, -3.7)), isEmpty); // Madrid: fuera de alcance
-    });
-  });
-
   group('tarjeta', () {
     setUp(() => Ui.use(Palette.light));
 
-    Future<List<String>> pump(WidgetTester tester, EmergencyInfo? info, {List<NearbyHelp> help = const []}) async {
+    Future<List<String>> pump(WidgetTester tester, EmergencyInfo? info) async {
       final calls = <String>[];
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
             body: SingleChildScrollView(
-              child: EmergencyCard(info: info, help: help, hasFix: true, onCall: calls.add),
+              child: EmergencyCard(info: info, onCall: calls.add),
             ),
           ),
         ),
@@ -202,7 +174,6 @@ void main() {
       await tester.tap(find.text('Llamar al 119'));
       await tester.tap(find.text('Policía 110'));
       expect(calls, ['119', '110']);
-      expect(find.textContaining('Descarga el mapa de tu zona'), findsOneWidget);
     });
 
     testWidgets('sin país conocido ofrece el 112', (tester) async {

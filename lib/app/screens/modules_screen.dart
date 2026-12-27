@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/module.dart';
 import '../../core/module_host.dart';
-import '../ui/appearance.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 
@@ -16,7 +15,7 @@ class ModulesScreen extends StatelessWidget {
   /// Con valor, la pantalla va encima de las pestañas y muestra «Volver».
   final VoidCallback? onBack;
 
-  /// Ajustes: el tema y qué módulos trabajan. Se abre desde la cabecera del Panel.
+  /// Qué módulos trabajan. Se abre desde Ajustes, Avanzado.
   static Future<void> open(BuildContext context, ModuleHost host) => Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (ctx) => Scaffold(
@@ -33,7 +32,7 @@ class ModulesScreen extends StatelessWidget {
         child: ValueListenableBuilder(
           valueListenable: host.status,
           builder: (context, status, _) => ListView(
-            padding: EdgeInsets.fromLTRB(16, 8, 16, onBack == null ? Ui.navClearance : 32),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
             children: [
               if (onBack case final back?) ...[
                 Row(children: [RoundOutlineButton(icon: Icons.arrow_back_rounded, tooltip: 'Volver', onPressed: back)]),
@@ -44,23 +43,12 @@ class ModulesScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Ajustes', style: Txt.headline),
+                    Text('Módulos', style: Txt.headline),
                     const SizedBox(height: 4),
                     Text(
-                      'El tema y los módulos. Cada módulo trabaja solo; se ayudan enviándose señales (líneas rojas).',
+                      'Cada módulo trabaja solo; se ayudan enviándose señales (líneas rojas).',
                       style: Txt.bodySoft,
                     ),
-                    if (_hasAppearance(context)) ...[
-                      const SizedBox(height: 14),
-                      Row(
-                        children: [
-                          Icon(Icons.dark_mode_outlined, size: 18, color: Ui.inkSoft),
-                          const SizedBox(width: 8),
-                          Expanded(child: Text('Tema', style: Txt.label)),
-                          const AppearanceToggle(),
-                        ],
-                      ),
-                    ],
                   ],
                 ),
               ),
@@ -79,9 +67,6 @@ class ModulesScreen extends StatelessWidget {
       ),
     );
   }
-
-  /// En tests que montan la pantalla sin AppearanceScope no se muestra el selector.
-  static bool _hasAppearance(BuildContext context) => AppearanceScope.maybeOf(context) != null;
 
   void _details(BuildContext context, SurvivalModule m, ModuleStatus? s) {
     final look = ModuleLook.of(m.id);
@@ -136,7 +121,7 @@ class ModuleLook {
   // Columna derecha: navegación arriba, Inteligencia y lo que sale de ella.
   static Map<String, ModuleLook> get _known => {
     'compass': ModuleLook(Icons.explore_outlined, Color(0xFF8E6CEF), Colors.white, col: 0, row: 0),
-    'navigation': ModuleLook(Icons.map_outlined, Color(0xFFF5A524), Ui.onAccent, col: 1, row: 0),
+    'navigation': ModuleLook(Icons.near_me_outlined, Color(0xFFF5A524), Ui.onAccent, col: 1, row: 0),
     'environment': ModuleLook(Icons.cloud_outlined, Ui.cobalt, Colors.white, col: 0, row: 1),
     'energy': ModuleLook(Icons.battery_charging_full_rounded, Ui.lime, Ui.onAccent, col: 0, row: 2),
     'intel': ModuleLook(Icons.psychology_outlined, Ui.magenta, Colors.white, col: 1, row: 2),

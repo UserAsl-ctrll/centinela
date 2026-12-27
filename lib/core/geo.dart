@@ -67,22 +67,4 @@ abstract final class Geo {
 
   /// Minutos andando hasta un punto a [distanceM] en línea recta.
   static int walkMinutes(double distanceM) => (distanceM * pathFactor / (walkKmh * 1000 / 60)).round();
-
-  /// Web Mercator normalizado: x e y en 0..1 (y = 0 arriba, en el norte).
-  static const maxLat = 85.05112878;
-  static (double, double) toMercator(GeoPoint p) {
-    final lat = p.lat.clamp(-maxLat, maxLat);
-    final s = sin(_rad(lat));
-    return ((p.lon + 180) / 360, 0.5 - log((1 + s) / (1 - s)) / (4 * pi));
-  }
-
-  static GeoPoint fromMercator(double x, double y) {
-    final lat = atan(_sinh(pi * (1 - 2 * y))) * 180 / pi;
-    return GeoPoint(lat, x * 360 - 180);
-  }
-
-  static double _sinh(double v) => (exp(v) - exp(-v)) / 2;
-
-  /// Metros por unidad de Mercator a una latitud dada.
-  static double metersPerUnit(double lat) => 2 * pi * earthRadiusM * cos(_rad(lat));
 }

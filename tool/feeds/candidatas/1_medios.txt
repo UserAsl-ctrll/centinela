@@ -1,0 +1,413 @@
+# Candidatas: lo que la sonda comprueba. Una línea «@» fija los valores por
+# defecto de las que siguen; cada fuente es id|nombre|feeds|web|cambios.
+# «-» en feeds: la sonda busca el que anuncia la web o los sitios de siempre.
+# ── Generales: Europa ─────────────────────────────────────────────
+@ bloc=euNato lang=es type=media layers=political,social rel=b lvl=normal cc=ES
+bbc-mundo|BBC Mundo|https://feeds.bbci.co.uk/mundo/rss.xml|https://www.bbc.com/mundo|cc=GB owner=bbc stake=GB
+dw-es|DW Español|https://rss.dw.com/xml/rss-sp-all|https://www.dw.com/es|cc=DE owner=dw stake=DE lvl=critical
+f24-es|France 24 Español|https://www.france24.com/es/rss|https://www.france24.com/es|cc=FR owner=france-medias stake=FR
+euronews-es|Euronews Español|https://es.euronews.com/rss|https://es.euronews.com|cc=FR owner=euronews lvl=critical
+elpais|El País|https://feeds.elpais.com/mrss-s/pages/ep/site/elpais.com/section/internacional/portada|https://elpais.com|owner=prisa lvl=critical
+abc|ABC|https://www.abc.es/rss/2.0/internacional/|https://www.abc.es|owner=vocento
+elmundo|El Mundo|https://e00-elmundo.uecdn.es/elmundo/rss/internacional.xml|https://www.elmundo.es|
+lavanguardia|La Vanguardia|https://www.lavanguardia.com/rss/internacional.xml|https://www.lavanguardia.com|
+rtve|RTVE|https://api2.rtve.es/rss/temas_mundo.xml https://api2.rtve.es/rss/temas_noticias.xml|https://www.rtve.es/noticias/|stake=ES
+elconfidencial|El Confidencial|https://rss.elconfidencial.com/mundo/|https://www.elconfidencial.com|
+eldiario|elDiario.es|https://www.eldiario.es/rss/internacional/|https://www.eldiario.es|
+efe|Agencia EFE|-|https://efe.com|type=agency stake=ES owner=efe
+europapress|Europa Press|https://www.europapress.es/rss/rss.aspx?ch=00069|https://www.europapress.es|type=agency
+descifrando|Descifrando la Guerra|-|https://www.descifrandolaguerra.es|layers=military,political lvl=slow rel=c
+infodefensa|Infodefensa|-|https://www.infodefensa.com|layers=military
+defensacom|Defensa.com|-|https://www.defensa.com|layers=military
+galaxiamilitar|Galaxia Militar|-|https://galaxiamilitar.es|layers=military rel=c
+@ bloc=euNato lang=en type=media layers=political,social rel=b lvl=normal cc=BE
+brussels-times|The Brussels Times|https://www.brusselstimes.com/google-news-sitemap.xml|https://www.brusselstimes.com|lvl=critical
+vrt|VRT NWS|https://www.vrt.be/vrtnws/nl.rss.headlines.xml https://www.vrt.be/vrtnws/nl.rss.articles.xml|https://www.vrt.be/vrtnws/nl|lang=nl lvl=critical stake=BE
+vrt-en|VRT NWS (inglés)|https://www.vrt.be/vrtnws/en.rss.articles.xml|https://www.vrt.be/vrtnws/en|owner=vrt stake=BE
+rtbf|RTBF|https://rss.rtbf.be/article/rss/highlight_rtbf_info.xml|https://www.rtbf.be|lang=fr lvl=critical stake=BE
+nieuwsblad|Het Nieuwsblad|https://www.nieuwsblad.be/rss/section/55178e67-15a8-4ddd-a3d8-bfe5708f8932|https://www.nieuwsblad.be|lang=nl owner=mediahuis
+standaard|De Standaard|https://www.standaard.be/rss/section/1f2838d4-99ea-49f0-9102-138784c7ea7c|https://www.standaard.be|lang=nl owner=mediahuis
+hln|HLN|https://www.hln.be/home/rss.xml https://www.hln.be/buitenland/rss.xml|https://www.hln.be|lang=nl owner=dpg
+demorgen|De Morgen|https://www.demorgen.be/in-het-nieuws/rss.xml https://www.demorgen.be/nieuws/rss.xml|https://www.demorgen.be|lang=nl owner=dpg
+lesoir|Le Soir|https://www.lesoir.be/rss2/2/cible_principale https://www.lesoir.be/rss/81853/cible_principale_gratuit|https://www.lesoir.be|lang=fr owner=rossel
+lalibre|La Libre|https://www.lalibre.be/arc/outboundfeeds/rss/?outputType=xml|https://www.lalibre.be|lang=fr owner=ipm
+dhnet|La DH|https://www.dhnet.be/arc/outboundfeeds/rss/?outputType=xml|https://www.dhnet.be|lang=fr owner=ipm rel=c lvl=slow
+lecho|L'Echo|https://www.lecho.be/rss/top_stories.xml|https://www.lecho.be|lang=fr layers=economic owner=mediafin
+detijd|De Tijd|https://www.tijd.be/rss/top_stories.xml|https://www.tijd.be|lang=nl layers=economic owner=mediafin
+bruzz|BRUZZ|-|https://www.bruzz.be|lang=nl layers=social
+belganews|Belga News Agency|-|https://www.belganewsagency.eu|type=agency owner=belga
+bx1|BX1|-|https://bx1.be|lang=fr layers=social
+7sur7|7sur7|https://www.7sur7.be/home/rss.xml|https://www.7sur7.be|lang=fr owner=dpg rel=c lvl=slow
+@ bloc=euNato lang=en type=media layers=political,social rel=b lvl=normal cc=GB
+bbc|BBC News|https://feeds.bbci.co.uk/news/world/rss.xml|https://www.bbc.com/news|owner=bbc stake=GB lvl=critical
+bbc-europe|BBC News Europa|https://feeds.bbci.co.uk/news/world/europe/rss.xml|https://www.bbc.com/news/world/europe|owner=bbc stake=GB
+guardian|The Guardian|https://www.theguardian.com/world/rss|https://www.theguardian.com|lvl=critical
+sky|Sky News|https://feeds.skynews.com/feeds/rss/world.xml|https://news.sky.com|lvl=critical
+telegraph|The Telegraph|https://www.telegraph.co.uk/news/rss.xml https://www.telegraph.co.uk/rss.xml|https://www.telegraph.co.uk|
+independent|The Independent|https://www.independent.co.uk/news/world/rss|https://www.independent.co.uk|
+ft|Financial Times|https://www.ft.com/world?format=rss|https://www.ft.com|layers=economic,political
+economist|The Economist|https://www.economist.com/international/rss.xml https://www.economist.com/latest/rss.xml|https://www.economist.com|layers=economic,political lvl=slow
+irishtimes|The Irish Times|https://www.irishtimes.com/arc/outboundfeeds/feed-irish-news/?from=0&size=20|https://www.irishtimes.com|cc=IE
+rte|RTÉ|https://www.rte.ie/feeds/rss/?index=/news/|https://www.rte.ie/news/|cc=IE stake=IE
+middleeasteye|Middle East Eye|-|https://www.middleeasteye.net|bloc=arab rel=c
+@ bloc=euNato lang=en type=media layers=political,social rel=b lvl=normal cc=BE
+politico-eu|Politico Europe|-|https://www.politico.eu|owner=springer lvl=critical
+euronews|Euronews|https://www.euronews.com/rss|https://www.euronews.com|owner=euronews cc=FR
+euobserver|EUobserver|-|https://euobserver.com|
+euractiv|Euractiv|-|https://www.euractiv.com|owner=mediahuis
+bneintellinews|bne IntelliNews|https://www.intellinews.com/feed?type=rss|https://www.intellinews.com|layers=economic,political cc=DE
+balkaninsight|Balkan Insight|-|https://balkaninsight.com|cc=RS
+notesfrompoland|Notes from Poland|-|https://notesfrompoland.com|cc=PL
+theloc-de|The Local Alemania|https://feeds.thelocal.com/rss/de|https://www.thelocal.de|cc=DE lvl=slow owner=thelocal
+theloc-se|The Local Suecia|https://feeds.thelocal.com/rss/se|https://www.thelocal.se|cc=SE lvl=slow owner=thelocal
+swissinfo|SWI swissinfo|-|https://www.swissinfo.ch/eng/|cc=CH stake=CH
+hungarytoday|Hungary Today|-|https://hungarytoday.hu|cc=HU rel=c lvl=slow
+telex|Telex|-|https://telex.hu/english|cc=HU
+romania-insider|Romania Insider|-|https://www.romania-insider.com|cc=RO
+digi24|Digi24|https://www.digi24.ro/rss|https://www.digi24.ro|cc=RO lang=ro
+novinite|Novinite|https://www.novinite.com/services/news_rdf.php|https://www.novinite.com|cc=BG
+sofiaglobe|The Sofia Globe|-|https://sofiaglobe.com|cc=BG lvl=slow
+ekathimerini|Kathimerini (inglés)|-|https://www.ekathimerini.com|cc=GR
+protothema|Proto Thema (inglés)|-|https://en.protothema.gr|cc=GR lvl=slow
+n1-rs|N1 Serbia|-|https://n1info.rs/english/|cc=RS
+newsmaker-md|NewsMaker Moldavia|-|https://newsmaker.md/ro/|cc=MD lang=ro
+moldova1|IPN Moldavia|-|https://www.ipn.md/en|cc=MD type=agency
+civil-ge|Civil Georgia|-|https://civil.ge|cc=GE
+oc-media|OC Media|https://oc-media.org/rss/|https://oc-media.org|cc=GE
+eurasianet|Eurasianet|-|https://eurasianet.org|bloc=us cc=US
+@ bloc=euNato lang=fr type=media layers=political,social rel=b lvl=normal cc=FR
+lemonde|Le Monde|https://www.lemonde.fr/international/rss_full.xml|https://www.lemonde.fr|owner=lemonde
+lemonde-en|Le Monde (inglés)|https://www.lemonde.fr/en/international/rss_full.xml|https://www.lemonde.fr/en/|lang=en owner=lemonde
+lefigaro|Le Figaro|https://www.lefigaro.fr/rss/figaro_international.xml|https://www.lefigaro.fr|
+liberation|Libération|https://www.liberation.fr/arc/outboundfeeds/rss-all/category/international/?outputType=xml|https://www.liberation.fr|
+rfi-fr|RFI|https://www.rfi.fr/fr/rss|https://www.rfi.fr/fr/|owner=france-medias stake=FR
+france24-en|France 24|https://www.france24.com/en/rss|https://www.france24.com/en/|lang=en owner=france-medias stake=FR
+franceinfo|Franceinfo|https://www.francetvinfo.fr/monde.rss|https://www.francetvinfo.fr|stake=FR
+opex360|Opex360|https://www.opex360.com/feed/ http://www.opex360.com/feed/|https://www.opex360.com|layers=military
+meretmarine|Mer et Marine|-|https://www.meretmarine.com/fr|layers=military,economic
+areion24|Areion24|-|https://www.areion24.news|layers=military,political lvl=slow
+@ bloc=euNato lang=de type=media layers=political,social rel=b lvl=normal cc=DE
+tagesschau|Tagesschau|https://www.tagesschau.de/ausland/index~rss2.xml https://www.tagesschau.de/index~rss2.xml|https://www.tagesschau.de|stake=DE
+spiegel|Der Spiegel|https://www.spiegel.de/ausland/index.rss|https://www.spiegel.de|
+faz|FAZ|https://www.faz.net/rss/aktuell/politik/ausland/|https://www.faz.net|
+zeit|Die Zeit|https://newsfeed.zeit.de/politik/index|https://www.zeit.de|
+sz|Süddeutsche Zeitung|https://rss.sueddeutsche.de/rss/Politik|https://www.sueddeutsche.de|
+welt|Die Welt|https://www.welt.de/feeds/section/politik/ausland.rss|https://www.welt.de|owner=springer
+ntv-de|n-tv|https://www.n-tv.de/politik/rss|https://www.n-tv.de|
+dw|DW|https://rss.dw.com/rdf/rss-en-top|https://www.dw.com|lang=en owner=dw stake=DE
+augengeradeaus|Augen geradeaus!|-|https://augengeradeaus.net|layers=military
+esut|Europäische Sicherheit & Technik|-|https://esut.de|layers=military
+hartpunkt|hartpunkt|-|https://www.hartpunkt.de|layers=military
+orf|ORF|https://rss.orf.at/news.xml|https://orf.at|cc=AT stake=AT
+derstandard|Der Standard|https://www.derstandard.at/rss/international|https://www.derstandard.at|cc=AT
+nzz|NZZ|https://www.nzz.ch/international.rss|https://www.nzz.ch|cc=CH
+@ bloc=euNato lang=nl type=media layers=political,social rel=b lvl=normal cc=NL
+nos|NOS|https://feeds.nos.nl/nosnieuwsbuitenland|https://nos.nl|stake=NL
+nu|NU.nl|https://www.nu.nl/rss/Buitenland https://www.nu.nl/rss/Algemeen|https://www.nu.nl|owner=dpg
+nrc|NRC|-|https://www.nrc.nl|owner=mediahuis
+volkskrant|de Volkskrant|https://www.volkskrant.nl/buitenland/rss.xml https://www.volkskrant.nl/voorpagina/rss.xml|https://www.volkskrant.nl|owner=dpg
+nltimes|NL Times|https://nltimes.nl/rssfeed2|https://nltimes.nl|lang=en
+dutchnews|DutchNews|-|https://www.dutchnews.nl|lang=en
+@ bloc=euNato lang=it type=media layers=political,social rel=b lvl=normal cc=IT
+ansa|ANSA|https://www.ansa.it/sito/notizie/mondo/mondo_rss.xml|https://www.ansa.it|type=agency owner=ansa
+ansa-en|ANSA (inglés)|https://www.ansa.it/english/news/english_nr_rss.xml https://www.ansa.it/english/english_rss.xml|https://www.ansa.it/english/|type=agency lang=en owner=ansa
+repubblica|La Repubblica|https://www.repubblica.it/rss/esteri/rss2.0.xml|https://www.repubblica.it|
+corriere|Corriere della Sera|https://xml2.corriereobjects.it/rss/esteri.xml https://www.corriere.it/feed-hp/esteri.xml|https://www.corriere.it|
+difesaonline|Difesa Online|-|https://www.difesaonline.it|layers=military rel=c
+analisidifesa|Analisi Difesa|-|https://www.analisidifesa.it|layers=military rel=c
+publico-pt|Público|https://feeds.feedburner.com/PublicoRSS|https://www.publico.pt|cc=PT lang=pt
+rtp|RTP|https://www.rtp.pt/noticias/rss/mundo|https://www.rtp.pt/noticias/|cc=PT lang=pt stake=PT
+@ bloc=euNato lang=en type=media layers=political,social rel=b lvl=normal cc=PL
+pap|PAP|-|https://www.pap.pl/en|type=agency stake=PL
+tvpworld|TVP World|-|https://tvpworld.com|stake=PL
+polskieradio|Polskie Radio|https://www.polskieradio.pl/395/rss|https://www.polskieradio.pl/395|stake=PL
+rmf24|RMF24|https://www.rmf24.pl/fakty/feed|https://www.rmf24.pl|lang=pl
+rp-pl|Rzeczpospolita|https://www.rp.pl/rss_main|https://www.rp.pl|lang=pl
+defence24|Defence24|https://defence24.pl/_rss|https://defence24.pl|lang=pl layers=military,hybrid lvl=critical owner=defence24
+defence24-en|Defence24 (inglés)|https://defence24.com/_rss|https://defence24.com|layers=military owner=defence24
+osw|OSW (Varsovia)|-|https://www.osw.waw.pl/en|type=thinktank layers=political,military lvl=slow stake=PL
+@ bloc=euNato lang=en type=media layers=political,social rel=b lvl=normal cc=LT
+err|ERR News|https://news.err.ee/rss|https://news.err.ee|cc=EE stake=EE lvl=critical
+postimees|Postimees (inglés)|https://news.postimees.ee/rss|https://news.postimees.ee|cc=EE
+lsm|LSM (Letonia)|https://eng.lsm.lv/rss/|https://eng.lsm.lv|cc=LV stake=LV lvl=critical
+baltictimes|The Baltic Times|-|https://www.baltictimes.com|cc=LV
+lrt|LRT English|https://www.lrt.lt/en/news-in-english?rss|https://www.lrt.lt/en/news-in-english|stake=LT lvl=critical
+delfi-en|Delfi (inglés)|https://www.delfi.lt/rss/feeds/en.xml|https://www.delfi.lt/en|
+bns|BNS|-|https://www.bns.lt|type=agency
+yle|Yle News|https://feeds.yle.fi/uutiset/v1/recent.rss?publisherIds=YLE_NEWS https://yle.fi/rss/news|https://yle.fi/news|cc=FI stake=FI lvl=critical
+svt|SVT Nyheter|https://www.svt.se/nyheter/utrikes/rss.xml|https://www.svt.se|cc=SE lang=sv stake=SE
+sr-en|Radio Sweden|https://api.sr.se/api/rss/program/2054|https://www.sverigesradio.se/radiosweden|cc=SE stake=SE
+nrk|NRK|https://www.nrk.no/urix/toppsaker.rss https://www.nrk.no/toppsaker.rss|https://www.nrk.no|cc=NO lang=no stake=NO
+barents|The Barents Observer|-|https://www.thebarentsobserver.com|cc=NO layers=military,political
+highnorth|High North News|-|https://www.highnorthnews.com/en|cc=NO layers=military,political
+dr|DR Nyheder|https://www.dr.dk/nyheder/service/feeds/udland https://www.dr.dk/nyheder/service/feeds/allenyheder|https://www.dr.dk|cc=DK lang=da stake=DK
+icelandreview|Iceland Review|-|https://www.icelandreview.com|cc=IS lvl=slow
+czradio|Radio Praga|-|https://english.radio.cz|cc=CZ stake=CZ lvl=slow
+ceskenoviny|ČTK České noviny|https://www.ceskenoviny.cz/sluzby/rss/svet.php https://www.ceskenoviny.cz/sluzby/rss/zpravy.php|https://www.ceskenoviny.cz|cc=CZ lang=cs type=agency
+slovakspectator|The Slovak Spectator|-|https://spectator.sme.sk|cc=SK
+# ── Ucrania ───────────────────────────────────────────────────────
+@ bloc=euNato lang=en type=media layers=military,political rel=b lvl=normal cc=UA
+kyivindependent|The Kyiv Independent|https://kyivindependent.com/news-archive/rss/ https://kyivindependent.com/rss/|https://kyivindependent.com|lvl=critical
+ukrinform|Ukrinform|https://www.ukrinform.net/rss/block-lastnews|https://www.ukrinform.net|type=agency stake=UA rel=c
+pravda-ua|Ukrainska Pravda|https://www.pravda.com.ua/eng/rss/|https://www.pravda.com.ua/eng/|lvl=critical owner=pravda-ua
+eurointegration|European Pravda|https://www.eurointegration.com.ua/eng/rss/|https://www.eurointegration.com.ua/eng/|owner=pravda-ua
+interfax-ua|Interfax-Ukraine|https://en.interfax.com.ua/news/last.rss|https://en.interfax.com.ua|type=agency
+unn|UNN|https://unn.ua/rss/news_uk.xml|https://unn.ua|type=agency rel=c lang=uk
+suspilne|Suspilne|https://suspilne.media/rss/all.rss|https://suspilne.media|lang=uk stake=UA
+militarnyi|Militarnyi|https://militarnyi.com/en/feed/|https://militarnyi.com/en/|layers=military
+defence-ua|Defense Express|-|https://en.defence-ua.com|layers=military rel=c
+armyinform|ArmyInform|-|https://armyinform.com.ua|type=official stake=UA layers=military lang=uk rel=c
+euromaidan|Euromaidan Press|-|https://euromaidanpress.com|stake=UA rel=c
+kyivpost|Kyiv Post|-|https://www.kyivpost.com|
+nv-ua|The New Voice of Ukraine|https://english.nv.ua/rss/all.xml|https://english.nv.ua|
+censor|Censor.net|https://assets.censor.net/rss/censor.net/rss_en_news.xml https://censor.net/includes/news_en.xml|https://censor.net/en|rel=c
+president-ua|Presidencia de Ucrania|https://www.president.gov.ua/en/rss/news/all.rss https://www.president.gov.ua/rss/news/all.rss|https://www.president.gov.ua/en|type=official stake=UA rel=c
+mfa-ua|Ministerio de Exteriores de Ucrania|-|https://mfa.gov.ua/en|type=official stake=UA rel=c
+mod-ua|Ministerio de Defensa de Ucrania|-|https://mod.gov.ua/en|type=official stake=UA layers=military rel=c
+# ── Rusia (no sancionada) ─────────────────────────────────────────
+@ bloc=russia lang=en type=media layers=political,military rel=c lvl=normal cc=RU
+tass|TASS|https://tass.com/rss/v2.xml|https://tass.com|type=agency stake=RU owner=tass lvl=critical
+tass-ru|TASS (ruso)|https://tass.ru/rss/v2.xml|https://tass.ru|type=agency stake=RU owner=tass lang=ru
+interfax-ru|Interfax|https://www.interfax.ru/rss.asp|https://www.interfax.ru|type=agency lang=ru stake=RU owner=interfax
+interfax-en|Interfax (inglés)|-|https://interfax.com|type=agency stake=RU owner=interfax
+kremlin|Kremlin|http://en.kremlin.ru/events/president/news/feed http://en.kremlin.ru/events/all/feed|http://en.kremlin.ru|type=official stake=RU
+gov-ru|Gobierno de Rusia|http://government.ru/en/all/rss/ http://government.ru/all/rss/|http://government.ru/en/|type=official stake=RU
+mid-ru|Ministerio de Exteriores de Rusia|https://mid.ru/en/rss.php https://mid.ru/rss.php|https://mid.ru/en/|type=official stake=RU
+cbr|Banco Central de Rusia|https://www.cbr.ru/rss/eventrss https://www.cbr.ru/rss/RssNews https://www.cbr.ru/rss/RssPress|https://www.cbr.ru/eng/|type=official stake=RU layers=economic lang=ru lvl=slow
+rbc|RBC|https://rssexport.rbc.ru/rbcnews/news/30/full.rss|https://www.rbc.ru|lang=ru
+kommersant|Kommersant|https://www.kommersant.ru/RSS/news.xml https://www.kommersant.ru/RSS/main.xml|https://www.kommersant.ru|lang=ru
+vedomosti|Vedomosti|https://www.vedomosti.ru/rss/news|https://www.vedomosti.ru|lang=ru
+globalaffairs|Russia in Global Affairs|-|https://eng.globalaffairs.ru|type=thinktank stake=RU lvl=slow
+valdai|Club Valdai|-|https://valdaiclub.com|type=thinktank stake=RU lvl=slow
+riac|RIAC (Consejo ruso de Asuntos Internacionales)|https://russiancouncil.ru/en/rss/ https://russiancouncil.ru/rss/|https://russiancouncil.ru/en/|type=thinktank stake=RU lvl=slow
+topwar|Voennoye Obozreniye|https://en.topwar.ru/rss.xml https://topwar.ru/rss.xml|https://en.topwar.ru|layers=military stake=RU rel=d
+meduza|Meduza|https://meduza.io/rss/en/all|https://meduza.io/en|rel=b cc=LV lvl=critical
+moscowtimes|The Moscow Times|https://www.themoscowtimes.com/rss/news|https://www.themoscowtimes.com|rel=b cc=NL lvl=critical
+novayagazeta|Novaya Gazeta Europe|https://novayagazeta.eu/feed/rss/en https://novayagazeta.eu/feed/rss|https://novayagazeta.eu/en|rel=b cc=LV
+theins|The Insider|https://theins.press/en/feed https://theins.ru/feed|https://theins.press/en|rel=b cc=LV
+istories|IStories|https://istories.media/rss/all.xml|https://istories.media/en|rel=b cc=LV lang=ru lvl=slow
+ridl|Riddle Russia|-|https://ridl.io|type=thinktank rel=b lvl=slow cc=LT
+bbc-ru|BBC en ruso|https://feeds.bbci.co.uk/russian/rss.xml|https://www.bbc.com/russian|bloc=euNato cc=GB lang=ru rel=b owner=bbc stake=GB
+rferl|Radio Free Europe|https://www.rferl.org/api/zrqiteuuir|https://www.rferl.org|bloc=us cc=CZ rel=b stake=US
+belta|BelTA (Bielorrusia)|-|https://eng.belta.by|type=agency cc=BY stake=BY
+president-by|Presidencia de Bielorrusia|-|https://president.gov.by/en|type=official cc=BY stake=BY
+nashaniva|Nasha Niva|https://nashaniva.com/?c=rss&lang=en https://nashaniva.com/?c=rss|https://nashaniva.com/en|bloc=euNato cc=BY rel=b
+reform-by|Reform.news|-|https://reform.news|bloc=euNato cc=BY rel=b lang=ru lvl=slow
+# ── EE. UU. y Canadá ──────────────────────────────────────────────
+@ bloc=us lang=en type=media layers=political,social rel=b lvl=normal cc=US
+nyt|The New York Times|https://rss.nytimes.com/services/xml/rss/nyt/World.xml|https://www.nytimes.com|lvl=critical
+npr|NPR|https://feeds.npr.org/1004/rss.xml|https://www.npr.org|
+wapo|The Washington Post|https://feeds.washingtonpost.com/rss/world|https://www.washingtonpost.com|
+wsj|The Wall Street Journal|https://feeds.content.dowjones.io/public/rss/RSSWorldNews|https://www.wsj.com|owner=news-corp
+cbs|CBS News|https://www.cbsnews.com/latest/rss/world|https://www.cbsnews.com|
+abcnews|ABC News|https://abcnews.go.com/abcnews/internationalheadlines|https://abcnews.go.com|
+nbc|NBC News|https://feeds.nbcnews.com/nbcnews/public/world https://feeds.nbcnews.com/nbcnews/public/news|https://www.nbcnews.com|
+fox|Fox News|https://moxie.foxnews.com/google-publisher/world.xml|https://www.foxnews.com|rel=c owner=news-corp
+pbs|PBS NewsHour|https://www.pbs.org/newshour/feeds/rss/world https://www.pbs.org/newshour/feeds/rss/headlines|https://www.pbs.org/newshour/|
+cnbc|CNBC|https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100727362|https://www.cnbc.com|layers=economic
+bloomberg|Bloomberg Política|https://feeds.bloomberg.com/politics/news.rss|https://www.bloomberg.com|layers=economic,political owner=bloomberg
+bloomberg-mk|Bloomberg Mercados|https://feeds.bloomberg.com/markets/news.rss|https://www.bloomberg.com/markets|layers=economic owner=bloomberg
+politico-us|Politico: defensa|https://rss.politico.com/defense.xml https://rss.politico.com/politics-news.xml|https://www.politico.com|owner=springer layers=military,political
+thehill|The Hill|https://thehill.com/policy/defense/feed/ https://thehill.com/homenews/feed/|https://thehill.com|layers=political
+axios|Axios|https://api.axios.com/feed/|https://www.axios.com|
+csmonitor|The Christian Science Monitor|https://rss.csmonitor.com/feeds/world|https://www.csmonitor.com|lvl=slow
+semafor|Semafor|-|https://www.semafor.com|
+foreignpolicy|Foreign Policy|-|https://foreignpolicy.com|layers=political lvl=slow
+foreignaffairs|Foreign Affairs|-|https://www.foreignaffairs.com|layers=political lvl=slow
+diplomat|The Diplomat|-|https://thediplomat.com|layers=political,military
+voa|Voice of America|-|https://www.voanews.com|stake=US rel=c lvl=slow
+responsiblestatecraft|Responsible Statecraft|https://responsiblestatecraft.org/feeds/feed.rss|https://responsiblestatecraft.org|type=thinktank rel=c layers=political lvl=slow owner=quincy
+theintercept|The Intercept|-|https://theintercept.com|lvl=slow
+cbc|CBC|https://www.cbc.ca/webfeed/rss/rss-world|https://www.cbc.ca/news/world|cc=CA stake=CA
+globalnews-ca|Global News|https://globalnews.ca/world/feed/|https://globalnews.ca|cc=CA
+# ── China ─────────────────────────────────────────────────────────
+@ bloc=china lang=en type=media layers=political,economic rel=c lvl=normal cc=CN
+xinhua|Xinhua|http://www.xinhuanet.com/english/rss/worldrss.xml https://english.news.cn/rss/worldrss.xml|https://english.news.cn|type=agency stake=CN owner=xinhua
+xinhua-china|Xinhua China|http://www.xinhuanet.com/english/rss/chinarss.xml|https://english.news.cn/china/|type=agency stake=CN owner=xinhua
+cgtn|CGTN|https://www.cgtn.com/subscribe/rss/section/world.xml|https://www.cgtn.com|stake=CN lvl=critical owner=cgtn
+cgtn-china|CGTN China|https://www.cgtn.com/subscribe/rss/section/china.xml|https://www.cgtn.com/china|stake=CN owner=cgtn
+globaltimes|Global Times|https://www.globaltimes.cn/rss/outbrain.xml|https://www.globaltimes.cn|stake=CN rel=d
+chinadaily|China Daily|http://www.chinadaily.com.cn/rss/world_rss.xml https://www.chinadaily.com.cn/rss/world_rss.xml|https://www.chinadaily.com.cn|stake=CN owner=chinadaily
+chinadaily-cn|China Daily: China|http://www.chinadaily.com.cn/rss/china_rss.xml https://www.chinadaily.com.cn/rss/china_rss.xml|https://www.chinadaily.com.cn/china|stake=CN owner=chinadaily
+peoplesdaily|Diario del Pueblo|http://en.people.cn/rss/World.xml http://en.people.cn/rss/90777.xml|http://en.people.cn|stake=CN
+ecns|China News Service|http://www.ecns.cn/rss/rss.xml|http://www.ecns.cn|type=agency stake=CN
+chinaorg|China.org.cn|http://www.china.org.cn/rss/1201719.xml|http://www.china.org.cn|stake=CN lvl=slow
+mfa-cn|Ministerio de Exteriores de China|https://www.mfa.gov.cn/eng/rss.xml https://www.fmprc.gov.cn/eng/rss.xml|https://www.mfa.gov.cn/eng/|type=official stake=CN
+mod-cn|Ministerio de Defensa de China|-|http://eng.mod.gov.cn|type=official stake=CN layers=military
+caixin|Caixin Global|https://gateway.caixin.com/api/data/global/feedlyRss.xml|https://www.caixinglobal.com|rel=b layers=economic
+sixthtone|Sixth Tone|-|https://www.sixthtone.com|stake=CN layers=social lvl=slow
+scmp|South China Morning Post|https://www.scmp.com/rss/91/feed/|https://www.scmp.com|cc=HK owner=scmp
+scmp-china|SCMP China|https://www.scmp.com/rss/4/feed/|https://www.scmp.com/news/china|cc=HK owner=scmp
+hkfp|Hong Kong Free Press|-|https://hongkongfp.com|cc=HK rel=b layers=political,social
+rthk|RTHK|https://rthk.hk/rthk/news/rss/e_expressnews_einternational.xml|https://news.rthk.hk/rthk/en/|cc=HK stake=CN
+chinadigital|China Digital Times|-|https://chinadigitaltimes.net|bloc=us cc=US lvl=slow
+chinausfocus|China-US Focus|-|https://www.chinausfocus.com|cc=HK type=thinktank stake=CN lvl=slow
+ciis|CIIS (Pekín)|-|https://www.ciis.org.cn/english/|type=thinktank stake=CN lvl=slow
+siis|SIIS (Shanghái)|-|https://www.siis.org.cn|type=thinktank stake=CN lvl=slow
+merics|MERICS|-|https://merics.org/en|type=thinktank bloc=euNato cc=DE rel=b lvl=slow
+# ── Asia ──────────────────────────────────────────────────────────
+@ bloc=asia lang=en type=media layers=political,economic rel=b lvl=normal cc=JP
+nikkei|Nikkei Asia|https://asia.nikkei.com/rss/feed/nar|https://asia.nikkei.com|
+japantimes|The Japan Times|-|https://www.japantimes.co.jp|
+nhk|NHK|https://www3.nhk.or.jp/rss/news/cat6.xml|https://www3.nhk.or.jp/news/|stake=JP lang=ja
+kyodo|Kyodo News|https://english.kyodonews.net/rss/news.xml https://english.kyodonews.net/rss/all.xml|https://english.kyodonews.net|type=agency
+mofa-jp|Ministerio de Exteriores de Japón|https://www.mofa.go.jp/rss/index.rdf|https://www.mofa.go.jp|type=official stake=JP lvl=slow
+yonhap|Yonhap|https://en.yna.co.kr/RSS/news.xml|https://en.yna.co.kr|type=agency cc=KR stake=KR lvl=critical owner=yonhap
+yonhap-nk|Yonhap: Corea del Norte|https://en.yna.co.kr/RSS/nk.xml|https://en.yna.co.kr/northkorea/index|type=agency cc=KR stake=KR owner=yonhap layers=military
+koreaherald|The Korea Herald|https://www.koreaherald.com/rss/newsAll|https://www.koreaherald.com|cc=KR
+nknews|NK News|-|https://www.nknews.org|cc=KR layers=military,political
+taipeitimes|Taipei Times|https://www.taipeitimes.com/xml/index.rss|https://www.taipeitimes.com|cc=TW
+focustaiwan|Focus Taiwan (CNA)|https://feeds.feedburner.com/rsscna/engnews|https://focustaiwan.tw|type=agency cc=TW stake=TW
+taiwannews|Taiwan News|-|https://www.taiwannews.com.tw|cc=TW
+straitstimes|The Straits Times|https://www.straitstimes.com/news/world/rss.xml|https://www.straitstimes.com|cc=SG
+cna-sg|CNA (Singapur)|https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6311|https://www.channelnewsasia.com|cc=SG stake=SG
+bangkokpost|Bangkok Post|https://www.bangkokpost.com/rss/data/world.xml https://www.bangkokpost.com/rss/data/topstories.xml|https://www.bangkokpost.com|cc=TH
+jakartapost|The Jakarta Post|-|https://www.thejakartapost.com|cc=ID
+antaranews|Antara|https://en.antaranews.com/rss/news.xml|https://en.antaranews.com|type=agency cc=ID stake=ID lvl=slow
+rappler|Rappler|-|https://www.rappler.com|cc=PH
+inquirer|Philippine Daily Inquirer|https://globalnation.inquirer.net/feed https://www.inquirer.net/fullfeed|https://www.inquirer.net|cc=PH
+vnexpress|VnExpress International|https://e.vnexpress.net/rss/news.rss https://e.vnexpress.net/rss/world.rss|https://e.vnexpress.net|cc=VN rel=c
+asiatimes|Asia Times|-|https://asiatimes.com|cc=HK rel=c
+abc-au|ABC Australia|https://www.abc.net.au/news/feed/2942460/rss.xml https://www.abc.net.au/news/feed/51120/rss.xml|https://www.abc.net.au/news|cc=AU stake=AU
+smh|The Sydney Morning Herald|https://www.smh.com.au/rss/world.xml|https://www.smh.com.au|cc=AU
+rnz|RNZ|https://www.rnz.co.nz/rss/world.xml|https://www.rnz.co.nz|cc=NZ stake=NZ lvl=slow
+irrawaddy|The Irrawaddy|-|https://www.irrawaddy.com|cc=MM lvl=slow
+dawn|Dawn (Pakistán)|https://www.dawn.com/feeds/home|https://www.dawn.com|cc=PK
+expresstribune|The Express Tribune|https://tribune.com.pk/feed/home|https://tribune.com.pk|cc=PK
+dailystar-bd|The Daily Star (Bangladés)|https://www.thedailystar.net/rss.xml https://www.thedailystar.net/frontpage/rss.xml|https://www.thedailystar.net|cc=BD lvl=slow
+khaama|Khaama Press (Afganistán)|-|https://www.khaama.com|cc=AF rel=c lvl=slow
+timesca|The Times of Central Asia|-|https://timesca.com|cc=KG lvl=slow
+astanatimes|The Astana Times|-|https://astanatimes.com|cc=KZ stake=KZ rel=c lvl=slow
+eastasiaforum|East Asia Forum|-|https://eastasiaforum.org|cc=AU type=thinktank lvl=slow
+aspi|ASPI The Strategist|-|https://www.aspistrategist.org.au|cc=AU type=thinktank layers=military,political lvl=slow
+lowy|Lowy Institute|-|https://www.lowyinstitute.org/the-interpreter|cc=AU type=thinktank lvl=slow
+38north|38 North|-|https://www.38north.org|cc=US bloc=us type=thinktank layers=military,cbrn lvl=slow
+mnd-tw|Ministerio de Defensa de Taiwán|-|https://www.mnd.gov.tw/en|cc=TW type=official stake=TW layers=military
+mofa-tw|Ministerio de Exteriores de Taiwán|https://en.mofa.gov.tw/Rss.aspx|https://en.mofa.gov.tw|cc=TW type=official stake=TW lvl=slow
+# ── India ─────────────────────────────────────────────────────────
+@ bloc=india lang=en type=media layers=political,economic rel=b lvl=normal cc=IN
+hindu|The Hindu|https://www.thehindu.com/news/international/feeder/default.rss|https://www.thehindu.com|lvl=critical
+indianexpress|The Indian Express|https://indianexpress.com/section/world/feed/|https://indianexpress.com|
+toi|The Times of India|https://timesofindia.indiatimes.com/rssfeeds/296589292.cms|https://timesofindia.indiatimes.com|rel=c
+hindustantimes|Hindustan Times|https://www.hindustantimes.com/feeds/rss/world-news/rssfeed.xml|https://www.hindustantimes.com|
+theprint|ThePrint|-|https://theprint.in|layers=military,political
+wion|WION|https://www.wionews.com/feeds/world/rss.xml https://www.wionews.com/feeds/basic/rss.xml|https://www.wionews.com|rel=c
+livefist|Livefist Defence|-|https://www.livefistdefence.com|layers=military lvl=slow
+indiandefencenews|Indian Defence News|https://www.indiandefensenews.in/feeds/posts/default?alt=rss|https://www.indiandefensenews.in|layers=military rel=d lvl=slow
+orf-in|ORF (India)|-|https://www.orfonline.org|type=thinktank lvl=slow
+idsa|MP-IDSA|-|https://www.idsa.in|type=thinktank stake=IN layers=military lvl=slow
+mea|Ministerio de Exteriores de la India|-|https://www.mea.gov.in|type=official stake=IN
+pib|Gobierno de la India (PIB)|https://pib.gov.in/RssMain.aspx?ModId=6&Lang=1&Regid=3|https://www.pib.gov.in|type=official stake=IN lvl=slow
+# ── Oriente Medio ─────────────────────────────────────────────────
+@ bloc=arab lang=en type=media layers=political,military rel=c lvl=normal cc=QA
+aljazeera|Al Jazeera|https://www.aljazeera.com/xml/rss/all.xml|https://www.aljazeera.com|stake=QA lvl=critical
+newarab|The New Arab|-|https://www.newarab.com|cc=GB
+arabnews|Arab News|https://www.arabnews.com/rss.xml|https://www.arabnews.com|cc=SA stake=SA
+alarabiya|Al Arabiya|https://english.alarabiya.net/feed/rss2/en/News/middle-east.xml|https://english.alarabiya.net|cc=SA stake=SA
+asharq|Asharq Al-Awsat|-|https://english.aawsat.com|cc=SA stake=SA
+spa|Agencia de Prensa Saudí|-|https://www.spa.gov.sa/en|cc=SA stake=SA type=agency
+thenational|The National|https://www.thenationalnews.com/arc/outboundfeeds/rss/?outputType=xml|https://www.thenationalnews.com|cc=AE stake=AE
+gulfnews|Gulf News|-|https://gulfnews.com|cc=AE
+khaleej|Khaleej Times|https://www.khaleejtimes.com/stories.rss|https://www.khaleejtimes.com|cc=AE
+naharnet|Naharnet|https://www.naharnet.com/tags/lebanon/en/feed.atom|https://www.naharnet.com|cc=LB
+lorient|L'Orient Today|-|https://today.lorientlejour.com|cc=LB rel=b
+almanar|Al Manar|-|https://english.almanar.com.lb|cc=LB stake=LB rel=d
+ahram|Ahram Online|https://english.ahram.org.eg/UI/Front/RSS.aspx|https://english.ahram.org.eg|cc=EG stake=EG
+egyptindependent|Egypt Independent|-|https://egyptindependent.com|cc=EG lvl=slow
+madamasr|Mada Masr|-|https://www.madamasr.com/en|cc=EG rel=b lvl=slow
+rudaw|Rudaw|-|https://www.rudaw.net/english|cc=IQ
+kurdistan24|Kurdistan24|-|https://www.kurdistan24.net/en|cc=IQ stake=IQ lvl=slow
+shafaq|Shafaq News|https://shafaq.com/rss/en/All-News|https://shafaq.com/en|cc=IQ
+iraqinews|Iraqi News|-|https://www.iraqinews.com|cc=IQ lvl=slow
+jordantimes|The Jordan Times|-|https://jordantimes.com|cc=JO lvl=slow
+sana|SANA (Siria)|-|https://sana.sy/en/|cc=SY stake=SY type=agency
+enabbaladi|Enab Baladi|-|https://english.enabbaladi.net|cc=SY rel=b lvl=slow
+wafa|WAFA|-|https://english.wafa.ps|cc=PS stake=PS type=agency
+palchronicle|The Palestine Chronicle|-|https://www.palestinechronicle.com|cc=PS stake=PS rel=d lvl=slow
+sanaacenter|Sana'a Center|-|https://sanaacenter.org|cc=YE type=thinktank rel=b lvl=slow
+almonitor|Al-Monitor|-|https://www.al-monitor.com|bloc=us cc=US rel=b
+mei|Middle East Institute|-|https://www.mei.edu|bloc=us cc=US type=thinktank rel=b lvl=slow
+medialine|The Media Line|-|https://themedialine.org|bloc=us cc=US lvl=slow
+@ bloc=euNato lang=en type=media layers=political,military rel=b lvl=normal cc=IL
+timesofisrael|The Times of Israel|-|https://www.timesofisrael.com|lvl=critical
+jpost|The Jerusalem Post|https://www.jpost.com/rss/rssfeedsfrontpage.aspx|https://www.jpost.com|rel=c
+haaretz|Haaretz|https://www.haaretz.com/srv/haaretz-latest-headlines|https://www.haaretz.com|
+ynet|Ynet|https://www.ynetnews.com/Integration/StoryRss3082.xml|https://www.ynetnews.com|
+i24|i24NEWS|-|https://www.i24news.tv/en|rel=c
+israelhayom|Israel Hayom|-|https://www.israelhayom.com|rel=c lvl=slow
+globes-en|Globes|https://en.globes.co.il/WebService/Rss/RssFeeder.asmx/FeederNode?iID=942|https://en.globes.co.il|layers=economic lvl=slow
+idf|Ejército de Israel (FDI)|-|https://www.idf.il/en/|type=official stake=IL layers=military rel=c
+inss|INSS|-|https://www.inss.org.il|type=thinktank stake=IL lvl=slow
+972mag|+972 Magazine|-|https://www.972mag.com|rel=c lvl=slow
+@ bloc=iran lang=en type=media layers=political,military rel=c lvl=normal cc=IR
+irna|IRNA|https://en.irna.ir/rss|https://en.irna.ir|type=agency stake=IR
+mehr|Mehr News|https://en.mehrnews.com/rss|https://en.mehrnews.com|type=agency stake=IR
+tasnim|Tasnim|https://www.tasnimnews.com/en/rss/feed/0/8/0/all-stories https://www.tasnimnews.com/en/rss/feed/0/0/8/1/TopStories|https://www.tasnimnews.com/en|type=agency stake=IR rel=d
+tehrantimes|Tehran Times|https://www.tehrantimes.com/rss|https://www.tehrantimes.com|stake=IR
+farsnews|Fars|-|https://www.farsnews.ir/en|type=agency stake=IR rel=d
+isna|ISNA|https://en.isna.ir/rss|https://en.isna.ir|type=agency stake=IR
+ifpnews|Iran Front Page|-|https://ifpnews.com|rel=c
+mfa-ir|Ministerio de Exteriores de Irán|-|https://en.mfa.ir|type=official stake=IR
+iranintl|Iran International|-|https://www.iranintl.com/en|cc=GB stake=SA rel=c
+iranwire|IranWire|-|https://iranwire.com/en/|bloc=euNato cc=GB rel=b lvl=slow
+amwaj|Amwaj.media|-|https://amwaj.media|bloc=euNato cc=GB rel=b lvl=slow
+@ bloc=turkey lang=en type=media layers=political,military rel=c lvl=normal cc=TR
+anadolu|Anadolu|https://www.aa.com.tr/en/rss/default?cat=live https://www.aa.com.tr/en/rss/default?cat=world|https://www.aa.com.tr/en|type=agency stake=TR owner=anadolu lvl=critical
+trtworld|TRT World|https://www.trtworld.com/feed/rss|https://www.trtworld.com|stake=TR
+dailysabah|Daily Sabah|https://www.dailysabah.com/rssFeed/10|https://www.dailysabah.com|stake=TR
+hurriyet|Hürriyet Daily News|https://www.hurriyetdailynews.com/rss.aspx|https://www.hurriyetdailynews.com|
+duvar|Duvar English|https://www.duvarenglish.com/export/rss|https://www.duvarenglish.com|rel=b lvl=slow
+bianet|Bianet|https://bianet.org/rss/english|https://bianet.org/english|rel=b lvl=slow
+turkishminute|Turkish Minute|-|https://www.turkishminute.com|lvl=slow
+mfa-tr|Ministerio de Exteriores de Turquía|https://mfa.gov.tr/rss.en.mfa https://www.mfa.gov.tr/rss.en.mfa|https://www.mfa.gov.tr|type=official stake=TR
+setav|SETA|-|https://www.setav.org/en|type=thinktank stake=TR lvl=slow
+turdef|Turdef|-|https://turdef.com|layers=military lvl=slow
+# ── África ────────────────────────────────────────────────────────
+@ bloc=africa lang=en type=media layers=political,social rel=b lvl=normal cc=ZA
+africanews|Africanews|https://www.africanews.com/feed/rss|https://www.africanews.com|cc=CG owner=euronews
+allafrica|AllAfrica|https://allafrica.com/tools/headlines/rdf/latest/headlines.rdf|https://allafrica.com|rel=c
+bbc-africa|BBC News África|https://feeds.bbci.co.uk/news/world/africa/rss.xml|https://www.bbc.com/news/world/africa|bloc=euNato cc=GB owner=bbc stake=GB
+dailymaverick|Daily Maverick|https://www.dailymaverick.co.za/dmrss/|https://www.dailymaverick.co.za|
+news24|News24|https://feeds.capi24.com/v1/Search/articles/news24/Africa/rss|https://www.news24.com|
+issafrica|ISS África|-|https://issafrica.org|type=thinktank lvl=slow
+defenceweb|defenceWeb|-|https://www.defenceweb.co.za|layers=military
+punch|Punch (Nigeria)|https://rss.punchng.com/v1/category/latest_news|https://punchng.com|cc=NG
+premiumtimes|Premium Times|-|https://www.premiumtimesng.com|cc=NG
+nation-ke|Nation (Kenia)|-|https://nation.africa/kenya|cc=KE
+addisstandard|Addis Standard|-|https://addisstandard.com|cc=ET lvl=slow
+sudantribune|Sudan Tribune|-|https://sudantribune.com|cc=SD
+dabanga|Dabanga (Sudán)|-|https://www.dabangasudan.org/en|cc=NL lvl=slow
+garowe|Garowe Online|-|https://www.garoweonline.com/en|cc=SO lvl=slow
+hiiraan|Hiiraan Online|https://www.hiiraan.com/rss/hiiraan_news.xml|https://www.hiiraan.com|cc=SO lvl=slow
+rfi-en|RFI (inglés)|https://www.rfi.fr/en/rss|https://www.rfi.fr/en/|bloc=euNato cc=FR owner=france-medias stake=FR
+rfi-afrique|RFI Afrique|https://www.rfi.fr/fr/afrique/rss|https://www.rfi.fr/fr/afrique/|bloc=euNato cc=FR lang=fr owner=france-medias stake=FR
+jeuneafrique|Jeune Afrique|-|https://www.jeuneafrique.com|cc=FR lang=fr
+actucd|Actualité.cd|-|https://actualite.cd|cc=CD lang=fr
+radiookapi|Radio Okapi|-|https://www.radiookapi.net|cc=CD lang=fr stake=UN
+libyaobserver|The Libya Observer|-|https://libyaobserver.ly|cc=LY lvl=slow
+moroccoworld|Morocco World News|-|https://www.moroccoworldnews.com|cc=MA rel=c lvl=slow
+tsa|TSA (Argelia)|-|https://www.tsa-algerie.com|cc=DZ lang=fr lvl=slow
+africacenter|Africa Center (EE. UU.)|-|https://africacenter.org|bloc=us cc=US type=thinktank layers=military stake=US lvl=slow
+# ── América Latina ────────────────────────────────────────────────
+@ bloc=latam lang=es type=media layers=political,social rel=b lvl=normal cc=AR
+infobae|Infobae|https://www.infobae.com/arc/outboundfeeds/rss/category/america/mundo/?outputType=xml https://www.infobae.com/arc/outboundfeeds/rss/?outputType=xml|https://www.infobae.com|rel=c
+lanacion-ar|La Nación|https://www.lanacion.com.ar/arc/outboundfeeds/rss/category/el-mundo/?outputType=xml https://www.lanacion.com.ar/arc/outboundfeeds/rss/?outputType=xml|https://www.lanacion.com.ar|
+clarin|Clarín|https://www.clarin.com/rss/mundo/|https://www.clarin.com|
+zonamilitar|Zona Militar|-|https://www.zona-militar.com|layers=military
+mercopress|MercoPress|https://en.mercopress.com/rss/|https://en.mercopress.com|cc=UY lang=en
+eltiempo|El Tiempo|https://www.eltiempo.com/rss/mundo.xml|https://www.eltiempo.com|cc=CO
+elespectador|El Espectador|https://www.elespectador.com/arc/outboundfeeds/rss/?outputType=xml|https://www.elespectador.com|cc=CO
+jornada|La Jornada|https://www.jornada.com.mx/rss/mundo.xml https://www.jornada.com.mx/rss/edicion.xml|https://www.jornada.com.mx|cc=MX
+eluniversal|El Universal|https://www.eluniversal.com.mx/arc/outboundfeeds/rss/?outputType=xml|https://www.eluniversal.com.mx|cc=MX
+elcomercio-pe|El Comercio (Perú)|https://elcomercio.pe/arc/outboundfeeds/rss/category/mundo/?outputType=xml|https://elcomercio.pe|cc=PE
+latercera|La Tercera|https://www.latercera.com/arc/outboundfeeds/rss/?outputType=xml|https://www.latercera.com|cc=CL
+efectococuyo|Efecto Cocuyo|-|https://efectococuyo.com|cc=VE lvl=slow
+telesur|teleSUR|-|https://www.telesurtv.net|cc=VE stake=VE rel=d
+prensalatina|Prensa Latina|-|https://www.prensa-latina.cu|cc=CU stake=CU rel=d type=agency
+14ymedio|14ymedio|-|https://www.14ymedio.com|cc=CU lvl=slow
+folha|Folha de S.Paulo|https://feeds.folha.uol.com.br/mundo/rss091.xml|https://www.folha.uol.com.br|cc=BR lang=pt
+g1|G1 Mundo|https://g1.globo.com/rss/g1/mundo/|https://g1.globo.com/mundo/|cc=BR lang=pt
+agenciabrasil|Agência Brasil|https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml|https://agenciabrasil.ebc.com.br|cc=BR lang=pt type=agency stake=BR
+naval-br|Poder Naval|https://www.naval.com.br/blog/feed/|https://www.naval.com.br|cc=BR lang=pt layers=military lvl=slow
+insightcrime|InSight Crime|-|https://insightcrime.org|bloc=us cc=US lang=en type=thinktank layers=hybrid,social lvl=slow
+haitilibre|Haiti Libre|https://www.haitilibre.com/rss-flash-en.xml|https://www.haitilibre.com/en/|cc=HT lang=en lvl=slow

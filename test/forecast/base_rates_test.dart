@@ -32,7 +32,7 @@ void main() {
   setUpAll(() => BaseRates.use(File(BaseRates.asset).readAsStringSync()));
 
   test('la tabla se lee entera; cada fila tiene fuente, fecha y una cuenta posible', () {
-    expect(BaseRates.table.length, greaterThanOrEqualTo(25));
+    expect(BaseRates.table.length, greaterThanOrEqualTo(45));
     expect({for (final r in BaseRates.table) r.id}.length, BaseRates.table.length);
     for (final r in BaseRates.table) {
       expect(r.url, startsWith('https://'), reason: r.id);

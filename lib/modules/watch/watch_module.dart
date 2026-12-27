@@ -43,13 +43,16 @@ class WatchModule implements SurvivalModule {
     this.cycleCap = maxCycle,
     KeyValueStore? marks,
     Translator? translator,
-  }) : net = net ?? HttpWatchNet(),
+  }) : _net = net ?? HttpWatchNet(),
        disk = disk ?? MemoryWatchDisk(),
        marks = marks ?? MemoryStore(),
        translate = translator == null ? null : TranslateStep(translator);
 
   final List<WatchPart> parts;
-  final WatchNet net;
+  final WatchNet _net;
+
+  /// La red, compartiendo lo que ya bajó el sondeo.
+  late final SharedNet net = SharedNet(_net, () => _ctx.now());
   final WatchDisk disk;
 
   /// Las marcas de «ya avisado», aparte del estado grande (que se guarda cada
@@ -224,12 +227,16 @@ class WatchModule implements SurvivalModule {
     final now = _ctx.now();
     final due = [
       for (final c in collectors)
-        if ((force && (full || !c.heavy)) || !_due(c).isAfter(now))
-          if (!_saving || c.speed == Speed.fast || force) c,
+        if (c is SelfTimed ? force || c.isDue(store, now, saving: _saving) : (force && (full || !c.heavy)) || !_due(c).isAfter(now))
+          if (c is SelfTimed || !_saving || c.speed == Speed.fast || force) c,
     ];
     // Primero lo que da noticias; lo lento o pesado, al final.
     final order = {for (final (i, c) in due.indexed) c: i};
+    // El sondeo de primera fila, delante; el del resto, detrás de lo rápido.
+    int turn(Collector c) => c is SelfTimed && c.first ? 0 : 1;
     due.sort((a, b) {
+      final t = turn(a).compareTo(turn(b));
+      if (t != 0) return t;
       final h = (a.heavy ? 1 : 0).compareTo(b.heavy ? 1 : 0);
       if (h != 0) return h;
       final s = a.speed.index.compareTo(b.speed.index);
@@ -241,9 +248,12 @@ class WatchModule implements SurvivalModule {
     final fresh = <Observation>[];
     final sw = Stopwatch()..start();
     var shown = false;
-    for (var i = 0; i < due.length; i += parallel) {
-      final batch = due.sublist(i, min(i + parallel, due.length));
-      final got = await Future.wait([for (final c in batch) _collect(c, now, k, gen)]);
+    for (var i = 0; i < due.length;) {
+      // La primera fila va sola: lo que traiga se enseña sin esperar a nadie.
+      final head = i == 0 && turn(due.first) == 0;
+      final batch = due.sublist(i, head ? 1 : min(i + parallel, due.length));
+      final got = await Future.wait([for (final c in batch) _collect(c, now, k, gen, force: force)]);
+      i += batch.length;
       if (gen != _gen) return;
       for (final g in got) {
         fresh.addAll(store.add(g));
@@ -254,7 +264,7 @@ class WatchModule implements SurvivalModule {
       // vuelta entera tarda minutos, y antes no salía nada hasta el final (o
       // nunca, si pasaba de [maxCycle]).
       final patience = shown ? partialEvery : firstPartial;
-      if (fresh.isNotEmpty && sw.elapsed >= patience && i + parallel < due.length) {
+      if (fresh.isNotEmpty && (head || sw.elapsed >= patience) && i < due.length) {
         shown = true;
         sw.reset();
         final part = [...fresh];
@@ -301,11 +311,22 @@ class WatchModule implements SurvivalModule {
     }
   }
 
-  Future<List<Observation>> _collect(Collector c, DateTime now, Map<String, String> k, int gen) async {
+  Future<List<Observation>> _collect(Collector c, DateTime now, Map<String, String> k, int gen, {bool force = false}) async {
     final prev = store.health[c.id];
     try {
       final got = await c
-          .collect(CollectContext(net: net, now: now, store: store, home: home, keys: k))
+          .collect(
+            CollectContext(
+              net: net,
+              now: now,
+              store: store,
+              home: home,
+              keys: k,
+              saving: _saving,
+              vigilant: vigilant,
+              force: force,
+            ),
+          )
           .timeout(collectTimeout);
       if (gen != _gen) return const [];
       final day = now.subtract(const Duration(hours: 24));

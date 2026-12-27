@@ -2,9 +2,9 @@ import 'dart:io';
 
 import 'package:centinela/app/library/library.dart';
 import 'package:centinela/app/screens/library_screen.dart';
-import 'package:centinela/app/screens/saber_screen.dart';
+import 'package:centinela/app/screens/survival_screen.dart';
 import 'package:centinela/app/ui/tokens.dart';
-import 'package:centinela/core/plants.dart';
+import 'package:centinela/core/module_host.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -86,17 +86,17 @@ void main() {
     expect(find.text('Biblioteca de prueba'), findsWidgets);
   });
 
-  testWidgets('Saber enseña la biblioteca encima de las plantas', (tester) async {
-    final book = PlantBook.parse('{"fuente":"IECTB","especies":[]}');
+  testWidgets('Supervivencia enseña la biblioteca con lo que hay en el móvil', (tester) async {
     await pump(
       tester,
       Scaffold(
-        body: SaberScreen(book: Future.value(book), library: lib),
+        body: SurvivalScreen(host: ModuleHost(modules: []), library: lib, onSearch: ({section}) {}),
       ),
     );
-    expect(find.text('Biblioteca'), findsOneWidget);
-    expect(find.text('1 libro'), findsOneWidget);
-    expect(find.text('Abrir biblioteca'), findsOneWidget);
-    expect(find.text('Plantas silvestres de España'), findsOneWidget);
+    expect(find.text('Biblioteca (1 libro)'), findsOneWidget);
+    await tester.tap(find.text('Biblioteca (1 libro)'));
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.byType(LibraryScreen), findsOneWidget);
   });
 }
