@@ -1,0 +1,4 @@
+Row: 0 address=+15555215556, body=SOS Prueba: sigo necesitando ayuda. https://maps.google.com/?q=50.86034,4.37171 (50.86034 N, 4.37171 E) a las 16:45, +-5 m. Bateria 100%.
+Row: 1 address=5556, body=control-2
+Row: 2 address=+15555215556, body=control-1
+Row: 3 address=+15555215556, body=SOS Prueba: necesito ayuda. https://maps.google.com/?q=50.85034,4.35171 (50.85034 N, 4.35171 E) a las 16:42, +-5 m. Bateria 100%. Aviso de la app Centinela.

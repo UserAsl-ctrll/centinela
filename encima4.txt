@@ -1,0 +1,2 @@
+    topResumedActivity=ActivityRecord{3201b2c u0 com.google.android.dialer/com.android.dialer.main.impl.MainActivity t9}
+  ResumedActivity: ActivityRecord{3201b2c u0 com.google.android.dialer/com.android.dialer.main.impl.MainActivity t9}
