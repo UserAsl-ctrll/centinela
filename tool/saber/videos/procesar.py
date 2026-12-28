@@ -28,8 +28,8 @@ seg, inf = m.transcribe(pcm if not mudo else np.zeros(16000, dtype=np.float32), 
 # Lo que no se sabe traducir se queda sin subtítulos.
 S = [(round(x.start, 1), round(x.end, 1), x.text.strip(), round(x.no_speech_prob, 2)) for x in seg] if not mudo else []
 info['lang'] = '' if mudo else inf.language
-MT = {'en': ('/tmp/mt', 'Helsinki-NLP/opus-mt-tc-big-en-es'), 'de': ('/tmp/mt-de', 'Helsinki-NLP/opus-mt-de-es'), 'fr': ('/tmp/mt-fr', 'Helsinki-NLP/opus-mt-fr-es')}
-es = Translator(*MT[inf.language])([x[2] for x in S]) if S and inf.language in MT else [x[2] for x in S]
+# El inglés se traduce aquí; lo demás, en traducir.py, que se puede repetir sin volver a escuchar.
+es = Translator()([x[2] for x in S]) if S and inf.language == 'en' else [''] * len(S)
 info['subs'] = [[a, b, e, t, int(same_numbers(t, e))] for (a, b, t, _), e in zip(S, es)]
 json.dump(info, open(f'{dest}/{key}.json', 'w'), ensure_ascii=False)
 print(key, info['s'], len(S), info['lang'])
