@@ -1,0 +1,13 @@
+import json,re,sys,time,runpy
+O=sys.argv[1]
+src=open('tool/sonda/v.py').read().split("if W=='cats':")[0].replace("sys.argv=[sys.argv[0],sys.argv[1],sys.argv[2]]; W,O=sys.argv[1],sys.argv[2]","W,O='q',sys.argv[1]")
+exec(src)
+import urllib.parse
+for q in ['Simons Lehm','Simons LVR Stroh','Simons LVR Zaun','Simons LVR Korb','Simons LVR Bienen','Simons LVR Schaf','Simons LVR Brot','Simons LVR Kohl Sauerkraut','Simons LVR schlachten','Simons LVR Haus','Simons LVR Dach','Simons LVR Heu','Simons LVR Holz','Simons LVR Seil','Simons LVR Wolle Flachs','Simons LVR Seife','Simons LVR Ofen','Simons LVR Brunnen','LVR-Institut Landeskunde','Nanook of the North','Grass A Nation Battle for Life 1925','PacoWarabi','Mongolian ger','Sami lavvu','igloo building','tipi pitching','CC BY primitive technology','oral rehydration solution','handwashing how to','CPR demonstration','recovery position','herbal tea','calendula ointment','Kräuter','compost how to','seed saving','raised bed garden','potato growing','chicken coop','trap making','fish weir','cast net','net mending','snowshoe','canoe building']:
+    d=J(C+urllib.parse.urlencode(P|dict(generator='search',gsrsearch=f'filetype:video {q}',gsrnamespace=6,gsrlimit=50))); print(q,add(d,q),flush=True); json.dump(V,open(O+'/com-q.json','w'),ensure_ascii=False); time.sleep(2)
+A={}
+for q in ['identifier:gov.usda.fs.mtdc*','identifier:edu.alaska*','identifier:gov.usda* AND NOT identifier:gov.usda.fs*','title:(Nanook) AND mediatype:movies','title:(Grass) AND year:1925','title:(crosscut OR axe OR ax) AND mediatype:movies AND collection:(FedFlix)','collection:(FedFlix) AND title:(home OR homemade OR family OR farm)','identifier:edu.wvu.nesc*','title:("water well") AND mediatype:movies AND collection:(FedFlix)','title:(emergency) AND collection:(FedFlix)','collection:(FedFlix) AND title:(aid OR wound OR splint OR burn OR bandage OR bleeding OR airway)','collection:(FedFlix) AND title:(cold OR snow OR arctic OR desert OR jungle OR mountain)','collection:(FedFlix) AND title:(rope OR knots OR rigging OR bridge OR boat)','title:("how to") AND collection:(prelinger)','collection:(prelinger) AND title:(farm OR home OR kitchen OR sewing OR wood OR carpentry OR tools)']:
+    d=J('https://archive.org/advancedsearch.php?'+urllib.parse.urlencode({'q':f'mediatype:movies AND ({q})','rows':300,'output':'json','fl[]':['identifier','title','year','creator','licenseurl','downloads','item_size','collection','description','runtime']},doseq=True)); time.sleep(.5)
+    for x in d.get('response',{}).get('docs',[]): A.setdefault(x['identifier'],{k:str(v)[:300] for k,v in x.items()}|{'q':q})
+    print(q[:50],len(A),flush=True)
+json.dump(A,open(O+'/ia2.json','w'),ensure_ascii=False)
