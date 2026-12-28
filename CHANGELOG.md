@@ -3,6 +3,15 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.66.0: supervivencia, sin conexión (28-12-2026)
+
+- **Pregunta y contesta solo con lo escrito.** 111 guías paso a paso y 28 manuales enteros en español, buscables sin conexión. Si no está, lo dice. La IA del móvil solo resume, y cada frase se comprueba contra lo que cita.
+- **Urgencias primero.** «Mi padre no respira» o «le duele el pecho» enseñan los pasos y el botón del 112 antes que nada; debajo, solo guías de salud.
+- **33 vídeos** que se bajan con wifi (2,4 GB) y se ven sin conexión, con subtítulos en español hechos por máquina.
+- **1.355 plantas y setas**, 998 nuevas y de Bélgica, para reconocerlas.
+- **Huerto** con calendario belga y cuánta comida sale de tus metros.
+- **Arreglado:** los teléfonos de intoxicaciones y de prevención del suicidio eran los de España. Ahora son los belgas: 070 245 245, 0800 32 123 (francés) y 1813 (neerlandés).
+
 ## v0.65.0: de un vistazo, con inteligencia propia y botón de emergencia (27-12-2026)
 
 - **Portada nueva:** qué ha pasado, qué amenazas hay y qué te recomiendo. Todo en la primera
