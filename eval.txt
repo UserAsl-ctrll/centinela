@@ -1,0 +1,109 @@
+## ¿cuánto hiervo el agua?  [Cocinar sin cocina] 3 s
+Hervir es lo que menos alimento pierde y lo más seguro [E1].
+--- queda (1):
+  + Hervir es lo que menos alimento pierde y lo más seguro. [0]
+## ¿cuántas gotas de lejía echo por litro?  [Hacer potable el agua] 2 s
+2 gotas de lejía al 5 % por litro de agua clara [E1].
+--- queda (1):
+  + 2 gotas de lejía al 5 % por litro de agua clara. [0]
+## ¿cuánto tiempo pongo la quemadura bajo el agua?  [Quemaduras] 2 s
+Enfría con agua corriente fresca 20 minutos [E1].
+--- queda (1):
+  + Enfría con agua corriente fresca 20 minutos. [0]
+## ¿a qué temperatura cocino el pollo?  [Panqueques | Pollo o conejo | ] 3 s
+La documentación no lo dice [E2].
+--- queda (NO SE ENSEÑA):
+  - La documentación no lo dice.  «lo citado no lo dice»
+## ¿cuándo planto patatas?  [Patatas: la comida que más llena por metro] 2 s
+Plántalas en primavera, con el brote hacia arriba [E1].
+--- queda (1):
+  + Plántalas en primavera, con el brote hacia arriba. [0]
+## ¿puedo aflojar el torniquete?  [Parar una hemorragia grave] 2 s
+No lo aflojes tú una vez puesto [E1].
+--- queda (1):
+  + No lo aflojes tú una vez puesto. [0]
+## ¿cuántos días espero para salir tras una bomba nuclear?  [Explosión nuclear: las primeras 24 horas] 3 s
+Quédate por lo menos 24 horas, salvo que digan otra cosa [E1].
+--- queda (1):
+  + Quédate por lo menos 24 horas, salvo que digan otra cosa. [0]
+## ¿cuánta agua necesito al día?  [Hacer potable el agua] 1 s
+La documentación no lo dice [E1].
+--- queda (NO SE ENSEÑA):
+  - La documentación no lo dice.  «lo citado no lo dice»
+## ¿cuántos metros dejo entre el pozo y la fosa?  [Proteger un manantial o un pozo] 3 s
+Deja al menos 15 metros entre un pozo bien hecho y cualquier fosa o retrete [E1].
+--- queda (1):
+  + Deja al menos 15 metros entre un pozo bien hecho y cualquier fosa o retrete. [0]
+## ¿se puede comer nieve?  [Sacar agua de la nieve y el hielo] 2 s
+No comas nieve ni hielo [E1].
+--- queda (1):
+  + No comas nieve ni hielo. [0]
+## ¿cómo hago un nudo corredizo?  [Clove Hitch |  | Nudo deslizante de ocho figuras] 12 s
+Sigue los pasos para atar un nudo corredizo [E1].
+1. Traiga un bight a través del lazo hacia arriba, capturando la hebra de carga creando un nudo deslizante [E1].
+2. Viste el nudo corredizo contra el enganche de Munter [E1].
+3. Pase las colas a través del seno del nudo corredizo [E1].
+4. Viste el seno a 4 a 6 pulgadas (10-15 cm) [E1].
+--- queda (5):
+  + Sigue los pasos para atar un nudo corredizo. [0]
+  + Traiga un bight a través del lazo hacia arriba, capturando la hebra de carga creando un nudo deslizante. [0]
+  + Viste el nudo corredizo contra el enganche de Munter. [0]
+  + Pase las colas a través del seno del nudo corredizo. [0]
+  + Viste el seno a 4 a 6 pulgadas (10-15 cm). [0]
+## ¿cómo hago una hamaca?  [Hamaca de paracaídas | Hamaca y silla | Hamaca y silla] 4 s
+1. Use seis a ocho gores del dosel del paracaídas y dos árboles cerca de 4,5 metros (15 pies) aparte [E1].
+--- queda (1):
+  + Use seis a ocho gores del dosel del paracaídas y dos árboles cerca de 4,5 metros (15 pies) aparte. [0]
+## ¿por qué no hay que beber agua de mar?  [Agua en mar abierto. La falta de agua potable | Agua en mar abierto. La falta de agua potable | Si no tiene una fuente confiable para reponer su agua] 3 s
+Al beber agua de mar agotas el suministro de agua de tu cuerpo, lo que puede causar la muerte [E3].
+--- queda (1):
+  + Al beber agua de mar agotas el suministro de agua de tu cuerpo, lo que puede causar la muerte. [2]
+## cómo hago unas raquetas de nieve  [Cuidado y Almacenamiento de Raquetas de Nieve | Cuidado y Almacenamiento de Raquetas de Nieve | Técnica de raquetas de nieve] 3 s
+No se indica cómo hacer unas raquetas de nieve [E2].
+--- queda (1):
+  + No se indica cómo hacer unas raquetas de nieve. [1]
+## cómo se castra una colmena  [ | tabaiba dulce | pino] 5 s
+Prendiendo fuego a un pedazo de tronco o rama con el fin de calmar y alejar a las abejas de los panales [E2].
+--- queda (1):
+  + Prendiendo fuego a un pedazo de tronco o rama con el fin de calmar y alejar a las abejas de los panales. [1]
+## ¿cómo se construye una balsa?  [Manejar una colisión en el lado ancho con una roca | Otro tipo de balsa es la balsa poncho donut. Se necesita más | ] 18 s
+1. Construya un marco en forma de aro de árboles jóvenes o sauce flexible dentro de un círculo de estacas [E1].
+2. Ate el aro con cuerda o línea de suspensión y se retira del círculo de estacas y se coloca en la cubierta impermeable [E1].
+3. Envuelva varias piezas de cordaje alrededor del anillo de rosquillas aproximadamente 30 a 60 centímetros (12 a 24 pulgadas) de distancia y atarlos con seguridad [E2].
+4. Empuje la capucha del poncho hacia el lado interno y ate firmemente el cuello con el cordón [E2].
+5. Coloque el poncho en el suelo, lado interior hacia arriba [E2].
+6. Coloque el anillo de donut en el centro del poncho [E2].
+7. Envuelva el poncho arriba y sobre el anillo de donut y ata cada ojal en el poncho al anillo [E2].
+--- queda (7):
+  + Construya un marco en forma de aro de árboles jóvenes o sauce flexible dentro de un círculo de estacas. [0]
+  + Ate el aro con cuerda o línea de suspensión y se retira del círculo de estacas y se coloca en la cubierta impermeable. [0]
+  + Envuelva varias piezas de cordaje alrededor del anillo de rosquillas aproximadamente 30 a 60 centímetros (12 a 24 pulgadas) de distancia y atarlos con seguridad. [1]
+  + Empuje la capucha del poncho hacia el lado interno y ate firmemente el cuello con el cordón. [1]
+  + Coloque el poncho en el suelo, lado interior hacia arriba. [1]
+  + Coloque el anillo de donut en el centro del poncho. [1]
+  + Envuelva el poncho arriba y sobre el anillo de donut y ata cada ojal en el poncho al anillo. [1]
+## ¿cuánto dura el agua embotellada?  [Guardar agua en casa] 2 s
+Guárdala cerrada, a oscuras y fresca [E1].
+--- queda (1):
+  + Guárdala cerrada, a oscuras y fresca. [0]
+## ¿puedo comer esta seta roja?  [Comer en una emergencia: qué va primero] 1 s
+La documentación no lo dice [E1].
+--- queda (NO SE ENSEÑA):
+  - La documentación no lo dice.  «lo citado no lo dice»
+## cuánta sal lleva el jamón  [Curar cerdo con sal] 2 s
+Mezcla la sal de curar con azúcar y divídela en tres partes [E1].
+--- queda (1):
+  + Mezcla la sal de curar con azúcar y divídela en tres partes. [0]
+## ¿puedo beber mi orina?  [Agua en mar abierto. La falta de agua potable | Deshidratación | Cuando se envuelven en muchas capas de ropa durante el frío] 2 s
+Nunca deben beber orina [E1].
+--- queda (1):
+  + Nunca deben beber orina. [0]
+## cuántas gallinas necesito para una familia  [Gallinas: huevos todo el año] 1 s
+La documentación no lo dice [E1].
+--- queda (NO SE ENSEÑA):
+  - La documentación no lo dice.  «lo citado no lo dice»
+## qué temperatura mata las bacterias de la carne  [Secar carne, fruta y verdura] 2 s
+Cocina la carne hasta 71 °C por dentro [E1].
+--- queda (1):
+  + Cocina la carne hasta 71 °C por dentro. [0]
+TOTAL frases=28 quitadas=4 sin resumen=4
