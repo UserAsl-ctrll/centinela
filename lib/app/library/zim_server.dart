@@ -8,9 +8,10 @@ import '../../core/zim.dart';
 /// navegador integrado: `http://127.0.0.1:puerto/libro/ruta`. Así los enlaces, imágenes
 /// y estilos de cada libro funcionan tal cual, sin reescribir el HTML.
 class ZimServer {
-  ZimServer._(this._http, this._open);
+  ZimServer._(this._http, this._open, this._big);
 
   final HttpServer _http;
+  final int _big;
 
   /// Abre el libro con ese id (nombre del archivo sin .zim), o null si no existe.
   final Future<ZimArchive?> Function(String id) _open;
@@ -18,9 +19,11 @@ class ZimServer {
 
   int get port => _http.port;
 
-  static Future<ZimServer> start(Future<ZimArchive?> Function(String id) open) async {
+  /// [big]: a partir de cuántos bytes se manda a trozos (un vídeo entero no
+  /// cabe en memoria).
+  static Future<ZimServer> start(Future<ZimArchive?> Function(String id) open, {int big = 2 << 20}) async {
     final http = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
-    final s = ZimServer._(http, open);
+    final s = ZimServer._(http, open, big);
     http.listen(s._handle);
     return s;
   }
@@ -84,6 +87,7 @@ class ZimServer {
       }
       // La portada y los alias redirigen a su ruta real: así los enlaces relativos de la página funcionan.
       if (rest.isEmpty || e.isRedirect) return await _redirect(res, segs.first, zim, await zim.resolve(e));
+      if (await zim.raw(e) case final r? when r.length > _big) return await _stream(req, zim, e, r);
       final bytes = await zim.content(e);
       res.headers
         ..contentType = ContentType.parse(e.mime ?? 'application/octet-stream')
@@ -94,6 +98,46 @@ class ZimServer {
     } catch (err) {
       await _fail(res, 500, 'No se pudo leer: $err');
     }
+  }
+
+  static const _chunk = 1 << 19;
+
+  /// Un vídeo o un fichero grande, por trozos y desde donde lo pida el
+  /// reproductor (cabecera Range), que es como se salta de un minuto a otro.
+  static Future<void> _stream(HttpRequest req, ZimArchive zim, ZimEntry e, ({int offset, int length}) at) async {
+    final res = req.response;
+    var from = 0, to = at.length - 1;
+    final m = RegExp(r'^bytes=(\d*)-(\d*)$').firstMatch(req.headers.value(HttpHeaders.rangeHeader) ?? '');
+    if (m != null) {
+      final a = int.tryParse(m[1]!), b = int.tryParse(m[2]!);
+      if (a == null && b != null) {
+        from = (at.length - b).clamp(0, at.length);
+      } else {
+        from = a ?? 0;
+        if (b != null && b < to) to = b;
+      }
+      if (from > to) {
+        res.statusCode = HttpStatus.requestedRangeNotSatisfiable;
+        res.headers.set(HttpHeaders.contentRangeHeader, 'bytes */${at.length}');
+        return res.close().then((_) {});
+      }
+      res.statusCode = HttpStatus.partialContent;
+      res.headers.set(HttpHeaders.contentRangeHeader, 'bytes $from-$to/${at.length}');
+    }
+    res.headers
+      ..contentType = ContentType.parse(e.mime ?? 'application/octet-stream')
+      ..set(HttpHeaders.acceptRangesHeader, 'bytes');
+    res.contentLength = to - from + 1;
+    if (req.method != 'HEAD') {
+      Stream<List<int>> parts() async* {
+        for (var p = from; p <= to; p += _chunk) {
+          yield await zim.slice(at.offset + p, (to - p + 1).clamp(0, _chunk));
+        }
+      }
+
+      await res.addStream(parts());
+    }
+    await res.close();
   }
 
   Future<void> _redirect(HttpResponse res, String id, ZimArchive zim, ZimEntry target) async {

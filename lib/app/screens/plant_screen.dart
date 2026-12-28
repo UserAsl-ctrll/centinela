@@ -93,11 +93,17 @@ class PlantScreen extends StatelessWidget {
             FigureRow(
               figures: [
                 (
-                  value: deadly ? 'Muy' : (p.toxic ? 'Sí' : 'No'),
+                  value: deadly
+                      ? 'Muy'
+                      : p.toxic
+                      ? 'Sí'
+                      : p.fromWiki
+                      ? '¿?'
+                      : 'No',
                   caption: 'tóxica, según la ficha',
                   color: deadly ? Tone.red.fg : (p.toxic ? Tone.amber.fg : null),
                 ),
-                (value: p.edible ? 'Sí' : 'No', caption: 'tiene partes que se comen', color: null),
+                if (!p.fromWiki) (value: p.edible ? 'Sí' : 'No', caption: 'tiene partes que se comen', color: null),
                 (
                   value: '${banned != null ? 0 : fichas.length}',
                   caption: 'fichas de remedio con pruebas',
@@ -111,6 +117,13 @@ class PlantScreen extends StatelessWidget {
               const SizedBox(height: Ui.gap),
             ],
             if (p.toxic) ...[_DangerCard(plant: p), const SizedBox(height: Ui.gap)],
+            if (p.fromWiki) ...[
+              Text(
+                'Ficha para reconocerla, no para comerla. ${p.toxic ? '' : 'Que no diga que es tóxica no quiere decir que no lo sea.'}',
+                style: sheetText,
+              ),
+              const SizedBox(height: 24),
+            ],
             for (final (i, r) in fichas.indexed) ...[
               RemedyCard(remedy: r, index: i + 1),
               const SizedBox(height: Ui.gap),

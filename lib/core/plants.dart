@@ -92,6 +92,10 @@ class Plant {
   /// Especies parecidas que la misma ficha describe aparte.
   final List<RelatedPlant> related;
 
+  /// Ficha sacada de Wikipedia (las más vistas en Bélgica): no se sabe si es
+  /// segura, y se dice.
+  bool get fromWiki => source.work.startsWith('Wiki');
+
   /// Con remedios populares documentados, y sin ser muy tóxica: que la ficha recoja remedios de
   /// una planta mortal (la cicuta, el acónito) no la hace medicinal.
   bool get medicinal => medicine.isNotEmpty && danger < 2;
@@ -209,9 +213,14 @@ class PlantBook {
   }
 
   /// Las tres bases de assets/saber juntas: inventario, venenosas y cómo reconocerlas.
-  factory PlantBook.fromAssets({required String plants, required String poisons, required String keys}) {
+  /// [belgium]: las más vistas en Bélgica que no están en las otras dos.
+  factory PlantBook.fromAssets({required String plants, required String poisons, required String keys, String? belgium}) {
     final k = parseKeys(keys);
-    return PlantBook.merge(PlantBook.parse(plants, keys: k), PlantBook.parse(poisons, keys: k));
+    final base = PlantBook.merge(PlantBook.parse(plants, keys: k), PlantBook.parse(poisons, keys: k));
+    if (belgium == null) return base;
+    final have = {for (final p in base.plants) p.shortScientific};
+    final more = PlantBook.parse(belgium);
+    return PlantBook.merge(base, PlantBook([for (final p in more.plants) if (!have.contains(p.shortScientific)) p]));
   }
 
   /// Junta dos bases (la del inventario y la de venenosas), en orden alfabético.

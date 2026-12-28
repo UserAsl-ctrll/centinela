@@ -284,7 +284,7 @@ class BookLibrary extends ChangeNotifier {
   /// Dirección de la edición más reciente en el catálogo de Kiwix (y su réplica principal).
   Future<List<Uri>> _resolveKiwix(HttpClient client, CatalogBook book) async {
     final query = _kiwix.replace(queryParameters: {'name': book.id, 'count': '20'});
-    final res = await _get(client, query);
+    final res = await follow(client, query);
     if (res.statusCode != 200) {
       await res.drain<void>();
       throw FormatException('El catálogo de Kiwix respondió ${res.statusCode}.');
@@ -312,7 +312,7 @@ class BookLibrary extends ChangeNotifier {
   }
 
   /// GET siguiendo las redirecciones a mano, para que el "Range" llegue a la réplica final.
-  static Future<HttpClientResponse> _get(HttpClient client, Uri url, {int from = 0}) async {
+  static Future<HttpClientResponse> follow(HttpClient client, Uri url, {int from = 0}) async {
     for (var i = 0; i < 6; i++) {
       // Sin cifrar solo dentro de la red local (libros de otro móvil del grupo).
       if (url.scheme != 'https' && !(url.scheme == 'http' && BookShare.isLanHost(url.host))) {
@@ -333,7 +333,7 @@ class BookLibrary extends ChangeNotifier {
 
   Future<void> _fetchTo(HttpClient client, Uri url, File part, BookDownload d) async {
     var from = await part.exists() ? await part.length() : 0;
-    final res = await _get(client, url, from: from);
+    final res = await follow(client, url, from: from);
     if (res.statusCode == HttpStatus.requestedRangeNotSatisfiable && from > 0) {
       await res.drain<void>(); // ya estaba entero
       return;

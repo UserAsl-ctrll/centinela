@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.65.0+68
+version: 0.66.0+69
 
 environment:
   sdk: ^3.14.3
@@ -70,6 +70,8 @@ dependencies:
   pdf: ^3.13.1
   # Informe IMINT: compartir el PDF (BSD-3).
   share_plus: ^13.3.1
+  # Vídeos de Supervivencia, guardados en el móvil (BSD-3).
+  video_player: ^2.10.0
 
 dev_dependencies:
   flutter_test:
@@ -103,6 +105,17 @@ flutter:
     - assets/saber/seguridad.json
     - assets/saber/remedios.json
     - assets/saber/biblioteca.json
+    # Fase 2: guías, manuales traducidos, vídeos (subtítulos y miniaturas) y huerto (tool/saber/).
+    - assets/saber/guias.json
+    # Plantas y setas más vistas en Bélgica, con foto (tool/saber/plantas_belgica/).
+    - assets/saber/belgica.json.gz
+    - assets/saber/belgica_fotos.bin
+    - assets/saber/huerto.json
+    - assets/saber/manuales.json
+    - assets/saber/manuales/
+    - assets/saber/videos.json
+    - assets/saber/subtitulos/
+    - assets/saber/miniaturas/
     # Logo (el excursionista), a 1x, 2x y 3x; fuente vectorial en logo.svg.
     - assets/brand/logo.png
     # Centro de inteligencia: casos curados y fichas de actor.

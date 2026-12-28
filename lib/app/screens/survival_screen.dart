@@ -1,20 +1,37 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/module_host.dart';
+import '../../core/saber/garden.dart';
+import '../../core/saber/guides.dart';
+import '../../core/saber/manuals.dart';
+import '../../core/saber/videos.dart';
 import '../../core/search.dart';
 import '../features.dart';
 import '../library/library.dart';
+import '../library/saber.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
-import 'ask_screen.dart';
+import 'chat_screen.dart';
 import 'dashboard_screen.dart';
+import 'garden_screen.dart';
 import 'guide_screen.dart';
 import 'library_screen.dart';
+import 'manual_screen.dart';
 import 'prepare_screen.dart';
-import 'remedy_card.dart';
 import 'saber_screen.dart';
-import 'safety_cards.dart';
 import 'situation_widgets.dart';
+import 'skill_screens.dart';
+import 'video_screens.dart';
+
+/// Lo que va dentro de la app para saber hacer: guías, manuales, vídeos y huerto.
+typedef SkillShelf = ({GuideBook guides, ManualCatalog manuals, List<SkillVideo> videos, GardenBook garden});
+
+Future<SkillShelf> loadSkillShelf() async {
+  final (g, m, v, h) = await (SaberAssets.guides(), SaberAssets.catalog(), SaberAssets.videos(), SaberAssets.garden()).wait;
+  return (guides: g, manuals: m, videos: v, garden: h);
+}
 
 /// Pestaña «Supervivencia»: preguntar, prepararse y saber hacer, sin conexión.
 /// Aquí es donde la persona habla con la inteligencia. Cada cosa, en su
@@ -28,7 +45,11 @@ class SurvivalScreen extends StatefulWidget {
     this.now = DateTime.now,
     this.radar = Features.radar,
     this.group = Features.group,
+    this.shelf,
   });
+
+  /// Para tests; si no, lo que va en la app.
+  final Future<SkillShelf>? shelf;
   final ModuleHost host;
   final BookLibrary library;
 
@@ -43,9 +64,18 @@ class SurvivalScreen extends StatefulWidget {
 }
 
 class _SurvivalScreenState extends State<SurvivalScreen> {
-  static const _examples = ['¿Cómo potabilizo agua?', '¿Cómo hago fuego sin mechero?', '¿Cómo curo una herida?'];
+  static const _examples = ['¿Cómo potabilizo agua?', '¿Cómo hago fuego con lluvia?', '¿Cómo limpio una herida?'];
+
+  late final Future<SkillShelf> _shelf = widget.shelf ?? loadSkillShelf();
 
   final _question = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    // El buscador de la documentación, listo para la primera pregunta.
+    if (widget.shelf == null) unawaited(ChatSources.load().then((_) {}, onError: (Object _) {}));
+  }
 
   @override
   void dispose() {
@@ -59,12 +89,12 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
     _question.clear();
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => AskScreen(
-          plants: SaberScreen.load(),
+        builder: (_) => ChatScreen(
+          board: widget.host.blackboard,
+          bus: widget.host.bus,
           library: widget.library,
           initial: text.isEmpty ? null : text,
-          safety: SafetyAsset.load(),
-          remedies: RemedyAsset.load(),
+          now: widget.now,
         ),
       ),
     );
@@ -88,7 +118,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
             children: [
               Text('Pregunta lo que necesites', style: Txt.title.copyWith(fontSize: 18)),
               const SizedBox(height: 4),
-              Text('Contesta con los libros y las fichas de tu móvil, y dice de dónde lo saca.', style: Txt.body),
+              Text('Contesta solo con las guías y los manuales del móvil, y dice de dónde lo saca.', style: Txt.body),
               const SizedBox(height: 12),
               TextField(
                 key: const Key('supervivencia-pregunta'),
@@ -114,6 +144,29 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
             ],
           ),
         ),
+        FutureBuilder<SkillShelf>(
+          future: _shelf,
+          builder: (context, snap) => switch (snap.data) {
+            final d? => _Skills(shelf: d, now: widget.now),
+            null => const SizedBox.shrink(),
+          },
+        ),
+        const BlockTitle('Plantas y libros'),
+        _links([
+          LinkRow(
+            icon: Icons.eco_outlined,
+            title: 'Plantas silvestres',
+            detail: 'Reconocerlas, cuáles son tóxicas, con cuáles se confunden y qué hacer si alguien se intoxica.',
+            onTap: () => SaberScreen.open(context, library: widget.library),
+          ),
+          LinkRow(
+            icon: Icons.search_rounded,
+            title: 'Buscar plantas, remedios y libros',
+            onTap: () => widget.onSearch(section: SearchSection.saber),
+          ),
+        ]),
+        const SizedBox(height: 8),
+        _LibraryCard(library: widget.library),
         const BlockTitle('Prepararte'),
         _links([
           LinkRow(
@@ -135,22 +188,6 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
             onTap: () => GuideScreen.open(context, board: widget.host.blackboard, bus: widget.host.bus, now: widget.now),
           ),
         ]),
-        const BlockTitle('Saber hacer'),
-        _LibraryCard(library: widget.library),
-        const SizedBox(height: 8),
-        _links([
-          LinkRow(
-            icon: Icons.eco_outlined,
-            title: 'Plantas silvestres',
-            detail: 'Fichas, cuáles son tóxicas, con cuáles se confunden y qué hacer si alguien se intoxica.',
-            onTap: () => SaberScreen.open(context, library: widget.library),
-          ),
-          LinkRow(
-            icon: Icons.search_rounded,
-            title: 'Buscar plantas, remedios y libros',
-            onTap: () => widget.onSearch(section: SearchSection.saber),
-          ),
-        ]),
       ],
     ),
   );
@@ -159,6 +196,106 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
     child: Column(children: rows),
   );
+}
+
+/// Los temas, el huerto, los manuales y los vídeos.
+class _Skills extends StatelessWidget {
+  const _Skills({required this.shelf, required this.now});
+  final SkillShelf shelf;
+  final DateTime Function() now;
+
+  void _go(BuildContext context, Widget screen) =>
+      Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen));
+
+  @override
+  Widget build(BuildContext context) {
+    final (:guides, :manuals, :videos, :garden) = shelf;
+    final half = gardenHalf(now());
+    final sow = <Crop>{
+      for (final t in [GardenTask.sowInside, GardenTask.sowOutside, GardenTask.plantOut]) ...?garden.now(half)[t],
+    };
+    final pick = garden.now(half)[GardenTask.harvest] ?? const <Crop>[];
+    String names(Iterable<Crop> l) => l.take(4).map((c) => c.name.toLowerCase()).join(', ');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        BlockTitle(
+          'Cómo se hace',
+          trailing: TextButton(
+            onPressed: () => _go(context, AllGuidesScreen(book: guides)),
+            child: Text('Las ${guides.guides.length} guías'),
+          ),
+        ),
+        LayoutBuilder(
+          builder: (context, box) {
+            // Con la letra muy grande, una sola columna.
+            final two = box.maxWidth / MediaQuery.textScalerOf(context).scale(1) > 280;
+            final w = two ? (box.maxWidth - 8) / 2 : box.maxWidth;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final t in guides.topics)
+                  ConstrainedBox(
+                    // Dos líneas de alto siempre: la cuadrícula queda recta.
+                    constraints: BoxConstraints.tightFor(width: w).copyWith(
+                      minHeight: 28 + MediaQuery.textScalerOf(context).scale(36),
+                      maxHeight: double.infinity,
+                    ),
+                    child: SurfaceCard(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                      onTap: () => SkillTopicScreen.open(context, t, guides, videos),
+                      child: Row(
+                        children: [
+                          Icon(skillIcon(t.id), size: 21, color: Ui.ink),
+                          const SizedBox(width: 10),
+                          Expanded(child: Text(t.title, style: Txt.label.copyWith(fontSize: 14, height: 1.25))),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+        const BlockTitle('Comida propia'),
+        SurfaceCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: LinkRow(
+            icon: Icons.calendar_month_outlined,
+            title: 'Huerto: qué toca ahora',
+            detail: [
+              if (sow.isNotEmpty) 'Sembrar o plantar: ${names(sow)}.',
+              if (pick.isNotEmpty) 'Recoger: ${names(pick)}.',
+              if (sow.isEmpty && pick.isEmpty) 'Esta quincena, nada.',
+              'Y cuánta comida sale de tus metros.',
+            ].join(' '),
+            onTap: () => _go(context, GardenScreen(garden: garden, guides: guides, now: now)),
+          ),
+        ),
+        const BlockTitle('Manuales y vídeos'),
+        SurfaceCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
+            children: [
+              LinkRow(
+                icon: Icons.menu_book_rounded,
+                title: '${manuals.cards.length} manuales enteros',
+                detail: 'Militares, de agricultura, de agua y de conservas, en español. Ya van en el móvil.',
+                onTap: () => _go(context, ManualsScreen(catalog: manuals)),
+              ),
+              LinkRow(
+                icon: Icons.play_circle_outline_rounded,
+                title: '${videos.length} vídeos',
+                detail: 'Fuego, frío, señales, conservas, huerto. Se bajan con wifi y se ven sin conexión.',
+                onTap: () => _go(context, VideosScreen(videos: videos, topics: guides.topics)),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 /// La biblioteca: cuántos libros hay y si se está descargando alguno.

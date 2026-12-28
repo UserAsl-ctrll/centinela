@@ -85,6 +85,30 @@ void main() {
       return req.close();
     }
 
+    test('lo grande se manda a trozos y desde donde se pida (vídeos)', () async {
+      final zim = await ZimArchive.openFile(fixture);
+      final small = await ZimServer.start((_) => ZimArchive.openFile(fixture), big: 0);
+      addTearDown(small.close);
+      addTearDown(zim.close);
+      final e = (await zim.find(zim.articleNamespace, 'docs/manual.pdf'))!;
+      final all = await zim.content(e);
+      final raw = await zim.raw(e);
+      if (raw != null) expect(await zim.slice(raw.offset, raw.length), all);
+      final c = HttpClient();
+      addTearDown(c.close);
+      final req = await c.getUrl(small.page('b', ZimServer.articlePath(zim, 'docs/manual.pdf')));
+      if (raw != null) req.headers.set(HttpHeaders.rangeHeader, 'bytes=5-14');
+      final res = await req.close();
+      final body = [for (final p in await res.toList()) ...p];
+      if (raw != null) {
+        expect(res.statusCode, 206);
+        expect(res.headers.value(HttpHeaders.contentRangeHeader), 'bytes 5-14/${all.length}');
+        expect(body, all.sublist(5, 15));
+      } else {
+        expect(body, all);
+      }
+    });
+
     test('la portada y los alias redirigen a su ruta real', () async {
       final home = await get('/b');
       expect(home.statusCode, 302);

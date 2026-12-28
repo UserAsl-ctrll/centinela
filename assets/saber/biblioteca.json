@@ -39,6 +39,17 @@
      "about": "Manuales ilustrados de nudos, escalas de cuerda y suturas."},
     {"id": "zimgit-post-disaster_en", "topic": "Supervivencia", "lang": "en", "mb": 615,
      "title": "Después de un desastre",
-     "about": "Colección de manuales para después de un desastre, en PDF. Grande: descárgala con wifi."}
+     "about": "Colección de manuales para después de un desastre, en PDF. Grande: descárgala con wifi."},
+    {"id": "lrnselfreliance_en_all", "topic": "Supervivencia", "lang": "en", "mb": 3789, "title": "Vídeos: autosuficiencia (LearningSelfReliance)", "about": "Vídeos en inglés de huerto, gallinas, conservas, agua de lluvia, fuego y arreglos de casa."},
+    {"id": "urban-prepper_en_all", "topic": "Supervivencia", "lang": "en", "mb": 2082, "title": "Vídeos: preparación en ciudad (Urban Prepper)", "about": "Vídeos en inglés: mochila, apagones, agua, comida y equipo en un piso."},
+    {"id": "canadian-prepper_en_winterprepping", "topic": "Supervivencia", "lang": "en", "mb": 1279, "title": "Vídeos: invierno (Canadian Prepper)", "about": "Vídeos en inglés: refugio, ropa, fuego y tienda con mucho frío."},
+    {"id": "canadian-prepper_en_preppingfood", "topic": "Agua y comida", "lang": "en", "mb": 2092, "title": "Vídeos: comida y despensa (Canadian Prepper)", "about": "Vídeos en inglés: qué guardar, cocinar sin luz y conservar."},
+    {"id": "trueprepper.com_en_all", "topic": "Supervivencia", "lang": "en", "mb": 1357, "title": "TruePrepper", "about": "Listas y guías en inglés de equipo y despensa, revisadas con pruebas."},
+    {"id": "solar.lowtechmagazine.com_mul_all", "topic": "Supervivencia", "lang": "en", "mb": 668, "title": "Low-tech Magazine", "about": "Calentarse, cocinar, guardar energía y moverse con poca tecnología. En inglés y otros idiomas."},
+    {"id": "ifixit_es_all", "topic": "Supervivencia", "lang": "es", "mb": 3510, "title": "iFixit en español", "about": "Arreglar móviles, electrodomésticos, coches y herramientas, paso a paso y con fotos."},
+    {"id": "gardening.stackexchange.com_en_all", "topic": "Cultivo", "lang": "en", "mb": 889, "title": "Preguntas de huerto (StackExchange)", "about": "Miles de preguntas y respuestas en inglés sobre plagas, suelo y cultivos."},
+    {"id": "usda-2015_en", "topic": "Agua y comida", "lang": "en", "mb": 18, "title": "Guía completa de conservas del USDA", "about": "La versión con tablas de todos los tiempos y presiones, en inglés."},
+    {"id": "nhs.uk_en_medicines", "topic": "Medicina", "lang": "en", "mb": 14, "title": "Medicamentos (NHS)", "about": "Para qué sirve cada medicina, cómo se toma y con qué no se mezcla. Sanidad pública británica, en inglés."},
+    {"id": "armypubs_en_all", "topic": "Supervivencia", "lang": "en", "mb": 7851, "title": "Publicaciones del Ejército de EE. UU.", "about": "Todos los manuales públicos, en PDF. Muy grande."}
   ]
 }

@@ -306,6 +306,24 @@ class ZimArchive {
     return c.blob(e.blob);
   }
 
+  /// Dónde está el contenido dentro del archivo, si va sin comprimir (los
+  /// vídeos y las fotos): se puede leer a trozos sin cargarlo entero. Null si
+  /// va comprimido.
+  Future<({int offset, int length})?> raw(ZimEntry e) async {
+    e = await resolve(e);
+    if (e.cluster < 0 || e.cluster >= _header.clusterCount) return null;
+    final start = await _u64(_header.clusterPtrPos + 8 * e.cluster);
+    final info = (await _src.read(start, 1))[0];
+    if ((info & 0x0f) > 1) return null;
+    final size = (info & 0x10) != 0 ? 8 : 4;
+    final at = ByteData.sublistView(await _src.read(start + 1 + e.blob * size, size * 2));
+    int ptr(int i) => size == 8 ? at.getUint64(i * 8, Endian.little) : at.getUint32(i * 4, Endian.little);
+    return (offset: start + 1 + ptr(0), length: ptr(1) - ptr(0));
+  }
+
+  /// Un trozo del archivo tal cual ([raw] dice cuál).
+  Future<Uint8List> slice(int offset, int length) => _src.read(offset, length);
+
   Future<_Cluster> _cluster(int n) {
     final hit = _clusters[n];
     if (hit != null) {

@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart' show rootBundle;
+
 import '../../core/zim.dart';
 import 'library.dart';
 
@@ -47,7 +49,7 @@ class PlantPhotos {
   /// La foto de una especie por su clave ([Plant.photoKey]); null si no hay libro o foto.
   Future<PlantPhoto?> photo(String key) async {
     final pack = await _open();
-    if (pack == null) return null;
+    if (pack == null) return _bundled(key);
     if (_cache.containsKey(key)) {
       final hit = _cache.remove(key);
       return _cache[key] = hit; // al final: usada hace poco
@@ -69,11 +71,40 @@ class PlantPhotos {
         out = null; // una foto dañada no rompe la ficha
       }
     }
-    _cache[key] = out;
+    _cache[key] = out ??= await _bundled(key);
     while (_cache.length > keep) {
       _cache.remove(_cache.keys.first);
     }
     return out;
+  }
+
+  /// Las fotos que van dentro de la app: las de las especies de Bélgica
+  /// (tool/saber/plantas_belgica/montar.py). Índice y fotos, seguidos.
+  static const _asset = 'assets/saber/belgica_fotos.bin';
+  static Future<(Map<String, dynamic>, Uint8List, int)?>? _inApp;
+
+  static Future<PlantPhoto?> _bundled(String key) async {
+    final p = await (_inApp ??= () async {
+      try {
+        final b = await rootBundle.load(_asset);
+        final all = b.buffer.asUint8List(b.offsetInBytes, b.lengthInBytes);
+        final n = b.getUint32(0, Endian.little);
+        return (jsonDecode(utf8.decode(Uint8List.sublistView(all, 4, 4 + n))) as Map<String, dynamic>, all, 4 + n);
+      } on Object {
+        return null; // en pruebas, sin fotos
+      }
+    }());
+    if (p == null) return null;
+    final (index, all, base) = p;
+    final e = index[key] as List?;
+    if (e == null) return null;
+    final from = base + (e[0] as int);
+    return PlantPhoto(
+      bytes: Uint8List.sublistView(all, from, from + (e[1] as int)),
+      author: e[2] as String,
+      license: e[3] as String,
+      url: e[4] as String,
+    );
   }
 
   /// Fotos de partes de la especie (flores, fruto, hojas…), elegidas a mano en las especies que lo
