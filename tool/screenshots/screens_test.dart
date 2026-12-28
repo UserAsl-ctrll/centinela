@@ -1,6 +1,7 @@
 // Capturas de las pantallas con datos de ejemplo y fuentes reales.
 // No forma parte de la batería normal de tests. Para regenerarlas:
 //   flutter test tool/screenshots --update-goldens
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
@@ -9,19 +10,25 @@ import 'package:centinela/app/first_run.dart';
 import 'package:centinela/app/home_page.dart';
 import 'package:centinela/app/home_slots.dart';
 import 'package:centinela/app/keys/user_keys.dart';
+import 'package:centinela/app/library/downloads.dart';
 import 'package:centinela/app/library/library.dart';
 import 'package:centinela/app/library/plant_photos.dart';
 import 'package:centinela/app/sat/photo_tiles.dart';
 import 'package:centinela/app/sat/sat_photo.dart';
 import 'package:centinela/app/sat/sat_service.dart';
-import 'package:centinela/app/screens/ask_screen.dart';
+import 'package:centinela/app/screens/chat_screen.dart';
+import 'package:centinela/app/screens/garden_screen.dart';
 import 'package:centinela/app/screens/imint_reports.dart';
 import 'package:centinela/app/screens/imint_zones.dart';
 import 'package:centinela/app/screens/intel_hub.dart';
+import 'package:centinela/app/screens/manual_screen.dart';
 import 'package:centinela/app/screens/plant_screen.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
 import 'package:centinela/app/screens/satellite_sheet.dart';
+import 'package:centinela/app/screens/skill_screens.dart';
+import 'package:centinela/app/screens/survival_screen.dart';
 import 'package:centinela/app/screens/vhr_image.dart';
+import 'package:centinela/app/screens/video_screens.dart';
 import 'package:centinela/app/screens/watch_imint.dart';
 import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
@@ -35,6 +42,11 @@ import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
 import 'package:centinela/core/remedies.dart';
+import 'package:centinela/core/saber/docs.dart';
+import 'package:centinela/core/saber/garden.dart';
+import 'package:centinela/core/saber/guides.dart';
+import 'package:centinela/core/saber/manuals.dart';
+import 'package:centinela/core/saber/videos.dart';
 import 'package:centinela/core/safety.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/vhr.dart';
@@ -43,16 +55,16 @@ import 'package:centinela/modules/osint/engine/impact.dart';
 import 'package:centinela/modules/osint/foresight.dart';
 import 'package:centinela/modules/watch/net.dart';
 import 'package:flutter/services.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'intel_fixture.dart';
 import '../../test/support/brain_demo.dart';
 import '../../test/support/fake_tiles.dart';
 import '../../test/support/imint_demo.dart';
 import '../../test/support/situation_demo.dart';
 import '../../test/support/vhr_demo.dart';
+import 'intel_fixture.dart';
 
 class _Demo implements SurvivalModule {
   _Demo(this.id, this.name, this.description, [this.unavailable]);
@@ -886,6 +898,80 @@ void main() {
   final safety = Safety.parse(File('assets/saber/seguridad.json').readAsStringSync());
   // Más de 50 KB: rootBundle lo leería en otro isolate, que no avanza con el reloj falso.
   final remedies = Remedies.parse(File('assets/saber/remedios.json').readAsStringSync());
+
+  // Fase 2: guías, manuales, vídeos, huerto y conversación, con lo que va en la app.
+  final catalog = ManualCatalog.parse(File('assets/saber/manuales.json').readAsStringSync());
+  final guides = GuideBook.parse(File('assets/saber/guias.json').readAsStringSync(), manualRef: catalog.refOf);
+  final videos = SkillVideo.parse(File('assets/saber/videos.json').readAsStringSync());
+  final garden = GardenBook.parse(File('assets/saber/huerto.json').readAsStringSync());
+  Manual manual(String id) => Manual.fromJson(
+    jsonDecode(utf8.decode(gzip.decode(File('assets/saber/manuales/$id.json.gz').readAsBytesSync()))) as Map<String, dynamic>,
+  );
+  final index = DocsIndex.build(guides: guides, manuals: [for (final c in catalog.cards) manual(c.id)], plants: plants, safety: safety);
+  final now = DateTime(2026, 5, 20);
+  final shelf = OfflineShelf(directory: () async => throw const FileSystemException('sin carpeta'));
+  Widget chat(String q, {EventBus? bus}) {
+    final b = bus ?? EventBus();
+    return ChatScreen(
+      board: Blackboard(b),
+      bus: b,
+      initial: q,
+      sources: Future.value(
+        ChatSources(index: index, guides: guides, safety: safety, remedies: remedies, plants: plants),
+      ),
+    );
+  }
+
+  testWidgets('fase 2: supervivencia', (t) async {
+    final host = ModuleHost(modules: []);
+    await page(
+      t,
+      '20_supervivencia',
+      Scaffold(
+        body: SurvivalScreen(
+          host: host,
+          library: BookLibrary(directory: () async => throw const FileSystemException('sin carpeta')),
+          onSearch: ({section}) {},
+          now: () => now,
+          shelf: Future.value((guides: guides, manuals: catalog, videos: videos, garden: garden)),
+        ),
+      ),
+      height: 2300,
+    );
+  });
+  testWidgets('fase 2: tema de fuego', (t) async {
+    final topic = guides.topics.firstWhere((x) => x.id == 'fuego');
+    await page(t, '20b_tema_fuego', SkillTopicScreen(topic: topic, book: guides, videos: videos), height: 1300);
+  });
+  testWidgets('fase 2: guía', (t) async {
+    await page(t, '20c_guia', SkillGuideScreen(guide: guides['fuego_lluvia']!, book: guides, videos: Future.value(videos)), height: 1900);
+  });
+  testWidgets('fase 2: guía oscura', (t) async {
+    final g = guides['salud_hemorragia']!;
+    await page(t, '20d_guia_oscura', SkillGuideScreen(guide: g, book: guides, videos: Future.value(videos)), height: 1900, dark: true);
+  });
+  testWidgets('fase 2: manual', (t) async {
+    await page(
+      t,
+      '20e_manual',
+      ManualScreen(id: 'fm3-05-70', page: 58, manual: Future.value(manual('fm3-05-70')), catalog: Future.value(catalog), shelf: shelf),
+      height: 1700,
+    );
+  });
+  testWidgets('fase 2: estantería', (t) => page(t, '20f_manuales', ManualsScreen(catalog: catalog), height: 2300));
+  testWidgets('fase 2: vídeos', (t) async {
+    await page(t, '20g_videos', VideosScreen(videos: videos, topics: guides.topics, shelf: shelf), height: 1700);
+  });
+  testWidgets('fase 2: huerto', (t) async {
+    await page(t, '20h_huerto', GardenScreen(garden: garden, guides: guides, now: () => now), height: 2900);
+  });
+  testWidgets('fase 2: cultivo', (t) async {
+    await page(t, '20i_cultivo', CropScreen(crop: garden.crops.first, today: gardenHalf(now)), height: 1100);
+  });
+  testWidgets('fase 2: conversación', (t) => page(t, '20j_charla', chat('¿Cómo hago fuego con lluvia?'), height: 1900));
+  testWidgets('fase 2: conversación sin guía', (t) => page(t, '20k_charla_manual', chat('¿cómo se construye una balsa?'), height: 1700));
+  testWidgets('fase 2: no está escrito', (t) => page(t, '20l_charla_nada', chat('receta de tiramisú'), height: 900));
+
   testWidgets('saber: ficha del cólquico, lista negra y confusión', (t) async {
     final colquico = plants.plants.firstWhere((p) => p.scientific.startsWith('Colchicum'));
     await page(t, '7e_saber_colquico', PlantScreen(plant: colquico, safety: safety), height: 2200);
@@ -894,12 +980,7 @@ void main() {
     await page(
       t,
       '7f_pregunta_urgencia',
-      AskScreen(
-        plants: Future.value(plants),
-        initial: 'Se ha comido una seta del monte y vomita',
-        safety: Future.value(safety),
-        remedies: Future.value(remedies),
-      ),
+      chat('Se ha comido una seta del monte y vomita'),
       height: 1800,
     );
   });
@@ -907,12 +988,7 @@ void main() {
     await page(
       t,
       '7g_remedio_garganta',
-      AskScreen(
-        plants: Future.value(plants),
-        initial: 'Me duele la garganta y tengo tos seca',
-        safety: Future.value(safety),
-        remedies: Future.value(remedies),
-      ),
+      chat('Me duele la garganta y tengo tos seca'),
       height: 2000,
     );
   });
@@ -934,12 +1010,7 @@ void main() {
     await page(
       t,
       '7h_remedio_nino',
-      AskScreen(
-        plants: Future.value(plants),
-        initial: 'Mi hijo de 5 años tiene diarrea',
-        safety: Future.value(safety),
-        remedies: Future.value(remedies),
-      ),
+      chat('Mi hijo de 5 años tiene diarrea'),
       height: 2350,
     );
   });
