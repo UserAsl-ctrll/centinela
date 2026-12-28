@@ -30,18 +30,34 @@ import 'skill_screens.dart';
 
 /// Lo que lee la conversación. En las pruebas se le da hecho.
 class ChatSources {
-  const ChatSources({required this.index, required this.guides, required this.safety, this.remedies, this.plants});
+  ChatSources({required this.index, required this.guides, required this.safety, this.remedies, this.plants, Future<DocsIndex>? full})
+    : full = full ?? Future.value(index);
+
+  /// Solo las guías: está al momento y contesta casi todo.
   final DocsIndex index;
+
+  /// Guías, manuales y plantas: la primera vez tarda unos segundos.
+  final Future<DocsIndex> full;
   final GuideBook guides;
   final Safety safety;
   final Remedies? remedies;
   final PlantBook? plants;
 
-  static Future<ChatSources> load() async {
+  static Future<ChatSources>? _loading;
+
+  /// Se prepara una vez, al abrir Supervivencia, para que la primera pregunta
+  /// no espere.
+  static Future<ChatSources> load() => _loading ??= _load().onError((Object e, StackTrace s) {
+    _loading = null; // se reintenta en la próxima pregunta
+    Error.throwWithStackTrace(e, s);
+  });
+
+  static Future<ChatSources> _load() async {
     final safety = await SafetyAsset.load();
     final (plants, remedies, guides) = await (SaberScreen.load(), RemedyAsset.load(), SaberAssets.guides()).wait;
     return ChatSources(
-      index: await SaberAssets.index(plants: plants, safety: safety),
+      index: DocsIndex.build(guides: guides),
+      full: SaberAssets.index(plants: plants, safety: safety),
       guides: guides,
       safety: safety,
       remedies: remedies,
@@ -147,7 +163,13 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) setState(() {});
       final s = await _sources;
       _guides = s.guides;
-      final a = t.answer = SkillAnswer.of(s.index, q, before: before);
+      // Si una guía contesta de lleno, sale ya; lo demás se añade después.
+      final quick = SkillAnswer.of(s.index, q, before: before);
+      if (quick.lead != null && quick.hits.first.coverage >= .6) {
+        t.answer = quick;
+        if (mounted) setState(() {});
+      }
+      final a = t.answer = SkillAnswer.of(await s.full, q, before: before);
       final found = s.remedies?.findFor(q);
       t
         ..remedies = found?.shown ?? const []

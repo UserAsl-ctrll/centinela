@@ -40,6 +40,7 @@ class SkillAnswer {
 
   /// Lo demás que se enseña debajo: otras guías y pasajes de los manuales.
   List<Doc> get rest {
+    if (hits.isEmpty) return const [];
     final l = lead;
     final top = hits.first.score;
     return [

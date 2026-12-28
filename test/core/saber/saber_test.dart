@@ -210,6 +210,14 @@ void main() {
     expect(answered, isEmpty);
   });
 
+  test('sin resultados no falla nada', () {
+    final a = SkillAnswer.of(index, 'receta de tiramisú');
+    expect(a.lead, isNull);
+    expect(a.rest, isEmpty);
+    expect(a.docs, isEmpty);
+    expect(a.wantsAi, isFalse);
+  });
+
   test('sigue el hilo: «¿y si llueve?»', () {
     final a = SkillAnswer.of(index, '¿y si llueve?', before: '¿cómo enciendo un fuego?');
     expect(a.lead?.guide?.id, 'fuego_lluvia');

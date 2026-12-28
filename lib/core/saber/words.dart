@@ -30,12 +30,40 @@ abstract final class Words {
     return w;
   }
 
-  static final _split = RegExp(r'[^a-z0-9ñ]+');
+  /// Letra minúscula y sin tilde de cada código (0: separa palabras).
+  static final List<int> _plain = [
+    for (var c = 0; c < 0x180; c++)
+      switch (fold(String.fromCharCode(c))) {
+        final s when s.length == 1 && RegExp('[a-z0-9ñ]').hasMatch(s) => s.codeUnitAt(0),
+        _ => 0,
+      },
+  ];
+  static final _known = <String, String>{};
 
-  static Iterable<String> stems(String text) sync* {
-    for (final w in fold(text).split(_split)) {
-      if (w.length > 1) yield stem(w);
+  /// Las raíces de un texto. Son millones de palabras al montar el buscador:
+  /// se recorre letra a letra y cada raíz se calcula una vez.
+  static List<String> stems(String text) {
+    final out = <String>[];
+    final word = <int>[];
+    void close() {
+      if (word.length > 1) {
+        final w = String.fromCharCodes(word);
+        out.add(_known[w] ??= stem(w));
+      }
+      word.clear();
     }
+
+    for (var i = 0; i < text.length; i++) {
+      final c = text.codeUnitAt(i);
+      final p = c < 0x180 ? _plain[c] : 0;
+      if (p == 0) {
+        close();
+      } else {
+        word.add(p);
+      }
+    }
+    close();
+    return out;
   }
 
   /// Grupos de palabras que valen lo mismo al buscar. La primera de cada
