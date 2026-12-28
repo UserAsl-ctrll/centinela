@@ -1,0 +1,32 @@
+{
+ "ceniza-lejia": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/54/Ash-leach_through_leach_trough.webm/Ash-leach_through_leach_trough.webm.480p.vp9.webm",
+  "bytes": 37325044,
+  "sha256": "02f8999f2561f3bef232bff7314e05a4a084368fd133c6c35cbcc85a4288f815"
+ },
+ "nudo-amarre": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/c/c3/Tying_off_onto_the_middle_of_a_rope.webm/Tying_off_onto_the_middle_of_a_rope.webm.480p.vp9.webm",
+  "bytes": 34378332,
+  "sha256": "c6ba490bfdb624abedf28f5c78d6df3755e62314218bc4f4f30ba79ab2b7f3aa"
+ },
+ "torniquete-sof": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/4/42/SOF_Tactical_Tourniquet_application_ukr.webm",
+  "bytes": 4303543,
+  "sha256": "30a1a631973bb0af72c8a0f3b1d4caa399042c541189ad0c83b69b45bac9424c"
+ },
+ "nasa-embudo": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/7/7e/ARTISANAL_FUNNEL_FISH-TRAP_-_ENGLISH_SUBTITLES.webm/ARTISANAL_FUNNEL_FISH-TRAP_-_ENGLISH_SUBTITLES.webm.480p.vp9.webm",
+  "bytes": 108225599,
+  "sha256": "71eda6d6e8d165c8827fcd5e73e12f4b0b222805871747377b48c507651e4859"
+ },
+ "bidon-lluvia": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/5/57/20140530-AMS-LSC-9001_-_Peoples_Garden_-_Rain_Barrel.webm/20140530-AMS-LSC-9001_-_Peoples_Garden_-_Rain_Barrel.webm.480p.vp9.webm",
+  "bytes": 19410825,
+  "sha256": "8a5d505240d9ea348150b109c1c30f0aaa992a2806654512603379143bc7dbe2"
+ },
+ "espejo-senales": {
+  "url": "https://upload.wikimedia.org/wikipedia/commons/transcoded/b/bb/Signaling_Mirror_WWII_US_Government_Training_Film.ogv/Signaling_Mirror_WWII_US_Government_Training_Film.ogv.240p.vp9.webm",
+  "bytes": 14106920,
+  "sha256": "8b995e1431b960590c9b96317543cb26e2ea40a4319cae5e1fecf6fb6b662f48"
+ }
+}
