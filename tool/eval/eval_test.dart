@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../../test/core/saber/saber_test.dart' as s;
 
-const extra = ['¿cómo se construye una balsa?', '¿cuánto dura el agua embotellada?', '¿puedo comer esta seta roja?', 'cuánta sal lleva el jamón',
+const extra = ['¿cuántas gotas de lejía echo por litro?', '¿cuánto tiempo pongo la quemadura bajo el agua?', '¿a qué temperatura cocino el pollo?', '¿cuándo planto patatas?', '¿puedo aflojar el torniquete?', '¿cuántos días espero para salir tras una bomba nuclear?', '¿cuánta agua necesito al día?', '¿cuántos metros dejo entre el pozo y la fosa?', '¿se puede comer nieve?', '¿cómo hago un nudo corredizo?', '¿cómo me protejo de los mosquitos?', '¿cómo hago una hamaca?', '¿cuánto pesa una mochila para una mujer?', '¿por qué no hay que beber agua de mar?', 'cómo hago unas raquetas de nieve', 'cómo se castra una colmena', 'cómo se construye un gallinero', '¿cómo se construye una balsa?', '¿cuánto dura el agua embotellada?', '¿puedo comer esta seta roja?', 'cuánta sal lleva el jamón',
   '¿qué hago si me quedo sin comida en el monte?', '¿puedo beber mi orina?', 'cuántas gallinas necesito para una familia',
   '¿cómo sé si un hielo aguanta?', 'mi vecino tiene fiebre y tos', 'cómo se hace una camilla con una manta', 'qué temperatura mata las bacterias de la carne'];
 
@@ -19,7 +19,7 @@ void main() {
     if (!f.existsSync()) {
       final out = [
         for (final q in qs)
-          if (SkillAnswer.of(s.index, q) case final a when !a.empty)
+          if (SkillAnswer.of(s.index, q) case final a when a.wantsAi)
             {'q': q, 'system': SearchPrompt.strictSystem, 'user': SearchPrompt.user(q, SearchPrompt.evidence(a.docs, query: q, strict: true))},
       ];
       File('/tmp/preg.json').writeAsStringSync(jsonEncode(out));
