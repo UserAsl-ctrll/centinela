@@ -193,10 +193,12 @@ Future<void> _walk(ModuleHost host) async {
 
   final t0 = DateTime.now();
   final src = await ChatSources.load();
-  _p('INDICE ${DateTime.now().difference(t0).inMilliseconds} ms, ${src.index.docs.length} trozos, ${src.plants?.plants.length} plantas');
+  _p('GUIAS ${DateTime.now().difference(t0).inMilliseconds} ms, ${src.plants?.plants.length} plantas');
+  final full = await src.full;
+  _p('INDICE ${DateTime.now().difference(t0).inMilliseconds} ms, ${full.docs.length} trozos');
   for (final q in ['¿Cómo hago fuego con lluvia?', '¿cómo se construye una balsa?', 'receta de tiramisú', 'me duelen las muelas']) {
     final t1 = DateTime.now();
-    final a = SkillAnswer.of(src.index, q);
+    final a = SkillAnswer.of(full, q);
     _p('PREGUNTA $q ${DateTime.now().difference(t1).inMilliseconds} ms → ${a.lead?.title} | ${[for (final d in a.rest) d.title]}');
   }
   final lib = BookLibrary();
