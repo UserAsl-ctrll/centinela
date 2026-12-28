@@ -15,7 +15,9 @@ info = dict(key=key, url=url, s=round(d), bytes=os.path.getsize('/tmp/v.mp4'), s
             streams=subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'stream=codec_name,width,height', '-of', 'csv=p=0', '/tmp/v.mp4'], capture_output=True, text=True).stdout.split())
 from faster_whisper import WhisperModel
 m = WhisperModel('small', device='cpu', compute_type='int8')
-seg, inf = m.transcribe('/tmp/v.mp4', vad_filter=True, beam_size=5)
+import numpy as np
+raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', '/tmp/v.mp4', '-vn', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout
+seg, inf = m.transcribe(np.frombuffer(raw, np.float32), vad_filter=True, beam_size=5) if len(raw) > 64000 else ([], type('I', (), {'language': ''})())
 S = [(round(x.start, 1), round(x.end, 1), x.text.strip(), round(x.no_speech_prob, 2)) for x in seg]
 info['lang'] = inf.language
 es = Translator()([x[2] for x in S]) if inf.language == 'en' and S else [x[2] for x in S]
