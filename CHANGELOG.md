@@ -3,7 +3,7 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
-## v0.67.0: curar con plantas, trampas y casa propia
+## v0.67.0: curar con plantas, trampas y casa propia (28-12-2026)
 
 - **Curar con plantas.** Las 25 dolencias más comunes, a fondo: cuándo llamar al 112, cómo reconocerla, qué hacer paso a paso, qué plantas ayudan y cuánto, quién no puede tomarlas y hasta dónde llegan.
 - **89 remedios** de Europa y del mundo (eran 37), con dosis de la Agencia Europea de Medicamentos, de dónde es cada planta y cómo conseguirla.
