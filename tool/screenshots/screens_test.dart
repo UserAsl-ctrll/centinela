@@ -520,6 +520,7 @@ void main() {
       plants: File('assets/saber/plantas.json').readAsStringSync(),
       poisons: File('assets/saber/venenosas.json').readAsStringSync(),
       keys: File('assets/saber/reconocer.json').readAsStringSync(),
+      belgium: utf8.decode(gzip.decode(File('assets/saber/belgica.json.gz').readAsBytesSync())),
     );
     SaberScreen.preload(plants);
     // Biblioteca: el manual instalado y la Wikipedia médica descargada a medias.
@@ -971,6 +972,10 @@ void main() {
   });
   testWidgets('fase 2: conversación', (t) => page(t, '20j_charla', chat('¿Cómo hago fuego con lluvia?'), height: 1900));
   testWidgets('fase 2: conversación sin guía', (t) => page(t, '20k_charla_manual', chat('¿cómo se construye una balsa?'), height: 1700));
+  testWidgets('fase 2: planta de Bélgica', (t) async {
+    final p = plants.plants.firstWhere((p) => p.shortScientific == 'Convallaria majalis');
+    await page(t, '20m_planta_belgica', PlantScreen(plant: p, safety: safety, remedies: remedies), height: 1600);
+  });
   testWidgets('fase 2: no está escrito', (t) => page(t, '20l_charla_nada', chat('receta de tiramisú'), height: 900));
 
   testWidgets('saber: ficha del cólquico, lista negra y confusión', (t) async {

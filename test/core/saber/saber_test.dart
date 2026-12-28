@@ -27,6 +27,7 @@ final plants = PlantBook.fromAssets(
   plants: File('$_a/plantas.json').readAsStringSync(),
   poisons: File('$_a/venenosas.json').readAsStringSync(),
   keys: File('$_a/reconocer.json').readAsStringSync(),
+  belgium: unzip('$_a/belgica.json.gz'),
 );
 final index = DocsIndex.build(guides: guides, manuals: manuals, plants: plants);
 
@@ -131,6 +132,22 @@ void main() {
     }
     for (final t in guides.topics) {
       expect(guides.of(t.id), isNotEmpty, reason: t.id);
+    }
+  });
+
+  test('las de Bélgica: ninguna se da por buena, y las que matan lo dicen', () {
+    final be = plants.plants.where((p) => p.fromWiki).toList();
+    expect(be.length, greaterThan(800));
+    for (final p in be) {
+      expect(p.edible, isFalse, reason: p.scientific);
+      expect(p.food, isEmpty, reason: p.scientific);
+      final said = fold('${p.description} ${p.habitat} ${p.confusions.join()} ${p.names.join(' ')}');
+      expect(said, isNot(contains('comestible')), reason: p.scientific);
+    }
+    for (final s in ['Cicuta virosa', 'Convallaria majalis', 'Phytolacca americana', 'Heracleum mantegazzianum']) {
+      final p = plants.plants.firstWhere((p) => p.shortScientific == s);
+      expect(p.danger, 2, reason: s);
+      expect(p.warning, isNotEmpty, reason: s);
     }
   });
 
