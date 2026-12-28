@@ -1,0 +1,258 @@
+{
+ "manuales": [
+  {
+   "id": "fm3-05-70",
+   "titulo": "Manual de supervivencia del Ejército de EE. UU.",
+   "ref": "FM 3-05.70 (2002)",
+   "tema": "Supervivencia",
+   "de": "El manual de supervivencia del ejército, completo: agua, fuego, refugio, comida, medicina, frío, calor, mar y señales.",
+   "paginas": 447
+  },
+  {
+   "id": "afr64-4",
+   "titulo": "Manual de supervivencia de la Fuerza Aérea de EE. UU.",
+   "ref": "AFR 64-4, vol. I (1985)",
+   "tema": "Supervivencia",
+   "de": "El de las tripulaciones de la Fuerza Aérea: más detallado en frío, ropa, cuerdas, viaje y rescate.",
+   "paginas": 385
+  },
+  {
+   "id": "fm4-25-11",
+   "titulo": "Primeros auxilios del Ejército de EE. UU.",
+   "ref": "FM 4-25.11 (2002)",
+   "tema": "Salud",
+   "de": "Heridas, fracturas, quemaduras, frío, calor y traslado. Lo que ha cambiado lleva su corrección.",
+   "paginas": 126
+  },
+  {
+   "id": "fm31-70",
+   "titulo": "Vivir y moverse en frío extremo",
+   "ref": "FM 31-70 (1968)",
+   "tema": "Frío",
+   "de": "Dormir, comer, moverse y hacer fuego a muchos grados bajo cero.",
+   "paginas": 157
+  },
+  {
+   "id": "tc3-97-61",
+   "titulo": "Montaña: rescate, aludes y cruces de río",
+   "ref": "TC 3-97.61 (2025)",
+   "tema": "Montaña",
+   "de": "Aludes, glaciares, cruces de río, rescate y cuerdas. El más reciente, de 2025.",
+   "paginas": 363
+  },
+  {
+   "id": "fm3-25-26",
+   "titulo": "Leer mapas y orientarse",
+   "ref": "FM 3-25.26 (2001)",
+   "tema": "Orientación",
+   "de": "Mapas, brújula, rumbos y cómo no perderse. Con todos los ejercicios.",
+   "paginas": 165
+  },
+  {
+   "id": "fm5-125",
+   "titulo": "Cuerdas, nudos, poleas y anclajes",
+   "ref": "FM 5-125 (1995)",
+   "tema": "Cuerdas",
+   "de": "Nudos, empalmes, amarres, anclajes y poleas para mover peso.",
+   "paginas": 94
+  },
+  {
+   "id": "nudos",
+   "titulo": "Nudos, empalmes y trabajos de cuerda",
+   "ref": "A. H. Verrill (1917)",
+   "tema": "Cuerdas",
+   "de": "Clásico de los nudos, uno por uno.",
+   "paginas": 38
+  },
+  {
+   "id": "kephart",
+   "titulo": "Acampar y vivir en el bosque",
+   "ref": "H. Kephart (1921)",
+   "tema": "Campamento",
+   "de": "El clásico del bosque: campamento, hacha, fuego, cocina, orientación y cuero.",
+   "paginas": 761
+  },
+  {
+   "id": "tc4-02-3",
+   "titulo": "Higiene y saneamiento en campaña",
+   "ref": "TC 4-02.3 (2015)",
+   "tema": "Higiene",
+   "de": "Agua, retretes, plagas e higiene cuando se vive fuera.",
+   "paginas": 32
+  },
+  {
+   "id": "epa-agua",
+   "titulo": "Agua propia: captar, proteger y desinfectar",
+   "ref": "EPA-430/9-73-003 (1973)",
+   "tema": "Agua",
+   "de": "Pozos, manantiales, cisternas y desinfección para una casa sin red.",
+   "paginas": 115
+  },
+  {
+   "id": "pc-pozos",
+   "titulo": "Hacer un pozo a mano",
+   "ref": "Peace Corps, M-9 (1982)",
+   "tema": "Agua",
+   "de": "Excavar o perforar un pozo sin maquinaria, y que no se hunda.",
+   "paginas": 204
+  },
+  {
+   "id": "usda-conservas",
+   "titulo": "Guía completa de conservas caseras",
+   "ref": "USDA, AIB 539 (2015)",
+   "tema": "Conservar comida",
+   "de": "La referencia para conservar en bote sin botulismo, receta a receta.",
+   "paginas": 151
+  },
+  {
+   "id": "huerto-guerra",
+   "titulo": "Huertos de guerra y guardar la cosecha",
+   "ref": "National War Garden Commission (1918)",
+   "tema": "Huerto",
+   "de": "Cómo dar de comer a una familia con un huerto y guardar la cosecha sin frío.",
+   "paginas": 30
+  },
+  {
+   "id": "usda-compost",
+   "titulo": "Compost para el huerto del año que viene",
+   "ref": "USDA (1941)",
+   "tema": "Huerto",
+   "de": "Abono de hojas y restos, montón a montón.",
+   "paginas": 4
+  },
+  {
+   "id": "usda-semillas",
+   "titulo": "Guardar semillas de verduras",
+   "ref": "USDA, Leaflet 220 (1942)",
+   "tema": "Huerto",
+   "de": "Humedad y temperatura para que las semillas duren años.",
+   "paginas": 7
+  },
+  {
+   "id": "pc-suelo",
+   "titulo": "Conservar el suelo y el agua",
+   "ref": "Peace Corps (1985)",
+   "tema": "Huerto",
+   "de": "Terrazas, abonos verdes y agua: que la tierra no se agote ni se vaya.",
+   "paginas": 185
+  },
+  {
+   "id": "pc-abejas",
+   "titulo": "Apicultura a pequeña escala",
+   "ref": "Peace Corps, M-17 (1982)",
+   "tema": "Animales",
+   "de": "Colmenas, enjambres, cosecha de miel y cera, con lo que haya.",
+   "paginas": 147
+  },
+  {
+   "id": "pc-peces",
+   "titulo": "Estanques y cría de peces de agua dulce",
+   "ref": "Peace Corps, M-1B (1981)",
+   "tema": "Animales",
+   "de": "Hacer un estanque, llenarlo, criar carpas o tilapias y cosecharlas.",
+   "paginas": 149
+  },
+  {
+   "id": "usda-cerdo",
+   "titulo": "Matanza, despiece y conserva del cerdo en casa",
+   "ref": "USDA (1978)",
+   "tema": "Animales",
+   "de": "De la matanza a la despensa: despiece, curado y ahumado.",
+   "paginas": 34
+  },
+  {
+   "id": "usda-cordero",
+   "titulo": "Matanza, despiece y conserva del cordero en casa",
+   "ref": "USDA (1977)",
+   "tema": "Animales",
+   "de": "Matanza, despiece y conservación del cordero.",
+   "paginas": 23
+  },
+  {
+   "id": "nwss",
+   "titulo": "Sobrevivir a una guerra nuclear",
+   "ref": "ORNL-5037, C. H. Kearny (1979)",
+   "tema": "Nuclear",
+   "de": "Refugios, ventilación, agua y comida contra la lluvia radiactiva. Del laboratorio de Oak Ridge.",
+   "paginas": 195
+  },
+  {
+   "id": "trampas",
+   "titulo": "Trampas de peso y lazos",
+   "ref": "A. R. Harding (1907)",
+   "tema": "Caza y pesca",
+   "de": "Trampas de peso y lazos tradicionales, con dibujos.",
+   "paginas": 162
+  }
+ ],
+ "correcciones": {
+  "serpiente": {
+   "texto": "No cortes, no succiones y no pongas torniquete, banda ni hielo en una mordedura de serpiente: hace daño. Quieto, miembro inmovilizado y 112.",
+   "fuente": "ERC 2025, primeros auxilios"
+  },
+  "garrapata": {
+   "texto": "No tapes la garrapata con aceite, vaselina ni nada, ni la quemes. Pinzas finas, pegadas a la piel, y tirar recto.",
+   "fuente": "CDC, garrapatas"
+  },
+  "vomito": {
+   "texto": "No provoques el vómito: puede quemar otra vez o acabar en los pulmones. Llama a Toxicología o al 112.",
+   "fuente": "ERC 2025, primeros auxilios"
+  },
+  "torniquete": {
+   "texto": "Hoy el torniquete no es el último recurso: si apretar la herida no para la sangre de un brazo o una pierna, se pone enseguida, 5 a 7 cm por encima, y no se afloja.",
+   "fuente": "ERC 2025, primeros auxilios"
+  },
+  "orina": {
+   "texto": "No uses orina en heridas ni quemaduras. Agua potable, mucha y a presión.",
+   "fuente": "Wilderness Medical Society, 2014"
+  },
+  "larvas": {
+   "texto": "Las larvas silvestres infectan la herida. Solo se usan larvas estériles en hospitales.",
+   "fuente": "Wilderness Medical Society, 2014"
+  },
+  "farmacos": {
+   "texto": "Este pasaje habla de fármacos militares o antiguos. No los tomes ni los des sin un sanitario.",
+   "fuente": "Criterio de Centinela"
+  },
+  "quemadura": {
+   "texto": "Las quemaduras se enfrían con agua corriente 20 minutos. Nada de ácido tánico, grasa, mantequilla ni pomadas.",
+   "fuente": "NHS, quemaduras"
+  },
+  "rcp": {
+   "texto": "La reanimación ha cambiado mucho desde este manual. Sigue la tarjeta «No responde o no respira» de la app.",
+   "fuente": "ERC 2025"
+  },
+  "torax": {
+   "texto": "Hoy se recomienda no tapar una herida abierta en el pecho. Aprieta solo si sangra, y llama al 112.",
+   "fuente": "ERC 2025, primeros auxilios"
+  },
+  "hipotermia": {
+   "texto": "Meter en agua caliente a alguien con hipotermia grave es peligroso fuera de un hospital. Aísla, seca y abriga, y calienta el tronco.",
+   "fuente": "ERC 2025, primeros auxilios"
+  },
+  "plantas": {
+   "texto": "Centinela no da ninguna planta ni seta silvestre por comestible: esta ficha es de otro continente o no basta para identificarla, y las que se parecen pueden matar.",
+   "fuente": "Criterio de Centinela"
+  },
+  "crudo": {
+   "texto": "No comas pescado, marisco ni carne crudos: llevan parásitos y bacterias. Cocínalos siempre.",
+   "fuente": "OMS, inocuidad de los alimentos"
+  },
+  "pesticida": {
+   "texto": "Este pasaje recomienda venenos que hoy están prohibidos por peligrosos. No los uses.",
+   "fuente": "Criterio de Centinela"
+  },
+  "conserva": {
+   "texto": "Este método antiguo de hacer conservas puede causar botulismo. Usa solo las recetas de la guía del USDA de 2015.",
+   "fuente": "USDA, AIB 539"
+  },
+  "yodo": {
+   "texto": "El yodo estable se toma solo si lo dicen las autoridades, en la dosis que digan y a su hora.",
+   "fuente": "OMS, 2017"
+  },
+  "agua_quimica": {
+   "texto": "Desinfectar el agua con esto no está recomendado hoy. Hiérvela o usa lejía sin perfume con su dosis.",
+   "fuente": "CDC, agua en una emergencia"
+  }
+ }
+}

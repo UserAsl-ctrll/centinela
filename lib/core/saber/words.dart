@@ -1,0 +1,116 @@
+/// Las palabras de quien pregunta y las de los libros no son las mismas:
+/// aquí se igualan (plurales, conjugaciones y sinónimos), sin modelo ninguno.
+library;
+
+import '../ask.dart';
+import '../plants.dart' show fold;
+
+abstract final class Words {
+  static const _suffixes = [
+    'amientos', 'imientos', 'amiento', 'imiento', 'aciones', 'iciones', 'acion', 'icion', 'adores', 'adoras', //
+    'ador', 'adora', 'andolo', 'andola', 'iendo', 'ando', 'arlo', 'arla', 'erlo', 'erla', 'irlo', 'irla', 'arse',
+    'erse', 'irse', 'arme', 'erme', 'irme', 'mente', 'ados', 'adas', 'idos', 'idas', 'ado', 'ada', 'ido', 'ida',
+    'aron', 'ieron', 'ar', 'er', 'ir',
+  ];
+
+  /// Raíz de una palabra española: basta con que las formas de la misma
+  /// palabra acaben igual, no hace falta que sea la raíz de verdad.
+  static String stem(String word) {
+    var w = word;
+    if (w.length > 5 && w.endsWith('ces')) w = '${w.substring(0, w.length - 3)}z';
+    for (final s in _suffixes) {
+      if (w.endsWith(s) && w.length - s.length >= 4) return w.substring(0, w.length - s.length);
+    }
+    if (w.length > 5 && w.endsWith('es')) {
+      w = w.substring(0, w.length - 2);
+    } else if (w.length > 4 && w.endsWith('s')) {
+      w = w.substring(0, w.length - 1);
+    }
+    if (w.length > 4 && 'aeo'.contains(w[w.length - 1])) w = w.substring(0, w.length - 1);
+    return w;
+  }
+
+  static final _split = RegExp(r'[^a-z0-9ñ]+');
+
+  static Iterable<String> stems(String text) sync* {
+    for (final w in fold(text).split(_split)) {
+      if (w.length > 1) yield stem(w);
+    }
+  }
+
+  /// Grupos de palabras que valen lo mismo al buscar. La primera de cada
+  /// grupo no manda: si preguntas por una, se buscan todas.
+  static const _groups = [
+    ['potabilizar', 'purificar', 'desinfectar', 'potable', 'depurar', 'hervir', 'clorar'],
+    ['mechero', 'encendedor', 'cerilla', 'cerillas', 'fosforo', 'pedernal', 'chispa'],
+    ['fuego', 'hoguera', 'fogata', 'lumbre', 'encender', 'yesca'],
+    ['herida', 'corte', 'llaga', 'tajo'],
+    ['infeccion', 'infectada', 'infectado', 'pus', 'infectar'],
+    ['sangrar', 'sangra', 'sangrado', 'hemorragia', 'sangre', 'desangra'],
+    ['refugio', 'cobijo', 'cabaña', 'abrigo', 'albergue', 'vivac', 'chabola'],
+    ['trampa', 'lazo', 'cepo', 'trampas'],
+    ['pescar', 'pesca', 'pez', 'peces', 'anzuelo', 'pescado'],
+    ['cazar', 'caza', 'presa'],
+    ['orientarse', 'orientar', 'orientacion', 'rumbo', 'norte', 'brujula', 'perdido', 'perdida'],
+    ['congelacion', 'congelado', 'congelada', 'congelar', 'sabañon'],
+    ['hipotermia', 'frio', 'helado', 'helada', 'tiritar'],
+    ['fractura', 'fracturado', 'roto', 'rota', 'hueso', 'ferula', 'entablillar'],
+    ['quemadura', 'quemado', 'quemarse', 'quemar'],
+    ['diarrea', 'cagalera', 'descomposicion'],
+    ['conservar', 'conserva', 'conservas', 'almacenar', 'guardar'],
+    ['ahumar', 'ahumado', 'ahumador'],
+    ['secar', 'desecar', 'deshidratar', 'secado', 'desecado', 'deshidratacion'],
+    ['huerto', 'huerta', 'cultivar', 'cultivo', 'plantar', 'sembrar', 'siembra'],
+    ['patata', 'papa', 'patatas'],
+    ['abono', 'compost', 'estiercol', 'fertilizante', 'compostaje', 'abonar'],
+    ['semilla', 'semillas', 'simiente'],
+    ['gallina', 'gallinas', 'pollo', 'pollos', 'aves', 'corral'],
+    ['abeja', 'abejas', 'colmena', 'miel', 'apicultura'],
+    ['nudo', 'nudos', 'amarre', 'atar', 'amarrar'],
+    ['cuerda', 'cabo', 'soga', 'cordel', 'cordaje'],
+    ['letrina', 'retrete', 'aseo', 'vater', 'heces'],
+    ['señal', 'señales', 'señalizar', 'socorro', 'rescate'],
+    ['nieve', 'alud', 'avalancha', 'nevada'],
+    ['radiacion', 'nuclear', 'radiactivo', 'radiactiva', 'lluvia radiactiva', 'atomica'],
+    ['pozo', 'perforar', 'sondeo'],
+    ['luz', 'electricidad', 'corriente', 'apagon', 'energia'],
+    ['jabon', 'lejia', 'lavar', 'higiene', 'limpieza'],
+    ['garrapata', 'garrapatas'],
+    ['picadura', 'mordedura', 'mordida', 'picado', 'mordido'],
+    ['vibora', 'serpiente', 'culebra'],
+    ['parto', 'parir', 'embarazo', 'nacimiento'],
+    ['transportar', 'camilla', 'trasladar', 'evacuar', 'herido', 'victima'],
+    ['rio', 'arroyo', 'corriente', 'vadear', 'cruzar'],
+    ['campamento', 'acampar', 'campar', 'acampada'],
+    ['ampolla', 'ampollas', 'rozadura'],
+    ['lluvia', 'llueve', 'mojado', 'mojada', 'humedo', 'humeda', 'lloviendo'],
+    ['cocinar', 'cocina', 'guisar', 'asar', 'cocer'],
+    ['animal', 'bicho', 'carne', 'despiece', 'desollar', 'matanza'],
+  ];
+
+  static final Map<String, Set<String>> _syn = () {
+    final out = <String, Set<String>>{};
+    for (final g in _groups) {
+      final s = {for (final w in g) stem(fold(w))};
+      for (final w in s) {
+        (out[w] ??= {}).addAll(s);
+      }
+    }
+    return out;
+  }();
+
+  /// Lo que se busca de una pregunta: por cada palabra con sustancia, su
+  /// raíz y las de sus sinónimos.
+  static List<({String word, String stem, Set<String> also})> query(String question) => [
+    for (final w in Ask.terms(question))
+      if (!_filler.contains(w)) (word: w, stem: stem(w), also: {...?_syn[stem(w)]}..remove(stem(w))),
+  ];
+
+  /// Palabras que casi todas las preguntas llevan y no dicen de qué van.
+  static const _filler = {
+    'puedo', 'podria', 'explicame', 'explica', 'dime', 'cuentame', 'consejo', 'consejos', 'ayuda', 'ayudame', //
+    'hago', 'haria', 'hacemos', 'pasa', 'pasos', 'paso', 'facil', 'rapido', 'casa', 'alguna', 'algunas', 'vez',
+    'dia', 'dias', 'gente', 'persona', 'quiero', 'querria', 'gustaria', 'tipo', 'tipos', 'mejores', 'pueda',
+    'supervivencia', 'sobrevivir', 'bien', 'aprender', 'enseñame', 'manual',
+  };
+}
