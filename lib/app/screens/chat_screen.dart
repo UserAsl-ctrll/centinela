@@ -164,17 +164,19 @@ class _ChatScreenState extends State<ChatScreen> {
       final s = await _sources;
       _guides = s.guides;
       // Si una guía contesta de lleno, sale ya; lo demás se añade después.
-      final quick = SkillAnswer.of(s.index, q, before: before);
+      final alarm = t.safety.alarms.isNotEmpty;
+      SkillAnswer calm(SkillAnswer a) => alarm ? a.during(urgent: t.safety.urgent) : a;
+      final quick = calm(SkillAnswer.of(s.index, q, before: before));
       if (quick.lead != null && quick.hits.first.coverage >= .6) {
         t.answer = quick;
         if (mounted) setState(() {});
       }
-      final a = t.answer = SkillAnswer.of(await s.full, q, before: before);
-      final found = s.remedies?.findFor(q);
+      final a = t.answer = calm(SkillAnswer.of(await s.full, q, before: before));
+      final found = t.safety.urgent ? null : s.remedies?.findFor(q);
       t
         ..remedies = found?.shown ?? const []
         ..remediesNote = found?.note;
-      if (_hasAi && a.wantsAi && !t.safety.urgent) {
+      if (_hasAi && a.wantsAi && !alarm) {
         t.writing = true;
         widget.bus.publish(
           AiAnswerRequest(source: 'ui', at: widget.now(), query: q, docs: a.docs, strict: true, before: before),
@@ -182,7 +184,7 @@ class _ChatScreenState extends State<ChatScreen> {
       }
       if (mounted) setState(() {});
       _toEnd();
-      t.books = await _inBooks(q);
+      if (!t.safety.urgent) t.books = await _inBooks(q);
       if (mounted && t.books.isNotEmpty) setState(() {});
     } on Object {
       t.failed = 'No se pudo abrir la documentación. Cierra la app y vuelve a entrar.';
@@ -344,14 +346,15 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         ),
       if (t.written case final w?) ...[_Written(written: w, docs: a.evidence, open: _open), const SizedBox(height: 10)],
+      // La guía antes que las hierbas: una herida se lava, no se unta.
+      if (lead != null) ...[_GuideAnswer(guide: lead.guide!, open: () => _open(lead)), const SizedBox(height: 10)],
       for (final (i, r) in t.remedies.take(2).indexed) ...[
         RemedyCard(remedy: r, open: i == 0 && lead == null, index: i + 1),
         const SizedBox(height: 10),
       ],
       if (t.remediesNote case final n?)
         Padding(padding: const EdgeInsets.fromLTRB(4, 0, 4, 10), child: Text(n, style: Txt.bodySoft)),
-      if (lead != null) ...[_GuideAnswer(guide: lead.guide!, open: () => _open(lead)), const SizedBox(height: 10)],
-      if (a.empty && t.remedies.isEmpty && t.books.isEmpty)
+      if (a.empty && t.safety.isEmpty && t.remedies.isEmpty && t.books.isEmpty)
         SurfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,

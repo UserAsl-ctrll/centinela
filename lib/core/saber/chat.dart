@@ -9,8 +9,12 @@ import 'docs.dart';
 import 'grounding.dart';
 
 class SkillAnswer {
-  const SkillAnswer({required this.question, required this.hits});
+  const SkillAnswer({required this.question, required this.hits, this.urgent = false});
   final String question;
+
+  /// Hay que llamar ya: manda la tarjeta de urgencias y las guías van debajo,
+  /// solo como enlace.
+  final bool urgent;
 
   /// Lo que contesta, de más a menos. Vacío: no está en la documentación.
   final List<DocHit> hits;
@@ -19,7 +23,7 @@ class SkillAnswer {
 
   /// La guía que contesta de lleno, si la hay.
   Doc? get lead {
-    if (hits.isEmpty) return null;
+    if (hits.isEmpty || urgent) return null;
     final top = hits.first.score;
     for (final (i, h) in hits.indexed) {
       if (h.doc.kind != DocKind.guide) continue;
@@ -52,6 +56,17 @@ class SkillAnswer {
   /// Los fragmentos que lee la IA.
   /// Con guía, solo la guía: lo demás despista.
   List<Doc> get evidence => lead == null ? rest.take(3).toList() : [lead!];
+
+  /// Con una alarma de salud: solo guías de salud que hablen de lo preguntado.
+  /// Ni manuales de hace décadas (el torniquete, para el final) ni plantas.
+  SkillAnswer during({required bool urgent}) => SkillAnswer(
+    question: question,
+    urgent: urgent,
+    hits: [
+      for (final h in hits)
+        if (h.doc.guide case final g? when h.coverage >= .7 && DocsIndex.healthTopics.contains(g.topic)) h,
+    ],
+  );
 
   static SkillAnswer of(DocsIndex index, String question, {String? before}) =>
       SkillAnswer(question: question, hits: index.search(question, before: before));

@@ -70,6 +70,10 @@ class DocsIndex {
   /// que nombrar casi todo.
   static const guideCoverage = 0.42, passageCoverage = 0.68;
 
+  /// Si se pregunta por un dolor, solo guías de salud que lleven en el título
+  /// o en sus palabras lo que duele.
+  static const healthTopics = {'salud', 'frio', 'higiene'};
+
   /// Lo que suma que lo preguntado salga en el título de una guía.
   static const titleBonus = 0.12;
 
@@ -138,12 +142,16 @@ class DocsIndex {
     final score = <int, double>{};
     final covered = <int, double>{};
     final titled = <int>{};
+    final named = <int>{}, namedInTitle = <int>{};
+    final symptom = q.any((t) => Words.isSymptom(t.stem)) && q.any((t) => !Words.isSymptom(t.stem));
     var total = 0.0;
     for (final t in q) {
       // Una palabra que no sale nunca pesaría muchísimo: si tiene sinónimos
       // que sí salen, pesa como ellos.
       final idf = _post[t.stem] == null && t.also.isNotEmpty ? min(_idf(t.stem), 7.0) : _idf(t.stem);
-      total += idf;
+      // Que duela pesa la mitad que lo que duele.
+      final weight = symptom && Words.isSymptom(t.stem) ? idf / 2 : idf;
+      total += weight;
       final best = <int, double>{};
       void take(String s, double w) {
         final p = _post[s];
@@ -161,8 +169,12 @@ class DocsIndex {
       }
       best.forEach((d, v) {
         score[d] = (score[d] ?? 0) + idf * v;
-        covered[d] = (covered[d] ?? 0) + idf;
+        covered[d] = (covered[d] ?? 0) + weight;
         if (docs[d].kind == DocKind.guide && (_titles[d]!.contains(t.stem) || t.also.any(_titles[d]!.contains))) titled.add(d);
+        if (symptom && !Words.isSymptom(t.stem)) {
+          named.add(d);
+          if (_titles[d]!.contains(t.stem)) namedInTitle.add(d);
+        }
       });
     }
     final hits = <DocHit>[];
@@ -170,6 +182,11 @@ class DocsIndex {
       final guide = docs[d].kind == DocKind.guide;
       final c = min(1, covered[d]! / total + (titled.contains(d) ? titleBonus : 0)).toDouble();
       if (c < (guide ? guideCoverage : passageCoverage)) return;
+      if (symptom) {
+        // De las plantas para un dolor se encargan las fichas de remedios.
+        if (!named.contains(d) || docs[d].kind == DocKind.plant) return;
+        if (guide && !(namedInTitle.contains(d) && healthTopics.contains(docs[d].guide!.topic))) return;
+      }
       // Con una sola palabra, que el pasaje trate de ella y no solo la nombre.
       if (!guide && q.length == 1 && !_about(d, {q.first.stem, ...q.first.also})) return;
       final boost = switch (docs[d].kind) {

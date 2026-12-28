@@ -62,6 +62,13 @@ void main() {
     expect(find.text('No está en la documentación'), findsOneWidget);
   });
 
+  testWidgets('en una urgencia no se dice que no está', (t) async {
+    await chat(t, 'mi padre no respira');
+    await t.pumpAndSettle();
+    expect(find.textContaining('Llamar al 112'), findsOneWidget);
+    expect(find.text('No está en la documentación'), findsNothing);
+  });
+
   testWidgets('con IA: solo pasan las frases que están en lo que cita', (t) async {
     final asked = <AiAnswerRequest>[];
     final bus = EventBus();

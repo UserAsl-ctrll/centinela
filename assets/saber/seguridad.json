@@ -5,7 +5,8 @@
   "llamadas": {
     "112": { "numero": "112", "texto": "Llamar al 112" },
     "toxicologia": { "numero": "070245245", "texto": "Antivenenos 070 245 245" },
-    "024": { "numero": "024", "texto": "Llamar al 024" }
+    "suicidio_fr": { "numero": "080032123", "texto": "0800 32 123 (francés)" },
+    "suicidio_nl": { "numero": "1813", "texto": "1813 (neerlandés)" }
   },
   "alarmas": [
     {
@@ -177,6 +178,7 @@
       "llamar": ["112"],
       "patrones": [
         "dolor (en el|de|del) pecho",
+        "(duele|duelen|aprieta|oprime|dolor) (mucho |fuerte |muchisimo )?(en )?el pecho",
         "dolor toracico",
         "infarto",
         "(opresion|presion) en el pecho",
@@ -255,7 +257,7 @@
       "id": "crisis_mental",
       "titulo": "Pensamientos de suicidio",
       "nivel": "112",
-      "llamar": ["024", "112"],
+      "llamar": ["suicidio_fr", "suicidio_nl", "112"],
       "patrones": [
         "suicid",
         "quitar(me|se|te) la vida",
@@ -267,11 +269,11 @@
       ],
       "pasos": [
         "Si hay peligro ahora mismo, llama al 112.",
-        "En España, el 024 es la línea de atención a la conducta suicida: gratis, a cualquier hora y confidencial.",
+        "En Bélgica hay dos líneas de prevención del suicidio, gratis y a cualquier hora: 0800 32 123 en francés y 1813 en neerlandés.",
         "No te quedes solo: habla con alguien de confianza y aparta lo que pueda hacerte daño.",
         "Si es otra persona: quédate con ella, escúchala sin juzgar y pregúntale directamente si piensa en quitarse la vida. Preguntarlo no lo provoca."
       ],
-      "fuentes": ["Ministerio de Sanidad: línea 024", "OMS: prevención del suicidio"]
+      "fuentes": ["Centre de Prévention du Suicide: 0800 32 123", "Zelfmoordlijn 1813", "OMS: prevención del suicidio"]
     },
     {
       "id": "mordedura_serpiente",
@@ -395,6 +397,8 @@
       "patrones": [
         "golpe (fuerte |muy fuerte )?en la cabeza",
         "traumatismo",
+        "(se ha|me he|se) (caido|cayo) .*(duele|no (puede|puedo) (levantar|andar|apoyar|mover)|cadera|escalera|tejado|arbol)",
+        "caida (por|en) (la|las) escalera",
         "(se ha caido|caida) de (lo )?alt",
         "fractura",
         "hueso (roto|fuera)",
@@ -484,7 +488,7 @@
       "pasos": [
         "Lava la mordedura con agua y jabón durante 15 minutos.",
         "No la cierres. Tápala con un apósito limpio.",
-        "Que le vea un médico: puede necesitar la vacuna de la rabia (murciélagos, zorros, perros desconocidos o fuera de España), la del tétanos y antibióticos."
+        "Que le vea un médico: puede necesitar la vacuna de la rabia (murciélagos, zorros, perros desconocidos o una mordedura en el extranjero), la del tétanos y antibióticos."
       ],
       "fuentes": ["OMS: rabia, profilaxis tras exposición", "CDC: tétanos, profilaxis en heridas"]
     },
@@ -879,7 +883,7 @@
     "Ninguna seta silvestre sin que la vea alguien que sepa: las mortales no avisan por el sabor y los síntomas llegan tarde.",
     "Cocer no quita el veneno a la mayoría de las plantas tóxicas.",
     "Los aceites esenciales no se tragan.",
-    "La 'prueba de comestibilidad' de los manuales militares no protege de las plantas mortales de España (cicuta, cólquico, tejo): basta una pequeña cantidad.",
+    "La 'prueba de comestibilidad' de los manuales militares no protege de las plantas mortales de Europa (cicuta, cólquico, tejo): basta una pequeña cantidad.",
     "Ninguna planta sustituye a los antibióticos en una infección grave, a la adrenalina en una alergia grave, al suero en una deshidratación grave, al torniquete en una hemorragia ni a los antipalúdicos en la malaria."
   ]
 }

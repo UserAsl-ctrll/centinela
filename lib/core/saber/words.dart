@@ -142,10 +142,21 @@ abstract final class Words {
       if (!_filler.contains(w)) (word: w, stem: stem(w), also: {...?_syn[stem(w)]}..remove(stem(w))),
   ];
 
+  /// Dicen que algo duele, no qué: solas no llevan a ninguna guía. «Le duele
+  /// el pecho» no es un esguince porque los esguinces duelan.
+  static final _symptoms = {
+    for (final w in const ['duele', 'duelen', 'dolia', 'dolor', 'dolores', 'molestia', 'molesta']) stem(w),
+  };
+  static bool isSymptom(String stem) => _symptoms.contains(stem);
+
   /// Palabras que casi todas las preguntas llevan y no dicen de qué van.
   static const _filler = {
+    // De quién se habla no cambia lo que hay que hacer.
+    'padre', 'padres', 'madre', 'mama', 'hijo', 'hija', 'hijos', 'hijas', 'hermano', 'hermana', 'abuelo', 'abuela',
+    'abuelos', 'marido', 'mujer', 'esposa', 'esposo', 'novio', 'novia', 'pareja', 'tio', 'tia', 'primo', 'prima', 'amigo',
+    'amiga', 'vecino', 'vecina', 'senor', 'senora', 'alguien', 'companero', 'companera',
     'puedo', 'podria', 'explicame', 'explica', 'dime', 'cuentame', 'consejo', 'consejos', 'ayuda', 'ayudame', //
-    'hago', 'haria', 'hacemos', 'pasa', 'pasos', 'paso', 'facil', 'rapido', 'casa', 'alguna', 'algunas', 'vez',
+    'pongo', 'poner', 'pone', 'hago', 'haria', 'hacemos', 'pasa', 'pasos', 'paso', 'facil', 'rapido', 'casa', 'alguna', 'algunas', 'vez',
     'dia', 'dias', 'gente', 'persona', 'quiero', 'querria', 'gustaria', 'tipo', 'tipos', 'mejores', 'pueda',
     'supervivencia', 'sobrevivir', 'bien', 'aprender', 'enseñame', 'manual',
   };

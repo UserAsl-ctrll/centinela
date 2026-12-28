@@ -254,6 +254,19 @@ void main() {
       expect(SkillAnswer.of(index, 'cuántas gotas de lejía por litro').wantsAi, isTrue);
       expect(SkillAnswer.of(index, '¿cómo hago una hamaca?').wantsAi, isTrue);
     });
+    test('«le duele X» no lleva a una guía de otra cosa', () {
+      for (final q in ['le duele el pecho', 'me duele la rodilla', 'me duele la tripa']) {
+        expect(SkillAnswer.of(index, q).lead, isNull, reason: q);
+      }
+      expect(SkillAnswer.of(index, 'mi hijo se ha quemado').lead?.guide?.id, 'salud_quemadura');
+      expect(SkillAnswer.of(index, 'me duele el tobillo').lead?.guide?.id, 'salud_esguince');
+    });
+    test('en una urgencia: solo guías de salud y sin pasos por delante del 112', () {
+      final a = SkillAnswer.of(index, 'cómo pongo un torniquete').during(urgent: true);
+      expect(a.lead, isNull);
+      expect(a.rest.first.guide?.id, 'salud_hemorragia');
+      expect(a.rest.every((d) => d.guide?.topic == 'salud'), isTrue);
+    });
     test('fuera: lo contrario de lo escrito', () {
       expect(ok('Bebe agua de mar [E1].'), isEmpty);
       expect(ok('No bebas agua de mar [E1].'), hasLength(1));
