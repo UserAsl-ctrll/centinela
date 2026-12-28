@@ -275,7 +275,7 @@ class SourceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = source;
     final go = switch (s) {
-      GuideSource(manual: final id?, :final page) => () => ManualScreen.open(context, id, page: page),
+      GuideSource(manual: final id?, :final page, :final pdf) => () => ManualScreen.open(context, id, page: page, pdf: pdf),
       GuideSource(url: final u?) => () => unawaited(launchUrl(u, mode: LaunchMode.externalApplication)),
       _ => null,
     };

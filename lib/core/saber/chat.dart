@@ -21,7 +21,9 @@ class SkillAnswer {
   Doc? get lead {
     if (hits.isEmpty) return null;
     for (final h in hits.take(3)) {
-      if (h.doc.kind == DocKind.guide && h.score >= hits.first.score * .6) return h.doc;
+      if (h.doc.kind == DocKind.guide && (h.score >= hits.first.score * .6 || (h.coverage >= .99 && h.score >= hits.first.score * .4))) {
+        return h.doc;
+      }
     }
     return null;
   }

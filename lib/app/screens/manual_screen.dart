@@ -57,20 +57,21 @@ class ManualsScreen extends StatelessWidget {
 /// Un manual por dentro: texto en español por páginas, con el original y el
 /// PDF para ver los dibujos.
 class ManualScreen extends StatefulWidget {
-  const ManualScreen({super.key, required this.id, this.page, this.passage, this.manual, this.catalog, this.shelf});
+  const ManualScreen({super.key, required this.id, this.page, this.pdf = 0, this.passage, this.manual, this.catalog, this.shelf});
   final String id;
 
   /// Página o pasaje por el que se abre.
   final int? page, passage;
+  final int pdf;
 
   /// Para tests; si no, los de la app.
   final Future<Manual>? manual;
   final Future<ManualCatalog>? catalog;
   final OfflineShelf? shelf;
 
-  static void open(BuildContext context, String id, {int? page, int? passage}) => Navigator.of(
+  static void open(BuildContext context, String id, {int? page, int pdf = 0, int? passage}) => Navigator.of(
     context,
-  ).push(MaterialPageRoute<void>(builder: (_) => ManualScreen(id: id, page: page, passage: passage)));
+  ).push(MaterialPageRoute<void>(builder: (_) => ManualScreen(id: id, page: page, pdf: pdf, passage: passage)));
 
   @override
   State<ManualScreen> createState() => _ManualScreenState();
@@ -113,7 +114,7 @@ class _ManualScreenState extends State<ManualScreen> {
           final d = snap.data;
           if (d == null) return const Center(child: CircularProgressIndicator());
           final (m, c) = d;
-          final start = (_start ??= widget.passage ?? (widget.page == null ? 0 : m.indexOfPage(widget.page!))).clamp(
+          final start = (_start ??= widget.passage ?? (widget.page == null ? 0 : m.indexOfPage(widget.page!, pdf: widget.pdf))).clamp(
             0,
             m.passages.length - 1,
           );

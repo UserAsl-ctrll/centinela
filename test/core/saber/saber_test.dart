@@ -111,6 +111,9 @@ const questions = {
   'guardar trigo sin que le entren bichos': 'conservar_grano',
   'leer las curvas de nivel': 'orientar_relieve',
   'cómo se hace jabón': 'herramienta_jabon_duro',
+  'cómo se construye una balsa': 'herramienta_balsa',
+  'cómo hago unas raquetas de nieve': 'frio_raquetas',
+  'cuánta agua necesito al día': 'casa_agua',
   'huele a gas y me duele la cabeza por la estufa': 'salud_monoxido',
 };
 
@@ -241,7 +244,7 @@ void main() {
     test('con guía que contesta, manda la guía y no la IA', () {
       expect(SkillAnswer.of(index, '¿Cómo potabilizo agua?').wantsAi, isFalse);
       expect(SkillAnswer.of(index, 'cuántas gotas de lejía por litro').wantsAi, isTrue);
-      expect(SkillAnswer.of(index, '¿cómo se construye una balsa?').wantsAi, isTrue);
+      expect(SkillAnswer.of(index, '¿cómo hago una hamaca?').wantsAi, isTrue);
     });
     test('fuera: lo contrario de lo escrito', () {
       expect(ok('Bebe agua de mar [E1].'), isEmpty);

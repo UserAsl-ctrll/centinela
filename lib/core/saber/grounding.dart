@@ -35,7 +35,7 @@ abstract final class Grounding {
   static final _edible = RegExp(
     r'(se puede[n]? comer|es comestible|son comestibles|apt[oa]s? para (el )?consumo|segur[oa]s? (de|para) comer|puedes comer(la|lo|te)?)',
   );
-  static final _nothing = RegExp(r'(la documentacion|los documentos|los fragmentos|la biblioteca) no (lo )?(dice|menciona|explica|habla)');
+  static final _nothing = RegExp(r'\b(no|nada) (lo |se )?(dice|dicen|indica|indican|menciona|mencionan|explica|explican|especifica|habla)\b');
 
   static const _units = {
     'uno': 1, 'una': 1, 'un': 1, 'dos': 2, 'tres': 3, 'cuatro': 4, 'cinco': 5, 'seis': 6, 'siete': 7, 'ocho': 8, //
@@ -148,7 +148,8 @@ abstract final class Grounding {
         continue;
       }
       final mine = {
-        for (final t in Words.query(clean)) t,
+        for (final t in Words.query(clean))
+          if (!_units.containsKey(t.word) && t.word != 'mil') t,
       };
       final hit = mine.where((t) => refs.any((r) => bags[r].contains(t.stem) || t.also.any(bags[r].contains))).length;
       if (mine.isEmpty || hit / mine.length < minOverlap) {
