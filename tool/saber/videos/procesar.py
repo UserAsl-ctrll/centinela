@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Baja un vídeo libre, saca una hoja de fotogramas para revisarlo y lo subtitula
-en español (Whisper para oírlo, opus-mt para traducir). Uso: procesar.py ID FICHERO DESTINO"""
+(Whisper para oírlo; luego, traducir.py). Uso: procesar.py ID FICHERO DESTINO"""
 import json, os, subprocess, sys, urllib.parse
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'manuales'))
-from construir import get, Translator, same_numbers
+from construir import get
 iid, name, dest = sys.argv[1:4]
 key = sys.argv[4]
 # Se baja la versión de 480p si la hay: es la que descargará el móvil.
@@ -28,8 +28,6 @@ seg, inf = m.transcribe(pcm if not mudo else np.zeros(16000, dtype=np.float32), 
 # Lo que no se sabe traducir se queda sin subtítulos.
 S = [(round(x.start, 1), round(x.end, 1), x.text.strip(), round(x.no_speech_prob, 2)) for x in seg] if not mudo else []
 info['lang'] = '' if mudo else inf.language
-# El inglés se traduce aquí; lo demás, en traducir.py, que se puede repetir sin volver a escuchar.
-es = Translator()([x[2] for x in S]) if S and inf.language == 'en' else [''] * len(S)
-info['subs'] = [[a, b, e, t, int(same_numbers(t, e))] for (a, b, t, _), e in zip(S, es)]
+info['subs'] = [[a, b, '', t, 0] for (a, b, t, _) in S]  # lo traduce traducir.py
 json.dump(info, open(f'{dest}/{key}.json', 'w'), ensure_ascii=False)
 print(key, info['s'], len(S), info['lang'])
