@@ -41,8 +41,9 @@ for f in sorted(glob.glob(sys.argv[1] + '/*.json')):
         text += (' ' if text else '') + t; at.append(len(text))
     cut = [0] + [m.end() for m in re.finditer(r'(?<=[a-zäöüß]{3}[.!?]) (?=[A-ZÄÖÜ"„])|(?<=\d{4}[.!?]) (?=[A-ZÄÖÜ])', text)] + [len(text)]
     src = [text[i:j].strip() for i, j in zip(cut, cut[1:])]
+    ES = tr(d['lang'])(src)
     words = []  # (posición en el original, palabra, ¿cuadran las cifras?)
-    for i, j, de, es in zip(cut, cut[1:], src, tr(d['lang'])(src)):
+    for i, j, de, es in zip(cut, cut[1:], src, ES):
         w = es.split(); ok = int(same_numbers(de, es))
         words += [(i + (j - i) * (k + 1) / len(w) - .5, x, ok) for k, x in enumerate(w)]
     out = []; k = 0
@@ -50,4 +51,4 @@ for f in sorted(glob.glob(sys.argv[1] + '/*.json')):
         mine = []
         while k < len(words) and words[k][0] <= end: mine.append(words[k]); k += 1
         out.append([a, b, ' '.join(x[1] for x in mine), t, int(all(x[2] for x in mine))])
-    d['subs'] = out; json.dump(d, open(f, 'w'), ensure_ascii=False); print(d['key'], len(src), flush=True)
+    d['subs'] = out; d['frases'] = list(zip(src, ES)); json.dump(d, open(f, 'w'), ensure_ascii=False); print(d['key'], len(src), flush=True)
