@@ -288,17 +288,28 @@ class _SearchSheetState extends State<_SearchSheet> {
 
 /// Visor de PDF (los manuales de muchos libros de Kiwix son PDF), con zoom.
 class PdfScreen extends StatefulWidget {
-  const PdfScreen({super.key, required this.title, required this.bytes});
+  const PdfScreen({super.key, required this.title, required Future<Uint8List> this.bytes}) : file = null, page = 1;
+
+  /// Un PDF ya descargado, abierto por [page].
+  const PdfScreen.file({super.key, required this.title, required String this.file, this.page = 1}) : bytes = null;
   final String title;
-  final Future<Uint8List> bytes;
+  final Future<Uint8List>? bytes;
+  final String? file;
+  final int page;
 
   @override
   State<PdfScreen> createState() => _PdfScreenState();
 }
 
 class _PdfScreenState extends State<PdfScreen> {
-  late final _pdf = PdfControllerPinch(document: PdfDocument.openData(widget.bytes));
-  var _page = 1;
+  late final _pdf = PdfControllerPinch(
+    document: switch (widget.file) {
+      final f? => PdfDocument.openFile(f),
+      null => PdfDocument.openData(widget.bytes!),
+    },
+    initialPage: widget.page,
+  );
+  late var _page = widget.page;
   int? _pages;
 
   @override

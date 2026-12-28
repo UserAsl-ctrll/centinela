@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:centinela/app/first_run.dart';
 import 'package:centinela/app/home_page.dart';
 import 'package:centinela/app/home_slots.dart';
-import 'package:centinela/app/screens/ask_screen.dart';
+import 'package:centinela/app/screens/chat_screen.dart';
 import 'package:centinela/app/screens/first_run_screen.dart';
 import 'package:centinela/app/screens/quick_settings_screen.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
@@ -166,7 +166,7 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.search);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
-    expect(find.byType(AskScreen), findsOneWidget);
+    expect(find.byType(ChatScreen), findsOneWidget);
   });
 
   testWidgets('tocar una notificación abre su ficha', (tester) async {

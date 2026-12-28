@@ -544,8 +544,8 @@ class AiModule implements SurvivalModule {
     AiAnswer fail(String why) => pub(AiAnswer(source: id, at: _ctx.now(), query: e.query, failed: why));
     if (!_supported || modelId == null) return fail('Para que conteste, descarga un modelo de inteligencia.');
     if (e.docs.isEmpty) return fail('No hay nada en la biblioteca con lo que contestar.');
-    final docs = e.docs.take(SearchPrompt.maxDocs).toList();
-    final ev = SearchPrompt.evidence(docs, query: e.query);
+    final docs = e.docs.take(e.strict ? SearchPrompt.strictDocs : SearchPrompt.maxDocs).toList();
+    final ev = SearchPrompt.evidence(docs, query: e.query, strict: e.strict);
     if (!scheduler.idle) pub(AiAnswer(source: id, at: _ctx.now(), query: e.query, docs: docs, working: true, queued: true));
     try {
       return await scheduler.run(AiPriority.answer, () async {
@@ -555,7 +555,12 @@ class AiModule implements SurvivalModule {
         pub(AiAnswer(source: id, at: _ctx.now(), query: e.query, docs: docs, working: true));
         try {
           await _rt
-              .generate(modelId, system: SearchPrompt.system, prompt: SearchPrompt.user(e.query, ev), maxOutputTokens: 320)
+              .generate(
+                modelId,
+                system: e.strict ? SearchPrompt.strictSystem : SearchPrompt.system,
+                prompt: SearchPrompt.user(e.query, ev, before: e.before),
+                maxOutputTokens: e.strict ? 420 : 320,
+              )
               .timeout(timeout)
               .forEach((t) {
                 buf.write(t);

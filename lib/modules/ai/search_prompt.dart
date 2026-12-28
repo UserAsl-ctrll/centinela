@@ -20,9 +20,26 @@ abstract final class SearchPrompt {
       'Nunca digas que una planta, seta o alimento es comestible o seguro: eso no se puede saber por una '
       'descripción. Ante una urgencia de salud, lo primero es llamar al 112. No des dosis que no estén en los fragmentos.';
 
-  static List<AiEvidence> evidence(List<SearchDoc> docs, {String query = ''}) => [
-    for (final (i, d) in docs.take(maxDocs).indexed)
-      AiEvidence(ref: 'E${i + 1}', text: '${d.kind.label} · ${d.title}: ${snippet(d.text, query)}', url: d.url),
+  /// En la conversación de Supervivencia el texto manda: pocos fragmentos,
+  /// los mejores, y casi enteros.
+  static const strictDocs = 3;
+  static const strictChars = 1100;
+
+  static const strictSystem =
+      'Eres el instructor de supervivencia de Centinela. Contestas en español, con frases cortas y claras. '
+      'Usa SOLO lo que dicen los fragmentos numerados: no añadas nada que sepas tú, ni cifras, ni consejos. '
+      'Si hay que hacer algo en orden, escríbelo en pasos, uno por línea, como mucho 7. '
+      'Termina cada frase con el fragmento del que sale, por ejemplo [E1]. '
+      'Si los fragmentos no contestan a la pregunta, escribe solo: «La documentación no lo dice». '
+      'Nunca digas que una planta, seta o alimento es comestible o seguro.';
+
+  static List<AiEvidence> evidence(List<SearchDoc> docs, {String query = '', bool strict = false}) => [
+    for (final (i, d) in docs.take(strict ? strictDocs : maxDocs).indexed)
+      AiEvidence(
+        ref: 'E${i + 1}',
+        text: '${d.kind.label} · ${d.title}: ${snippet(d.text, query, max: strict ? strictChars : maxChars)}',
+        url: d.url,
+      ),
   ];
 
   /// De un texto largo, los trozos que más hablan de la pregunta, en su
@@ -52,10 +69,11 @@ abstract final class SearchPrompt {
     return keep.map((r) => r.p.trim()).join(' · ');
   }
 
-  static String user(String question, List<AiEvidence> ev) => [
+  static String user(String question, List<AiEvidence> ev, {String? before}) => [
     'FRAGMENTOS:',
     for (final e in ev) '[${e.ref}] ${e.text}',
     '',
+    if (before != null) 'ANTES PREGUNTÓ: $before',
     'PREGUNTA: $question',
   ].join('\n');
 }

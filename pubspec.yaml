@@ -105,6 +105,14 @@ flutter:
     - assets/saber/seguridad.json
     - assets/saber/remedios.json
     - assets/saber/biblioteca.json
+    # Fase 2: guías, manuales traducidos, vídeos (subtítulos y miniaturas) y huerto (tool/saber/).
+    - assets/saber/guias.json
+    - assets/saber/huerto.json
+    - assets/saber/manuales.json
+    - assets/saber/manuales/
+    - assets/saber/videos.json
+    - assets/saber/subtitulos/
+    - assets/saber/miniaturas/
     # Logo (el excursionista), a 1x, 2x y 3x; fuente vectorial en logo.svg.
     - assets/brand/logo.png
     # Centro de inteligencia: casos curados y fichas de actor.

@@ -181,5 +181,45 @@
   "ref": "H. Kephart (1921)",
   "tema": "Campamento",
   "releer": true
+ },
+ {
+  "id": "pc-gallinas",
+  "ia": "ERIC_ED241771",
+  "titulo": "Criar gallinas con poco",
+  "ref": "Cuerpo de Paz M-11 (1981)",
+  "tema": "Animales",
+  "releer": true
+ },
+ {
+  "id": "pc-grano",
+  "ia": "ERIC_ED241766",
+  "titulo": "Guardar grano sin que se pudra ni se lo coman",
+  "ref": "Cuerpo de Paz M-2 (1976)",
+  "tema": "Conservar",
+  "releer": true
+ },
+ {
+  "id": "usda-conejos",
+  "ia": "commercialrabbitraisingrich",
+  "titulo": "Criar conejos",
+  "ref": "USDA, Agriculture Handbook 309 (1966)",
+  "tema": "Animales",
+  "releer": true
+ },
+ {
+  "id": "usda-jabon",
+  "ia": "soapmakingathome1933unit",
+  "titulo": "Hacer jabón en casa",
+  "ref": "USDA (1933)",
+  "tema": "Casa",
+  "releer": true
+ },
+ {
+  "id": "pc-cultivos",
+  "ia": "micro_IA41153448_0066",
+  "titulo": "Suelo, abono y cultivos",
+  "ref": "Cuerpo de Paz R-8 (1980)",
+  "tema": "Cultivar",
+  "releer": true
  }
 ]

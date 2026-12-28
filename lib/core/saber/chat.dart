@@ -1,0 +1,69 @@
+/// Contestar solo con la documentación. Primero lo escrito por personas (la
+/// guía o los pasajes, tal cual); la IA, si está, lo resume y se comprueba
+/// frase a frase. Si no está escrito, se dice.
+library;
+
+import '../search.dart';
+import 'docs.dart';
+import 'grounding.dart';
+
+class SkillAnswer {
+  const SkillAnswer({required this.question, required this.hits});
+  final String question;
+
+  /// Lo que contesta, de más a menos. Vacío: no está en la documentación.
+  final List<DocHit> hits;
+
+  bool get empty => hits.isEmpty;
+
+  /// La guía que contesta de lleno, si la hay.
+  Doc? get lead {
+    if (hits.isEmpty) return null;
+    for (final h in hits.take(3)) {
+      if (h.doc.kind == DocKind.guide && h.score >= hits.first.score * .6) return h.doc;
+    }
+    return null;
+  }
+
+  /// Lo demás que se enseña debajo: otras guías y pasajes de los manuales.
+  List<Doc> get rest {
+    final l = lead;
+    final top = hits.first.score;
+    return [
+      for (final h in hits)
+        if (h.doc != l && h.score >= top * .35) h.doc,
+    ].take(l == null ? 4 : 3).toList();
+  }
+
+  /// Los fragmentos que lee la IA.
+  List<Doc> get evidence => [?lead, ...rest].take(3).toList();
+
+  static SkillAnswer of(DocsIndex index, String question, {String? before}) =>
+      SkillAnswer(question: question, hits: index.search(question, before: before));
+
+  /// Para pedírselo a la IA.
+  List<SearchDoc> get docs => [
+    for (final d in evidence)
+      SearchDoc(
+        id: d.id,
+        section: SearchSection.saber,
+        kind: switch (d.kind) {
+          DocKind.guide => SearchKind.guide,
+          DocKind.manual => SearchKind.manual,
+          DocKind.plant => SearchKind.plant,
+        },
+        title: d.title,
+        text: d.text,
+      ),
+  ];
+
+  /// Lo que escribió la IA, ya comprobado contra lo que leyó. Null si no
+  /// queda nada que enseñar.
+  Grounded? verify(String text) {
+    if (text.trim().isEmpty || Grounding.saysNothing(text)) return null;
+    final g = Grounding.check(text, [for (final d in evidence) '${d.title}. ${d.text}']);
+    // Si hubo que tirar la mitad, no es de fiar: mejor el texto original.
+    if (g.empty || g.dropped.length > g.lines.length) return null;
+    return g;
+  }
+}

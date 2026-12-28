@@ -23,6 +23,7 @@ import 'events.dart';
 import 'plants.dart';
 import 'precedents.dart';
 import 'remedies.dart';
+import 'saber/guides.dart';
 import 'safety.dart';
 import 'tension.dart';
 import 'warning.dart';
@@ -43,6 +44,8 @@ enum SearchKind {
   plant('Planta'),
   remedy('Remedio'),
   book('Libro'),
+  guide('Guía'),
+  manual('Manual'),
   alert('Aviso'),
   headline('Titular'),
   tension('Tensión'),
@@ -234,6 +237,18 @@ abstract final class Search {
             '${part.title}: ${part.text}',
           ...p.confusions,
         ].join(' · '),
+      ),
+  ];
+
+  static List<SearchDoc> guides(GuideBook b) => [
+    for (final g in b.guides)
+      SearchDoc(
+        id: 'guide:${g.id}',
+        section: SearchSection.saber,
+        kind: SearchKind.guide,
+        title: g.title,
+        ref: g.id,
+        text: [...g.words, g.text].join(' · '),
       ),
   ];
 
@@ -497,9 +512,23 @@ class AiWarmUp extends AppEvent {
 
 /// Contesta a [query] con estos fragmentos (los mejores de la búsqueda).
 class AiAnswerRequest extends AppEvent {
-  const AiAnswerRequest({required super.source, required super.at, required this.query, required this.docs});
+  const AiAnswerRequest({
+    required super.source,
+    required super.at,
+    required this.query,
+    required this.docs,
+    this.strict = false,
+    this.before,
+  });
   final String query;
   final List<SearchDoc> docs;
+
+  /// Conversación de Supervivencia: menos fragmentos y más largos, y pasos en
+  /// orden. Quien lo pide comprueba luego frase a frase.
+  final bool strict;
+
+  /// La pregunta anterior, si esta sigue el hilo.
+  final String? before;
 }
 
 class AiAnswer extends AppEvent {

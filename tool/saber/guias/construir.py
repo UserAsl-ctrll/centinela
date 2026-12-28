@@ -25,6 +25,15 @@ TOPICS = [
     ('nuclear', 'Nuclear y químico', 'Meterse dentro, cerrar y esperar.'),
 ]
 G = [g for f in sorted(glob.glob(H + '/[a-z]_*.py')) for g in runpy.run_path(f)['G']]
+VIDEOS = {
+    'fuego_preparar': ['faa-survival-3'], 'frio_hipotermia': ['ntis-ava11657vnb1'], 'frio_congelacion': ['dod-dimoc-65021'],
+    'frio_ropa': ['faa-survival-1'], 'frio_refugio_nieve': ['111-fb-220'], 'orientar_mapa': ['dod-dimoc-29407'], 'agua_lluvia': ['bidon-lluvia'],
+    'huerto_empezar': ['victory_garden'], 'conservar_botes': ['ak-fnh-01281-1', 'ak-fnh-01281-2', 'ak-fnh-01290', 'ak-fnh-01284-3'],
+    'campamento_montar': ['dod-dimoc-28925'], 'salud_calor': ['faa-survival-2'], 'comida_nasa': ['nasa-embudo'], 'cuerda_nudos': ['nudo-amarre'],
+    'conservar_secar': ['ak-fnh-01285-1', 'ak-fnh-01285-2', 'ak-fnh-01285-3', 'ak-fnh-01287-2'],
+}
+for g in G:
+    if g['id'] in VIDEOS: g['videos'] = VIDEOS[g['id']]
 ids = {g['id'] for g in G}
 bad = []
 if len(ids) != len(G): bad.append('ids repetidos')

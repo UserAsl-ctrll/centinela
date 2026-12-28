@@ -43,6 +43,27 @@ abstract final class Grounding {
     'treinta': '30', 'media': '0,5', 'medio': '0,5',
   };
 
+  static final _not = RegExp(r'\b(no|nunca|jamas|evita|evitar|sin|tampoco|ni)\b');
+
+  /// ¿Lo citado dice justo lo contrario? Se busca la frase del documento que
+  /// más se parece: si es casi la misma y una niega y la otra no, fuera.
+  static bool _flips(String clean, Set<String> stems, Iterable<String> docs) {
+    if (stems.length < 2) return false;
+    var best = 0.0;
+    var not = false;
+    for (final d in docs) {
+      for (final s in d.split(RegExp(r'(?<=[.!?;:])\s+|\n'))) {
+        final bag = Words.stems(s).toSet();
+        final v = stems.where(bag.contains).length / stems.length;
+        if (v > best) {
+          best = v;
+          not = _not.hasMatch(fold(s));
+        }
+      }
+    }
+    return best >= .75 && not && !_not.hasMatch(fold(clean));
+  }
+
   static String _n(String s) => s.replaceAll('.', ',').replaceAll(RegExp(r',0+$'), '');
 
   static Set<String> _numbers(String s, {bool words = false}) => {
@@ -88,6 +109,10 @@ abstract final class Grounding {
       final hit = mine.where((t) => refs.any((r) => bags[r].contains(t.stem) || t.also.any(bags[r].contains))).length;
       if (mine.isEmpty || hit / mine.length < minOverlap) {
         drop('lo citado no lo dice');
+        continue;
+      }
+      if (_flips(clean, {for (final t in mine) t.stem}, [for (final r in refs) docs[r]])) {
+        drop('lo citado dice lo contrario');
         continue;
       }
       lines.add(GroundedLine(clean, refs));
