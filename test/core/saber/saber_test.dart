@@ -39,6 +39,7 @@ const questions = {
   '¿Cómo potabilizo agua?': 'agua_potabilizar',
   '¿puedo beber agua del río?': 'agua_potabilizar',
   'cuántas gotas de lejía por litro': 'agua_potabilizar',
+  '¿cuánto hiervo el agua?': 'agua_potabilizar',
   'hacer un filtro de agua casero': 'agua_filtro',
   'dónde busco agua en el campo': 'agua_encontrar',
   'recoger agua de lluvia del tejado': 'agua_lluvia',
@@ -110,6 +111,9 @@ const questions = {
   'guardar trigo sin que le entren bichos': 'conservar_grano',
   'leer las curvas de nivel': 'orientar_relieve',
   'cómo se hace jabón': 'herramienta_jabon_duro',
+  'cómo se construye una balsa': 'herramienta_balsa',
+  'cómo hago unas raquetas de nieve': 'frio_raquetas',
+  'cuánta agua necesito al día': 'casa_agua',
   'huele a gas y me duele la cabeza por la estufa': 'salud_monoxido',
 };
 
@@ -206,6 +210,14 @@ void main() {
     expect(answered, isEmpty);
   });
 
+  test('sin resultados no falla nada', () {
+    final a = SkillAnswer.of(index, 'receta de tiramisú');
+    expect(a.lead, isNull);
+    expect(a.rest, isEmpty);
+    expect(a.docs, isEmpty);
+    expect(a.wantsAi, isFalse);
+  });
+
   test('sigue el hilo: «¿y si llueve?»', () {
     final a = SkillAnswer.of(index, '¿y si llueve?', before: '¿cómo enciendo un fuego?');
     expect(a.lead?.guide?.id, 'fuego_lluvia');
@@ -225,6 +237,22 @@ void main() {
       expect(ok('Hierve el agua un rato.'), isEmpty);
       expect(ok('Con lejía, 8 gotas por litro [E1].'), isEmpty);
       expect(ok('Añade vinagre y bicarbonato al cazo [E1].'), isEmpty);
+    });
+    test('los números con letras también se comprueban', () {
+      const d = ['Llama al 112. Laderas de entre 30 y 45 grados. Espera 1 minuto.'];
+      List<String> pass(String s) => [for (final l in Grounding.check(s, d).lines) l.text];
+      expect(pass('Llama al mil ciento veintidós [E1].'), isEmpty);
+      expect(pass('Llama al ciento doce [E1].'), hasLength(1));
+      expect(pass('Laderas de entre treinta y cuarenta y cinco grados [E1].'), hasLength(1));
+      expect(pass('Laderas de entre veinte y cuarenta y cinco grados [E1].'), isEmpty);
+    });
+    test('la cita del final del paso vale para todo el paso', () {
+      expect(ok('Junta yesca seca. Junta astillas finas antes de encender [E2].'), hasLength(2));
+    });
+    test('con guía que contesta, manda la guía y no la IA', () {
+      expect(SkillAnswer.of(index, '¿Cómo potabilizo agua?').wantsAi, isFalse);
+      expect(SkillAnswer.of(index, 'cuántas gotas de lejía por litro').wantsAi, isTrue);
+      expect(SkillAnswer.of(index, '¿cómo hago una hamaca?').wantsAi, isTrue);
     });
     test('fuera: lo contrario de lo escrito', () {
       expect(ok('Bebe agua de mar [E1].'), isEmpty);

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/module_host.dart';
@@ -67,6 +69,13 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
   late final Future<SkillShelf> _shelf = widget.shelf ?? loadSkillShelf();
 
   final _question = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    // El buscador de la documentación, listo para la primera pregunta.
+    if (widget.shelf == null) unawaited(ChatSources.load().then((_) {}, onError: (Object _) {}));
+  }
 
   @override
   void dispose() {

@@ -30,20 +30,48 @@ abstract final class Words {
     return w;
   }
 
-  static final _split = RegExp(r'[^a-z0-9ñ]+');
+  /// Letra minúscula y sin tilde de cada código (0: separa palabras).
+  static final List<int> _plain = [
+    for (var c = 0; c < 0x180; c++)
+      switch (fold(String.fromCharCode(c))) {
+        final s when s.length == 1 && RegExp('[a-z0-9ñ]').hasMatch(s) => s.codeUnitAt(0),
+        _ => 0,
+      },
+  ];
+  static final _known = <String, String>{};
 
-  static Iterable<String> stems(String text) sync* {
-    for (final w in fold(text).split(_split)) {
-      if (w.length > 1) yield stem(w);
+  /// Las raíces de un texto. Son millones de palabras al montar el buscador:
+  /// se recorre letra a letra y cada raíz se calcula una vez.
+  static List<String> stems(String text) {
+    final out = <String>[];
+    final word = <int>[];
+    void close() {
+      if (word.length > 1) {
+        final w = String.fromCharCodes(word);
+        out.add(_known[w] ??= stem(w));
+      }
+      word.clear();
     }
+
+    for (var i = 0; i < text.length; i++) {
+      final c = text.codeUnitAt(i);
+      final p = c < 0x180 ? _plain[c] : 0;
+      if (p == 0) {
+        close();
+      } else {
+        word.add(p);
+      }
+    }
+    close();
+    return out;
   }
 
   /// Grupos de palabras que valen lo mismo al buscar. La primera de cada
   /// grupo no manda: si preguntas por una, se buscan todas.
   static const _groups = [
-    ['potabilizar', 'purificar', 'desinfectar', 'potable', 'depurar', 'hervir', 'clorar'],
+    ['potabilizar', 'purificar', 'desinfectar', 'potable', 'depurar', 'hervir', 'hiervo', 'hierve', 'hiervela', 'hervido', 'clorar'],
     ['mechero', 'encendedor', 'cerilla', 'cerillas', 'fosforo', 'pedernal', 'chispa'],
-    ['fuego', 'hoguera', 'fogata', 'lumbre', 'encender', 'yesca'],
+    ['fuego', 'hoguera', 'fogata', 'lumbre', 'encender', 'enciendo', 'enciende', 'yesca'],
     ['herida', 'corte', 'llaga', 'tajo'],
     ['infeccion', 'infectada', 'infectado', 'pus', 'infectar'],
     ['sangrar', 'sangra', 'sangrado', 'hemorragia', 'sangre', 'desangra'],
@@ -60,7 +88,7 @@ abstract final class Words {
     ['conservar', 'conserva', 'conservas', 'almacenar', 'guardar'],
     ['ahumar', 'ahumado', 'ahumador'],
     ['secar', 'desecar', 'deshidratar', 'secado', 'desecado', 'deshidratacion'],
-    ['huerto', 'huerta', 'cultivar', 'cultivo', 'plantar', 'sembrar', 'siembra'],
+    ['huerto', 'huerta', 'cultivar', 'cultivo', 'plantar', 'sembrar', 'siembra', 'siembro', 'planto'],
     ['patata', 'papa', 'patatas'],
     ['abono', 'compost', 'estiercol', 'fertilizante', 'compostaje', 'abonar'],
     ['semilla', 'semillas', 'simiente'],
@@ -81,6 +109,7 @@ abstract final class Words {
     ['parto', 'parir', 'embarazo', 'nacimiento'],
     ['esguince', 'torcer', 'torcido', 'torci', 'torcedura', 'tobillo'],
     ['balsa', 'almadia'],
+    ['construir', 'construye', 'construyo', 'construccion', 'fabricar'],
     ['moho', 'podrido', 'estropeado', 'caducado', 'pudrir'],
     ['cuchillo', 'navaja', 'hacha', 'filo', 'afilar'],
     ['babosa', 'caracol', 'caracoles', 'plaga', 'pulgon', 'oruga'],
@@ -91,7 +120,7 @@ abstract final class Words {
     ['campamento', 'acampar', 'campar', 'acampada'],
     ['ampolla', 'ampollas', 'rozadura'],
     ['lluvia', 'llueve', 'mojado', 'mojada', 'humedo', 'humeda', 'lloviendo'],
-    ['cocinar', 'cocina', 'guisar', 'asar', 'cocer'],
+    ['cocinar', 'cocina', 'guisar', 'asar', 'cocer', 'cuezo', 'cuece'],
     ['animal', 'bicho', 'carne', 'despiece', 'desollar', 'matanza'],
   ];
 

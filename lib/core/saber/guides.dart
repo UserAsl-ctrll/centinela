@@ -6,12 +6,15 @@ import 'dart:convert';
 
 /// De dónde sale: un manual de la estantería y su página, o una fuente suelta.
 class GuideSource {
-  const GuideSource({required this.label, this.manual, this.page, this.url});
+  const GuideSource({required this.label, this.manual, this.page, this.pdf = 0, this.url});
   final String label;
 
   /// Id en [ManualShelf] y página del PDF (empieza en 1).
   final String? manual;
   final int? page;
+
+  /// Algunos manuales vienen en varios PDF.
+  final int pdf;
   final Uri? url;
 }
 
@@ -88,7 +91,7 @@ class GuideBook {
       final l = o as List;
       final id = l[0] as String;
       return switch (l.length > 1 ? l[1] : null) {
-        final int page => GuideSource(label: '${manualRef?.call(id) ?? id}, pág. $page', manual: id, page: page),
+        final int page => GuideSource(label: '${manualRef?.call(id) ?? id}, pág. $page', manual: id, page: page, pdf: l.length > 2 ? l[2] as int : 0),
         final String url => GuideSource(label: id, url: Uri.parse(url)),
         _ => GuideSource(label: id),
       };

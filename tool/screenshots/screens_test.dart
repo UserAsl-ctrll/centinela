@@ -971,7 +971,7 @@ void main() {
     await page(t, '20i_cultivo', CropScreen(crop: garden.crops.first, today: gardenHalf(now)), height: 1100);
   });
   testWidgets('fase 2: conversación', (t) => page(t, '20j_charla', chat('¿Cómo hago fuego con lluvia?'), height: 1900));
-  testWidgets('fase 2: conversación sin guía', (t) => page(t, '20k_charla_manual', chat('¿cómo se construye una balsa?'), height: 1700));
+  testWidgets('fase 2: conversación sin guía', (t) => page(t, '20k_charla_manual', chat('¿cómo hago una hamaca?'), height: 1700));
   testWidgets('fase 2: planta de Bélgica', (t) async {
     final p = plants.plants.firstWhere((p) => p.shortScientific == 'Convallaria majalis');
     await page(t, '20m_planta_belgica', PlantScreen(plant: p, safety: safety, remedies: remedies), height: 1600);

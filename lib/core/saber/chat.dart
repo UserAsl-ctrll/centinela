@@ -3,6 +3,7 @@
 /// frase a frase. Si no está escrito, se dice.
 library;
 
+import '../plants.dart' show fold;
 import '../search.dart';
 import 'docs.dart';
 import 'grounding.dart';
@@ -19,14 +20,27 @@ class SkillAnswer {
   /// La guía que contesta de lleno, si la hay.
   Doc? get lead {
     if (hits.isEmpty) return null;
-    for (final h in hits.take(3)) {
-      if (h.doc.kind == DocKind.guide && h.score >= hits.first.score * .6) return h.doc;
+    final top = hits.first.score;
+    for (final (i, h) in hits.indexed) {
+      if (h.doc.kind != DocKind.guide) continue;
+      // De las primeras, o que habla de todo lo preguntado.
+      if ((i < 3 && h.score >= top * .6) || (h.coverage >= .99 && h.score >= top * .4)) return h.doc;
     }
     return null;
   }
 
+  static final _concrete = RegExp(
+    r'\b(cuant[oa]s?|cuando|que temperatura|a que|por que|puedo|se puede|es (malo|bueno|seguro|peligroso)|cual|hasta que)\b',
+  );
+
+  /// ¿Aporta algo que la IA lo resuma? Si una guía contesta de lleno, no: ya
+  /// está escrita en pasos y un resumen solo puede dejarse uno. Sí en una
+  /// pregunta concreta («¿cuántas gotas?») o si solo hay pasajes sueltos.
+  bool get wantsAi => !empty && (lead == null || _concrete.hasMatch(fold(question)));
+
   /// Lo demás que se enseña debajo: otras guías y pasajes de los manuales.
   List<Doc> get rest {
+    if (hits.isEmpty) return const [];
     final l = lead;
     final top = hits.first.score;
     return [
@@ -36,7 +50,8 @@ class SkillAnswer {
   }
 
   /// Los fragmentos que lee la IA.
-  List<Doc> get evidence => [?lead, ...rest].take(3).toList();
+  /// Con guía, solo la guía: lo demás despista.
+  List<Doc> get evidence => lead == null ? rest.take(3).toList() : [lead!];
 
   static SkillAnswer of(DocsIndex index, String question, {String? before}) =>
       SkillAnswer(question: question, hits: index.search(question, before: before));

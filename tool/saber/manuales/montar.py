@@ -55,6 +55,11 @@ GLOSS = [
     (r'\bdress\b', r'\b[Vv][ií]sta(se)? la herida', 'cubra la herida'),
     (r'contour line', r'\blíneas? de contorno\b', 'curvas de nivel'),
     (r'contour interval', r'\bintervalo de contorno\b', 'equidistancia'),
+    (r'\bbight', r'\b(bight|bucle de la cuerda)s?\b', 'seno'),
+    (r'\bdress (the|down|and)', r'\bV(iste|ista)\b', 'Peine'),
+    (r'\bgores?\b', r'\bgores\b', 'gajos'),
+    (r'munter', r'\benganche de Munter\b', 'nudo dinámico'),
+    (r'figure.eight', r'\bocho figuras\b', 'ocho'),
     (r'maggot', r'\bterapia de gusanos?\b', 'terapia con larvas'),
     (r'soldier', r'\bSoldados\b', 'soldados'),
 ]

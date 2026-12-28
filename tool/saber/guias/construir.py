@@ -59,7 +59,7 @@ for g in G:
     for s in g['fuentes']:
         if len(s) > 1 and isinstance(s[1], int):
             if s[0] not in cards: bad.append(f"{g['id']}: manual {s[0]}"); continue
-            y = text(*s)
+            y = text(*s[:2])
             if y is None: bad.append(f"{g['id']}: {s} sin página")
             else: t += y
         elif len(s) > 1 and s[1] is None: bad.append(f"{g['id']}: fuente {s} sin página")
