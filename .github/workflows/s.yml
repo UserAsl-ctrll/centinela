@@ -5,7 +5,7 @@ jobs:
   tr:
     runs-on: ubuntu-latest
     timeout-minutes: 90
-    strategy: {fail-fast: false, max-parallel: 18, matrix: {k: [barriles, barro-1, barro-ladrillos, cal-1, cal-2, carbon-1, carbon-2, cesto-mimbre, cesto-roble, colada-ceniza, corteza-roble, cuero-1, cuero-2, entramado, escalera, escobas, hielo-lago, horno-comunal, mantequilla, mosela-anguilas, mosela-redes, pan-comunal, pared-paja, patata-arado, ratoneras, rin-redes, sirope-fruta, suelo-barro, tablas-sierra, trillar, turba]}}
+    strategy: {fail-fast: false, max-parallel: 18, matrix: {k: [turba, patata-arado, trillar, corteza-roble, pan-comunal, cal-1]}}
     steps:
       - uses: actions/checkout@v4
       - run: pip install -q ctranslate2 transformers sentencepiece huggingface_hub
@@ -23,5 +23,5 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {path: /tmp/o, merge-multiple: true}
       - run: |
-          cd /tmp/o; git init -q -b saber-tr4; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" saber-tr4
+          cd /tmp/o; git init -q -b saber-tr5; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" saber-tr5
