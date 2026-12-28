@@ -1,98 +1,13 @@
-import json,re,sys,time,html,urllib.request,urllib.parse
-B='https://eutils.ncbi.nlm.nih.gov/entrez/eutils/'
-def get(u):
-    for k in range(4):
-        try: return urllib.request.urlopen(u,timeout=60).read().decode('utf8','replace')
-        except Exception as e: err=e; time.sleep(3*(k+1))
-    print('ERR',u[:100],err); return ''
-Q='''tea tree oil tinea pedis randomized
-tea tree oil furuncle OR acne randomized controlled
-ajoene tinea pedis
-topical antifungal treatments athlete's foot Cochrane
-clove eugenol topical toothache OR benzocaine palatal pain randomized
-comfrey root extract ankle sprain randomized
-arnica gel ankle sprain OR hand osteoarthritis randomized
-capsaicin low back pain plaster randomized
-peppermint oil tension-type headache randomized
-feverfew migraine Cochrane
-butterbur migraine safety hepatotoxicity
-willow bark low back pain systematic review
-devil's claw Harpagophytum osteoarthritis systematic review
-Curcuma longa osteoarthritis Cochrane 2026
-Pelargonium sidoides Cochrane acute respiratory
-echinacea Cochrane common cold
-cranberry Cochrane prevention urinary tract infection 2023
-uva ursi uncomplicated urinary tract infection randomized fosfomycin
-delayed antibiotic ibuprofen uncomplicated urinary tract infection randomized
-increased water intake recurrent urinary tract infection women randomized
-psyllium constipation randomized
-senna chronic constipation randomized 2021
-prunes constipation psyllium randomized
-flaxseed constipation randomized
-artichoke leaf extract functional dyspepsia randomized
-caraway peppermint oil functional dyspepsia meta-analysis
-STW 5 functional dyspepsia randomized
-alginate gastroesophageal reflux meta-analysis
-ginger nausea pregnancy systematic review
-bilberry fruit diarrhoea OR Vaccinium myrtillus dried
-tormentil rotavirus diarrhoea children randomized
-oral rehydration solution reduced osmolarity Cochrane
-zinc diarrhoea children Cochrane
-honey aphthous ulcer randomized
-chamomile mouth ulcer OR aphthous stomatitis randomized
-aloe vera aphthous stomatitis systematic review
-sage throat spray sore throat randomized
-marshmallow root dry cough
-salt water gargle sore throat OR nasal saline irrigation common cold Cochrane
-saline nasal irrigation upper respiratory Cochrane
-steam inhalation common cold Cochrane
-ivy leaf extract acute cough systematic review
-thyme ivy acute bronchitis randomized
-olive oil ear drops otitis
-otitis media ear pain herbal ear drops children randomized
-antibiotics acute otitis media children Cochrane
-antibiotics sore throat Cochrane
-antibiotics acute bronchitis Cochrane
-antibiotics acute rhinosinusitis Cochrane
-colloidal oatmeal atopic dermatitis randomized
-calendula wound healing systematic review
-honey topical superficial skin infections OR impetigo
-topical honey herpes labialis
-cooling burns running water 20 minutes systematic review
-tap water wound cleansing Cochrane
-exercise low back pain Cochrane
-heat wrap low back pain Cochrane superficial
-early mobilisation ankle sprain functional treatment review
-exercise knee osteoarthritis Cochrane
-cognitive behavioural therapy insomnia meta-analysis
-valerian insomnia guideline American Academy sleep
-passionflower sleep polysomnography randomized
-lemon balm anxiety meta-analysis
-lavender oil anxiety capsules meta-analysis
-hops valerian sleep randomized
-heat therapy dysmenorrhea meta-analysis
-cinnamon dysmenorrhea randomized
-NSAIDs dysmenorrhoea Cochrane
-paracetamol ibuprofen fever children Cochrane
-tepid sponging fever Cochrane
-physical methods fever children tepid sponging
-elderberry influenza outpatient randomized 2020
-oseltamivir influenza outpatients meta-analysis 2023
-Andrographis paniculata acute respiratory randomized
-incision drainage abscess antibiotics randomized warm compress
-chlorhexidine OR saltwater rinse after tooth extraction randomized
-eucalyptus inhalation vapour common cold children randomized
-aloe vera burns Cochrane
-rice-based oral rehydration Cochrane'''.split('\n')
-R={}
+import json,re,sys,time,urllib.request,urllib.parse
+O=sys.argv[1]; V={}
+Q='''fish trap|trampa pesca|nasse pêche|piège|Falle bauen|snare|bushcraft|survival|supervivencia|survie|shelter|abri forêt|refugio|cabane en bois|log cabin|Blockhaus|yurt|yourte|yurta|Jurte|tipi|nomad|nómadas|nomades|cob house|adobe|terre crue|pisé|torchis|casa de barro|bioconstrucción|éco-construction|Lehmbau|earthbag|superadobe|straw bale|paille maison|toit de chaume|bambou|chaux|poêle de masse|rocket stove|four à pain|horno de barro|potager|huerta|huerto|vegetable garden|permaculture|permacultura|semences|semillas|compost|buttes|greffe|plantes médicinales|plantas medicinales|medicinal plants|Heilpflanzen|herbalisme|herboristerie|tisane|baume calendula|pomada|remedios caseros|teinture mère|filtre à eau|bélier hydraulique|toilettes sèches|low-tech|vannerie|cesteria|poules|gallinas|abeilles|abejas|bokashi|fermentation légumes|conserves|séchoir solaire|savon|tanner peau|forge|feu friction|premiers secours|primeros auxilios|first aid|nœuds|knots|fishing net|filet de pêche|foraging|champignons|canoe building|pan casero|pain au levain|fromage'''.split('|')
 for q in Q:
-    j=get(B+'esearch.fcgi?'+urllib.parse.urlencode(dict(db='pubmed',term=q,retmax=5,retmode='json',sort='relevance')))
-    try: ids=json.loads(j)['esearchresult']['idlist']
-    except Exception: ids=[]
-    time.sleep(.4); x=get(B+'efetch.fcgi?'+urllib.parse.urlencode(dict(db='pubmed',id=','.join(ids),rettype='abstract',retmode='xml'))) if ids else ''; time.sleep(.4)
-    L=[]
-    for a in re.findall(r'<PubmedArticle>.*?</PubmedArticle>',x,re.S):
-        g=lambda p:html.unescape(re.sub('<[^>]+>','',' '.join(re.findall(p,a,re.S))))
-        L.append(dict(pmid=re.search(r'<PMID[^>]*>(\d+)',a)[1],t=g(r'<ArticleTitle.*?>(.*?)</ArticleTitle>'),j=g(r'<ISOAbbreviation>(.*?)</ISOAbbreviation>'),y=(re.search(r'<PubDate>.*?<Year>(\d+)',a,re.S) or [0,''])[1],doi=(re.search(r'<ArticleId IdType="doi">(.*?)<',a) or [0,''])[1],ret='Retracted Publication' in a,a=g(r'<AbstractText.*?>(.*?)</AbstractText>')))
-    R[q]=L; print(q,len(L),flush=True)
-json.dump(R,open(sys.argv[1]+'/pub2.json','w'),ensure_ascii=False)
+    for a in range(4):
+        try:
+            u='https://sepiasearch.org/api/v1/search/videos?'+urllib.parse.urlencode(dict(search=q,count=60,start=0,sort='-match',durationMin=60,durationMax=4200,licenceOneOf=[1,2,7]),doseq=True)
+            d=json.loads(urllib.request.urlopen(urllib.request.Request(u,headers={'User-Agent':'CentinelaSaber/1.0'}),timeout=60).read()); break
+        except Exception as e: print(q,e,flush=True); d={}; time.sleep(5)
+    for x in d.get('data',[]):
+        v=V.setdefault(x['uuid'],dict(q=[],t=x['name'],url=x['url'],dur=x['duration'],lic=(x.get('licence')or{}).get('label'),lang=(x.get('language')or{}).get('id'),by=(x.get('account')or{}).get('displayName'),host=(x.get('account')or{}).get('host'),ch=(x.get('channel')or{}).get('displayName'),views=x.get('views'),cat=(x.get('category')or{}).get('label'),d=(x.get('description')or'')[:400],nsfw=x.get('nsfw'),date=x.get('publishedAt','')[:10])); v['q'].append(q)
+    print(q,d.get('total'),len(V),flush=True); time.sleep(1)
+json.dump(V,open(O+'/peertube.json','w'),ensure_ascii=False)
