@@ -71,7 +71,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: ChatScreen(board: board, bus: bus, initial: '¿Cómo potabilizo agua?', sources: Future.value(sources)),
+        home: ChatScreen(board: board, bus: bus, initial: '¿Cuánto hiervo el agua?', sources: Future.value(sources)),
       ),
     );
     await t.pump();
@@ -83,7 +83,7 @@ void main() {
       AiAnswer(
         source: 'ai',
         at: DateTime(2026),
-        query: '¿Cómo potabilizo agua?',
+        query: '¿Cuánto hiervo el agua?',
         text: 'Hierve el agua 1 minuto [E1]. Con lejía, echa 2 gotas por litro [E1]. Con lejía, echa 9 gotas por litro [E1].',
         docs: asked.single.docs,
       ),

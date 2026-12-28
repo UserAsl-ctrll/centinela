@@ -152,7 +152,7 @@ class _ChatScreenState extends State<ChatScreen> {
       t
         ..remedies = found?.shown ?? const []
         ..remediesNote = found?.note;
-      if (_hasAi && !a.empty && !t.safety.urgent) {
+      if (_hasAi && a.wantsAi && !t.safety.urgent) {
         t.writing = true;
         widget.bus.publish(
           AiAnswerRequest(source: 'ui', at: widget.now(), query: q, docs: a.docs, strict: true, before: before),
