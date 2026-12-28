@@ -43,6 +43,7 @@ import 'app/screens/forecasts_screen.dart';
 import 'app/screens/health_screen.dart';
 import 'app/screens/more_screen.dart';
 import 'app/screens/press_screen.dart';
+import 'app/screens/remedy_card.dart';
 import 'app/screens/quick_settings_screen.dart';
 import 'app/screens/situation_screen.dart';
 import 'app/screens/threats_screen.dart';
@@ -206,7 +207,7 @@ Future<void> _walk(ModuleHost host) async {
   final lib = BookLibrary();
   final g = await SaberAssets.guides();
   final ail = await SaberAssets.ailments();
-  final rem = await SaberAssets.remedies();
+  final rem = await RemedyAsset.load();
   await show('supervivencia', () => Scaffold(body: SurvivalScreen(host: host, library: lib, onSearch: ({section}) {})), scroll: const [700, 1400]);
   await show('dolencias', () => AilmentsScreen(ailments: ail, remedies: rem, guides: g), scroll: const [900]);
   await show('gripe', () => AilmentScreen(ailment: ail['gripe']!, remedies: rem, guides: g), scroll: const [700, 1500, 9000]);
