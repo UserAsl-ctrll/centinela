@@ -135,7 +135,7 @@ UNITS = {
 }
 NUM = r'(\d+(?:[.,]\d+)?(?:[ -]\d/\d+)?|\d/\d+)'
 RANGE = re.compile(NUM + r'(?:( a | o | y |-|–)' + NUM + r')? (pulgadas?|pies|pie|yardas?|millas?|libras?|onzas?|galones|galón|pintas?|acres?|bushels?)\b(?! (cuadrad|cúbic|por|de (madera|tabla)))', I)
-TEMP = re.compile(NUM + r'(?:( a |-|–| y )' + NUM + r')? ?(?:°|º|grados )? ?(?:F\b|Fahrenheit)', I)
+TEMP = re.compile(NUM + r'(?: ?[°º] ?)?(?:( a |-|–| y )' + NUM + r')? ?(?:°|º|grados )? ?(?:F\b|Fahrenheit)', I)
 
 
 def val(s):

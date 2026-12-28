@@ -1,0 +1,66 @@
+#!/usr/bin/env python3
+"""Junta las guías en assets/saber/guias.json y las comprueba.
+
+Falla si un enlace, un vídeo, una página o un tema no existen. Y enseña cada
+número que no sale en las páginas citadas, para revisarlo a mano (-v).
+"""
+import glob, gzip, json, os, re, runpy, sys
+H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, '..', '..', '..', 'assets', 'saber')
+TOPICS = [
+    ('salud', 'Heridas y enfermedades', 'Hemorragias, infecciones, quemaduras, huesos rotos.'),
+    ('agua', 'Agua', 'Encontrarla, limpiarla, recogerla y guardarla.'),
+    ('fuego', 'Fuego', 'Con lluvia, con nieve y sin mechero.'),
+    ('refugio', 'Refugio', 'Dónde y cómo dormir a cubierto.'),
+    ('frio', 'Frío y nieve', 'Ropa, hipotermia, hielo y aludes.'),
+    ('comida', 'Conseguir comida', 'Pescar, poner trampas y limpiar la pieza.'),
+    ('conservar', 'Conservar comida', 'Secar, ahumar, salar, fermentar y embotar.'),
+    ('huerto', 'Cultivar', 'Del césped a la despensa, con calendario belga.'),
+    ('animales', 'Criar animales', 'Gallinas, abejas y peces.'),
+    ('casa', 'Aguantar en casa', 'Sin luz, sin gas o sin agua.'),
+    ('higiene', 'Higiene', 'No enfermar cuando falta el agua.'),
+    ('orientacion', 'Orientarse', 'Sin cobertura: sol, estrellas, mapa y brújula.'),
+    ('senales', 'Pedir rescate', 'Que te vean y te oigan.'),
+    ('campamento', 'Campamento y herramientas', 'Cocinar, cortar y organizarse fuera.'),
+    ('cuerdas', 'Nudos y cuerdas', 'Atar, amarrar y mover peso.'),
+    ('nuclear', 'Nuclear y químico', 'Meterse dentro, cerrar y esperar.'),
+]
+G = [g for f in sorted(glob.glob(H + '/[a-z]_*.py')) for g in runpy.run_path(f)['G']]
+ids = {g['id'] for g in G}
+bad = []
+if len(ids) != len(G): bad.append('ids repetidos')
+topics = {t[0] for t in TOPICS}
+vids = {v['id'] for v in json.load(open(A + '/videos.json'))['videos']} if os.path.exists(A + '/videos.json') else None
+cards = {m['id'] for m in json.load(open(A + '/manuales.json'))['manuales']}
+pages = {}
+def text(k, p):
+    if k not in pages:
+        d = json.loads(gzip.open(f'{A}/manuales/{k}.json.gz').read()); pages[k] = {}
+        for x in d['pasajes']: pages[k][x[0]] = pages[k].get(x[0], '') + ' ' + x[2] + ' ' + x[3]
+    return pages[k].get(p)
+num = lambda s: {float(x.replace('.', '').replace(',', '.') if re.fullmatch(r'\d{1,3}(\.\d{3})+', x) else x.replace(',', '.')) for x in re.findall(r'\d+(?:[.,]\d+)*', s) if x.count('.') + x.count(',') < 3 and re.fullmatch(r'\d+([.,]\d+)?|\d{1,3}(\.\d{3})+', x)}
+loose = 0
+for g in G:
+    if g['tema'] not in topics: bad.append(f"{g['id']}: tema {g['tema']}")
+    for x in g.get('ver', []):
+        if x not in ids: bad.append(f"{g['id']}: ver {x}")
+    if vids is not None:
+        for x in g.get('videos', []):
+            if x not in vids: bad.append(f"{g['id']}: vídeo {x}")
+    t = ''
+    for s in g['fuentes']:
+        if len(s) > 1 and isinstance(s[1], int):
+            if s[0] not in cards: bad.append(f"{g['id']}: manual {s[0]}"); continue
+            y = text(*s)
+            if y is None: bad.append(f"{g['id']}: {s} sin página")
+            else: t += y
+        elif len(s) > 1 and s[1] is None: bad.append(f"{g['id']}: fuente {s} sin página")
+    have = num(t); web = [s[0] for s in g['fuentes'] if len(s) < 2 or not isinstance(s[1], int)]
+    miss = [n for n in sorted(num(' '.join(g['pasos'] + g.get('ojo', []) + g.get('trucos', [])))) if n > 2 and n != 112 and not any(abs(n - h) <= 0.12 * n for h in have)]
+    if miss:
+        loose += len(miss)
+        if '-v' in sys.argv: print(g['id'], miss, web)
+if bad: print('\n'.join(bad)); sys.exit(1)
+order = {t[0]: i for i, t in enumerate(TOPICS)}
+G.sort(key=lambda g: order[g['tema']])
+json.dump(dict(revisado='2026-12-28', temas=[dict(id=a, titulo=b, de=c) for a, b, c in TOPICS], guias=G), open(A + '/guias.json', 'w'), ensure_ascii=False, separators=(',', ':'))
+print(len(G), 'guías', os.path.getsize(A + '/guias.json') // 1024, 'KB; números sin página:', loose)

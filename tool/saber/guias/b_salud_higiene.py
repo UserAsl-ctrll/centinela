@@ -1,5 +1,5 @@
 S='fm3-05-70'; A='fm4-25-11'; H='tc4-02-3'
-ERC=['ERC 2025, primeros auxilios','https://www.resus.org.uk/library/2025-resuscitation-guidelines/first-aid-guidelines']
+ERC=['ERC 2025, primeros auxilios','https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/first-aid-guidelines']
 WMS=['Wilderness Medical Society, heridas en lugares aislados','https://apps.dtic.mil/sti/pdfs/ADA614573.pdf']
 G=[
 dict(id='salud_hemorragia',tema='salud',titulo='Parar una hemorragia grave',para='Sangre que chorrea o empapa: se puede morir en minutos.',
@@ -20,7 +20,7 @@ dict(id='salud_infeccion',tema='salud',titulo='Herida infectada: qué hacer y cu
 dict(id='salud_quemadura',tema='salud',titulo='Quemaduras',para='Agua del grifo, mucho rato y pronto.',
  ojo=['112 si es más grande que la palma de su mano, o en cara, manos, pies, genitales o vías respiratorias; también si es eléctrica o química.','Ni hielo, ni pasta de dientes, ni aceite, ni mantequilla.','No revientes las ampollas ni arranques la ropa pegada.'],
  pasos=['Aparta a la persona de lo que quema.','Enfría con agua corriente fresca 20 minutos. Sirve hasta 3 horas después.','Quita anillos y ropa que no esté pegada antes de que hinche.','Abriga el resto del cuerpo: enfriar mucho rato puede causar hipotermia.','Tapa con film de cocina a lo largo, sin envolver apretado, o con una tela limpia que no suelte pelusa.','Si es extensa, que beba a sorbos si está despierta y traga bien.'],
- fuentes=[['OMS, quemaduras','https://www.who.int/news-room/fact-sheets/detail/burns'],[S,61],[A,66]],palabras=['quemadura','quemado','agua hirviendo'],ver=['salud_shock']),
+ fuentes=[['NHS, quemaduras','https://www.nhs.uk/conditions/burns-and-scalds/treatment/'],[S,61],[A,66]],palabras=['quemadura','quemado','agua hirviendo'],ver=['salud_shock']),
 dict(id='salud_fractura',tema='salud',titulo='Inmovilizar un hueso roto',para='Que no se mueva ni el hueso ni las articulaciones de los lados.',
  necesitas=['Dos tablas, ramas rectas o una revista enrollada','Tela para acolchar','Tiras anchas de tela'],
  ojo=['No intentes colocar el hueso.','Si hay dolor en cuello o espalda tras un golpe fuerte, no lo muevas: 112.','No uses cable ni cuerda fina para atar.','Dedos blancos, fríos o dormidos después de atar: afloja.'],
@@ -67,7 +67,7 @@ dict(id='salud_transportar',tema='salud',titulo='Llevar a un herido y hacer una 
  necesitas=['Dos palos largos y fuertes','Manta, lona o dos o tres chaquetas'],
  ojo=['Con posible lesión de cuello o espalda, espera ayuda salvo peligro inmediato.'],
  pasos=['Primero para la hemorragia e inmoviliza lo roto.','Extiende la manta y pon un palo a un tercio del borde. Dobla la manta por encima.','Pon el segundo palo sobre la parte doblada y vuelve a doblar: su propio peso la sujeta.','Con chaquetas: abróchalas, mete las mangas hacia dentro y pasa los palos por ellas.','Pruébala con alguien sano antes.','Sube al herido entre varios, a la vez y con el cuerpo recto.','Llévalo con los pies por delante, y ve hablándole.'],
- fuentes=[[A,209],[A,210]],palabras=['camilla','transportar','herido','llevar'],ver=['salud_fractura']),
+ fuentes=[[A,209]],palabras=['camilla','transportar','herido','llevar'],ver=['salud_fractura']),
 dict(id='salud_monoxido',tema='salud',titulo='Monóxido de carbono',para='No huele ni se ve. Mata mientras duermes.',
  ojo=['Nunca metas dentro de casa, tienda o coche una barbacoa, un generador ni un hornillo para calentarte.'],
  pasos=['Dolor de cabeza, mareo, sueño o náuseas en varias personas a la vez: sospecha.','Sal al aire libre enseguida y saca a los demás.','Llama al 112 desde fuera.','Si alguien no respira, empieza la reanimación fuera.','No vuelvas a entrar hasta que lo digan los bomberos.'],
@@ -82,7 +82,7 @@ dict(id='higiene_retrete',tema='higiene',titulo='Retrete sin agua: en casa y en 
  necesitas=['En casa: cubo con tapa, bolsas fuertes, serrín, arena de gato o ceniza','En el campo: algo para cavar'],
  ojo=['En el campo, nunca a menos de 60 metros de agua, cocina o campamento.','Lávate las manos después, siempre.'],
  pasos=['En casa: pon dos bolsas en el cubo y un poco de serrín o ceniza en el fondo.','Cubre con otro puñado después de cada uso y tapa.','Orina aparte si puedes: huele menos y ocupa menos.','Cierra la bolsa al llenarse por la mitad y guárdala en un cubo con tapa, fuera, lejos de comida y niños.','En el campo: un hoyo de unos 20 cm de hondo, y tápalo con su tierra al acabar.','Para un grupo varios días: una zanja larga, y tierra encima después de cada uso.'],
- fuentes=[[H,15],['kephart',None],['Esfera, normas de saneamiento','https://handbook.spherestandards.org/']],palabras=['váter','retrete','letrina','cagar','heces','baño'],ver=['higiene_manos']),
+ fuentes=[[H,15],['kephart',227],['Esfera, normas de saneamiento','https://handbook.spherestandards.org/']],palabras=['váter','retrete','letrina','cagar','heces','baño'],ver=['higiene_manos']),
 dict(id='higiene_cuerpo',tema='higiene',titulo='Mantenerse limpio con un cazo de agua',para='La piel sana es tu primera defensa.',
  pasos=['Con un paño y agua con jabón, lava cada día: manos, axilas, entrepierna, pies y pelo.','Si no hay agua, quítate la ropa y déjala al aire y al sol por lo menos una hora.','Cambia la ropa interior y los calcetines; si no puedes lavarlos, sacúdelos y airéalos.','Lávate los dientes cada día, aunque sea con una rama deshilachada y un poco de sal.','Revisa si hay piojos, garrapatas y rozaduras.'],
  fuentes=[[S,234],[S,235],[H,13]],palabras=['ducha','limpieza','piojos','dientes'],ver=['higiene_manos']),
