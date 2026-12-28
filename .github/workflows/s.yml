@@ -5,20 +5,31 @@ jobs:
   manual:
     runs-on: ubuntu-latest
     timeout-minutes: 180
-    strategy: {fail-fast: false, max-parallel: 18, matrix: {m: ["fm3-05-70", "fm4-25-11", "fm31-70", "fm3-25-26", "tc4-02-3", "fm5-125", "afr64-4", "tc3-97-61", "usda-conservas", "huerto-guerra", "usda-compost", "usda-semillas", "usda-cerdo", "usda-cordero", "pc-abejas", "pc-peces", "pc-pozos", "epa-agua", "pc-suelo", "nwss", "trampas", "nudos", "kephart"]}}
+    strategy: {fail-fast: false, max-parallel: 18, matrix: {m: ["pc-gallinas", "pc-grano", "usda-conejos", "usda-jabon", "pc-cultivos"]}}
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q >/dev/null; sudo apt-get install -y -q poppler-utils tesseract-ocr >/dev/null; pip install -q ctranslate2 transformers sentencepiece sacremoses wordfreq torch --extra-index-url https://download.pytorch.org/whl/cpu
       - run: mkdir -p /tmp/o; python3 tool/saber/manuales/construir.py ${{ matrix.m }} /tmp/o
       - uses: actions/upload-artifact@v4
         with: {name: "m-${{ matrix.m }}", path: /tmp/o}
+  extra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q pillow; mkdir -p /tmp/o; python3 tool/saber/videos/derivados.py /tmp/o/videos480.json
+      - run: python3 tool/saber/plantas_belgica/bajar.py /tmp/o/plantas
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "m-extra", path: /tmp/o}
   junta:
-    needs: [manual]
+    needs: [manual, extra]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: {path: /tmp/o, merge-multiple: true}
       - run: |
-          cd /tmp/o; git init -q -b saber-out; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" saber-out
+          cd /tmp/o; git init -q -b saber-mas; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" saber-mas
