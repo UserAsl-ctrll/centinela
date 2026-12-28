@@ -3,6 +3,15 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.67.0: curar con plantas, trampas y casa propia
+
+- **Curar con plantas.** Las 25 dolencias más comunes, a fondo: cuándo llamar al 112, cómo reconocerla, qué hacer paso a paso, qué plantas ayudan y cuánto, quién no puede tomarlas y hasta dónde llegan.
+- **89 remedios** de Europa y del mundo (eran 37), con dosis de la Agencia Europea de Medicamentos, de dónde es cada planta y cómo conseguirla.
+- **27 guías nuevas:** trampas de río, mar y tierra; casas de barro, troncos, paja y césped; la tienda de los nómadas; recoger, secar, pesar y preparar hierbas; pomadas, huerto medicinal y botiquín.
+- **8 manuales más** (36 en total).
+- **@VIDEOS@**
+- **Tus vídeos.** Mete los que ya tengas en el móvil y se ven sin conexión, por temas.
+
 ## v0.66.0: supervivencia, sin conexión (28-12-2026)
 
 - **Pregunta y contesta solo con lo escrito.** 111 guías paso a paso y 28 manuales enteros en español, buscables sin conexión. Si no está, lo dice. La IA del móvil solo resume, y cada frase se comprueba contra lo que cita.

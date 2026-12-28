@@ -327,7 +327,7 @@ class HelperCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(note ?? '${r.problem}.', style: Txt.body.copyWith(fontSize: 15)),
           const SizedBox(height: 10),
-          Text(r.dose ?? 'La fuente no da una dosis.', style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
+          Text(r.dose ?? r.how, style: Txt.body.copyWith(fontWeight: FontWeight.w600)),
           const SizedBox(height: 8),
           Text(
             [?r.origin, ?r.ageText, if (!r.pregnancyOk) 'No en embarazo', 'Estudios: ${(r.evidence?.verdict ?? Verdict.none).text.toLowerCase()}']
