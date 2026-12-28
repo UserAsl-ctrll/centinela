@@ -11,7 +11,7 @@ Escribe assets/saber/belgica.json.gz y assets/saber/belgica_fotos.bin (índice y
 import collections, gzip, json, os, re, struct, sys
 SRC = sys.argv[1]; H = os.path.dirname(os.path.abspath(__file__)); A = H + '/../../../assets/saber'
 I = re.I
-EAT = re.compile(r'comestib|comer|culinari|cocina|ensalad|gastronom|infusi|aliment|condiment|sabor|consum|medicin|remedio|tisana|propiedades|homeop|digest|diur[ée]|usos?\b|utiliza|emplea|flores de Bach|farmac', I)
+EAT = re.compile(r'comestib|comer|culinari|cocina|ensalad|gastronom|infusi|aliment|condiment|sabor|consum|medicin|remedio|tisana|propiedades|indicad|tratamient|insuficien|cura\b|curar|efectos? parecid|principio activo|homeop|digest|diur[ée]|usos?\b|utiliza|emplea|flores de Bach|farmac', I)
 TOX = re.compile(r'\b(t[óo]xic|venenos|envenena|intoxica|mortal|letal|irrita|dermatitis|fotosensib|al[ée]rgic|urticante)', I)
 NOTOX = re.compile(r'(no (es|son|se considera|resulta)|sin ser|no conten\w+|atóxic|no t[óo]xic|metal|suelo|fitot|antit[óo]x|ant[íi]doto|tos irrit|bronquit|expectorante|calma|alivia|estomatitis|antiinflam)', I)
 KILL = re.compile(r'\b(mortal|letal|muerte|muy t[óo]xic|altamente t[óo]xic|extremadamente|sumamente venen)', I)
@@ -110,7 +110,7 @@ def build(x):
     if d: p['descripcion'] = d
     if h: p['habitat'] = h
     if danger: p.update(toxica=True, peligro=danger, aviso=warn)
-    conf = [s for s in sents(es) if re.search(r'confund|confusi|(similar|parecid)\w* (a|al|con)\b', s, I) and not EAT.search(s) and len(s) < 350][:2]
+    conf = [s for s in sents(es) if re.search(r'confund|confusi|(hojas|flores|especies?|planta|seta|sombrero)[^.]*\b(similar|parecid)\w* (a|al)\b', s, I) and not EAT.search(s) and len(s) < 350][:2]
     if conf: p['confusiones'] = conf
     p['fuente'] = dict(obra='Wikipedia en español (CC BY-SA 4.0)' if es else 'Wikidata (CC0)', pagina=0, autores='')
     link = [f"https://{l}.wikipedia.org/wiki/{t.replace(' ', '_')}" for l, t in (('es', x.get('wes')), ('fr', x.get('wfr'))) if t]

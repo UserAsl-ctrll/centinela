@@ -51,6 +51,11 @@ GLOSS = [
     (r'\bkickshaws', r'\bkickshaws\b', 'cachivaches'),
     (r'headspace', r'\b(espacio de cabeza|espacio (superior|libre))\b', 'hueco libre'),
     (r'heavy shower', r'\b(duchas|lluvias) pesadas\b', 'chaparrones'),
+    (r'\bdress(es|ed|ing)? (and|the|a|it|wound)', r'\b([Vv])[íi]stase y ven[dt]a\b', 'Cubra y vende'),
+    (r'\bdress\b', r'\b[Vv][ií]sta(se)? la herida', 'cubra la herida'),
+    (r'contour line', r'\blíneas? de contorno\b', 'curvas de nivel'),
+    (r'contour interval', r'\bintervalo de contorno\b', 'equidistancia'),
+    (r'maggot', r'\bterapia de gusanos?\b', 'terapia con larvas'),
     (r'soldier', r'\bSoldados\b', 'soldados'),
 ]
 

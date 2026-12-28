@@ -227,8 +227,12 @@ class _Skills extends StatelessWidget {
               runSpacing: 8,
               children: [
                 for (final t in guides.topics)
-                  SizedBox(
-                    width: w,
+                  ConstrainedBox(
+                    // Dos líneas de alto siempre: la cuadrícula queda recta.
+                    constraints: BoxConstraints.tightFor(width: w).copyWith(
+                      minHeight: 28 + MediaQuery.textScalerOf(context).scale(36),
+                      maxHeight: double.infinity,
+                    ),
                     child: SurfaceCard(
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
                       onTap: () => SkillTopicScreen.open(context, t, guides, videos),

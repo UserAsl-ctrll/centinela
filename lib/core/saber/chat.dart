@@ -31,8 +31,8 @@ class SkillAnswer {
     final top = hits.first.score;
     return [
       for (final h in hits)
-        if (h.doc != l && h.score >= top * .35) h.doc,
-    ].take(l == null ? 4 : 3).toList();
+        if (h.doc != l && h.score >= top * (l == null ? .5 : .55)) h.doc,
+    ].take(l == null ? 4 : 2).toList();
   }
 
   /// Los fragmentos que lee la IA.
