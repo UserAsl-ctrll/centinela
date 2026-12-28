@@ -149,10 +149,9 @@ def passages(text_pages):
 
 
 class Translator:
-    def __init__(self, d='/tmp/mt'):
+    def __init__(self, d='/tmp/mt', m='Helsinki-NLP/opus-mt-tc-big-en-es'):
         import ctranslate2
         from transformers import AutoTokenizer
-        m = 'Helsinki-NLP/opus-mt-tc-big-en-es'
         if not os.path.exists(d + '/model.bin'):
             subprocess.run(['ct2-transformers-converter', '--model', m, '--output_dir', d, '--quantization', 'int8', '--force'], check=True)
         self.t = ctranslate2.Translator(d, inter_threads=1, intra_threads=os.cpu_count() or 4)

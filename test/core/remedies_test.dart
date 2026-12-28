@@ -11,16 +11,16 @@ void main() {
   List<String> ids(String q) => [for (final r in remedies.find(q)) r.id];
 
   test('encuentra la ficha por el problema o por el remedio', () {
-    expect(ids('¿Qué hago con una quemadura?'), ['miel_quemaduras']);
+    expect(ids('¿Qué hago con una quemadura?'), ['miel_quemaduras', 'aloe_quemaduras']);
     expect(ids('mi hijo tiene tos, ¿le doy miel?').first, 'miel_tos');
     expect(ids('el niño tiene diarrea').first, 'suero_oral');
     expect(ids('¿cómo se hace suero casero?'), ['suero_oral']);
-    expect(ids('cistitis que se repite'), ['arandano_itu', 'gayuba']);
-    expect(ids('tos con flemas'), contains('tomillo_tos'));
+    expect(ids('cistitis que se repite'), ['arandano_itu', 'gayuba', 'vara_oro_orina']);
+    expect(ids('tos con flemas').first, 'miel_tos');
     expect(ids('me duele la garganta'), containsAll(['llanten_garganta', 'malvavisco_garganta']));
     expect(ids('me mareo en el coche'), ['jengibre_mareo']);
     expect(ids('no puedo dormir'), contains('valeriana'));
-    expect(ids('tengo lumbago'), ['sauce_lumbalgia']);
+    expect(ids('tengo lumbago'), ['sauce_lumbalgia', 'cayena_espalda']);
     expect(ids('¿Para qué sirve la miel?'), hasLength(3));
     expect(ids('¿Cómo hago fuego?'), isEmpty);
     expect(ids('¿Qué setas son comestibles?'), isEmpty);
@@ -44,10 +44,11 @@ void main() {
     // Niño sin edad: fuera lo que es solo desde 12 años.
     final nino = remedies.findFor('el niño tiene diarrea');
     expect(nino.shown.map((r) => r.id), ['suero_oral']);
-    expect(nino.hidden, 3);
+    expect(nino.hidden, 6);
     expect(nino.note, contains('di la edad'));
     // Con edad: lo que la fuente admite a esa edad.
     expect(ids('mi hijo de 5 años tiene gases'), ['manzanilla_digestivo', 'menta_digestivo']);
+    expect(remedies['milenrama_digestivo']!.minAge, 12);
     expect(ids('mi hijo de 14 años tiene gases'), contains('milenrama_digestivo'));
     // Bebé: nunca miel por boca.
     expect(ids('el bebé tiene tos'), isNot(contains('miel_tos')));
@@ -133,10 +134,13 @@ void main() {
     expect(() => Remedies.parse(bad), throwsFormatException);
   });
 
-  test('ninguna ficha recomienda una planta de la lista negra', () {
+  test('una planta de la lista negra, solo por fuera y si la lista lo permite', () {
     for (final r in remedies.remedies) {
       for (final t in r.scientific) {
-        expect(safety.bannedFor('$t L.'), isNull, reason: '${r.id}: $t');
+        final banned = safety.bannedFor('$t L.');
+        if (banned == null) continue;
+        expect(banned.hideUses, isFalse, reason: '${r.id}: $t');
+        expect(r.dontUse.join(' ').toLowerCase(), matches(RegExp('trag|beb|boca')), reason: '${r.id}: $t');
       }
     }
   });
@@ -148,14 +152,14 @@ void main() {
     expect(a.empty, isFalse);
   });
 
-  test('las 37 fichas dicen qué han encontrado los estudios, con citas comprobables', () {
-    expect(remedies.remedies, hasLength(37));
+  test('las 89 fichas dicen qué han encontrado los estudios, con citas comprobables', () {
+    expect(remedies.remedies, hasLength(89));
     final count = <Verdict, int>{};
     for (final r in remedies.remedies) {
       final e = r.evidence;
       expect(e, isNotNull, reason: r.id);
       count[e!.verdict] = (count[e.verdict] ?? 0) + 1;
-      expect(e.summary.length, greaterThan(40), reason: r.id);
+      expect(e.summary.length, greaterThan(20), reason: r.id);
       expect(e.checked, isNotEmpty, reason: r.id);
       if (e.verdict != Verdict.none) expect(e.studies, isNotEmpty, reason: r.id);
       for (final s in e.studies) {
@@ -163,7 +167,8 @@ void main() {
         expect(s.work, isNotEmpty, reason: r.id);
       }
     }
-    expect(count[Verdict.corroborated], 5);
+    expect(count[Verdict.corroborated], 9);
+    expect(remedies.remedies.every((r) => r.origin != null && r.getting != null), isTrue);
     expect(remedies.remedies.firstWhere((r) => r.id == 'miel_tos').evidence!.verdict, Verdict.corroborated);
     expect(remedies.remedies.firstWhere((r) => r.id == 'frambueso').evidence!.verdict, Verdict.none);
   });

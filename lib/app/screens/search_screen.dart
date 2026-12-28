@@ -10,6 +10,7 @@ import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/plants.dart';
 import '../../core/remedies.dart';
+import '../../core/saber/ailments.dart';
 import '../../core/saber/guides.dart';
 import '../../core/safety.dart';
 import '../../core/search.dart';
@@ -20,6 +21,7 @@ import '../library/plant_photos.dart';
 import '../library/saber.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'ailment_screens.dart';
 import 'book_screen.dart';
 import 'brain_card.dart';
 import 'plant_screen.dart';
@@ -95,6 +97,7 @@ class SearchScreen extends StatefulWidget {
             ...Search.plants(plants, safety: safety),
             ...Search.remedies(remedies),
             ...Search.guides(await SaberAssets.guides()),
+            ...Search.ailments(await SaberAssets.ailments()),
           ],
         ),
       );
@@ -121,6 +124,7 @@ class _SearchScreenState extends State<SearchScreen> {
   Remedies? _remedies;
   Safety? _safety;
   GuideBook? _guides;
+  AilmentBook? _ailments;
   List<SearchDoc> _corpus = const [];
   List<AskBook>? _books;
 
@@ -171,12 +175,14 @@ class _SearchScreenState extends State<SearchScreen> {
       safe(widget.safety ?? SafetyAsset.load()),
       // En las pruebas las plantas vienen dadas y las guías no hacen falta.
       widget.plants == null ? safe(SaberAssets.guides()) : Future.value(),
+      widget.plants == null ? safe(SaberAssets.ailments()) : Future.value(),
     ]);
     if (!mounted) return;
     _plants = r[0] as PlantBook?;
     _remedies = r[1] as Remedies?;
     _safety = r[2] as Safety?;
     _guides = r[3] as GuideBook?;
+    _ailments = r[4] as AilmentBook?;
     _rebuildCorpus();
     setState(() => _loading = false);
     if (widget.initial case final q? when q.trim().isNotEmpty) {
@@ -192,6 +198,7 @@ class _SearchScreenState extends State<SearchScreen> {
       if (_plants case final p?) ...Search.plants(p, safety: _safety),
       if (_remedies case final r?) ...Search.remedies(r),
       if (_guides case final g?) ...Search.guides(g),
+      if (_ailments case final a?) ...Search.ailments(a),
       if (b.latest<WorldSnapshot>() case final w?) ...Search.world(w),
       if (b.latest<TensionReport>() case final t?) ...Search.tension(t),
       if (b.latest<WarningBoard>() case final w?) ...Search.warnings(w),
@@ -318,6 +325,9 @@ class _SearchScreenState extends State<SearchScreen> {
       case SearchKind.guide:
         final b = _guides;
         if (b?[d.ref ?? ''] case final g?) SkillGuideScreen.open(context, g, b!);
+      case SearchKind.ailment:
+        final (b, g) = (_ailments, _guides);
+        if (b?[d.ref ?? ''] case final a? when g != null) AilmentScreen.open(context, a, remedies: _remedies, guides: g);
       case SearchKind.book:
         final parts = d.ref?.split('|');
         final lib = widget.library;
@@ -610,6 +620,7 @@ class _HitCard extends StatelessWidget {
     SearchKind.plant => Icons.eco_outlined,
     SearchKind.remedy => Icons.healing_outlined,
     SearchKind.book || SearchKind.manual => Icons.menu_book_rounded,
+    SearchKind.ailment => Icons.spa_outlined,
     SearchKind.guide => Icons.format_list_numbered_rounded,
     SearchKind.alert => Icons.warning_amber_rounded,
     SearchKind.headline => Icons.article_outlined,

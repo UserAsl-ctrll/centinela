@@ -26,7 +26,7 @@ class SkillAnswer {
     if (hits.isEmpty || urgent) return null;
     final top = hits.first.score;
     for (final (i, h) in hits.indexed) {
-      if (h.doc.kind != DocKind.guide) continue;
+      if (!h.doc.written) continue;
       // De las primeras, o que habla de todo lo preguntado.
       if ((i < 3 && h.score >= top * .6) || (h.coverage >= .99 && h.score >= top * .4)) return h.doc;
     }
@@ -64,7 +64,7 @@ class SkillAnswer {
     urgent: urgent,
     hits: [
       for (final h in hits)
-        if (h.doc.guide case final g? when h.coverage >= .7 && DocsIndex.healthTopics.contains(g.topic)) h,
+        if (h.doc.written && h.doc.health && h.coverage >= .7) h,
     ],
   );
 
@@ -78,7 +78,7 @@ class SkillAnswer {
         id: d.id,
         section: SearchSection.saber,
         kind: switch (d.kind) {
-          DocKind.guide => SearchKind.guide,
+          DocKind.guide || DocKind.ailment => SearchKind.guide,
           DocKind.manual => SearchKind.manual,
           DocKind.plant => SearchKind.plant,
         },

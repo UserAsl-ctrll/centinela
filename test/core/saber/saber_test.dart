@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:centinela/core/plants.dart';
+import 'package:centinela/core/remedies.dart';
+import 'package:centinela/core/saber/ailments.dart';
 import 'package:centinela/core/saber/chat.dart';
 import 'package:centinela/core/saber/docs.dart';
 import 'package:centinela/core/saber/garden.dart';
@@ -29,9 +31,13 @@ final plants = PlantBook.fromAssets(
   keys: File('$_a/reconocer.json').readAsStringSync(),
   belgium: unzip('$_a/belgica.json.gz'),
 );
-final index = DocsIndex.build(guides: guides, manuals: manuals, plants: plants);
+final ailments = AilmentBook.parse(File('$_a/dolencias.json').readAsStringSync());
+final remedies = Remedies.parse(File('$_a/remedios.json').readAsStringSync());
+final index = DocsIndex.build(guides: guides, ailments: ailments, manuals: manuals, plants: plants);
 
-/// Preguntas de andar por casa y la guía que las contesta.
+String? idOf(Doc? d) => d?.guide?.id ?? d?.ailment?.id;
+
+/// Preguntas de andar por casa y la guía o la dolencia que las contesta.
 const questions = {
   '¿Cómo hago fuego con lluvia?': 'fuego_lluvia',
   'no tengo mechero y necesito encender una hoguera': 'fuego_sin_mechero',
@@ -97,14 +103,14 @@ const questions = {
   'cuánta agua guardo en casa': 'casa_agua',
   'qué comida compro para la despensa': 'casa_despensa',
   'qué hago si hay una explosión nuclear': 'nuclear_primeras',
-  'hacer una letrina': 'higiene_retrete',
+  'hacer una letrina': 'construir_letrina',
   'fuga química cerca de casa': 'quimico_refugio',
   'hay un incendio en casa': 'casa_incendio',
   'se está inundando el sótano': 'casa_inundacion',
   'qué hago en un terremoto': 'casa_terremoto',
   'mi bebé tiene fiebre': 'salud_fiebre_nino',
   'me ha picado una avispa': 'salud_picadura',
-  'me duelen las muelas': 'salud_muelas',
+  'me duelen las muelas': 'muelas',
   'mi mujer está de parto y no llega la ambulancia': 'salud_parto',
   'cómo hago pan': 'campamento_pan',
   'criar conejos': 'animales_conejos',
@@ -115,6 +121,42 @@ const questions = {
   'cómo hago unas raquetas de nieve': 'frio_raquetas',
   'cuánta agua necesito al día': 'casa_agua',
   'huele a gas y me duele la cabeza por la estufa': 'salud_monoxido',
+  // Curar con plantas.
+  'tengo gripe': 'gripe',
+  'cómo curo la gripe con plantas': 'gripe',
+  'cómo curo una herida con plantas': 'herida',
+  'me duele la cabeza': 'cabeza',
+  'tengo fiebre': 'fiebre',
+  'me duele la garganta': 'garganta',
+  'tengo tos con flemas': 'tos',
+  'estoy resfriado': 'resfriado',
+  'sinusitis': 'sinusitis',
+  'estoy estreñido': 'estrenimiento',
+  'hemorroides': 'estrenimiento',
+  'me arde el estómago': 'ardor',
+  'tengo ganas de vomitar': 'nauseas',
+  'me duele la tripa y tengo gases': 'gases',
+  'me duele la espalda': 'espalda',
+  'me duelen las rodillas': 'articulaciones',
+  'me he dado un golpe': 'golpes',
+  'dolor de oído': 'oido',
+  'la herida está infectada': 'piel_infectada',
+  'me pica la piel': 'picor',
+  'hongos en los pies': 'hongos',
+  'me escuece al orinar': 'orina',
+  'me duele la regla': 'regla',
+  'no puedo dormir': 'dormir',
+  'cómo hago una pomada': 'hierbas_pomada',
+  'cómo seco hierbas': 'hierbas_secar',
+  'plantas medicinales': 'hierbas_huerto',
+  // Trampas y casa propia.
+  'trampa en el río': 'trampa_arroyo',
+  'trampa para cangrejos': 'trampa_marisco',
+  'cómo construyo una casa de barro': 'construir_tierra',
+  'cómo hago una cabaña de troncos': 'construir_troncos',
+  'tienda de nómadas': 'construir_tienda',
+  'techo de paja': 'construir_paja',
+  'cómo curto una piel': 'herramienta_curtir',
 };
 
 /// Lo que no está escrito: no se contesta.
@@ -192,8 +234,8 @@ void main() {
     var first = 0;
     questions.forEach((q, want) {
       final a = SkillAnswer.of(index, q);
-      final got = [for (final h in a.hits) if (h.doc.guide case final g?) g.id];
-      if (a.lead?.guide?.id == want) first++;
+      final got = [for (final h in a.hits) ?idOf(h.doc)];
+      if (idOf(a.lead) == want) first++;
       if (!got.take(3).contains(want)) missed.add('$q → ${got.take(3)} (quería $want)');
     });
     // ignore: avoid_print
@@ -255,17 +297,19 @@ void main() {
       expect(SkillAnswer.of(index, '¿cómo hago una hamaca?').wantsAi, isTrue);
     });
     test('«le duele X» no lleva a una guía de otra cosa', () {
-      for (final q in ['le duele el pecho', 'me duele la rodilla', 'me duele la tripa']) {
+      for (final q in ['le duele el pecho', 'le duele el brazo izquierdo', 'me duele el ojo']) {
         expect(SkillAnswer.of(index, q).lead, isNull, reason: q);
       }
-      expect(SkillAnswer.of(index, 'mi hijo se ha quemado').lead?.guide?.id, 'salud_quemadura');
+      expect(idOf(SkillAnswer.of(index, 'mi hijo se ha quemado').lead), 'quemadura');
+      expect(idOf(SkillAnswer.of(index, 'me duele la rodilla').lead), 'articulaciones');
+      expect(idOf(SkillAnswer.of(index, 'me duele la tripa').lead), 'gases');
       expect(SkillAnswer.of(index, 'me duele el tobillo').lead?.guide?.id, 'salud_esguince');
     });
     test('en una urgencia: solo guías de salud y sin pasos por delante del 112', () {
       final a = SkillAnswer.of(index, 'cómo pongo un torniquete').during(urgent: true);
       expect(a.lead, isNull);
       expect(a.rest.first.guide?.id, 'salud_hemorragia');
-      expect(a.rest.every((d) => d.guide?.topic == 'salud'), isTrue);
+      expect(a.rest.every((d) => d.health), isTrue);
     });
     test('fuera: lo contrario de lo escrito', () {
       expect(ok('Bebe agua de mar [E1].'), isEmpty);
@@ -276,6 +320,53 @@ void main() {
     });
     test('si dice que no lo sabe, no hay resumen', () {
       expect(SkillAnswer.of(index, '¿Cómo potabilizo agua?').verify('La documentación no lo dice.'), isNull);
+    });
+  });
+
+  group('curar con plantas', () {
+    test('25 dolencias completas: señales, pasos, médico, límite y fuentes', () {
+      expect(ailments.ailments, hasLength(25));
+      for (final a in ailments.ailments) {
+        expect(ailments.groups.map((g) => g.id), contains(a.group), reason: a.id);
+        expect(a.signs.length, greaterThan(1), reason: a.id);
+        expect(a.steps.length, greaterThan(3), reason: a.id);
+        expect(a.doctor, isNotEmpty, reason: a.id);
+        expect(a.limit, isNotEmpty, reason: a.id);
+        expect(a.helpers, isNotEmpty, reason: a.id);
+        expect(a.sources, isNotEmpty, reason: a.id);
+        for (final h in a.helpers) {
+          expect(remedies[h.remedy], isNotNull, reason: '${a.id}: ${h.remedy}');
+        }
+        for (final g in a.guides) {
+          expect(guides[g], isNotNull, reason: '${a.id}: $g');
+        }
+        for (final s in a.sources) {
+          expect(s.url!.scheme, 'https', reason: a.id);
+        }
+      }
+      expect(ailments.notice, contains('Ningún sanitario lo ha revisado'));
+    });
+    test('todas las fichas de remedio sirven en alguna dolencia', () {
+      final used = {for (final a in ailments.ailments) for (final h in a.helpers) h.remedy};
+      expect(remedies.remedies.map((r) => r.id).where((id) => !used.contains(id)), isEmpty);
+    });
+    test('nunca se dice que una planta cura una infección ni que se puede comer', () {
+      final bad = RegExp(r'(sustituye|reemplaza) (a|al) (un )?(antibi|medic)|es comestible|se puede comer', caseSensitive: false);
+      for (final a in ailments.ailments) {
+        for (final s in [...a.steps, ...a.helpers.map((h) => h.note ?? '')]) {
+          expect(s, isNot(matches(bad)), reason: a.id);
+        }
+      }
+    });
+    test('a un niño no se le enseña lo que es de adultos', () {
+      final sauce = remedies['sauce_tradicional']!;
+      expect(Person.adult.allows(sauce), isTrue);
+      expect(Person.teen.allows(sauce), isFalse);
+      expect(Person.child.allows(sauce), isFalse);
+      expect(Person.pregnant.allows(sauce), isFalse);
+      expect(Person.child.allows(remedies['tila_resfriado']!), isTrue);
+      // La fuente no fija edad: solo adultos, por prudencia.
+      expect(Person.child.allows(remedies['miel_quemaduras']!), isFalse);
     });
   });
 

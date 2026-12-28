@@ -217,6 +217,70 @@
    "paginas": 195
   },
   {
+   "id": "pc-tierra",
+   "titulo": "Construir una casa de tierra",
+   "ref": "Cuerpo de Paz y HUD (1981)",
+   "tema": "Construir",
+   "de": "Elegir la tierra, hacer adobe o tapial, cimientos, paredes, techo y revoco, con pruebas caseras de suelo.",
+   "paginas": 74
+  },
+  {
+   "id": "pc-construir",
+   "titulo": "Levantar una casa de una planta",
+   "ref": "Cuerpo de Paz M-6 (1977)",
+   "tema": "Construir",
+   "de": "Cimientos, muros, puertas, techo y letrina de una casa sencilla, medido con cuerda y plomada.",
+   "paginas": 123
+  },
+  {
+   "id": "usfs-troncos",
+   "titulo": "Construir con troncos",
+   "ref": "Servicio Forestal de EE. UU., Misc. Pub. 579 (1945)",
+   "tema": "Construir",
+   "de": "Elegir y secar troncos, esquinas, paredes, techo y suelo de una cabaña, según el Servicio Forestal.",
+   "paginas": 30
+  },
+  {
+   "id": "beard-refugios",
+   "titulo": "Refugios, chozas y cabañas",
+   "ref": "D. C. Beard (1914)",
+   "tema": "Construir",
+   "de": "De un cobertizo de ramas a una cabaña de troncos, con todo lo de en medio. Clásico de 1914.",
+   "paginas": 172
+  },
+  {
+   "id": "usda-chimeneas",
+   "titulo": "Hogares y chimeneas",
+   "ref": "USDA, boletín 1889 (1941)",
+   "tema": "Construir",
+   "de": "Que tire bien y no prenda la casa: medidas, tubo, hogar y arreglos.",
+   "paginas": 50
+  },
+  {
+   "id": "usda-curtir",
+   "titulo": "Curtir pieles en casa",
+   "ref": "USDA (1940)",
+   "tema": "Casa",
+   "de": "De la piel cruda al cuero con corteza, alumbre o cromo, y pieles con pelo.",
+   "paginas": 25
+  },
+  {
+   "id": "usda-medicinales",
+   "titulo": "Cultivar plantas medicinales",
+   "ref": "USDA, boletín 663 (1927)",
+   "tema": "Huerto",
+   "de": "Sembrar, cosechar y secar manzanilla, valeriana, malvavisco, menta, salvia y otras.",
+   "paginas": 34
+  },
+  {
+   "id": "usda-setas",
+   "titulo": "Cultivar champiñones",
+   "ref": "USDA (1941)",
+   "tema": "Huerto",
+   "de": "Champiñón en un sótano o cobertizo: estiércol, micelio, riego y plagas.",
+   "paginas": 38
+  },
+  {
    "id": "trampas",
    "titulo": "Trampas de peso y lazos",
    "ref": "A. R. Harding (1907)",
@@ -289,6 +353,10 @@
   "yodo": {
    "texto": "El yodo estable se toma solo si lo dicen las autoridades, en la dosis que digan y a su hora.",
    "fuente": "OMS, 2017"
+  },
+  "amianto": {
+   "texto": "Este pasaje usa amianto, que causa cáncer y está prohibido. Usa lana mineral o ladrillo refractario.",
+   "fuente": "OMS, amianto"
   },
   "agua_quimica": {
    "texto": "Desinfectar el agua con esto no está recomendado hoy. Hiérvela o usa lejía sin perfume con su dosis.",

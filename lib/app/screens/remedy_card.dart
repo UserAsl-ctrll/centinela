@@ -122,6 +122,13 @@ class _RemedyCardState extends State<RemedyCard> {
                 ],
               ),
             ),
+            if (r.getting case final g?)
+              SpecimenSection(
+                index: ++n,
+                label: 'Conseguirla',
+                title: r.origin ?? 'Dónde',
+                child: Text(g, style: sheetText),
+              ),
             SpecimenSection(
               index: ++n,
               label: 'No usar',

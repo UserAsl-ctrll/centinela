@@ -23,6 +23,7 @@ import 'events.dart';
 import 'plants.dart';
 import 'precedents.dart';
 import 'remedies.dart';
+import 'saber/ailments.dart';
 import 'saber/guides.dart';
 import 'safety.dart';
 import 'tension.dart';
@@ -42,6 +43,7 @@ enum SearchSection {
 /// Qué tipo de cosa es, para el icono y para saber cómo abrirla.
 enum SearchKind {
   plant('Planta'),
+  ailment('Dolencia'),
   remedy('Remedio'),
   book('Libro'),
   guide('Guía'),
@@ -249,6 +251,18 @@ abstract final class Search {
         title: g.title,
         ref: g.id,
         text: [...g.words, g.text].join(' · '),
+      ),
+  ];
+
+  static List<SearchDoc> ailments(AilmentBook b) => [
+    for (final a in b.ailments)
+      SearchDoc(
+        id: 'ailment:${a.id}',
+        section: SearchSection.saber,
+        kind: SearchKind.ailment,
+        title: a.name,
+        ref: a.id,
+        text: [...a.words, a.text].join(' · '),
       ),
   ];
 

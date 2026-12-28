@@ -1,0 +1,3057 @@
+{
+ "revisado": "2026-12-28",
+ "aviso": "Hecho por Centinela con guías de la sanidad pública británica (NHS, licencia Open Government v3.0), monografías de la Agencia Europea de Medicamentos y revisiones de estudios. Ningún sanitario lo ha revisado aún. No sustituye a un médico: si hay uno a mano, ve.",
+ "grupos": [
+  {
+   "id": "respirar",
+   "titulo": "Nariz, garganta y pecho"
+  },
+  {
+   "id": "digestion",
+   "titulo": "Tripa"
+  },
+  {
+   "id": "dolor",
+   "titulo": "Dolor"
+  },
+  {
+   "id": "piel",
+   "titulo": "Piel"
+  },
+  {
+   "id": "cuerpo",
+   "titulo": "Orina, regla y sueño"
+  }
+ ],
+ "dolencias": [
+  {
+   "id": "resfriado",
+   "grupo": "respirar",
+   "nombre": "Resfriado",
+   "palabras": [
+    "resfriado",
+    "catarro",
+    "constipado",
+    "mocos",
+    "estornudos",
+    "nariz tapada"
+   ],
+   "que": "Un virus en la nariz y la garganta. Se cura solo: nada lo acorta mucho, pero se puede pasar bastante mejor.",
+   "reconocer": [
+    "Empieza poco a poco, en 2 o 3 días.",
+    "Nariz tapada o que gotea, estornudos, garganta irritada, voz ronca y tos.",
+    "Puedes seguir con tu día, aunque cansado."
+   ],
+   "dura": "1 o 2 semanas. La tos puede durar 3.",
+   "contagio": "Sí, sobre todo los primeros días. Lávate las manos y ventila.",
+   "distinguir": [
+    [
+     "Fiebre alta de golpe, cuerpo molido y sin fuerzas para levantarte",
+     "gripe"
+    ],
+    [
+     "Dolor de cara y moco espeso más de 10 días",
+     "sinusitis"
+    ],
+    [
+     "Solo picor de nariz y ojos, sin malestar",
+     "alergia"
+    ]
+   ],
+   "llama": [
+    "Mucha dificultad para respirar, labios morados o confusión."
+   ],
+   "medico": [
+    "Fiebre más de 3 días, o que vuelve cuando ya estabas mejor.",
+    "Empeoras después de una semana.",
+    "Dolor en el pecho, falta de aire o flemas con sangre.",
+    "Bebé de menos de 3 meses, embarazo, defensas bajas o enfermedad del corazón o el pulmón."
+   ],
+   "hacer": [
+    "Descansa y bebe a menudo: agua, caldo, infusiones.",
+    "Lava la nariz con agua salada: hierve algo más de medio litro de agua (570 ml), déjala templar y echa 1 cucharadita rasa de sal y 1 de bicarbonato. Haz una mezcla nueva cada vez.",
+    "Haz gárgaras con media cucharadita de sal en un vaso de agua templada, y escúpela. Los niños no.",
+    "Bebe agua caliente con limón y 1 o 2 cucharaditas de miel. Miel nunca a menores de 1 año.",
+    "Duerme con la cabeza algo levantada y el cuarto fresco.",
+    "Para el dolor o la fiebre: paracetamol o ibuprofeno, según el prospecto. Aspirina, nunca a menores de 16 años."
+   ],
+   "plantas": [
+    [
+     "sauco_resfriado",
+     "Lo clásico en Europa al primer síntoma: infusión caliente y a la cama."
+    ],
+    [
+     "tila_resfriado",
+     "Suave. Vale desde los 4 años."
+    ],
+    [
+     "tomillo_tos",
+     "Si hay tos con flemas."
+    ],
+    [
+     "pelargonio_resfriado",
+     "Gotas de farmacia. De lo mejor estudiado."
+    ],
+    [
+     "eucalipto_tos",
+     "Vahos para la nariz tapada. Nunca con niños cerca."
+    ],
+    [
+     "ulmaria",
+     "Con dolor de cuerpo. No si no toleras la aspirina."
+    ],
+    [
+     "andrografis_resfriado",
+     "Muy usado en Asia."
+    ],
+    [
+     "ajo_resfriado"
+    ],
+    [
+     "equinacea_resfriado",
+     "Muy famosa, poco probada."
+    ]
+   ],
+   "limite": "Ninguna planta mata el virus. Los antibióticos tampoco sirven.",
+   "evitar": [
+    "Vahos con niños cerca: el agua hirviendo quema.",
+    "Dos medicinas con paracetamol a la vez.",
+    "Fumar."
+   ],
+   "casa": [
+    "Paracetamol o ibuprofeno",
+    "Miel, sal y bicarbonato",
+    "Flor de saúco o de tila seca",
+    "Tomillo seco"
+   ],
+   "guias": [
+    "higiene_manos"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: resfriado",
+     "https://www.nhs.uk/conditions/common-cold/"
+    ],
+    [
+     "Cochrane 2015: lavados nasales con suero en infecciones respiratorias",
+     "https://doi.org/10.1002/14651858.CD006821.pub3"
+    ],
+    [
+     "Cochrane 2017: aire caliente y húmedo para el resfriado",
+     "https://doi.org/10.1002/14651858.CD001728.pub6"
+    ],
+    [
+     "Cochrane 2013: pelargonio en infecciones respiratorias agudas",
+     "https://doi.org/10.1002/14651858.CD006323.pub3"
+    ],
+    [
+     "Cochrane 2014: equinácea para prevenir y tratar el resfriado",
+     "https://doi.org/10.1002/14651858.CD000530.pub3"
+    ],
+    [
+     "Cochrane 2014: ajo para el resfriado",
+     "https://doi.org/10.1002/14651858.CD006206.pub4"
+    ],
+    [
+     "BMC Complement Med Ther 2021: baya de saúco en infecciones virales",
+     "https://doi.org/10.1186/s12906-021-03283-5"
+    ]
+   ]
+  },
+  {
+   "id": "gripe",
+   "grupo": "respirar",
+   "nombre": "Gripe",
+   "palabras": [
+    "gripe",
+    "gripal",
+    "influenza",
+    "trancazo"
+   ],
+   "que": "Un virus más fuerte que el del resfriado. La mayoría se cura en casa, pero puede complicarse en mayores, bebés, embarazadas y enfermos.",
+   "reconocer": [
+    "Aparece de golpe, en pocas horas.",
+    "Fiebre alta, dolor de todo el cuerpo y de cabeza.",
+    "Agotamiento: no puedes hacer vida normal.",
+    "Tos seca y dolor de garganta."
+   ],
+   "dura": "Lo peor, 3 a 5 días. El cansancio, hasta 2 semanas.",
+   "contagio": "Mucho, sobre todo los 5 primeros días. Cuarto aparte y ventanas abiertas.",
+   "distinguir": [
+    [
+     "Empieza despacio, sobre todo en nariz y garganta",
+     "resfriado"
+    ],
+    [
+     "Mejoras y a los días vuelve la fiebre con tos y dolor en un costado",
+     "posible neumonía: médico hoy"
+    ],
+    [
+     "Cuello rígido, manchas que no se borran o confusión",
+     "posible meningitis: 112"
+    ]
+   ],
+   "llama": [
+    "Falta de aire en reposo o dolor en el pecho.",
+    "Confusión, mucho sueño o no se le puede despertar.",
+    "Tose sangre, o tiene la piel azulada o con manchas."
+   ],
+   "medico": [
+    "65 años o más, embarazo, bebé o enfermedad crónica: el primer día. Hay antivirales que funcionan mejor pronto.",
+    "No mejoras en 7 días.",
+    "La fiebre se va y vuelve.",
+    "Orinas muy poco."
+   ],
+   "hacer": [
+    "A la cama. Es lo que más ayuda.",
+    "Bebe a sorbos todo el día: la orina tiene que salir clara.",
+    "Para la fiebre y el dolor: paracetamol o ibuprofeno, según el prospecto. Aspirina, nunca a menores de 16 años.",
+    "Ropa ligera y cuarto fresco. No te abrigues de más.",
+    "Come lo que te entre: caldo, puré, fruta.",
+    "Quien te cuide, con mascarilla, y manos lavadas cada vez.",
+    "Apunta temperatura, respiraciones por minuto y cuánto orina dos veces al día. Más de 25 respiraciones por minuto en reposo es alarma en un adulto."
+   ],
+   "plantas": [
+    [
+     "sauco_resfriado",
+     "La flor, en infusión. El extracto de la baya no acortó la gripe en el ensayo más cuidado."
+    ],
+    [
+     "tila_resfriado",
+     "Suave, para sudar y descansar."
+    ],
+    [
+     "sauce_tradicional",
+     "Para la fiebre y el dolor de cabeza. Solo adultos y nunca junto a aspirina."
+    ],
+    [
+     "ulmaria",
+     "Parecida al sauce. Solo adultos."
+    ],
+    [
+     "miel_tos",
+     "Para la tos de noche."
+    ],
+    [
+     "tomillo_tos",
+     "Si hay flemas."
+    ]
+   ],
+   "limite": "Ninguna planta cura la gripe ni evita la neumonía. Lo que más protege es la vacuna cada otoño.",
+   "evitar": [
+    "Volver al esfuerzo antes de llevar un día entero sin fiebre.",
+    "Sauce o ulmaria con aspirina, ibuprofeno o anticoagulantes."
+   ],
+   "casa": [
+    "Termómetro",
+    "Paracetamol",
+    "Mascarillas",
+    "Suero oral en sobres",
+    "Flor de saúco o de tila seca"
+   ],
+   "guias": [
+    "salud_diarrea",
+    "casa_calor"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: gripe",
+     "https://www.nhs.uk/conditions/flu/"
+    ],
+    [
+     "Guía del NHS: neumonía",
+     "https://www.nhs.uk/conditions/pneumonia/"
+    ],
+    [
+     "J Gen Intern Med 2020: extracto de saúco en la gripe",
+     "https://doi.org/10.1007/s11606-020-06170-w"
+    ],
+    [
+     "BMC Complement Med Ther 2021: baya de saúco en infecciones virales",
+     "https://doi.org/10.1186/s12906-021-03283-5"
+    ]
+   ]
+  },
+  {
+   "id": "fiebre",
+   "grupo": "respirar",
+   "nombre": "Fiebre",
+   "palabras": [
+    "fiebre",
+    "calentura",
+    "temperatura alta",
+    "febril",
+    "escalofrios"
+   ],
+   "que": "38 °C o más. No es una enfermedad: es el cuerpo defendiéndose. Se trata para estar mejor, no para bajar el número.",
+   "reconocer": [
+    "Termómetro: 38 °C o más.",
+    "Sin termómetro: pecho o espalda calientes, tiritona, sudor.",
+    "Busca la causa: ¿tos, orina que escuece, herida roja, diarrea?"
+   ],
+   "dura": "Con un virus, 2 o 3 días.",
+   "contagio": "Depende de la causa.",
+   "distinguir": [
+    [
+     "Escozor al orinar o dolor en el costado",
+     "infección de orina o de riñón"
+    ],
+    [
+     "Herida roja, caliente o con pus",
+     "herida infectada"
+    ],
+    [
+     "Calor fuerte o esfuerzo al sol, y confusión",
+     "golpe de calor: no es fiebre, enfría ya"
+    ],
+    [
+     "Viaje al trópico en los últimos meses",
+     "posible malaria: urgencias"
+    ]
+   ],
+   "llama": [
+    "Cuello rígido, le molesta la luz o confusión.",
+    "Manchas rojas o moradas que no se borran al apretar un vaso encima.",
+    "Respira muy rápido, piel fría o con manchas, o no se le puede despertar.",
+    "Convulsión."
+   ],
+   "medico": [
+    "Bebé de menos de 3 meses con 38 °C, o de 3 a 6 meses con 39 °C: hoy mismo.",
+    "Más de 3 días, o vuelve tras irse.",
+    "Defensas bajas, embarazo o quimioterapia.",
+    "Bebe o orina muy poco."
+   ],
+   "hacer": [
+    "Bebe a menudo. Por cada día de fiebre hace falta más agua de lo normal.",
+    "Quítate ropa de más y ventila. Si tiritas, tápate con una manta fina.",
+    "Paracetamol o ibuprofeno si te encuentras mal, según el prospecto y el peso en niños. Aspirina, nunca a menores de 16 años.",
+    "Descansa. Vuelve a mirar la temperatura cada 4 a 6 horas y apúntala.",
+    "Paños templados en la frente alivian un poco. Agua fría, alcohol o baños fríos, no: hacen tiritar y sube más.",
+    "Mira al enfermo, no solo al termómetro: si bebe, orina y está despierto, va bien."
+   ],
+   "plantas": [
+    [
+     "sauce_tradicional",
+     "De la corteza de sauce salió la aspirina. Solo adultos."
+    ],
+    [
+     "ulmaria",
+     "Misma familia de sustancias. Solo adultos."
+    ],
+    [
+     "tila_resfriado",
+     "Infusión caliente para sudar. Desde 4 años."
+    ],
+    [
+     "sauco_resfriado",
+     "Igual, desde 12 años."
+    ]
+   ],
+   "limite": "Ninguna planta quita la causa. Una fiebre por bacterias en la sangre, el riñón o la garganta necesita antibiótico.",
+   "evitar": [
+    "Sauce y ulmaria en menores de 18 años: pueden causar el síndrome de Reye, como la aspirina.",
+    "Frotar con alcohol.",
+    "Obligar a comer."
+   ],
+   "casa": [
+    "Termómetro",
+    "Paracetamol e ibuprofeno",
+    "Suero oral en sobres"
+   ],
+   "guias": [
+    "salud_fiebre_nino",
+    "salud_calor",
+    "salud_infeccion"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: fiebre en adultos",
+     "https://www.nhs.uk/conditions/fever-in-adults/"
+    ],
+    [
+     "Guía del NHS: fiebre en niños",
+     "https://www.nhs.uk/conditions/fever-in-children/"
+    ],
+    [
+     "Guía del NHS: sepsis",
+     "https://www.nhs.uk/conditions/sepsis/"
+    ],
+    [
+     "Cochrane 2003: medios físicos para la fiebre en niños",
+     "https://doi.org/10.1002/14651858.CD004264"
+    ],
+    [
+     "Br J Clin Pharmacol 2025: cómo aliviar a un niño con fiebre",
+     "https://doi.org/10.1002/bcp.70203"
+    ]
+   ]
+  },
+  {
+   "id": "tos",
+   "grupo": "respirar",
+   "nombre": "Tos y bronquitis",
+   "palabras": [
+    "tos",
+    "bronquitis",
+    "flemas",
+    "toser",
+    "tos seca"
+   ],
+   "que": "La tos limpia los pulmones. Casi siempre es el final de un resfriado y se va sola.",
+   "reconocer": [
+    "Seca, que pica: garganta irritada.",
+    "Con flemas: bronquitis. Que sean verdes no significa que haga falta antibiótico.",
+    "Peor de noche, al tumbarte."
+   ],
+   "dura": "Hasta 3 o 4 semanas.",
+   "contagio": "Si viene de un virus, sí. Tose en el codo.",
+   "distinguir": [
+    [
+     "Fiebre alta, dolor al respirar en un lado, falta de aire",
+     "posible neumonía: médico hoy"
+    ],
+    [
+     "Pitidos en el pecho",
+     "asma o bronquitis: médico"
+    ],
+    [
+     "Tos de perro y ruido al coger aire, en un niño",
+     "laringitis: aire fresco y urgencias si le cuesta respirar"
+    ],
+    [
+     "Ardor y peor tumbado",
+     "reflujo"
+    ]
+   ],
+   "llama": [
+    "Falta de aire en reposo, labios morados o no puede hablar seguido.",
+    "Tose bastante sangre.",
+    "Empezó de golpe al comer: atragantamiento."
+   ],
+   "medico": [
+    "Más de 3 semanas.",
+    "Fiebre alta con dolor en el pecho.",
+    "Sangre en las flemas, adelgazar sin querer o sudores de noche.",
+    "Bebé de menos de 3 meses."
+   ],
+   "hacer": [
+    "Bebe a menudo: las flemas salen mejor.",
+    "Una cucharada de miel antes de dormir. Es lo que mejor funciona en niños de más de 1 año. A menores de 1 año, nunca: botulismo.",
+    "Levanta la cabecera de la cama.",
+    "Aire limpio: sin humo, ni de tabaco ni de estufa.",
+    "Con flemas, respira hondo varias veces y tose fuerte, sentado. No tomes nada que corte la tos.",
+    "Cuenta respiraciones en reposo: más de 25 por minuto en un adulto es alarma."
+   ],
+   "plantas": [
+    [
+     "miel_tos",
+     "La primera opción, desde 1 año."
+    ],
+    [
+     "tomillo_tos",
+     "Con flemas. Fácil de cultivar."
+    ],
+    [
+     "hiedra_tos",
+     "Jarabe de farmacia, con flemas."
+    ],
+    [
+     "llanten_garganta",
+     "Tos seca. Crece en cualquier prado."
+    ],
+    [
+     "malvavisco_garganta",
+     "Tos seca: recubre la garganta. Desde 3 años."
+    ],
+    [
+     "pelargonio_resfriado",
+     "Bronquitis: gotas de farmacia."
+    ],
+    [
+     "gordolobo_garganta",
+     "Tos seca. Cuela por paño."
+    ],
+    [
+     "liquen_islandia_garganta",
+     "Tos seca."
+    ],
+    [
+     "primula_tos",
+     "Con flemas."
+    ],
+    [
+     "marrubio_tos",
+     "Con flemas. Muy amargo."
+    ],
+    [
+     "eucalipto_tos",
+     "Tos del resfriado."
+    ],
+    [
+     "anis_tos_gases",
+     "Con flemas."
+    ]
+   ],
+   "limite": "Una neumonía necesita antibiótico. Ninguna planta la cura.",
+   "evitar": [
+    "Miel a menores de 1 año.",
+    "Jarabes para cortar la tos si hay flemas.",
+    "Humo."
+   ],
+   "casa": [
+    "Miel",
+    "Tomillo y llantén secos",
+    "Jarabe de hiedra"
+   ],
+   "guias": [
+    "casa_calor"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: tos",
+     "https://www.nhs.uk/conditions/cough/"
+    ],
+    [
+     "Guía del NHS: bronquitis",
+     "https://www.nhs.uk/conditions/bronchitis/"
+    ],
+    [
+     "Guía del NHS: neumonía",
+     "https://www.nhs.uk/conditions/pneumonia/"
+    ],
+    [
+     "Cochrane 2018: miel para la tos en niños",
+     "https://doi.org/10.1002/14651858.CD007094.pub5"
+    ],
+    [
+     "BMJ Evid Based Med 2021: miel en infecciones respiratorias",
+     "https://doi.org/10.1136/bmjebm-2020-111336"
+    ],
+    [
+     "Cochrane 2017: antibióticos para la bronquitis aguda",
+     "https://doi.org/10.1002/14651858.CD000245.pub4"
+    ],
+    [
+     "Cochrane 2013: pelargonio en infecciones respiratorias agudas",
+     "https://doi.org/10.1002/14651858.CD006323.pub3"
+    ],
+    [
+     "Eur J Clin Pharmacol 2021: hoja de hiedra en la tos aguda",
+     "https://doi.org/10.1007/s00228-021-03090-4"
+    ],
+    [
+     "Arzneimittelforschung 2006: tomillo con hiedra en la bronquitis aguda",
+     "https://doi.org/10.1055/s-0031-1296767"
+    ]
+   ]
+  },
+  {
+   "id": "garganta",
+   "grupo": "respirar",
+   "nombre": "Dolor de garganta",
+   "palabras": [
+    "garganta",
+    "anginas",
+    "amigdalitis",
+    "faringitis",
+    "duele al tragar",
+    "ronquera",
+    "afonia"
+   ],
+   "que": "Casi siempre un virus. Unas pocas son por bacterias (estreptococo) y pueden necesitar antibiótico.",
+   "reconocer": [
+    "Duele al tragar, garganta roja y seca.",
+    "Con tos y mocos: casi seguro virus.",
+    "Sin tos, con fiebre, placas blancas y bultos dolorosos en el cuello: puede ser bacteria."
+   ],
+   "dura": "Una semana. 8 de cada 10 están bien en 7 días, con antibiótico o sin él.",
+   "contagio": "Sí. No compartas vasos.",
+   "distinguir": [
+    [
+     "Mucho cansancio y ganglios grandes durante semanas",
+     "mononucleosis: sin golpes en la tripa y médico"
+    ],
+    [
+     "Llagas en la boca",
+     "aftas"
+    ],
+    [
+     "Duele un solo lado y no puedes abrir la boca",
+     "absceso: urgencias"
+    ]
+   ],
+   "llama": [
+    "No puede tragar ni su saliva, babea o hace ruido al coger aire.",
+    "Cuello muy hinchado o le cuesta respirar."
+   ],
+   "medico": [
+    "No mejora en 1 semana.",
+    "Fiebre alta con placas y sin tos.",
+    "Dolor muy fuerte en un solo lado.",
+    "Defensas bajas, o tuviste fiebre reumática.",
+    "Ronquera más de 3 semanas."
+   ],
+   "hacer": [
+    "Gárgaras con media cucharadita de sal en un vaso de agua templada, varias veces al día. Escúpela. Los niños no.",
+    "Bebe frío o templado, como mejor te siente. Helados y cubitos también alivian.",
+    "Miel con agua caliente y limón. No a menores de 1 año.",
+    "Paracetamol o ibuprofeno, según el prospecto.",
+    "No fumes ni respires humo. Descansa la voz."
+   ],
+   "plantas": [
+    [
+     "salvia_garganta",
+     "Gárgaras. En ensayos, el espray de salvia alivia en 2 horas."
+    ],
+    [
+     "malvavisco_garganta",
+     "En agua fría: suelta una gelatina que recubre. Desde 3 años."
+    ],
+    [
+     "llanten_garganta",
+     "Crece en cualquier prado."
+    ],
+    [
+     "malva_garganta",
+     "Suaviza."
+    ],
+    [
+     "gordolobo_garganta",
+     "Cuela por paño."
+    ],
+    [
+     "manzanilla_piel_boca",
+     "Gárgaras."
+    ],
+    [
+     "calendula_boca",
+     "Gárgaras."
+    ],
+    [
+     "agrimonia_diarrea",
+     "Gárgaras."
+    ],
+    [
+     "rosa_boca",
+     "Enjuague."
+    ],
+    [
+     "andrografis_resfriado",
+     "Muy usado en Asia."
+    ]
+   ],
+   "limite": "Si es estreptococo, la planta alivia pero no lo elimina. Sin antibiótico hay un riesgo pequeño de fiebre reumática.",
+   "evitar": [
+    "Raspar las placas.",
+    "Dar caramelos duros a niños pequeños.",
+    "Tomar antibióticos que sobraron en casa."
+   ],
+   "casa": [
+    "Sal y miel",
+    "Salvia y malvavisco secos",
+    "Paracetamol"
+   ],
+   "guias": [],
+   "fuentes": [
+    [
+     "Guía del NHS: dolor de garganta",
+     "https://www.nhs.uk/conditions/sore-throat/"
+    ],
+    [
+     "Guía del NHS: amigdalitis",
+     "https://www.nhs.uk/conditions/tonsillitis/"
+    ],
+    [
+     "Guía del NHS: laringitis",
+     "https://www.nhs.uk/conditions/laryngitis/"
+    ],
+    [
+     "Cochrane 2021: antibióticos para el dolor de garganta",
+     "https://doi.org/10.1002/14651858.CD000023.pub5"
+    ],
+    [
+     "Eur J Med Res 2006: espray de salvia en la faringitis",
+     "https://pubmed.ncbi.nlm.nih.gov/16504956/"
+    ],
+    [
+     "Eur J Med Res 2009: espray de equinácea y salvia en el dolor de garganta",
+     "https://doi.org/10.1186/2047-783x-14-9-406"
+    ]
+   ]
+  },
+  {
+   "id": "sinusitis",
+   "grupo": "respirar",
+   "nombre": "Sinusitis y nariz tapada",
+   "palabras": [
+    "sinusitis",
+    "nariz tapada",
+    "congestion",
+    "dolor de cara",
+    "senos"
+   ],
+   "que": "Los huecos de la cara se inflaman y no drenan. Suele venir tras un resfriado y casi nunca necesita antibiótico.",
+   "reconocer": [
+    "Dolor o presión en mejillas, ojos o frente, peor al agacharte.",
+    "Moco espeso y nariz tapada. Hueles peor.",
+    "Puede doler la dentadura de arriba."
+   ],
+   "dura": "2 a 4 semanas. A las 2 semanas, 2 de cada 3 están curados sin antibiótico.",
+   "contagio": "La sinusitis no; el resfriado de antes, sí.",
+   "distinguir": [
+    [
+     "Una sola muela duele al morder",
+     "caries o absceso"
+    ],
+    [
+     "Media cabeza, con náuseas y molesta la luz",
+     "migraña"
+    ],
+    [
+     "Picor de nariz y ojos cada primavera",
+     "alergia"
+    ]
+   ],
+   "llama": [
+    "Ojo hinchado, ves doble o no puedes moverlo.",
+    "Dolor de cabeza muy fuerte con cuello rígido o confusión."
+   ],
+   "medico": [
+    "No mejora en 3 semanas, o empeora después de mejorar.",
+    "Fiebre alta y dolor fuerte en un lado de la cara.",
+    "Te pasa varias veces al año.",
+    "Defensas bajas."
+   ],
+   "hacer": [
+    "Lava la nariz hasta 3 veces al día: algo más de medio litro de agua hervida y templada (570 ml), 1 cucharadita rasa de sal y 1 de bicarbonato. Aspira por un lado y deja que caiga. Nunca con agua del grifo sin hervir.",
+    "Paños calientes en la cara, varias veces al día.",
+    "Bebe a menudo y duerme con la cabeza alta.",
+    "Suénate un lado cada vez, sin fuerza.",
+    "Paracetamol o ibuprofeno para el dolor, según el prospecto.",
+    "Espray descongestivo de farmacia: una semana como mucho. Más tiempo lo empeora."
+   ],
+   "plantas": [
+    [
+     "pelargonio_resfriado",
+     "Gotas de farmacia. Un ensayo pequeño dio buen resultado en sinusitis."
+    ],
+    [
+     "eucalipto_tos",
+     "Vahos, con cuidado de no quemarte."
+    ],
+    [
+     "sauco_resfriado",
+     "Infusión caliente."
+    ],
+    [
+     "primula_tos",
+     "Tradicional para fluidificar el moco."
+    ]
+   ],
+   "limite": "Si hay fiebre alta y dolor fuerte de un lado, o el ojo se hincha, ninguna planta basta.",
+   "evitar": [
+    "Volar o bucear con dolor.",
+    "Meter aceites esenciales en la nariz."
+   ],
+   "casa": [
+    "Sal y bicarbonato",
+    "Pera o jeringa grande para lavar la nariz",
+    "Paracetamol"
+   ],
+   "guias": [],
+   "fuentes": [
+    [
+     "Guía del NHS: sinusitis",
+     "https://www.nhs.uk/conditions/sinusitis-sinus-infection/"
+    ],
+    [
+     "Cochrane 2018: antibióticos para la sinusitis en adultos",
+     "https://doi.org/10.1002/14651858.CD006089.pub5"
+    ],
+    [
+     "Cochrane 2015: lavados nasales con suero en infecciones respiratorias",
+     "https://doi.org/10.1002/14651858.CD006821.pub3"
+    ],
+    [
+     "Cochrane 2013: pelargonio en infecciones respiratorias agudas",
+     "https://doi.org/10.1002/14651858.CD006323.pub3"
+    ],
+    [
+     "Cochrane 2017: aire caliente y húmedo para el resfriado",
+     "https://doi.org/10.1002/14651858.CD001728.pub6"
+    ]
+   ]
+  },
+  {
+   "id": "diarrea",
+   "grupo": "digestion",
+   "nombre": "Diarrea",
+   "palabras": [
+    "diarrea",
+    "descomposicion",
+    "gastroenteritis",
+    "suelto de vientre",
+    "heces liquidas",
+    "colitis",
+    "disenteria"
+   ],
+   "que": "Un virus, una bacteria o comida en mal estado. Lo peligroso es perder agua y sal. En una catástrofe es de lo que más mata, y de lo más fácil de evitar.",
+   "reconocer": [
+    "3 o más heces líquidas al día.",
+    "Puede venir con vómitos, retortijones y algo de fiebre.",
+    "Signos de sequedad: boca seca, orina oscura o poca, mareo al levantarte, ojos hundidos."
+   ],
+   "dura": "5 a 7 días. Los vómitos, 1 o 2.",
+   "contagio": "Mucho. No cocines para otros hasta 2 días después de curarte.",
+   "distinguir": [
+    [
+     "Sangre o mucha fiebre",
+     "disentería: médico hoy, puede hacer falta antibiótico"
+    ],
+    [
+     "Agua como de lavar arroz, muchísima",
+     "posible cólera: suero sin parar y urgencias"
+    ],
+    [
+     "Dolor fijo abajo a la derecha",
+     "posible apendicitis"
+    ]
+   ],
+   "llama": [
+    "Confusión, no se despierta bien, o manos y pies fríos y con manchas.",
+    "No orina en 12 horas.",
+    "Sangre abundante."
+   ],
+   "medico": [
+    "Bebé, mayor, embarazada o enfermo crónico: el primer día.",
+    "Sangre en las heces o fiebre alta.",
+    "Vomita todo lo que bebe.",
+    "Más de 7 días."
+   ],
+   "hacer": [
+    "Suero casero de la OMS: 1 litro de agua potable, 6 cucharaditas rasas de azúcar y media cucharadita rasa de sal. Pruébalo: no más salado que las lágrimas. Si hay sobres, mejor los sobres.",
+    "Adulto: un vaso después de cada vez que vayas. Niño: a cucharadas o sorbos, sin parar.",
+    "Si vomita, espera 10 minutos y sigue más despacio.",
+    "Sigue dando el pecho. Come en cuanto puedas: arroz, patata, plátano, pan.",
+    "Lávate las manos con jabón después del baño y antes de tocar comida.",
+    "Hierve o desinfecta el agua, y usa un retrete aparte si puedes.",
+    "En niños, la OMS añade zinc de 10 a 14 días: pregunta en la farmacia."
+   ],
+   "plantas": [
+    [
+     "suero_oral",
+     "Esto va primero, siempre."
+    ],
+    [
+     "tormentila_diarrea",
+     "La mejor estudiada: en niños con rotavirus acortó la diarrea en un ensayo, con extracto y en hospital."
+    ],
+    [
+     "arandano_azul_diarrea",
+     "Seco y hervido. Fresco, al revés."
+    ],
+    [
+     "fresa_diarrea",
+     "Fácil en maceta."
+    ],
+    [
+     "roble_diarrea",
+     "Corteza. Adultos."
+    ],
+    [
+     "agrimonia_diarrea"
+    ],
+    [
+     "frambueso",
+     "Adultos."
+    ]
+   ],
+   "limite": "Las plantas con taninos secan un poco la diarrea leve. No quitan la infección ni sustituyen al suero. Con sangre o fiebre alta, no intentes cortarla.",
+   "evitar": [
+    "Zumos y refrescos: la empeoran. El bebé sigue con su leche, pecho o biberón.",
+    "Más sal de la receta: es peligrosa, sobre todo en niños.",
+    "Medicinas para cortar la diarrea en menores de 12 años, o si hay sangre o fiebre."
+   ],
+   "casa": [
+    "10 sobres de suero oral",
+    "Azúcar y sal",
+    "Lejía para el agua",
+    "Jabón"
+   ],
+   "guias": [
+    "salud_diarrea",
+    "agua_potabilizar",
+    "higiene_manos",
+    "higiene_retrete"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: diarrea y vómitos",
+     "https://www.nhs.uk/conditions/diarrhoea-and-vomiting/"
+    ],
+    [
+     "Guía del NHS: deshidratación",
+     "https://www.nhs.uk/conditions/dehydration/"
+    ],
+    [
+     "Guía del NHS: intoxicación por comida",
+     "https://www.nhs.uk/conditions/food-poisoning/"
+    ],
+    [
+     "Cochrane 2002: suero oral de baja osmolaridad en niños",
+     "https://doi.org/10.1002/14651858.CD002847"
+    ],
+    [
+     "Pediatr Infect Dis J 2003: tormentila en la diarrea por rotavirus",
+     "https://doi.org/10.1097/01.inf.0000078355.29647.d0"
+    ],
+    [
+     "Pediatrics 2017: plantas en problemas digestivos de niños",
+     "https://doi.org/10.1542/peds.2017-0062"
+    ]
+   ]
+  },
+  {
+   "id": "nauseas",
+   "grupo": "digestion",
+   "nombre": "Náuseas y vómitos",
+   "palabras": [
+    "nauseas",
+    "vomitos",
+    "vomitar",
+    "ganas de vomitar",
+    "mareo",
+    "arcadas",
+    "revuelto"
+   ],
+   "que": "El estómago irritado, un virus, comida mala, un viaje o el embarazo.",
+   "reconocer": [
+    "Malestar en la boca del estómago y saliva.",
+    "Con diarrea: gastroenteritis.",
+    "En coche o barco: mareo por movimiento."
+   ],
+   "dura": "1 o 2 días.",
+   "contagio": "Si hay diarrea, sí.",
+   "distinguir": [
+    [
+     "Dolor de cabeza muy fuerte o tras un golpe",
+     "urgencias"
+    ],
+    [
+     "Dolor en el pecho, sudor frío",
+     "posible infarto: 112"
+    ],
+    [
+     "Estufa o brasero encendido y más gente mala",
+     "monóxido: sal y 112"
+    ],
+    [
+     "Regla que falta",
+     "embarazo"
+    ]
+   ],
+   "llama": [
+    "Vomita sangre o algo como posos de café.",
+    "Dolor de tripa muy fuerte, o tripa dura como una tabla.",
+    "Golpe en la cabeza antes, cuello rígido o confusión."
+   ],
+   "medico": [
+    "No retiene líquidos en 24 horas (12 en un niño).",
+    "Vómito verde.",
+    "Señales de deshidratación.",
+    "Embarazo con vómitos que no paran.",
+    "Diabetes."
+   ],
+   "hacer": [
+    "Deja descansar el estómago media hora. Después, sorbos: una cucharada cada 5 minutos.",
+    "Si aguantas, suero oral o caldo. Sube poco a poco.",
+    "Aire fresco y sentado. Tumbado del todo, peor.",
+    "Come seco y soso cuando tengas hambre: tostada, arroz.",
+    "En viaje: mira al horizonte, siéntate delante y no leas.",
+    "A quien vomita dormido o borracho, ponle de lado."
+   ],
+   "plantas": [
+    [
+     "jengibre_mareo",
+     "Una hora antes del viaje."
+    ],
+    [
+     "jengibre_digestivo",
+     "También es lo mejor estudiado en las náuseas del embarazo. Consulta antes con la matrona."
+    ],
+    [
+     "menta_digestivo",
+     "Digestión pesada. No si tienes ardor."
+    ],
+    [
+     "manzanilla_digestivo",
+     "Suave, desde 6 meses."
+    ],
+    [
+     "melisa",
+     "Si es de nervios."
+    ],
+    [
+     "suero_oral",
+     "Para reponer lo perdido."
+    ]
+   ],
+   "limite": "Si no retienes nada, ninguna planta basta: hace falta suero por vena.",
+   "evitar": [
+    "Provocar el vómito, sobre todo tras tragar un producto químico o una planta.",
+    "Beber mucho de golpe."
+   ],
+   "casa": [
+    "Jengibre en polvo",
+    "Suero oral en sobres",
+    "Manzanilla"
+   ],
+   "guias": [
+    "salud_diarrea",
+    "salud_monoxido"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: diarrea y vómitos",
+     "https://www.nhs.uk/conditions/diarrhoea-and-vomiting/"
+    ],
+    [
+     "Guía del NHS: deshidratación",
+     "https://www.nhs.uk/conditions/dehydration/"
+    ],
+    [
+     "JAMA 2016: tratamientos para las náuseas del embarazo",
+     "https://doi.org/10.1001/jama.2016.14337"
+    ],
+    [
+     "Am J Clin Nutr 2022: jengibre y salud, revisión de revisiones",
+     "https://doi.org/10.1093/ajcn/nqac035"
+    ]
+   ]
+  },
+  {
+   "id": "estrenimiento",
+   "grupo": "digestion",
+   "nombre": "Estreñimiento",
+   "palabras": [
+    "estrenimiento",
+    "estrenido",
+    "estrenida",
+    "no puedo hacer de vientre",
+    "ir al bano",
+    "heces duras",
+    "hemorroides",
+    "almorranas"
+   ],
+   "que": "Heces duras o menos de 3 veces por semana. Poca fibra, poca agua, poco movimiento o cambio de vida: típico en una emergencia, con comida de lata.",
+   "reconocer": [
+    "Menos de 3 veces por semana.",
+    "Heces duras, en bolas, con esfuerzo.",
+    "Tripa hinchada."
+   ],
+   "dura": "Unos días al cambiar la comida; a veces semanas.",
+   "distinguir": [
+    [
+     "No echas ni gases, vomitas y la tripa está dura",
+     "obstrucción: 112"
+    ],
+    [
+     "Se alterna con diarrea y dolor",
+     "colon irritable"
+    ],
+    [
+     "Dolor al hacer y sangre roja en el papel",
+     "fisura o hemorroides"
+    ]
+   ],
+   "llama": [
+    "Dolor fuerte con vómitos y sin poder echar gases."
+   ],
+   "medico": [
+    "Sangre en las heces, o negras.",
+    "Cambio de ritmo de más de 2 semanas sin motivo, sobre todo con más de 50 años.",
+    "Adelgazas sin querer.",
+    "No mejora en 2 semanas con fibra y agua."
+   ],
+   "hacer": [
+    "Bebe más: 6 a 8 vasos al día.",
+    "Sube la fibra poco a poco: avena, legumbres, pan integral, fruta, verdura.",
+    "En un ensayo funcionaron 2 kiwis verdes al día o 100 g de ciruelas pasas al día, igual que el psyllium.",
+    "Muévete: caminar 20 minutos ayuda.",
+    "Ve siempre a la misma hora, después de comer, sin prisa. Pies sobre un taburete, rodillas más altas que la cadera.",
+    "No aguantes las ganas."
+   ],
+   "plantas": [
+    [
+     "ispagula_estrenimiento",
+     "La primera opción. Con mucha agua."
+    ],
+    [
+     "lino_estrenimiento",
+     "Se cultiva en Bélgica. Con mucha agua."
+    ],
+    [
+     "sen_estrenimiento",
+     "Solo unos días, si lo anterior falla."
+    ],
+    [
+     "hamamelis_hemorroides",
+     "Si además hay hemorroides."
+    ]
+   ],
+   "limite": "Los laxantes fuertes a diario acaban dejando el intestino vago.",
+   "evitar": [
+    "Fibra sin agua: atasca más.",
+    "Sen, frángula o ruibarbo más de una semana o en el embarazo."
+   ],
+   "casa": [
+    "Semillas de lino o psyllium",
+    "Ciruelas pasas",
+    "Avena"
+   ],
+   "guias": [
+    "casa_despensa"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: estreñimiento",
+     "https://www.nhs.uk/conditions/constipation/"
+    ],
+    [
+     "Am J Clin Nutr 2022: fibra en el estreñimiento crónico",
+     "https://doi.org/10.1093/ajcn/nqac184"
+    ],
+    [
+     "Am J Gastroenterol 2021: kiwi, ciruelas o psyllium en el estreñimiento",
+     "https://doi.org/10.14309/ajg.0000000000001149"
+    ],
+    [
+     "Am J Gastroenterol 2021: sen o magnesio frente a placebo en el estreñimiento",
+     "https://doi.org/10.14309/ajg.0000000000000942"
+    ],
+    [
+     "Nutr Metab (Lond) 2018: semillas de lino en el estreñimiento",
+     "https://doi.org/10.1186/s12986-018-0273-z"
+    ]
+   ]
+  },
+  {
+   "id": "gases",
+   "grupo": "digestion",
+   "nombre": "Gases, retortijones y digestión pesada",
+   "palabras": [
+    "gases",
+    "hinchazon",
+    "digestion pesada",
+    "indigestion",
+    "empacho",
+    "retortijones",
+    "dolor de tripa",
+    "dolor de barriga",
+    "dolor de estomago",
+    "flatulencia",
+    "colon irritable",
+    "tripa",
+    "barriga",
+    "estomago"
+   ],
+   "que": "Comer mucho, deprisa o cosas que fermentan. Si se repite con dolor que se alivia al ir al baño, puede ser colon irritable.",
+   "reconocer": [
+    "Tripa hinchada, ruidos, eructos o gases.",
+    "Pesadez arriba después de comer.",
+    "Retortijones que van y vienen."
+   ],
+   "dura": "Horas.",
+   "distinguir": [
+    [
+     "Dolor que empieza en el ombligo y baja a la derecha, peor al moverte",
+     "posible apendicitis: urgencias, sin comer ni beber"
+    ],
+    [
+     "Dolor fuerte bajo las costillas derechas tras comer grasa",
+     "vesícula"
+    ],
+    [
+     "Dolor en oleadas en el costado hasta la ingle",
+     "piedra en el riñón"
+    ],
+    [
+     "Ardor que sube",
+     "reflujo"
+    ]
+   ],
+   "llama": [
+    "Dolor de golpe y muy fuerte, o tripa dura.",
+    "Vómitos con sangre o heces negras.",
+    "No puede orinar, hacer de vientre ni echar gases.",
+    "Dolor que sube al pecho, el brazo o la mandíbula."
+   ],
+   "medico": [
+    "Dolor más de unos días o que vuelve.",
+    "Embarazo.",
+    "Fiebre.",
+    "Adelgazar sin querer o bulto."
+   ],
+   "hacer": [
+    "Come menos y más a menudo. Mastica despacio y con la boca cerrada.",
+    "Camina 10 minutos después de comer.",
+    "Calor en la tripa: bolsa de agua caliente envuelta en un paño.",
+    "Quita unos días lo que más fermenta: legumbres sin remojar, col, cebolla, refrescos, chicle.",
+    "Remoja las legumbres 12 horas, tira el agua y cuécelas bien.",
+    "Apunta qué comiste: el culpable suele repetirse."
+   ],
+   "plantas": [
+    [
+     "menta_aceite_colon",
+     "Colon irritable: la que tiene mejores pruebas."
+    ],
+    [
+     "hinojo",
+     "Clásico para los gases."
+    ],
+    [
+     "manzanilla_digestivo",
+     "Suave, desde 6 meses."
+    ],
+    [
+     "menta_digestivo",
+     "En infusión. Desde 4 años."
+    ],
+    [
+     "alcaravea_gases"
+    ],
+    [
+     "anis_tos_gases"
+    ],
+    [
+     "melisa",
+     "Si es de nervios."
+    ],
+    [
+     "jengibre_digestivo"
+    ],
+    [
+     "alcachofa_digestivo",
+     "Digestión de grasas."
+    ],
+    [
+     "curcuma_digestivo"
+    ],
+    [
+     "romero_digestivo"
+    ],
+    [
+     "milenrama_digestivo"
+    ],
+    [
+     "centaura_digestivo",
+     "Amarga, antes de comer."
+    ],
+    [
+     "genciana_apetito",
+     "Amarga, antes de comer."
+    ],
+    [
+     "boldo_digestivo"
+    ]
+   ],
+   "limite": "Una apendicitis o una obstrucción necesitan quirófano. Si el dolor es fuerte y no cede, no pierdas tiempo con infusiones.",
+   "evitar": [
+    "Laxantes o calor si puede ser apendicitis.",
+    "Tomar plantas amargas o cúrcuma con piedras en la vesícula."
+   ],
+   "casa": [
+    "Manzanilla, menta e hinojo secos",
+    "Bolsa de agua caliente"
+   ],
+   "guias": [],
+   "fuentes": [
+    [
+     "Guía del NHS: dolor de tripa",
+     "https://www.nhs.uk/conditions/stomach-ache/"
+    ],
+    [
+     "Guía del NHS: gases",
+     "https://www.nhs.uk/conditions/flatulence/"
+    ],
+    [
+     "Guía del NHS: indigestión",
+     "https://www.nhs.uk/conditions/indigestion/"
+    ],
+    [
+     "Guía del NHS: apendicitis",
+     "https://www.nhs.uk/conditions/appendicitis/"
+    ],
+    [
+     "Aliment Pharmacol Ther 2022: aceite de menta en el colon irritable",
+     "https://doi.org/10.1111/apt.17179"
+    ],
+    [
+     "Evid Based Complement Alternat Med 2019: aceites de menta y alcaravea en la dispepsia",
+     "https://doi.org/10.1155/2019/7654947"
+    ],
+    [
+     "Cochrane 2023: plantas para la dispepsia funcional",
+     "https://doi.org/10.1002/14651858.CD013323.pub2"
+    ],
+    [
+     "Aliment Pharmacol Ther 2003: extracto de hoja de alcachofera en la dispepsia",
+     "https://doi.org/10.1046/j.1365-2036.2003.01767.x"
+    ],
+    [
+     "Pediatrics 2017: plantas en problemas digestivos de niños",
+     "https://doi.org/10.1542/peds.2017-0062"
+    ]
+   ]
+  },
+  {
+   "id": "ardor",
+   "grupo": "digestion",
+   "nombre": "Ardor y acidez",
+   "palabras": [
+    "ardor",
+    "acidez",
+    "reflujo",
+    "gastritis",
+    "quemazon",
+    "estomago arde"
+   ],
+   "que": "El ácido del estómago sube y quema.",
+   "reconocer": [
+    "Quemazón en el centro del pecho, que sube.",
+    "Sabor ácido. Peor tumbado, al agacharte o tras comer.",
+    "A veces tos o ronquera por la mañana."
+   ],
+   "dura": "Horas. Si vuelve casi cada día, es reflujo.",
+   "distinguir": [
+    [
+     "Opresión, sudor frío, dolor al brazo o la mandíbula",
+     "posible infarto: 112, no esperes"
+    ],
+    [
+     "Dolor de estómago que se calma o empeora al comer",
+     "posible úlcera: médico"
+    ]
+   ],
+   "llama": [
+    "Dolor u opresión en el pecho con sudor, falta de aire o que va al brazo.",
+    "Vomitas sangre o heces negras."
+   ],
+   "medico": [
+    "Casi todos los días durante 3 semanas.",
+    "Se te atasca la comida.",
+    "Adelgazas sin querer.",
+    "Tomas ibuprofeno o aspirina a diario."
+   ],
+   "hacer": [
+    "Cena poco y 3 o 4 horas antes de acostarte.",
+    "Levanta la cabecera de la cama 10 a 20 cm con tacos o libros bajo las patas. Con más almohadas no vale.",
+    "Duerme del lado izquierdo.",
+    "Quita lo que te lo provoca: café, alcohol, tomate, chocolate, picante, fritos.",
+    "Ropa floja en la cintura. Si te sobra peso, bajar un poco ayuda mucho.",
+    "Antiácido o alginato de farmacia cuando duela, según el prospecto. El alginato sale de algas y funciona mejor que el antiácido."
+   ],
+   "plantas": [
+    [
+     "regaliz_digestion",
+     "Después de comer. No con tensión alta."
+    ],
+    [
+     "malva_garganta",
+     "Suaviza el estómago irritado."
+    ],
+    [
+     "manzanilla_digestivo",
+     "Suave."
+    ]
+   ],
+   "limite": "Ninguna planta cierra una úlcera. La mayoría son por una bacteria (Helicobacter) que se cura con antibióticos.",
+   "evitar": [
+    "Menta: relaja la válvula y empeora el ardor.",
+    "Ibuprofeno y aspirina.",
+    "Bicarbonato a diario: sube la tensión."
+   ],
+   "casa": [
+    "Alginato o antiácido",
+    "Manzanilla"
+   ],
+   "guias": [],
+   "fuentes": [
+    [
+     "Guía del NHS: ardor y reflujo",
+     "https://www.nhs.uk/conditions/heartburn-and-acid-reflux/"
+    ],
+    [
+     "Guía del NHS: indigestión",
+     "https://www.nhs.uk/conditions/indigestion/"
+    ],
+    [
+     "Dis Esophagus 2017: alginato en el reflujo",
+     "https://doi.org/10.1093/dote/dow020"
+    ]
+   ]
+  },
+  {
+   "id": "cabeza",
+   "grupo": "dolor",
+   "nombre": "Dolor de cabeza y migraña",
+   "palabras": [
+    "dolor de cabeza",
+    "cabeza",
+    "migrana",
+    "jaqueca",
+    "cefalea"
+   ],
+   "que": "La mayoría es por tensión: cuello cargado, poco sueño, poca agua, pantallas. La migraña es otra cosa: crisis que te tumban.",
+   "reconocer": [
+    "Tensión: aprieta como una cinta, en los dos lados, y puedes seguir.",
+    "Migraña: late, suele ser en un lado, con náuseas; molestan la luz y el ruido. Dura de 4 horas a 3 días.",
+    "Algunas personas ven luces o zigzag antes de la migraña, menos de 1 hora."
+   ],
+   "dura": "Tensión: de media hora a varios días. Migraña: hasta 3 días.",
+   "distinguir": [
+    [
+     "Mejora al beber agua, tras calor o esfuerzo",
+     "deshidratación"
+    ],
+    [
+     "Varios en la misma casa con estufa o brasero",
+     "monóxido: sal ya y 112"
+    ],
+    [
+     "Mejillas y frente al agacharte, con mocos",
+     "sinusitis"
+    ],
+    [
+     "Dejaste el café ayer",
+     "falta de cafeína"
+    ]
+   ],
+   "llama": [
+    "El peor de tu vida, de golpe.",
+    "Con fiebre y cuello rígido, o manchas que no se borran.",
+    "Debilidad, cara torcida, habla rara, pérdida de visión o confusión.",
+    "Tras un golpe en la cabeza.",
+    "Convulsión."
+   ],
+   "medico": [
+    "Dolor nuevo con más de 50 años, o sien dolorosa y mandíbula que duele al masticar: hoy.",
+    "Te despierta por la noche o empeora al toser.",
+    "Más de 2 días por semana.",
+    "Embarazo."
+   ],
+   "hacer": [
+    "Bebe dos vasos de agua y come algo.",
+    "Cuarto oscuro y en silencio. Con migraña, duerme si puedes.",
+    "Frío en la frente o calor en la nuca: lo que más te alivie, 15 minutos.",
+    "Suelta el cuello: hombros abajo, giros lentos.",
+    "Paracetamol o ibuprofeno al principio, según el prospecto. Con migraña, cuanto antes, mejor.",
+    "No tomes calmantes más de 2 o 3 días por semana: acaban dando dolor de cabeza.",
+    "Apunta sueño, comida, regla y estrés: verás qué lo dispara."
+   ],
+   "plantas": [
+    [
+     "menta_aceite_cabeza",
+     "Al 10 % en frente y sienes. Buena para el de tensión."
+    ],
+    [
+     "sauce_tradicional",
+     "Corteza en infusión. Solo adultos."
+    ],
+    [
+     "matricaria_migrana",
+     "A diario para tener menos migrañas. No quita la que ya empezó."
+    ],
+    [
+     "jengibre_digestivo",
+     "En 3 ensayos pequeños alivió la migraña a las 2 horas y quitó náuseas."
+    ],
+    [
+     "melisa",
+     "Si es de nervios."
+    ],
+    [
+     "lavanda",
+     "Para relajar."
+    ]
+   ],
+   "limite": "El petasites (butterbur) reduce migrañas, pero hay casos de daño grave del hígado: no lo tomes por tu cuenta.",
+   "evitar": [
+    "Sauce con aspirina, ibuprofeno o anticoagulantes.",
+    "Ayunar o saltarte comidas.",
+    "Alcohol."
+   ],
+   "casa": [
+    "Solución de menta al 10 %",
+    "Paracetamol e ibuprofeno",
+    "Corteza de sauce"
+   ],
+   "guias": [
+    "salud_monoxido",
+    "salud_calor"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: dolor de cabeza",
+     "https://www.nhs.uk/conditions/headaches/"
+    ],
+    [
+     "Guía del NHS: cefalea tensional",
+     "https://www.nhs.uk/conditions/tension-headaches/"
+    ],
+    [
+     "Guía del NHS: migraña",
+     "https://www.nhs.uk/conditions/migraine/"
+    ],
+    [
+     "Nervenarzt 1996: aceite de menta y paracetamol en la cefalea tensional",
+     "https://doi.org/10.1007/s001150050040"
+    ],
+    [
+     "Cochrane 2015: matricaria para prevenir la migraña",
+     "https://doi.org/10.1002/14651858.CD002286.pub3"
+    ],
+    [
+     "Phytother Res 2020: plantas para la migraña",
+     "https://doi.org/10.1002/ptr.6701"
+    ],
+    [
+     "Am J Emerg Med 2021: jengibre en la migraña",
+     "https://doi.org/10.1016/j.ajem.2020.11.030"
+    ]
+   ]
+  },
+  {
+   "id": "espalda",
+   "grupo": "dolor",
+   "nombre": "Dolor de espalda y muscular",
+   "palabras": [
+    "espalda",
+    "lumbago",
+    "lumbalgia",
+    "dolor de espalda",
+    "dolor muscular",
+    "agujetas",
+    "contractura",
+    "tortícolis",
+    "torticolis",
+    "ciatica",
+    "cuello"
+   ],
+   "que": "Músculos y ligamentos cargados. Asusta, pero casi nunca es grave y casi siempre se va moviéndose.",
+   "reconocer": [
+    "Dolor abajo en la espalda o en un músculo, peor al doblarte.",
+    "Si baja por la pierna hasta el pie, es ciática.",
+    "Tras cargar, cavar o dormir en el suelo."
+   ],
+   "dura": "Unos días o semanas.",
+   "distinguir": [
+    [
+     "Con fiebre o escozor al orinar",
+     "infección de riñón: médico hoy"
+    ],
+    [
+     "Dolor en oleadas hasta la ingle",
+     "piedra en el riñón"
+    ],
+    [
+     "Dolor de golpe, como un desgarro, en el pecho o la espalda",
+     "112"
+    ]
+   ],
+   "llama": [
+    "Hormigueo o debilidad en las dos piernas.",
+    "No notas la entrepierna, no puedes orinar o se te escapa.",
+    "Tras una caída o un accidente fuerte.",
+    "Con dolor en el pecho."
+   ],
+   "medico": [
+    "Fiebre, o adelgazar sin querer.",
+    "Peor de noche o tumbado.",
+    "No mejora en unas semanas.",
+    "Has tenido cáncer o tomas corticoides."
+   ],
+   "hacer": [
+    "Sigue moviéndote. La cama más de un día lo empeora.",
+    "Calor: manta o bolsa de agua, 15 a 20 minutos. En los estudios alivia algo.",
+    "Camina varias veces al día. Estira sin forzar.",
+    "Para dormir: de lado con una almohada entre las rodillas, o boca arriba con ella debajo.",
+    "Para cargar: dobla rodillas y pega el peso al cuerpo.",
+    "Ibuprofeno unos días, según el prospecto. Paracetamol solo ayuda poco.",
+    "Cuando pase, haz ejercicio 2 veces por semana: es lo que evita que vuelva."
+   ],
+   "plantas": [
+    [
+     "cayena_espalda",
+     "La que tiene mejores pruebas. Crema o parche de farmacia."
+    ],
+    [
+     "sauce_lumbalgia",
+     "Extracto de farmacia, tratamiento corto."
+    ],
+    [
+     "harpagofito_articulaciones",
+     "Alivia más que el placebo en varios ensayos."
+    ],
+    [
+     "romero_bano",
+     "Baño caliente."
+    ],
+    [
+     "arnica_golpes",
+     "Para agujetas, sobre la piel."
+    ]
+   ],
+   "limite": "Una planta calma, pero lo que cura es moverse.",
+   "evitar": [
+    "Reposo en cama.",
+    "Parche picante con calor encima.",
+    "Sauce junto a ibuprofeno, aspirina o anticoagulantes."
+   ],
+   "casa": [
+    "Bolsa de agua caliente",
+    "Crema de capsaicina",
+    "Ibuprofeno"
+   ],
+   "guias": [],
+   "fuentes": [
+    [
+     "Guía del NHS: dolor de espalda",
+     "https://www.nhs.uk/conditions/back-pain/"
+    ],
+    [
+     "Cochrane 2014: plantas para el dolor lumbar",
+     "https://doi.org/10.1002/14651858.CD004504.pub4"
+    ],
+    [
+     "Arzneimittelforschung 2001: parche de pimiento en el dolor de espalda crónico",
+     "https://doi.org/10.1055/s-0031-1300134"
+    ],
+    [
+     "Cochrane 2021: ejercicio en el dolor lumbar crónico",
+     "https://doi.org/10.1002/14651858.CD009790.pub2"
+    ],
+    [
+     "Cochrane 2006: calor o frío en el dolor lumbar",
+     "https://doi.org/10.1002/14651858.CD004750.pub2"
+    ]
+   ]
+  },
+  {
+   "id": "articulaciones",
+   "grupo": "dolor",
+   "nombre": "Dolor de articulaciones",
+   "palabras": [
+    "articulaciones",
+    "artrosis",
+    "rodilla",
+    "reuma",
+    "dolor de huesos",
+    "artritis",
+    "cadera",
+    "gota"
+   ],
+   "que": "Lo más común es la artrosis: el cartílago se gasta. Duele al usarla y mejora con el descanso.",
+   "reconocer": [
+    "Duele al moverla y cruje.",
+    "Rigidez por la mañana de menos de media hora.",
+    "Rodillas, caderas y manos, sobre todo desde los 45 años."
+   ],
+   "dura": "Va y viene.",
+   "distinguir": [
+    [
+     "Dedo gordo del pie rojo y dolor atroz de la noche a la mañana",
+     "gota"
+    ],
+    [
+     "Varias, hinchadas, y rigidez de más de media hora al despertar",
+     "artritis: médico"
+    ],
+    [
+     "Una sola, roja, caliente y con fiebre",
+     "infección: urgencias"
+    ],
+    [
+     "Tras una picadura de garrapata",
+     "posible Lyme: médico"
+    ]
+   ],
+   "llama": [
+    "No puedes apoyar tras una caída, o la articulación está fuera de sitio."
+   ],
+   "medico": [
+    "Caliente, roja o con fiebre: hoy.",
+    "No mejora en 2 semanas.",
+    "Rigidez de más de media hora por las mañanas.",
+    "No te deja dormir."
+   ],
+   "hacer": [
+    "Fortalece: sentarte y levantarte de una silla 10 veces, 3 series al día. En los estudios, el ejercicio quita dolor durante meses.",
+    "Camina en llano, nada o pedalea.",
+    "Si te sobra peso, bajar un poco quita mucha carga a la rodilla.",
+    "Calor antes de moverte; frío después si se hincha.",
+    "Bastón en la mano contraria a la rodilla mala.",
+    "Gel antiinflamatorio en rodillas y manos, según el prospecto."
+   ],
+   "plantas": [
+    [
+     "harpagofito_articulaciones"
+    ],
+    [
+     "ortiga_articulaciones",
+     "Muy común en Bélgica."
+    ],
+    [
+     "casis_articulaciones",
+     "Fácil en jardín."
+    ],
+    [
+     "fresno_articulaciones"
+    ],
+    [
+     "sauce_tradicional",
+     "Solo adultos."
+    ],
+    [
+     "ulmaria",
+     "Solo adultos."
+    ],
+    [
+     "romero_bano",
+     "Baño caliente."
+    ],
+    [
+     "arnica_golpes",
+     "En manos, parecida al gel de ibuprofeno en un ensayo."
+    ]
+   ],
+   "limite": "La cúrcuma está muy de moda, pero Cochrane concluyó en 2026 que mejora poco o nada el dolor de rodilla frente al placebo.",
+   "evitar": [
+    "Dejar de moverla.",
+    "Sauce o ulmaria con anticoagulantes o si no toleras la aspirina."
+   ],
+   "casa": [
+    "Gel antiinflamatorio",
+    "Hoja de ortiga seca",
+    "Bastón"
+   ],
+   "guias": [
+    "salud_garrapata"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: dolor de articulaciones",
+     "https://www.nhs.uk/conditions/joint-pain/"
+    ],
+    [
+     "Guía del NHS: artrosis",
+     "https://www.nhs.uk/conditions/osteoarthritis/"
+    ],
+    [
+     "Guía del NHS: gota",
+     "https://www.nhs.uk/conditions/gout/"
+    ],
+    [
+     "Br J Sports Med 2015: ejercicio en la artrosis de rodilla",
+     "https://doi.org/10.1136/bjsports-2015-095424"
+    ],
+    [
+     "Cochrane 2026: cúrcuma en la artrosis",
+     "https://doi.org/10.1002/14651858.CD014683.pub2"
+    ],
+    [
+     "Cochrane 2013: plantas en la piel para la artrosis",
+     "https://doi.org/10.1002/14651858.CD010538"
+    ],
+    [
+     "Cochrane 2014: plantas para el dolor lumbar",
+     "https://doi.org/10.1002/14651858.CD004504.pub4"
+    ]
+   ]
+  },
+  {
+   "id": "golpes",
+   "grupo": "dolor",
+   "nombre": "Golpes, moratones y torceduras",
+   "palabras": [
+    "golpe",
+    "moraton",
+    "moratones",
+    "cardenal",
+    "esguince",
+    "torcedura",
+    "torcido",
+    "tobillo",
+    "contusion",
+    "chichon",
+    "me he dado un golpe",
+    "golpearse"
+   ],
+   "que": "Vasos rotos bajo la piel o un ligamento estirado. Se cura solo; se trata de no perder movilidad.",
+   "reconocer": [
+    "Dolor, hinchazón y morado.",
+    "Duele al mover, pero puedes dar unos pasos.",
+    "El morado baja y cambia de color en 2 semanas."
+   ],
+   "dura": "2 semanas. Un esguince fuerte, meses.",
+   "distinguir": [
+    [
+     "No puedes dar 4 pasos, duele al tocar el hueso o está deformado",
+     "posible fractura: inmoviliza"
+    ],
+    [
+     "Pie frío, pálido o dormido",
+     "urgencias"
+    ],
+    [
+     "Moratones sin golpes",
+     "médico"
+    ]
+   ],
+   "llama": [
+    "Hueso a la vista, deformidad grande o la mano o el pie sin sensibilidad.",
+    "Golpe fuerte en cabeza, cuello, tripa o espalda."
+   ],
+   "medico": [
+    "No puedes apoyar.",
+    "Dolor sobre el hueso.",
+    "Hinchazón que sigue creciendo o dolor que empeora.",
+    "No mejora en 1 semana."
+   ],
+   "hacer": [
+    "Quita anillos y calzado apretado antes de que se hinche.",
+    "Frío envuelto en un paño, 20 minutos cada 2 o 3 horas, los 2 o 3 primeros días.",
+    "Venda firme, pero que no duerma los dedos. Quítala para dormir.",
+    "Pierna o brazo en alto.",
+    "Muévelo pronto y poco a poco, en cuanto el dolor te deje: cura antes que en reposo total.",
+    "Nada de calor, alcohol ni masaje los 2 primeros días.",
+    "Los antiinflamatorios en gel funcionan igual o mejor que los de pastilla en golpes pequeños."
+   ],
+   "plantas": [
+    [
+     "consuelda_golpes",
+     "La mejor probada en esguinces: igual que el gel de diclofenaco. Solo pomada de farmacia."
+    ],
+    [
+     "arnica_golpes",
+     "Muy usada en moratones, con pocas pruebas."
+    ],
+    [
+     "romero_bano",
+     "Baño caliente, pasados los primeros días."
+    ]
+   ],
+   "limite": "Ninguna pomada arregla un hueso roto ni un ligamento partido.",
+   "evitar": [
+    "Consuelda y árnica en heridas o por boca.",
+    "Hielo directo sobre la piel."
+   ],
+   "casa": [
+    "Venda elástica",
+    "Pomada de consuelda o de diclofenaco",
+    "Bolsa de frío"
+   ],
+   "guias": [
+    "salud_esguince",
+    "salud_fractura"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: esguinces",
+     "https://www.nhs.uk/conditions/sprains-and-strains/"
+    ],
+    [
+     "Phytomedicine 2004: consuelda en el esguince de tobillo",
+     "https://doi.org/10.1016/j.phymed.2004.02.001"
+    ],
+    [
+     "Phytomedicine 2005: consuelda frente a diclofenaco en el esguince",
+     "https://doi.org/10.1016/j.phymed.2005.06.001"
+    ],
+    [
+     "Br J Sports Med 2017: esguince de tobillo, revisión de revisiones",
+     "https://doi.org/10.1136/bjsports-2016-096178"
+    ],
+    [
+     "Cochrane 2017: analgésicos en la piel, resumen de revisiones",
+     "https://doi.org/10.1002/14651858.CD008609.pub2"
+    ],
+    [
+     "Cochrane 2013: plantas en la piel para la artrosis",
+     "https://doi.org/10.1002/14651858.CD010538"
+    ]
+   ]
+  },
+  {
+   "id": "muelas",
+   "grupo": "dolor",
+   "nombre": "Dolor de muelas y llagas en la boca",
+   "palabras": [
+    "muela",
+    "muelas",
+    "dolor de muelas",
+    "diente",
+    "caries",
+    "flemon",
+    "encias",
+    "gingivitis",
+    "llaga",
+    "llagas",
+    "aftas",
+    "boca"
+   ],
+   "que": "La muela duele por una caries que llega al nervio o por un absceso. Las llagas (aftas) son heriditas que se curan solas.",
+   "reconocer": [
+    "Caries: duele con frío, calor o dulce.",
+    "Absceso: late, duele al morder, encía o cara hinchada, mal sabor.",
+    "Afta: punto blanco con borde rojo que escuece.",
+    "Gingivitis: encía roja que sangra al cepillarte."
+   ],
+   "dura": "La muela no se cura sola. Las aftas, 1 o 2 semanas.",
+   "contagio": "No.",
+   "distinguir": [
+    [
+     "Ampollitas en el labio que pican antes de salir",
+     "herpes"
+    ],
+    [
+     "Placas blancas que se quitan al raspar",
+     "hongos (candidas)"
+    ],
+    [
+     "Dolor de los dientes de arriba con mocos",
+     "sinusitis"
+    ]
+   ],
+   "llama": [
+    "Hinchazón en cuello o bajo el ojo, no puedes abrir la boca, tragar o respirar bien."
+   ],
+   "medico": [
+    "Dolor de más de 2 días, cara hinchada o fiebre: dentista urgente.",
+    "Llaga de más de 3 semanas, que sangra o muy grande."
+   ],
+   "hacer": [
+    "Enjuague con media cucharadita de sal en un vaso de agua templada, varias veces al día. Escúpelo. Los niños no.",
+    "Quita restos de comida con seda dental.",
+    "Ibuprofeno o paracetamol, según el prospecto. Aspirina sobre la encía, nunca: la quema.",
+    "Clavo en la caries mientras llega el dentista.",
+    "Frío por fuera, en la mejilla.",
+    "Llagas: un poco de miel encima, varias veces al día. En un ensayo curó antes que una crema con corticoide. No en menores de 1 año.",
+    "Cepíllate 2 veces al día con flúor, aunque sangre: es lo que cura la gingivitis."
+   ],
+   "plantas": [
+    [
+     "clavo_muelas",
+     "Lo clásico para la caries. Solo adultos y sin tragar."
+    ],
+    [
+     "salvia_garganta",
+     "Enjuague para encías."
+    ],
+    [
+     "manzanilla_piel_boca",
+     "Enjuague para llagas."
+    ],
+    [
+     "mirra_boca",
+     "Llagas y encías."
+    ],
+    [
+     "calendula_boca",
+     "Enjuague."
+    ],
+    [
+     "rosa_boca",
+     "Enjuague suave."
+    ],
+    [
+     "hamamelis_boca",
+     "Enjuague."
+    ],
+    [
+     "arandano_azul_diarrea",
+     "Hervido, en enjuague."
+    ]
+   ],
+   "limite": "Un absceso no se cura con plantas: hay que abrirlo o quitar la muela, y a veces antibiótico. Sin eso, puede pasar a la sangre.",
+   "evitar": [
+    "Reventar el flemón.",
+    "Calor en la cara: extiende la infección.",
+    "Alcohol o aspirina en la encía."
+   ],
+   "casa": [
+    "Aceite de clavo",
+    "Empaste provisional de farmacia",
+    "Ibuprofeno",
+    "Seda dental"
+   ],
+   "guias": [
+    "salud_muelas"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: dolor de muelas",
+     "https://www.nhs.uk/conditions/toothache/"
+    ],
+    [
+     "Guía del NHS: absceso dental",
+     "https://www.nhs.uk/conditions/dental-abscess/"
+    ],
+    [
+     "Guía del NHS: llagas en la boca",
+     "https://www.nhs.uk/conditions/mouth-ulcers/"
+    ],
+    [
+     "Quintessence Int 2014: miel en las llagas de la boca",
+     "https://doi.org/10.3290/j.qi.a32241"
+    ]
+   ]
+  },
+  {
+   "id": "oido",
+   "grupo": "dolor",
+   "nombre": "Dolor de oído",
+   "palabras": [
+    "oido",
+    "oidos",
+    "otitis",
+    "oreja"
+   ],
+   "que": "En niños, casi siempre otitis media tras un resfriado. En adultos, el canal irritado por agua, bastoncillos o cera.",
+   "reconocer": [
+    "Dolor dentro, peor tumbado.",
+    "Bebé que se toca la oreja, llora y no come.",
+    "Duele al tirar de la oreja: es el canal (otitis externa).",
+    "Oye peor."
+   ],
+   "dura": "3 días casi siempre; hasta 1 semana.",
+   "contagio": "El resfriado que la causa, sí.",
+   "distinguir": [
+    [
+     "Dolor al masticar o muela mala",
+     "mandíbula o diente"
+    ],
+    [
+     "Tapón sin dolor",
+     "cera"
+    ]
+   ],
+   "llama": [
+    "Bulto rojo y doloroso detrás de la oreja, o la oreja empujada hacia delante.",
+    "Cara torcida, vértigo fuerte, cuello rígido o mucho sueño."
+   ],
+   "medico": [
+    "Más de 3 días, o fiebre alta.",
+    "Sale líquido o pus.",
+    "Menor de 2 años con los dos oídos, o bebé de menos de 6 meses.",
+    "Pérdida de oído de golpe: hoy.",
+    "Algo metido dentro."
+   ],
+   "hacer": [
+    "Paracetamol o ibuprofeno a su dosis: es lo que quita el dolor.",
+    "Paño templado sobre la oreja, 15 minutos.",
+    "Duerme con la cabeza alta y el oído malo arriba.",
+    "Que no entre agua.",
+    "En la mayoría de los niños se puede esperar 2 o 3 días sin antibiótico, vigilando.",
+    "Lava la nariz con agua salada si hay mocos."
+   ],
+   "plantas": [
+    [
+     "manzanilla_digestivo",
+     "Bebida templada para calmar. Nunca dentro del oído."
+    ],
+    [
+     "tila_resfriado",
+     "Si hay resfriado, desde 4 años."
+    ]
+   ],
+   "limite": "Hay gotas de aceite con gordolobo, ajo y caléndula que en dos ensayos aliviaron el dolor, pero son productos estériles. Hechas en casa pueden infectar, y con el tímpano roto son peligrosas. No eches nada en el oído.",
+   "evitar": [
+    "Aceite, ajo, alcohol o leche dentro del oído.",
+    "Bastoncillos y velas de oído.",
+    "Aspirina en menores de 16 años."
+   ],
+   "casa": [
+    "Paracetamol e ibuprofeno infantiles",
+    "Sal para lavar la nariz"
+   ],
+   "guias": [
+    "salud_fiebre_nino"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: dolor de oído",
+     "https://www.nhs.uk/conditions/earache/"
+    ],
+    [
+     "Guía del NHS: infecciones de oído",
+     "https://www.nhs.uk/conditions/ear-infections/"
+    ],
+    [
+     "Cochrane 2023: antibióticos para la otitis media en niños",
+     "https://doi.org/10.1002/14651858.CD000219.pub5"
+    ],
+    [
+     "Cochrane 2006: gotas para el dolor de oído",
+     "https://doi.org/10.1002/14651858.CD005657.pub2"
+    ]
+   ]
+  },
+  {
+   "id": "herida",
+   "grupo": "piel",
+   "nombre": "Heridas y cortes",
+   "palabras": [
+    "herida",
+    "heridas",
+    "corte",
+    "cortado",
+    "rasguno",
+    "raspon",
+    "arañazo",
+    "aranazo"
+   ],
+   "que": "Lo que la cura es limpiarla bien y taparla. Las plantas ayudan después, en heridas pequeñas.",
+   "reconocer": [
+    "Pequeña y superficial: la tratas tú.",
+    "Profunda, abierta, de mordisco o muy sucia: necesita médico."
+   ],
+   "dura": "1 a 2 semanas.",
+   "distinguir": [
+    [
+     "Sangra a chorro o no para en 10 minutos de apretar",
+     "hemorragia: 112"
+    ],
+    [
+     "Rojez que crece, calor o pus",
+     "infección"
+    ]
+   ],
+   "llama": [
+    "Sangre a chorro o que no para tras 10 minutos apretando.",
+    "Dedo o parte cortada.",
+    "Herida en pecho, tripa o cuello."
+   ],
+   "medico": [
+    "Bordes que no se juntan, o se ve grasa o hueso: hoy, antes de 6 horas si puedes.",
+    "Mordedura de animal o persona.",
+    "Algo dentro que no sale.",
+    "No mueves o no sientes los dedos.",
+    "Herida sucia y más de 10 años sin la vacuna del tétanos."
+   ],
+   "hacer": [
+    "Lávate las manos.",
+    "Aprieta con tela limpia hasta que pare.",
+    "Lava con agua potable a chorro, 5 minutos o más. Agua del grifo o hervida y fría sirven igual que el suero.",
+    "Jabón alrededor, no dentro. Nada de alcohol ni agua oxigenada en la carne.",
+    "Quita la suciedad con pinzas hervidas 10 minutos.",
+    "Fina capa de vaselina o miel y apósito limpio. Húmeda y tapada cura antes que al aire.",
+    "Cambia el apósito cada día o cuando se moje. Mira si está más roja.",
+    "Marca el borde rojo con bolígrafo: si lo pasa, hay infección."
+   ],
+   "plantas": [
+    [
+     "miel_herida_infectada",
+     "La mejor ayuda después de lavar. Mejor si es estéril."
+    ],
+    [
+     "calendula_piel",
+     "Paños en heridas pequeñas."
+    ],
+    [
+     "manzanilla_piel_boca",
+     "Paños."
+    ],
+    [
+     "milenrama_heridas",
+     "Paños."
+    ],
+    [
+     "cola_caballo_heridas",
+     "Lavados."
+    ],
+    [
+     "agrimonia_piel",
+     "Paños."
+    ],
+    [
+     "arbol_te_piel",
+     "Una gota en cortes muy pequeños."
+    ]
+   ],
+   "limite": "Ninguna planta evita el tétanos: solo la vacuna. Póntela al día ahora.",
+   "evitar": [
+    "Poner hojas o tierra sobre la herida: llevan tétanos.",
+    "Coser o cerrar una herida sucia.",
+    "Ajo crudo: quema la piel."
+   ],
+   "casa": [
+    "Gasas y vendas",
+    "Suero o agua hervida",
+    "Miel",
+    "Pinzas",
+    "Vacuna del tétanos al día"
+   ],
+   "guias": [
+    "salud_herida",
+    "salud_hemorragia",
+    "salud_infeccion"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: cortes y rasguños",
+     "https://www.nhs.uk/conditions/cuts-and-grazes/"
+    ],
+    [
+     "Guía del NHS: tétanos",
+     "https://www.nhs.uk/conditions/tetanus/"
+    ],
+    [
+     "Cochrane 2022: agua para limpiar heridas",
+     "https://doi.org/10.1002/14651858.CD003861.pub4"
+    ],
+    [
+     "Cochrane 2015: miel en heridas y quemaduras",
+     "https://doi.org/10.1002/14651858.CD005083.pub4"
+    ],
+    [
+     "Wound Repair Regen 2019: caléndula en heridas",
+     "https://doi.org/10.1111/wrr.12737"
+    ]
+   ]
+  },
+  {
+   "id": "piel_infectada",
+   "grupo": "piel",
+   "nombre": "Herida infectada y forúnculos",
+   "palabras": [
+    "herida infectada",
+    "infectada",
+    "pus",
+    "furunculo",
+    "forunculo",
+    "forunculos",
+    "absceso",
+    "grano",
+    "celulitis",
+    "infeccion de la piel"
+   ],
+   "que": "Bacterias en la piel. Un forúnculo pequeño suele abrirse y curarse solo. Si se extiende, necesita antibiótico: es de las cosas que más mataban antes de tenerlo.",
+   "reconocer": [
+    "Rojo, caliente, hinchado y cada vez duele más.",
+    "Pus o mal olor.",
+    "Forúnculo: bulto duro que en unos días saca una punta blanca."
+   ],
+   "dura": "Forúnculo: 1 a 3 semanas.",
+   "contagio": "Sí: el pus contagia. Toalla propia.",
+   "distinguir": [
+    [
+     "Rojez que se extiende rápido y piel tirante",
+     "celulitis: antibiótico hoy"
+    ],
+    [
+     "Dolor brutal, mucho más de lo que parece, piel morada",
+     "infección profunda: 112"
+    ],
+    [
+     "Costras amarillas en la cara de un niño",
+     "impétigo: médico"
+    ]
+   ],
+   "llama": [
+    "Fiebre con tiritona, confusión, respiración rápida o piel fría y con manchas: sepsis.",
+    "Rojez que avanza en horas, piel morada o negra, dolor insoportable.",
+    "Rojez alrededor de un ojo.",
+    "Mandíbula rígida o espasmos: tétanos."
+   ],
+   "medico": [
+    "La rojez pasa la marca del bolígrafo.",
+    "Raya roja que sube por el brazo o la pierna.",
+    "Fiebre.",
+    "Diabetes o defensas bajas.",
+    "Forúnculo en la cara, la espalda o más grande que una moneda de 2 euros."
+   ],
+   "hacer": [
+    "Marca el borde de la rojez con bolígrafo y apunta la hora.",
+    "Paños calientes 10 minutos, 4 veces al día: ayudan a que se abra solo.",
+    "Cuando se abra, lava con agua y jabón y tapa. Cambia el apósito cada día.",
+    "Pierna o brazo en alto.",
+    "Lava a 60 °C toallas y sábanas.",
+    "Mira la temperatura y la marca dos veces al día. Si empeora, ve a por antibiótico sin esperar."
+   ],
+   "plantas": [
+    [
+     "miel_herida_infectada",
+     "Miel estéril en la herida, además del antibiótico si hace falta."
+    ],
+    [
+     "arbol_te_piel",
+     "En forúnculos pequeños, con bastoncillo."
+    ],
+    [
+     "mirra_boca",
+     "Tintura en forúnculos pequeños."
+    ],
+    [
+     "manzanilla_piel_boca",
+     "Paños en forúnculos pequeños."
+    ]
+   ],
+   "limite": "Si se extiende o hay fiebre, ninguna planta la para. Aquí el tiempo cuenta.",
+   "evitar": [
+    "Apretar o pinchar el forúnculo, sobre todo en la cara.",
+    "Pomadas de antibiótico guardadas de otra vez."
+   ],
+   "casa": [
+    "Bolígrafo",
+    "Termómetro",
+    "Gasas",
+    "Miel estéril de farmacia"
+   ],
+   "guias": [
+    "salud_infeccion"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: celulitis",
+     "https://www.nhs.uk/conditions/cellulitis/"
+    ],
+    [
+     "Guía del NHS: sepsis",
+     "https://www.nhs.uk/conditions/sepsis/"
+    ],
+    [
+     "Guía del NHS: tétanos",
+     "https://www.nhs.uk/conditions/tetanus/"
+    ],
+    [
+     "Cochrane 2015: miel en heridas y quemaduras",
+     "https://doi.org/10.1002/14651858.CD005083.pub4"
+    ]
+   ]
+  },
+  {
+   "id": "quemadura",
+   "grupo": "piel",
+   "nombre": "Quemaduras",
+   "palabras": [
+    "quemadura",
+    "quemaduras",
+    "quemado",
+    "quemada",
+    "escaldadura",
+    "quemadura de sol",
+    "sol"
+   ],
+   "que": "Lo que más importa pasa en los primeros minutos: agua fresca, mucha y pronto.",
+   "reconocer": [
+    "Primer grado: roja y duele, sin ampolla. Como la del sol.",
+    "Segundo grado: ampollas, muy dolorosa.",
+    "Tercer grado: blanca, marrón o negra, seca, y a veces no duele. Es grave."
+   ],
+   "dura": "Pequeña: unas 2 semanas.",
+   "distinguir": [
+    [
+     "No duele y está blanca o negra",
+     "profunda: 112"
+    ],
+    [
+     "Por un cable o un rayo",
+     "por dentro puede ser peor: 112"
+    ]
+   ],
+   "llama": [
+    "Más grande que la palma de su mano, o profunda.",
+    "Cara, manos, pies, genitales o alrededor de un brazo o una pierna.",
+    "Eléctrica, química o con humo respirado.",
+    "Bebé o persona mayor."
+   ],
+   "medico": [
+    "Ampollas grandes.",
+    "Más roja, con pus o fiebre a los días.",
+    "Sin vacuna del tétanos al día."
+   ],
+   "hacer": [
+    "Agua fresca del grifo, no helada, 20 minutos. Sirve hasta 3 horas después.",
+    "Quita anillos y ropa que no esté pegada.",
+    "Abriga el resto del cuerpo.",
+    "Tapa con film transparente a lo largo, sin dar la vuelta, o con tela limpia.",
+    "Calmante, según el prospecto.",
+    "Después del agua, si es pequeña: aloe o miel y apósito que no se pegue. Cambia cada 1 o 2 días.",
+    "No revientes las ampollas.",
+    "Del sol: ducha fresca, bebe mucho, aloe y sombra varios días."
+   ],
+   "plantas": [
+    [
+     "miel_quemaduras",
+     "La mejor probada: cierra unos 4 o 5 días antes que los apósitos normales."
+    ],
+    [
+     "aloe_quemaduras",
+     "Gel limpio de la hoja, después del agua."
+    ],
+    [
+     "calendula_piel",
+     "Quemadura de sol."
+    ],
+    [
+     "manzanilla_piel_boca",
+     "Quemadura de sol."
+    ],
+    [
+     "avena_piel",
+     "Baño, en quemadura de sol."
+    ]
+   ],
+   "limite": "Miel y aloe, solo en quemaduras pequeñas y después de enfriar. Nunca antes.",
+   "evitar": [
+    "Hielo, mantequilla, aceite, pasta de dientes o clara de huevo.",
+    "Algodón: se pega."
+   ],
+   "casa": [
+    "Film transparente",
+    "Apósitos que no se pegan",
+    "Maceta de aloe",
+    "Miel"
+   ],
+   "guias": [
+    "salud_quemadura"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: quemaduras",
+     "https://www.nhs.uk/conditions/burns-and-scalds/"
+    ],
+    [
+     "Cochrane 2015: miel en heridas y quemaduras",
+     "https://doi.org/10.1002/14651858.CD005083.pub4"
+    ],
+    [
+     "J Burn Care Res 2024: aloe vera en quemaduras",
+     "https://doi.org/10.1093/jbcr/irae061"
+    ],
+    [
+     "Adv Skin Wound Care 2022: aloe vera en quemaduras de segundo grado",
+     "https://doi.org/10.1097/01.ASW.0000875056.29059.78"
+    ]
+   ]
+  },
+  {
+   "id": "picor",
+   "grupo": "piel",
+   "nombre": "Picor, eccema y picaduras",
+   "palabras": [
+    "picor",
+    "pica",
+    "eccema",
+    "dermatitis",
+    "urticaria",
+    "picadura",
+    "picaduras",
+    "mosquito",
+    "sarpullido",
+    "ronchas",
+    "piel seca",
+    "ortiga"
+   ],
+   "que": "Piel seca, eccema, alergia o un bicho. Rascarse lo empeora y puede infectarlo.",
+   "reconocer": [
+    "Eccema: zonas secas, rojas, en pliegues de codos y rodillas. Va y viene.",
+    "Contacto: justo donde tocó algo (níquel, planta, jabón).",
+    "Urticaria: ronchas que cambian de sitio en horas.",
+    "Picadura: bulto con un punto en el centro."
+   ],
+   "dura": "Una picadura, unos días. El eccema, por brotes.",
+   "contagio": "El eccema y las picaduras, no.",
+   "distinguir": [
+    [
+     "Pica mucho de noche y a varios en casa, con surcos entre los dedos",
+     "sarna: necesita crema de farmacia para todos"
+    ],
+    [
+     "Anillo rojo que crece tras una garrapata",
+     "Lyme: antibiótico"
+    ],
+    [
+     "Anillo con borde escamoso",
+     "hongos"
+    ],
+    [
+     "Granitos con agua por todo el cuerpo y fiebre",
+     "varicela"
+    ]
+   ],
+   "llama": [
+    "Hinchazón de cara, lengua o garganta, falta de aire o mareo tras una picadura o comida: anafilaxia. Adrenalina si hay."
+   ],
+   "medico": [
+    "Pus, costras amarillas o piel caliente.",
+    "Picor por todo el cuerpo sin motivo durante más de 2 semanas.",
+    "No te deja dormir.",
+    "Picor fuerte en el embarazo: hoy."
+   ],
+   "hacer": [
+    "Frío: paño húmedo, 10 minutos.",
+    "Hidrata 2 veces al día con crema sin perfume o vaselina, sobre todo tras el baño.",
+    "Ducha corta y templada, con poco jabón.",
+    "Uñas cortas. Da palmadas en vez de rascar.",
+    "Algodón, no lana.",
+    "Picadura de abeja: saca el aguijón rascando con una uña o una tarjeta.",
+    "Crema de hidrocortisona de farmacia en brotes, según el prospecto. Antihistamínico para la urticaria."
+   ],
+   "plantas": [
+    [
+     "avena_piel",
+     "Baño. La mejor probada en eccema, en crema. A cualquier edad."
+    ],
+    [
+     "calendula_piel",
+     "Paños."
+    ],
+    [
+     "agrimonia_piel",
+     "Paños."
+    ],
+    [
+     "nogal_piel",
+     "Paños. Mancha."
+    ],
+    [
+     "manzanilla_piel_boca",
+     "Paños. No si te dan alergia las margaritas."
+    ],
+    [
+     "rosa_boca",
+     "Paños suaves."
+    ],
+    [
+     "arbol_te_piel",
+     "Una gota en picaduras."
+    ]
+   ],
+   "limite": "Las cremas de plantas también dan alergia. Prueba 2 días en el antebrazo antes.",
+   "evitar": [
+    "Aceites esenciales puros en eccema.",
+    "Vinagre, limón o ajo.",
+    "Plantas al sol: ruda, perejil gigante o higuera queman la piel."
+   ],
+   "casa": [
+    "Crema sin perfume o vaselina",
+    "Copos de avena",
+    "Antihistamínico",
+    "Hidrocortisona al 1 %"
+   ],
+   "guias": [
+    "salud_picadura",
+    "salud_garrapata"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: picor",
+     "https://www.nhs.uk/conditions/itchy-skin/"
+    ],
+    [
+     "Guía del NHS: eccema",
+     "https://www.nhs.uk/conditions/atopic-eczema/"
+    ],
+    [
+     "Guía del NHS: picaduras",
+     "https://www.nhs.uk/conditions/insect-bites-and-stings/"
+    ],
+    [
+     "Guía del NHS: dermatitis de contacto",
+     "https://www.nhs.uk/conditions/contact-dermatitis/"
+    ],
+    [
+     "Guía del NHS: sarna",
+     "https://www.nhs.uk/conditions/scabies/"
+    ],
+    [
+     "J Dermatolog Treat 2023: crema con avena en el eccema infantil",
+     "https://doi.org/10.1080/09546634.2023.2241587"
+    ],
+    [
+     "Br J Dermatol 2017: plantas en la piel para el eccema",
+     "https://doi.org/10.1111/bjd.14840"
+    ]
+   ]
+  },
+  {
+   "id": "hongos",
+   "grupo": "piel",
+   "nombre": "Hongos en la piel y pie de atleta",
+   "palabras": [
+    "hongos",
+    "hongo",
+    "pie de atleta",
+    "tina",
+    "pies"
+   ],
+   "que": "Un hongo que crece donde hay humedad: entre los dedos, ingles, pliegues. Muy fácil de coger en duchas y refugios compartidos.",
+   "reconocer": [
+    "Entre los dedos: piel blanca, húmeda, que pica y se agrieta.",
+    "En el cuerpo: anillo rojo con borde escamoso, claro en el centro.",
+    "Uñas gruesas y amarillas."
+   ],
+   "dura": "2 a 4 semanas con crema.",
+   "contagio": "Sí. Toalla y calzado propios.",
+   "distinguir": [
+    [
+     "Pies entumecidos, blancos y fríos tras días mojados",
+     "pie de trinchera"
+    ],
+    [
+     "Piel seca en pliegues desde niño",
+     "eccema"
+    ],
+    [
+     "Pie rojo, hinchado y caliente",
+     "infección: médico hoy"
+    ]
+   ],
+   "llama": [],
+   "medico": [
+    "Diabetes o mala circulación: desde el principio.",
+    "Pie hinchado, rojo o con pus.",
+    "Cuero cabelludo o uñas: hacen falta pastillas.",
+    "No mejora en 4 semanas."
+   ],
+   "hacer": [
+    "Lava y seca bien entre los dedos, cada día. Es media cura.",
+    "Crema antifúngica de farmacia (terbinafina o clotrimazol), según el prospecto. Es lo que mejor funciona: sigue hasta 1 o 2 semanas después de verlo curado.",
+    "Calcetines limpios de algodón o lana cada día. Lava a 60 °C.",
+    "Alterna calzado: 2 o 3 días para que se seque.",
+    "Chanclas en duchas compartidas.",
+    "Al vestirte, calcetines antes que calzoncillos: así no pasa a la ingle."
+   ],
+   "plantas": [
+    [
+     "arbol_te_hongos",
+     "Al 25-50 % curó 2 de cada 3; al 10 % solo alivia."
+    ],
+    [
+     "nogal_piel",
+     "Paños si sudan mucho los pies."
+    ]
+   ],
+   "limite": "Un extracto del ajo (ajoeno) curó el pie de atleta en un ensayo pequeño, pero en laboratorio. El ajo crudo en la piel quema.",
+   "evitar": [
+    "Crema con corticoide sola: alimenta al hongo.",
+    "Botas mojadas todo el día."
+   ],
+   "casa": [
+    "Crema de terbinafina o clotrimazol",
+    "Calcetines de repuesto",
+    "Aceite de árbol del té"
+   ],
+   "guias": [
+    "salud_pies",
+    "higiene_cuerpo"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: pie de atleta",
+     "https://www.nhs.uk/conditions/athletes-foot/"
+    ],
+    [
+     "Guía del NHS: tiña",
+     "https://www.nhs.uk/conditions/ringworm/"
+    ],
+    [
+     "Guía del NHS: hongos en las uñas",
+     "https://www.nhs.uk/conditions/fungal-nail-infection/"
+    ],
+    [
+     "Cochrane 2007: cremas para los hongos del pie",
+     "https://doi.org/10.1002/14651858.CD001434.pub2"
+    ],
+    [
+     "Australas J Dermatol 2002: árbol del té al 25 y 50 % en el pie de atleta",
+     "https://doi.org/10.1046/j.1440-0960.2002.00590.x"
+    ],
+    [
+     "Australas J Dermatol 1992: árbol del té al 10 % en el pie de atleta",
+     "https://doi.org/10.1111/j.1440-0960.1992.tb00103.x"
+    ],
+    [
+     "J Am Acad Dermatol 2000: ajoeno (del ajo) en el pie de atleta",
+     "https://doi.org/10.1067/mjd.2000.107243"
+    ]
+   ]
+  },
+  {
+   "id": "orina",
+   "grupo": "cuerpo",
+   "nombre": "Infección de orina",
+   "palabras": [
+    "infeccion de orina",
+    "cistitis",
+    "escuece al orinar",
+    "escozor al orinar",
+    "arde al orinar",
+    "orina",
+    "orinar"
+   ],
+   "que": "Bacterias en la vejiga. Muy común en mujeres. Alguna se cura sola, pero si sube al riñón es grave.",
+   "reconocer": [
+    "Escuece al orinar.",
+    "Ganas a cada rato y sale poco.",
+    "Orina turbia, a veces con algo de sangre. Molestia encima del pubis."
+   ],
+   "dura": "Con antibiótico, 2 o 3 días. Sin él, una semana, si no se complica.",
+   "contagio": "No.",
+   "distinguir": [
+    [
+     "Fiebre, tiritona, vómitos o dolor en la espalda, bajo las costillas",
+     "infección del riñón: antibiótico hoy"
+    ],
+    [
+     "Flujo distinto o picor fuera",
+     "infección vaginal o de transmisión sexual"
+    ],
+    [
+     "Dolor en oleadas del costado a la ingle",
+     "piedra en el riñón"
+    ]
+   ],
+   "llama": [
+    "Confusión, mucho sueño, respiración rápida o piel fría y con manchas: puede ser sepsis."
+   ],
+   "medico": [
+    "Fiebre, tiritona o dolor en la espalda: el mismo día.",
+    "Embarazo, hombre, niño, 65 años o más, o diabetes: el primer día, sin probar plantas antes.",
+    "No mejora en 48 horas.",
+    "Sangre en la orina.",
+    "Se repite 2 veces en 6 meses."
+   ],
+   "hacer": [
+    "Bebe agua a menudo hasta que la orina salga clara.",
+    "Orina cada 2 o 3 horas y vacía del todo.",
+    "Ibuprofeno o paracetamol para el escozor, según el prospecto. En un ensayo, el consejo de tomar ibuprofeno bajó el uso de antibióticos.",
+    "Calor suave en la parte baja de la tripa.",
+    "Mira la temperatura dos veces al día: si sube de 38 °C, busca antibiótico.",
+    "Para que no vuelva: en mujeres que bebían poco, 1,5 litros más de agua al día redujo las recaídas a la mitad."
+   ],
+   "plantas": [
+    [
+     "arandano_itu",
+     "Sirve para que no vuelva. No cura la que ya tienes."
+    ],
+    [
+     "gayuba",
+     "La más usada para tratarla. Pero en un ensayo hubo más dolor y más infecciones de riñón que con antibiótico: vigila la fiebre."
+    ],
+    [
+     "vara_oro_orina",
+     "Para orinar más."
+    ],
+    [
+     "abedul_orina",
+     "Para orinar más."
+    ],
+    [
+     "cola_caballo_orina",
+     "Para orinar más."
+    ],
+    [
+     "ortiga_articulaciones",
+     "También hace orinar más."
+    ]
+   ],
+   "limite": "Es la dolencia de esta lista donde más caro sale confiar solo en plantas. Con fiebre o dolor de espalda hace falta antibiótico.",
+   "evitar": [
+    "Aguantar las ganas.",
+    "Gayuba más de 1 semana, en el embarazo o en menores de 18 años.",
+    "Plantas para orinar si tienes el corazón o el riñón enfermos."
+   ],
+   "casa": [
+    "Ibuprofeno",
+    "Termómetro",
+    "Hoja de abedul seca"
+   ],
+   "guias": [
+    "agua_potabilizar"
+   ],
+   "fuentes": [
+    [
+     "Guía del NHS: infección de orina",
+     "https://www.nhs.uk/conditions/urinary-tract-infections-utis/"
+    ],
+    [
+     "Guía del NHS: infección de riñón",
+     "https://www.nhs.uk/conditions/kidney-infection/"
+    ],
+    [
+     "Guía del NHS: sepsis",
+     "https://www.nhs.uk/conditions/sepsis/"
+    ],
+    [
+     "Cochrane 2023: arándano rojo para prevenir infecciones de orina",
+     "https://doi.org/10.1002/14651858.CD001321.pub7"
+    ],
+    [
+     "Cochrane 2023: arándano rojo para tratar infecciones de orina",
+     "https://doi.org/10.1002/14651858.CD001322.pub2"
+    ],
+    [
+     "Clin Microbiol Infect 2021: gayuba frente a antibiótico en la infección de orina",
+     "https://doi.org/10.1016/j.cmi.2021.05.032"
+    ],
+    [
+     "Clin Microbiol Infect 2019: gayuba e ibuprofeno en la infección de orina",
+     "https://doi.org/10.1016/j.cmi.2019.01.011"
+    ],
+    [
+     "JAMA Intern Med 2018: beber más agua para prevenir la cistitis",
+     "https://doi.org/10.1001/jamainternmed.2018.4204"
+    ]
+   ]
+  },
+  {
+   "id": "regla",
+   "grupo": "cuerpo",
+   "nombre": "Dolor de regla",
+   "palabras": [
+    "dolor de regla",
+    "regla",
+    "menstruacion",
+    "menstrual",
+    "dismenorrea",
+    "colicos menstruales"
+   ],
+   "que": "El útero se contrae para soltar su capa interna. Es normal que moleste; no es normal que te deje en la cama cada mes.",
+   "reconocer": [
+    "Retortijones abajo, que van a la espalda y los muslos.",
+    "Empieza el día antes o el primer día.",
+    "Puede venir con náuseas, diarrea o dolor de cabeza."
+   ],
+   "dura": "1 a 3 días.",
+   "distinguir": [
+    [
+     "Dolor muy fuerte con regla que faltaba o sangrado raro",
+     "posible embarazo fuera del útero: 112"
+    ],
+    [
+     "Dolor cada vez peor, también fuera de la regla o en las relaciones",
+     "posible endometriosis"
+    ],
+    [
+     "Fiebre y flujo con mal olor",
+     "infección: médico hoy"
+    ]
+   ],
+   "llama": [
+    "Dolor muy fuerte y de golpe, desmayo o posible embarazo.",
+    "Empapas una compresa cada hora."
+   ],
+   "medico": [
+    "El dolor no cede con medicinas o no te deja hacer vida normal.",
+    "Cada mes es peor.",
+    "Sangras entre reglas o después de las relaciones.",
+    "Regla de más de 7 días o con coágulos grandes."
+   ],
+   "hacer": [
+    "Calor en la tripa: bolsa de agua o manta. En los estudios alivia de verdad.",
+    "Muévete: caminar, estirar o nadar. El ejercicio habitual baja el dolor mes a mes.",
+    "Ibuprofeno al primer aviso, con comida y según el prospecto. Es lo que mejor funciona.",
+    "Masaje en círculos en la tripa y la parte baja de la espalda.",
+    "Apunta los días y el dolor: sirve para ver si cambia."
+   ],
+   "plantas": [
+    [
+     "jengibre_regla",
+     "La mejor estudiada junto al hinojo."
+    ],
+    [
+     "hinojo",
+     "En varios ensayos alivió parecido a los antiinflamatorios, con estudios flojos."
+    ],
+    [
+     "milenrama_digestivo",
+     "Uso tradicional para el dolor de regla."
+    ],
+    [
+     "manzanilla_digestivo",
+     "Suave."
+    ],
+    [
+     "valeriana",
+     "Si no te deja dormir."
+    ],
+    [
+     "bolsa_pastor_regla",
+     "Para regla abundante, si un médico ya ha descartado algo serio."
+    ]
+   ],
+   "limite": "Si hay endometriosis o miomas, las plantas no lo tratan.",
+   "evitar": [
+    "Tomar nada de esto si puedes estar embarazada."
+   ],
+   "casa": [
+    "Bolsa de agua caliente",
+    "Ibuprofeno",
+    "Jengibre en polvo e hinojo"
+   ],
+   "guias": [],
+   "fuentes": [
+    [
+     "Guía del NHS: dolor de regla",
+     "https://www.nhs.uk/conditions/period-pain/"
+    ],
+    [
+     "Sci Rep 2018: calor en el dolor de regla",
+     "https://doi.org/10.1038/s41598-018-34303-z"
+    ],
+    [
+     "BMJ Evid Based Med 2024: ejercicio, calor y otros en el dolor de regla",
+     "https://doi.org/10.1136/bmjebm-2023-112434"
+    ],
+    [
+     "Cochrane 2015: antiinflamatorios en el dolor de regla",
+     "https://doi.org/10.1002/14651858.CD001751.pub3"
+    ],
+    [
+     "J Integr Complement Med 2024: jengibre en el dolor de regla",
+     "https://doi.org/10.1089/jicm.2023.0799"
+    ],
+    [
+     "Nutrients 2020: hinojo en el dolor de regla",
+     "https://doi.org/10.3390/nu12113438"
+    ]
+   ]
+  },
+  {
+   "id": "dormir",
+   "grupo": "cuerpo",
+   "nombre": "Insomnio y nervios",
+   "palabras": [
+    "insomnio",
+    "dormir",
+    "no puedo dormir",
+    "nervios",
+    "ansiedad",
+    "estres",
+    "desvelo",
+    "agobio"
+   ],
+   "que": "Dormir mal unos días cuando algo te preocupa es normal. Se vuelve problema cuando le coges miedo a la cama.",
+   "reconocer": [
+    "Tardas más de media hora en dormirte, o te despiertas y no vuelves.",
+    "Cansado e irritable de día.",
+    "Nervios: pecho apretado, manos sudadas, cabeza que no para."
+   ],
+   "dura": "Días o semanas. Más de 3 meses es insomnio crónico.",
+   "distinguir": [
+    [
+     "Roncas fuerte y dejas de respirar",
+     "apnea: médico"
+    ],
+    [
+     "Piernas que no paran al acostarte",
+     "piernas inquietas"
+    ],
+    [
+     "Palpitaciones, adelgazar y calor",
+     "tiroides"
+    ]
+   ],
+   "llama": [
+    "Dolor en el pecho o falta de aire que no pasa.",
+    "Ideas de hacerte daño: 0800 32 123 en francés, 1813 en neerlandés, o 112."
+   ],
+   "medico": [
+    "Más de un mes, o no puedes con tu día.",
+    "Tristeza que no se va o ataques de pánico.",
+    "Llevas semanas con pastillas para dormir."
+   ],
+   "hacer": [
+    "Levántate siempre a la misma hora, hayas dormido lo que hayas dormido.",
+    "A la cama solo con sueño. Si en 20 minutos no te duermes, levántate y haz algo aburrido con poca luz.",
+    "Sin café, té ni alcohol desde 6 horas antes.",
+    "Sal a la luz por la mañana y muévete de día.",
+    "Una hora sin pantallas ni noticias antes de dormir.",
+    "Respira: 4 segundos dentro, 6 fuera, 5 minutos.",
+    "Apunta en un papel lo que te preocupa y qué harás mañana.",
+    "Cambiar estas costumbres (terapia de conducta) funciona mejor que cualquier pastilla en el insomnio largo."
+   ],
+   "plantas": [
+    [
+     "valeriana",
+     "La más usada. Las pruebas se contradicen: la guía americana no la recomienda para el insomnio crónico."
+    ],
+    [
+     "lupulo_dormir",
+     "Junto a la valeriana es como mejor sale. Belga de toda la vida."
+    ],
+    [
+     "pasiflora",
+     "Una taza por la noche mejoró algo el sueño en un ensayo."
+    ],
+    [
+     "melisa",
+     "Suave. Fácil en maceta."
+    ],
+    [
+     "manzanilla_digestivo",
+     "Suave: menos despertares en algunos ensayos."
+    ],
+    [
+     "lavanda",
+     "En infusión o en la almohada."
+    ],
+    [
+     "tila_nervios",
+     "Suave."
+    ],
+    [
+     "amapola_california_dormir"
+    ]
+   ],
+   "limite": "La hierba de San Juan (hipérico) anula muchas medicinas, entre ellas la píldora, anticoagulantes y antidepresivos: no la tomes sin médico.",
+   "evitar": [
+    "Mezclar varias de estas con alcohol o pastillas para dormir.",
+    "Conducir después.",
+    "Siestas largas."
+   ],
+   "casa": [
+    "Tapones y antifaz",
+    "Valeriana, lúpulo o melisa"
+   ],
+   "guias": [],
+   "fuentes": [
+    [
+     "Guía del NHS: insomnio",
+     "https://www.nhs.uk/conditions/insomnia/"
+    ],
+    [
+     "Guía del NHS: ansiedad",
+     "https://www.nhs.uk/conditions/generalised-anxiety-disorder/"
+    ],
+    [
+     "Ann Intern Med 2015: terapia de conducta en el insomnio crónico",
+     "https://doi.org/10.7326/M14-2841"
+    ],
+    [
+     "J Clin Sleep Med 2017: guía americana de medicinas para el insomnio",
+     "https://doi.org/10.5664/jcsm.6470"
+    ],
+    [
+     "J Evid Based Integr Med 2020: valeriana para dormir",
+     "https://doi.org/10.1177/2515690X20967323"
+    ],
+    [
+     "Phytother Res 2007: valeriana con lúpulo para dormir",
+     "https://doi.org/10.1002/ptr.2167"
+    ],
+    [
+     "Phytother Res 2011: infusión de pasiflora y sueño",
+     "https://doi.org/10.1002/ptr.3400"
+    ],
+    [
+     "Complement Ther Med 2024: manzanilla y sueño",
+     "https://doi.org/10.1016/j.ctim.2024.103071"
+    ]
+   ]
+  }
+ ]
+}
