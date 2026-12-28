@@ -1,0 +1,13 @@
+name: sonda-saber
+on: {push: {branches: [sonda-saber]}}
+permissions: {contents: write}
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -q poppler-utils >/dev/null; mkdir -p /tmp/o; python3 tool/sonda/s.py /tmp/o || true
+      - run: |
+          cd /tmp/o; git init -q -b saber-out; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" saber-out
