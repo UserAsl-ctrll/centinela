@@ -66,6 +66,7 @@ V3 = [
  ('cal-2', 'construir', 'Hacer cal, 2: cocer y sacar', 'Días de fuego, y sacar la cal viva para mortero.', 'La cal viva quema ojos y piel y hierve al mojarse. El humo del horno mata: monóxido.'),
  ('tablas-sierra', 'construir', 'De tronco a tabla sin motor', 'Escuadrar con hacha y serrar entre dos, uno arriba y otro abajo.', None),
  ('grass-nomadas', 'construir', 'Nómadas: 50.000 personas en marcha', 'Los bajtiari de Persia cruzan ríos helados y montañas con sus tiendas y rebaños. Muda, con rótulos en inglés.', 'Es de 1925 y cuenta a su manera. Se ven animales sufrir en los cruces.'),
+ ('nanuk', 'frio', 'Una familia inuit en el hielo', 'Un año de vida nómada en el Ártico: trineo, kayak, caza, ropa, pesca bajo el hielo e iglú. Muda, con rótulos en inglés.', 'Es de 1922, usa la palabra «esquimal» y parte estaba preparada para la cámara. Hay escenas de caza.'),
  ('inuit-iglu', 'frio', 'Un inuit construye su iglú', 'Nanook corta la nieve, cierra la cúpula y pone una ventana de hielo. Muda, con rótulos en inglés.', 'Es de 1922 y parte estaba preparada para la cámara. Deja siempre un agujero de ventilación.'),
  ('pan-arena', 'fuego', 'Pan de los nómadas sin horno', 'Bereberes del Sáhara cuecen pan entre piedras calientes y arena. Sin traducir.', None),
  ('carbon-1', 'fuego', 'Hacer carbón vegetal, 1: el montón', 'Apilar la leña de pie y taparla con hojas y tierra.', None),
