@@ -1,0 +1,28 @@
+from comun import D
+D('orina', 'cuerpo', 'Infección de orina', ['infeccion de orina', 'cistitis', 'escuece al orinar', 'escozor al orinar', 'arde al orinar', 'orina', 'orinar'],
+  que='Bacterias en la vejiga. Muy común en mujeres. Alguna se cura sola, pero si sube al riñón es grave.',
+  reconocer=['Escuece al orinar.', 'Ganas a cada rato y sale poco.', 'Orina turbia, a veces con algo de sangre. Molestia encima del pubis.'],
+  dura='Con antibiótico, 2 o 3 días. Sin él, una semana, si no se complica.', contagio='No.',
+  distinguir=[('Fiebre, tiritona, vómitos o dolor en la espalda, bajo las costillas', 'infección del riñón: antibiótico hoy'), ('Flujo distinto o picor fuera', 'infección vaginal o de transmisión sexual'), ('Dolor en oleadas del costado a la ingle', 'piedra en el riñón')],
+  llama=['Confusión, mucho sueño, respiración rápida o piel fría y con manchas: puede ser sepsis.'],
+  medico=['Fiebre, tiritona o dolor en la espalda: el mismo día.', 'Embarazo, hombre, niño, 65 años o más, o diabetes: el primer día, sin probar plantas antes.', 'No mejora en 48 horas.', 'Sangre en la orina.', 'Se repite 2 veces en 6 meses.'],
+  hacer=['Bebe agua a menudo hasta que la orina salga clara.', 'Orina cada 2 o 3 horas y vacía del todo.', 'Ibuprofeno o paracetamol para el escozor, según el prospecto. En un ensayo, el consejo de tomar ibuprofeno bajó el uso de antibióticos.', 'Calor suave en la parte baja de la tripa.', 'Mira la temperatura dos veces al día: si sube de 38 °C, busca antibiótico.', 'Para que no vuelva: en mujeres que bebían poco, 1,5 litros más de agua al día redujo las recaídas a la mitad.'],
+  plantas=[('arandano_itu', 'Sirve para que no vuelva. No cura la que ya tienes.'), ('gayuba', 'La más usada para tratarla. Pero en un ensayo hubo más dolor y más infecciones de riñón que con antibiótico: vigila la fiebre.'), ('vara_oro_orina', 'Para orinar más.'), ('abedul_orina', 'Para orinar más.'), ('cola_caballo_orina', 'Para orinar más.'), ('ortiga_articulaciones', 'También hace orinar más.')],
+  limite='Es la dolencia de esta lista donde más caro sale confiar solo en plantas. Con fiebre o dolor de espalda hace falta antibiótico.',
+  evitar=['Aguantar las ganas.', 'Gayuba más de 1 semana, en el embarazo o en menores de 18 años.', 'Plantas para orinar si tienes el corazón o el riñón enfermos.'],
+  casa=['Ibuprofeno', 'Termómetro', 'Hoja de abedul seca'],
+  nhs=['urinary-tract-infections-utis', 'kidney-infection', 'sepsis'], estudios=[37947276, 38096261, 34111592, 30685500, 30285042], guias=['agua_potabilizar'])
+
+D('regla', 'cuerpo', 'Dolor de regla', ['dolor de regla', 'regla', 'menstruacion', 'menstrual', 'dismenorrea', 'colicos menstruales'],
+  que='El útero se contrae para soltar su capa interna. Es normal que moleste; no es normal que te deje en la cama cada mes.',
+  reconocer=['Retortijones abajo, que van a la espalda y los muslos.', 'Empieza el día antes o el primer día.', 'Puede venir con náuseas, diarrea o dolor de cabeza.'],
+  dura='1 a 3 días.', contagio=None,
+  distinguir=[('Dolor muy fuerte con regla que faltaba o sangrado raro', 'posible embarazo fuera del útero: 112'), ('Dolor cada vez peor, también fuera de la regla o en las relaciones', 'posible endometriosis'), ('Fiebre y flujo con mal olor', 'infección: médico hoy')],
+  llama=['Dolor muy fuerte y de golpe, desmayo o posible embarazo.', 'Empapas una compresa cada hora.'],
+  medico=['El dolor no cede con medicinas o no te deja hacer vida normal.', 'Cada mes es peor.', 'Sangras entre reglas o después de las relaciones.', 'Regla de más de 7 días o con coágulos grandes.'],
+  hacer=['Calor en la tripa: bolsa de agua o manta. En los estudios alivia de verdad.', 'Muévete: caminar, estirar o nadar. El ejercicio habitual baja el dolor mes a mes.', 'Ibuprofeno al primer aviso, con comida y según el prospecto. Es lo que mejor funciona.', 'Masaje en círculos en la tripa y la parte baja de la espalda.', 'Apunta los días y el dolor: sirve para ver si cambia.'],
+  plantas=[('jengibre_regla', 'La mejor estudiada junto al hinojo.'), ('hinojo', 'En varios ensayos alivió parecido a los antiinflamatorios, con estudios flojos.'), ('milenrama_digestivo', 'Uso tradicional para el dolor de regla.'), ('manzanilla_digestivo', 'Suave.'), ('valeriana', 'Si no te deja dormir.'), ('bolsa_pastor_regla', 'Para regla abundante, si un médico ya ha descartado algo serio.')],
+  limite='Si hay endometriosis o miomas, las plantas no lo tratan.',
+  evitar=['Tomar nada de esto si puedes estar embarazada.'],
+  casa=['Bolsa de agua caliente', 'Ibuprofeno', 'Jengibre en polvo e hinojo'],
+  nhs=['period-pain'], estudios=[30389956, 38242565, 26224322, 38770631, 33182553], guias=[])

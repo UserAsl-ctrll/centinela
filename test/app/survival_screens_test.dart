@@ -23,7 +23,8 @@ const _guides = '''
 
 void main() {
   final book = GuideBook.parse(_guides);
-  final sources = ChatSources(
+  // Uno por prueba: un Future hecho fuera del reloj falso no avanza dentro.
+  ChatSources sources() => ChatSources(
     index: DocsIndex.build(guides: book),
     guides: book,
     safety: Safety.parse(File('assets/saber/seguridad.json').readAsStringSync()),
@@ -41,7 +42,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: ChatScreen(board: board, bus: bus, initial: q, sources: Future.value(sources)),
+        home: ChatScreen(board: board, bus: bus, initial: q, sources: Future.value(sources())),
       ),
     );
     return (bus, board);
@@ -61,6 +62,13 @@ void main() {
     expect(find.text('No está en la documentación'), findsOneWidget);
   });
 
+  testWidgets('en una urgencia no se dice que no está', (t) async {
+    await chat(t, 'mi padre no respira');
+    await t.pumpAndSettle();
+    expect(find.textContaining('Llamar al 112'), findsOneWidget);
+    expect(find.text('No está en la documentación'), findsNothing);
+  });
+
   testWidgets('con IA: solo pasan las frases que están en lo que cita', (t) async {
     final asked = <AiAnswerRequest>[];
     final bus = EventBus();
@@ -71,7 +79,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: ChatScreen(board: board, bus: bus, initial: '¿Cuánto hiervo el agua?', sources: Future.value(sources)),
+        home: ChatScreen(board: board, bus: bus, initial: '¿Cuánto hiervo el agua?', sources: Future.value(sources())),
       ),
     );
     await t.pump();

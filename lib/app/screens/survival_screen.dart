@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/module_host.dart';
+import '../../core/remedies.dart';
+import '../../core/saber/ailments.dart';
 import '../../core/saber/garden.dart';
 import '../../core/saber/guides.dart';
 import '../../core/saber/manuals.dart';
@@ -13,6 +15,7 @@ import '../library/library.dart';
 import '../library/saber.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'ailment_screens.dart';
 import 'chat_screen.dart';
 import 'dashboard_screen.dart';
 import 'garden_screen.dart';
@@ -20,17 +23,32 @@ import 'guide_screen.dart';
 import 'library_screen.dart';
 import 'manual_screen.dart';
 import 'prepare_screen.dart';
+import 'remedy_card.dart';
 import 'saber_screen.dart';
 import 'situation_widgets.dart';
 import 'skill_screens.dart';
 import 'video_screens.dart';
 
 /// Lo que va dentro de la app para saber hacer: guías, manuales, vídeos y huerto.
-typedef SkillShelf = ({GuideBook guides, ManualCatalog manuals, List<SkillVideo> videos, GardenBook garden});
+typedef SkillShelf = ({
+  GuideBook guides,
+  ManualCatalog manuals,
+  List<SkillVideo> videos,
+  GardenBook garden,
+  AilmentBook ailments,
+  Remedies remedies,
+});
 
 Future<SkillShelf> loadSkillShelf() async {
-  final (g, m, v, h) = await (SaberAssets.guides(), SaberAssets.catalog(), SaberAssets.videos(), SaberAssets.garden()).wait;
-  return (guides: g, manuals: m, videos: v, garden: h);
+  final (g, m, v, h, a, r) = await (
+    SaberAssets.guides(),
+    SaberAssets.catalog(),
+    SaberAssets.videos(),
+    SaberAssets.garden(),
+    SaberAssets.ailments(),
+    RemedyAsset.load(),
+  ).wait;
+  return (guides: g, manuals: m, videos: v, garden: h, ailments: a, remedies: r);
 }
 
 /// Pestaña «Supervivencia»: preguntar, prepararse y saber hacer, sin conexión.
@@ -64,7 +82,7 @@ class SurvivalScreen extends StatefulWidget {
 }
 
 class _SurvivalScreenState extends State<SurvivalScreen> {
-  static const _examples = ['¿Cómo potabilizo agua?', '¿Cómo hago fuego con lluvia?', '¿Cómo limpio una herida?'];
+  static const _examples = ['¿Cómo curo la gripe con plantas?', '¿Cómo potabilizo agua?', '¿Cómo pesco sin caña?'];
 
   late final Future<SkillShelf> _shelf = widget.shelf ?? loadSkillShelf();
 
@@ -209,7 +227,7 @@ class _Skills extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final (:guides, :manuals, :videos, :garden) = shelf;
+    final (:guides, :manuals, :videos, :garden, :ailments, :remedies) = shelf;
     final half = gardenHalf(now());
     final sow = <Crop>{
       for (final t in [GardenTask.sowInside, GardenTask.sowOutside, GardenTask.plantOut]) ...?garden.now(half)[t],
@@ -219,6 +237,18 @@ class _Skills extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const BlockTitle('Medicina sin farmacia'),
+        SurfaceCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: LinkRow(
+            icon: Icons.spa_outlined,
+            title: 'Curar con plantas',
+            detail:
+                'Gripe, fiebre, dolor de cabeza, heridas: las ${ailments.ailments.length} dolencias más comunes, '
+                'con ${remedies.remedies.length} remedios de Europa y del mundo.',
+            onTap: () => _go(context, AilmentsScreen(ailments: ailments, remedies: remedies, guides: guides)),
+          ),
+        ),
         BlockTitle(
           'Cómo se hace',
           trailing: TextButton(
@@ -287,7 +317,7 @@ class _Skills extends StatelessWidget {
               LinkRow(
                 icon: Icons.play_circle_outline_rounded,
                 title: '${videos.length} vídeos',
-                detail: 'Fuego, frío, señales, conservas, huerto. Se bajan con wifi y se ven sin conexión.',
+                detail: 'Pesca, casa, oficios, fuego, frío, conservas. Y los tuyos. Se ven sin conexión.',
                 onTap: () => _go(context, VideosScreen(videos: videos, topics: guides.topics)),
               ),
             ],

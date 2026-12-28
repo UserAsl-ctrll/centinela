@@ -1,0 +1,150 @@
+{
+ "suero_oral": [
+  "—",
+  "Agua, azúcar y sal: ten siempre en casa."
+ ],
+ "miel_quemaduras": [
+  "Todo el mundo",
+  "De colmena o tienda. Guardada en seco no caduca."
+ ],
+ "miel_herida_infectada": [
+  "Todo el mundo",
+  "Mejor miel médica esterilizada, de farmacia."
+ ],
+ "miel_tos": [
+  "Todo el mundo",
+  "De colmena o tienda. Guardada en seco no caduca."
+ ],
+ "arandano_itu": [
+  "Norteamérica",
+  "En zumo o cápsulas. Se cultiva en tierra ácida y húmeda."
+ ],
+ "sauce_lumbalgia": [
+  "Europa",
+  "Extracto de farmacia."
+ ],
+ "sauce_tradicional": [
+  "Europa",
+  "Sauces en toda Bélgica, junto al agua. Corteza de ramas de 2 o 3 años, en primavera, seca."
+ ],
+ "tomillo_tos": [
+  "Mediterráneo",
+  "Fácil en maceta o huerto soleado en Bélgica. Aguanta el invierno."
+ ],
+ "llanten_garganta": [
+  "Europa",
+  "Silvestre en cualquier prado de Bélgica."
+ ],
+ "malvavisco_garganta": [
+  "Europa",
+  "Fácil en huerto húmedo. Raíz de otoño del segundo año."
+ ],
+ "sauco_resfriado": [
+  "Europa",
+  "Muy común en Bélgica. Flores en junio. No lo confundas con el yezgo."
+ ],
+ "ulmaria": [
+  "Europa",
+  "Muy común en prados húmedos de Bélgica. Flores en julio."
+ ],
+ "manzanilla_digestivo": [
+  "Europa y Asia",
+  "Se siembra sola en el huerto. Flores de mayo a agosto."
+ ],
+ "manzanilla_piel_boca": [
+  "Europa y Asia",
+  "Se siembra sola en el huerto. Flores de mayo a agosto."
+ ],
+ "calendula_piel": [
+  "Mediterráneo",
+  "Facilísima de semilla en Bélgica. Flores todo el verano."
+ ],
+ "calendula_boca": [
+  "Mediterráneo",
+  "Facilísima de semilla en Bélgica. Flores todo el verano."
+ ],
+ "milenrama_heridas": [
+  "Europa",
+  "Silvestre en prados de Bélgica. Sin flor se confunde con la cicuta: cógela florida o plántala."
+ ],
+ "milenrama_digestivo": [
+  "Europa",
+  "Silvestre en prados de Bélgica. Sin flor se confunde con la cicuta: cógela florida o plántala."
+ ],
+ "gayuba": [
+  "Montañas y norte del mundo",
+  "Comprada. Muy rara en Bélgica."
+ ],
+ "tormentila_diarrea": [
+  "Europa",
+  "Silvestre en brezales y prados ácidos de Bélgica. Se cultiva."
+ ],
+ "roble_diarrea": [
+  "Europa",
+  "Robles en toda Bélgica. Corteza lisa de ramas jóvenes, en primavera, seca."
+ ],
+ "valeriana": [
+  "Europa",
+  "Silvestre junto al agua y fácil en huerto. Raíz de otoño."
+ ],
+ "melisa": [
+  "Mediterráneo",
+  "Facilísima en maceta: rebrota cada año."
+ ],
+ "jengibre_mareo": [
+  "Asia tropical",
+  "Comprado. En polvo dura años."
+ ],
+ "lavanda": [
+  "Mediterráneo",
+  "Fácil en maceta o jardín soleado."
+ ],
+ "pasiflora": [
+  "Norteamérica",
+  "Comprada. La de jardín suele ser otra especie (Passiflora caerulea) y no vale."
+ ],
+ "tila_resfriado": [
+  "Europa",
+  "Tilos en calles y parques. Flores en junio y julio, lejos del tráfico."
+ ],
+ "tila_nervios": [
+  "Europa",
+  "Tilos en calles y parques. Flores en junio y julio, lejos del tráfico."
+ ],
+ "menta_digestivo": [
+  "Europa",
+  "Facilísima en maceta. No la plantes en tierra: lo invade todo."
+ ],
+ "romero_digestivo": [
+  "Mediterráneo",
+  "En maceta o jardín soleado y seco. Teme los inviernos muy duros."
+ ],
+ "romero_bano": [
+  "Mediterráneo",
+  "En maceta o jardín soleado y seco. Teme los inviernos muy duros."
+ ],
+ "hinojo": [
+  "Mediterráneo",
+  "Se siembra en huerto. No lo recojas silvestre: se parece a la cicuta."
+ ],
+ "primula_tos": [
+  "Europa",
+  "Silvestre, pero escasa y protegida en parte de Bélgica: cultivada o comprada."
+ ],
+ "salvia_garganta": [
+  "Mediterráneo",
+  "Fácil en maceta o jardín soleado."
+ ],
+ "frambueso": [
+  "Europa",
+  "Silvestre en bosques y fácil en jardín."
+ ],
+ "hamamelis_hemorroides": [
+  "Norteamérica",
+  "Arbusto de jardín en Bélgica. La hoja seca, comprada."
+ ],
+ "hamamelis_boca": [
+  "Norteamérica",
+  "Arbusto de jardín en Bélgica. La hoja seca, comprada."
+ ]
+}

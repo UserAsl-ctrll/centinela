@@ -6,10 +6,12 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/plants.dart' show fold;
 import '../../core/saber/guides.dart';
 import '../../core/saber/videos.dart';
+import '../library/own_videos.dart';
 import '../library/saber.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'manual_screen.dart';
+import 'own_videos_section.dart';
 import 'situation_widgets.dart';
 import 'video_screens.dart';
 
@@ -30,6 +32,9 @@ IconData skillIcon(String topic) => switch (topic) {
   'senales' => Icons.flare_outlined,
   'campamento' => Icons.handyman_outlined,
   'cuerdas' => Icons.all_inclusive_rounded,
+  'hierbas' => Icons.spa_outlined,
+  'construir' => Icons.foundation_outlined,
+  'trampas' => Icons.phishing_rounded,
   'nuclear' => Icons.warning_amber_rounded,
   _ => Icons.menu_book_outlined,
 };
@@ -101,6 +106,15 @@ class SkillTopicScreen extends StatelessWidget {
               const BlockTitle('Vídeos'),
               for (final v in mine) ...[VideoTile(video: v), const SizedBox(height: 8)],
             ],
+            ListenableBuilder(
+              listenable: OwnVideos.shared,
+              builder: (context, _) => Column(
+                children: [
+                  for (final v in OwnVideos.shared.of(topic.id))
+                    Padding(padding: const EdgeInsets.only(top: 8), child: OwnVideoTile(video: v, videos: OwnVideos.shared)),
+                ],
+              ),
+            ),
           ],
         ),
       ),
@@ -207,7 +221,7 @@ class SkillGuideScreen extends StatelessWidget {
           children: [
             SkillHeader(title: g.title, note: g.when),
             if (g.avoid.isNotEmpty) ...[
-              _Panel(
+              SkillPanel(
                 icon: Icons.warning_amber_rounded,
                 title: 'Cuidado',
                 tone: Tone.red,
@@ -218,7 +232,7 @@ class SkillGuideScreen extends StatelessWidget {
               const SizedBox(height: Ui.gap),
             ],
             if (g.needs.isNotEmpty) ...[
-              _Panel(
+              SkillPanel(
                 icon: Icons.backpack_outlined,
                 title: 'Necesitas',
                 child: Column(
@@ -229,10 +243,10 @@ class SkillGuideScreen extends StatelessWidget {
               ),
               const SizedBox(height: Ui.gap),
             ],
-            _Panel(
+            SkillPanel(
               icon: Icons.format_list_numbered_rounded,
               title: 'Pasos',
-              child: Column(children: [for (final (i, s) in g.steps.indexed) _Step(number: i + 1, text: s)]),
+              child: Column(children: [for (final (i, s) in g.steps.indexed) SkillStep(number: i + 1, text: s)]),
             ),
             if (g.videos.isNotEmpty)
               FutureBuilder<List<SkillVideo>>(
@@ -247,7 +261,7 @@ class SkillGuideScreen extends StatelessWidget {
               ),
             if (g.tips.isNotEmpty) ...[
               const SizedBox(height: Ui.gap),
-              _Panel(
+              SkillPanel(
                 icon: Icons.lightbulb_outline_rounded,
                 title: 'Trucos',
                 child: Column(children: [for (final t in g.tips) PointRow(t, color: Ui.inkSoft)]),
@@ -304,8 +318,9 @@ class SourceRow extends StatelessWidget {
   }
 }
 
-class _Panel extends StatelessWidget {
-  const _Panel({required this.icon, required this.title, required this.child, this.tone});
+/// Un apartado de una guía, con su icono y su color.
+class SkillPanel extends StatelessWidget {
+  const SkillPanel({super.key, required this.icon, required this.title, required this.child, this.tone});
   final IconData icon;
   final String title;
   final Widget child;
@@ -326,7 +341,7 @@ class _Panel extends StatelessWidget {
             children: [
               Icon(icon, size: 19, color: tone?.fg ?? Ui.ink),
               const SizedBox(width: 9),
-              Text(title, style: Txt.title.copyWith(fontSize: 17)),
+              Expanded(child: Text(title, style: Txt.title.copyWith(fontSize: 17))),
             ],
           ),
           const SizedBox(height: 12),
@@ -337,8 +352,9 @@ class _Panel extends StatelessWidget {
   );
 }
 
-class _Step extends StatelessWidget {
-  const _Step({required this.number, required this.text});
+/// Un paso, con su número.
+class SkillStep extends StatelessWidget {
+  const SkillStep({super.key, required this.number, required this.text});
   final int number;
   final String text;
 

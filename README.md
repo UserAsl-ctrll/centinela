@@ -26,9 +26,11 @@ las cruza para generar alertas.
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
 
 Además de los módulos, la pestaña **Supervivencia** lleva
-dentro, sin conexión, **357 plantas y setas silvestres de España**: qué se come y cómo, qué es
-tóxico, con qué se confunde y sus usos, con **foto** de cada una (ver
-[Saber](#saber-plantas-silvestres)), y una
+dentro, sin conexión, **138 guías paso a paso**, **36 manuales enteros** en español, las **25 dolencias más
+comunes con 89 remedios de plantas**, un **huerto**
+con calendario belga, **77 vídeos** que se descargan y una **conversación que solo contesta con
+lo que está escrito** (ver [Supervivencia](#supervivencia)). También **1.355 plantas y setas** de
+España y Bélgica para reconocerlas, con foto (ver [Saber](#saber-plantas-silvestres)), y una
 **biblioteca de libros Kiwix** (medicina, agua, cultivo y supervivencia) con un manual de
 supervivencia en español (ver [Biblioteca](#saber-biblioteca-sin-conexión)).
 
@@ -312,7 +314,51 @@ Desde **Supervivencia → Brújula y camino de vuelta** (`lib/app/screens/guide_
 La tabla de declinación se regenera con `pip install pygeomag` y
 `python3 tool/declination/build_declination.py`.
 
+## Supervivencia
+
+**Conversación.** Se pregunta con palabras de andar por casa. Un buscador propio (BM25 con raíces y
+sinónimos, `lib/core/saber/`) mira en las guías, los manuales y las fichas de plantas. Si una guía
+contesta, sale entera; si no, los pasajes de los manuales tal cual, con su página; y si no está
+escrito, dice «No está en la documentación». Si suena a urgencia, primero va el 112.
+La IA del móvil solo entra en preguntas concretas («¿cuántas gotas?») o cuando no hay guía, y cada
+frase suya se comprueba antes de enseñarla (`grounding.dart`): tiene que citar un fragmento, el
+fragmento tiene que decirlo, las cifras tienen que coincidir (también escritas con letras), no puede
+decir lo contrario ni que algo se come. Lo que no pasa se quita. Las pruebas hacen 116 preguntas
+reales y 7 fuera de tema.
+
+**Curar con plantas** (`tool/saber/dolencias/`, `assets/saber/dolencias.json`). 25 dolencias: cuándo
+llamar al 112, cuándo ir al médico, cómo reconocerla, con qué se confunde, qué hacer, qué plantas
+ayudan según la edad o el embarazo, y qué no puede hacer ninguna planta. Sale de guías del NHS
+(Open Government v3.0), monografías de la EMA y revisiones de estudios. **Ningún sanitario la ha
+revisado**, y se dice en cada pantalla.
+
+**Tus vídeos** (`lib/app/library/own_videos.dart`). La persona mete los vídeos que ya tiene en el
+móvil; se copian dentro de la app y no salen de ella.
+
+**Guías** (`tool/saber/guias/`). Cada una cita la página del manual o la web oficial de donde sale.
+`construir.py` falla si una página, un vídeo o un enlace entre guías no existe, y lista las cifras
+que no salen en lo citado para repasarlas a mano.
+
+**Manuales** (`tool/saber/manuales/`). Obras libres (Ejército de EE. UU., USDA, EPA, Cuerpo de Paz, libros
+sin derechos), traducidas por máquina. Si al traducir no cuadra una cifra, el pasaje se queda en
+inglés y se dice. El original va al lado y el PDF se puede descargar. Lo que hoy se sabe que hace
+daño lleva su corrección encima y no se usa para contestar. Se han quitado armas, combate y
+venenos.
+
+**Huerto** (`tool/saber/huerto/`). Qué toca cada quincena en Bélgica, distancias, cuánto da y para
+cuántos días alcanza, contando con lo que saca un principiante.
+
+**Vídeos** (`tool/saber/videos/`). De dominio público o con licencia libre. Se descargan con reanudación
+y huella, y llevan subtítulos en español. Si enseñan algo que ha cambiado, se avisa.
+Muchos son películas del LVR-Institut für Landeskunde (Renania) sobre oficios de antes, CC BY 3.0.
+`procesar.py` los oye con Whisper; `traducir.py` traduce por frases (inglés con opus-mt, alemán con
+MADLAD-400). De YouTube no se baja nada: sus condiciones no lo permiten.
+
 ## Saber: plantas silvestres
+
+Además de las de abajo, **997 especies de las más vistas en Bélgica** (GBIF), con descripción de
+Wikipedia (CC BY-SA) y foto de Commons, solo para reconocerlas: nunca dicen si se comen
+(`tool/saber/plantas_belgica/`).
 
 Una base de **335 especies** (332 plantas, 2 hongos y 1 liquen) que va dentro de la app
 (`assets/saber/plantas.json`, 2,5 MB) y funciona sin conexión. Cada ficha dice:
@@ -334,8 +380,7 @@ Una base de **335 especies** (332 plantas, 2 hongos y 1 liquen) que va dentro de
 
 Se busca sin tildes, por nombre ("sauco", "cicuta", "Taxus") o por lo que dice la ficha
 ("mermelada", "cuerdas"). Hay filtros (se comen, tóxicas, medicinales) y, arriba, qué hacer si
-alguien se intoxica: botones para llamar al 112 y al Servicio de Información Toxicológica
-(91 562 04 20, 24 h).
+alguien se intoxica: botones para llamar al 112 y al Centro Antivenenos belga (070 245 245, 24 h).
 
 **De dónde sale:** del *Inventario Español de los Conocimientos Tradicionales relativos a la
 Biodiversidad* (MITECO y CSIC), fases I (2014) y II (2018). La obra permite reutilizar su
@@ -414,18 +459,15 @@ biblioteca de consulta: no diagnostica ni receta.
 
 ## Saber: fichas de remedios con evidencia
 
-Debajo de la seguridad, y nunca en su lugar, «Pregunta a la biblioteca» y la ficha de cada
+Debajo de la seguridad, y nunca en su lugar, la conversación y la ficha de cada
 planta muestran **fichas de remedios** (`assets/saber/remedios.json`, lógica en
-`lib/core/remedies.dart`). Hay 37: 5 de revisiones Cochrane y OMS (suero oral, miel en
-quemaduras, en heridas infectadas y en la tos, arándano para prevenir cistitis) y 32 de las
-**monografías de la UE de la Agencia Europea de Medicamentos** (EMA/HMPC): sauce (lumbalgia y,
-en uso tradicional, fiebre, dolor de cabeza y articulaciones), tomillo, prímula, llantén,
-malvavisco, saúco, tila, ulmaria, manzanilla (estómago; boca y piel), menta piperita, romero
-(digestión; baño para dolores musculares), hinojo, caléndula (piel; boca), milenrama (heridas;
-estómago y regla), salvia (gárgaras), hamamelis (hemorroides; boca), gayuba, tormentila, corteza
-de roble, hoja de frambueso, valeriana, melisa, lavanda, pasiflora y jengibre. Hiedra, ajo,
-equinácea, consuelda y aceite de menta no tienen ficha: la EMA solo da dosis de extractos o
-pomadas de farmacia, no de la planta en casa.
+`lib/core/remedies.dart`). Hay 89: 5 de revisiones Cochrane y OMS
+(suero oral, miel en quemaduras, en heridas infectadas y en la tos, arándano para prevenir
+cistitis) y el resto de las **monografías de la UE de la Agencia Europea de Medicamentos**
+(EMA/HMPC), con plantas de Europa y del mundo: de la manzanilla y el sauce al andrografis, el
+jengibre o la cúrcuma. Cada una dice de dónde es la planta y cómo conseguirla en Bélgica.
+`tool/saber/remedios/construir.py` falla si una cifra de la dosis no está en el texto de la EMA.
+Árnica y consuelda, solo por fuera: por boca son tóxicas.
 
 - Cada ficha dice para qué sirve, cómo se prepara, la **dosis copiada de la fuente** (en las de
   la EMA, también el texto original en inglés para comprobar la traducción), cuánto tiempo como
@@ -440,19 +482,17 @@ pomadas de farmacia, no de la planta en casa.
   fichas que la fuente no admite y se dice cuántas. Un niño sin edad se trata como pequeño (fuera
   lo que es desde 12 años) y se pide la edad para afinar. «Tos de 3 meses» o «hace 3 años» no se
   confunden con una edad.
-- Ninguna ficha recomienda una planta de la lista negra (lo comprueba un test).
+- Una planta de la lista negra solo puede tener ficha si es de uso externo y la ficha prohíbe
+  tomarla (lo comprueba un test).
 - **Qué dicen los estudios.** Cada ficha lleva además un veredicto sobre los ensayos y revisiones
   en personas, con sus citas (todas comprobadas en PubMed) y la fecha de la búsqueda:
-  - **Los estudios la respaldan (5):** suero oral, miel en quemaduras, miel en la tos de los
-    niños, arándano para prevenir cistitis y sauce en la lumbalgia.
-  - **Pruebas débiles (20):** ensayos pequeños, de poca calidad o con mezclas de plantas. La
-    gayuba, además, en parte contradicha: un ensayo grande (REGATTA) no evitó más cistitis.
-  - **Sin estudios en personas (12):** sauce en uso tradicional, ulmaria, romero (baño y
-    digestión), saúco, tila (resfriado y nervios), prímula, corteza de roble, hoja de frambueso,
-    milenrama en heridas y hamamelis en la boca. Solo cuenta su uso tradicional.
-  - Ninguna queda contradicha del todo. «Sin estudios» no es «no funciona»: es que nadie lo ha
-    medido bien. Un test exige veredicto, resumen y citas con enlace en todas.
-  - Informe completo: «Pruebas científicas de las 37 fichas» (fuera del repositorio).
+  - **Los estudios la respaldan (9):** suero oral, miel en quemaduras y en la tos de los niños,
+    arándano para prevenir cistitis, sauce y cayena en la espalda, psyllium y sen en el
+    estreñimiento, y consuelda en golpes.
+  - **Pruebas débiles (41)** y **sin estudios en personas (38):** solo cuenta su uso tradicional.
+  - **Contradicha (1):** equinácea para el resfriado. Se deja para que se sepa.
+  - «Sin estudios» no es «no funciona»: es que nadie lo ha medido bien. Un test exige veredicto,
+    resumen y citas con enlace en todas.
 - **Ninguna está revisada todavía por un sanitario**, y la tarjeta lo dice. Esa revisión es
   necesaria antes de publicar la app.
 
@@ -692,7 +732,7 @@ En [CHANGELOG.md](CHANGELOG.md). El centro de inteligencia (v0.46) se describe e
   terremotos de EMSC en tiempo real por WebSocket y push de FOSS Public Alert (UnifiedPush).
 - **Fase 3C — hecho en v0.20:** pasar libros entre móviles sin internet, con comprobación MD5.
 - **Fase 3D — en marcha:** «Pregunta a la biblioteca» ya responde citando las fuentes, con la
-  capa de seguridad delante (urgencias, lista negra, confusiones) y 37 fichas de remedios con
+  capa de seguridad delante (urgencias, lista negra, confusiones) y 89 fichas de remedios con
   evidencia (EMA, Cochrane, OMS), filtradas por edad y embarazo. Faltan la revisión de las fichas por un sanitario y un modelo
   generativo en el móvil (llama.cpp) que redacte la respuesta a partir de esos párrafos.
 

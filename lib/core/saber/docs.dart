@@ -6,11 +6,12 @@ import 'dart:math';
 
 import '../plants.dart';
 import '../safety.dart';
+import 'ailments.dart';
 import 'guides.dart';
 import 'manuals.dart';
 import 'words.dart';
 
-enum DocKind { guide, manual, plant }
+enum DocKind { guide, ailment, manual, plant }
 
 /// Un trozo de la documentación, con lo que hace falta para abrirlo.
 class Doc {
@@ -20,6 +21,7 @@ class Doc {
     required this.text,
     required this.source,
     this.guide,
+    this.ailment,
     this.manual,
     this.passage,
     this.plant,
@@ -31,12 +33,20 @@ class Doc {
   /// Palabras que ayudan a encontrarlo y no se enseñan.
   final String extra;
   final Guide? guide;
+  final Ailment? ailment;
+
+  /// Escrito por Centinela para una pregunta: una guía o una dolencia.
+  bool get written => kind == DocKind.guide || kind == DocKind.ailment;
+
+  /// De salud: lo único que sale en una urgencia.
+  bool get health => ailment != null || DocsIndex.healthTopics.contains(guide?.topic);
   final Manual? manual;
   final int? passage;
   final Plant? plant;
 
   String get id => switch (kind) {
     DocKind.guide => 'guide:${guide!.id}',
+    DocKind.ailment => 'ailment:${ailment!.id}',
     DocKind.manual => 'manual:${manual!.id}:$passage',
     DocKind.plant => 'plant:${plant!.scientific}:${text.hashCode}',
   };
@@ -70,11 +80,16 @@ class DocsIndex {
   /// que nombrar casi todo.
   static const guideCoverage = 0.42, passageCoverage = 0.68;
 
+  /// Si se pregunta por un dolor, solo guías de salud que lleven en el título
+  /// o en sus palabras lo que duele.
+  static const healthTopics = {'salud', 'frio', 'higiene'};
+
   /// Lo que suma que lo preguntado salga en el título de una guía.
   static const titleBonus = 0.12;
 
   static DocsIndex build({
     GuideBook? guides,
+    AilmentBook? ailments,
     List<Manual> manuals = const [],
     PlantBook? plants,
     Safety? safety,
@@ -82,6 +97,15 @@ class DocsIndex {
     final docs = <Doc>[
       for (final g in guides?.guides ?? const <Guide>[])
         Doc(kind: DocKind.guide, title: g.title, text: g.text, extra: g.words.join(' '), source: 'Guía de Centinela', guide: g),
+      for (final a in ailments?.ailments ?? const <Ailment>[])
+        Doc(
+          kind: DocKind.ailment,
+          title: a.name,
+          text: a.text,
+          extra: '${a.words.join(' ')} plantas hierbas remedio curar',
+          source: 'Curar con plantas',
+          ailment: a,
+        ),
       for (final m in manuals)
         for (final (i, p) in m.passages.indexed)
           if (p.usable)
@@ -138,12 +162,16 @@ class DocsIndex {
     final score = <int, double>{};
     final covered = <int, double>{};
     final titled = <int>{};
+    final named = <int>{}, namedInTitle = <int>{};
+    final symptom = q.any((t) => Words.isSymptom(t.stem)) && q.any((t) => !Words.isSymptom(t.stem));
     var total = 0.0;
     for (final t in q) {
       // Una palabra que no sale nunca pesaría muchísimo: si tiene sinónimos
       // que sí salen, pesa como ellos.
       final idf = _post[t.stem] == null && t.also.isNotEmpty ? min(_idf(t.stem), 7.0) : _idf(t.stem);
-      total += idf;
+      // Que duela pesa la mitad que lo que duele.
+      final weight = symptom && Words.isSymptom(t.stem) ? idf / 2 : idf;
+      total += weight;
       final best = <int, double>{};
       void take(String s, double w) {
         final p = _post[s];
@@ -161,19 +189,29 @@ class DocsIndex {
       }
       best.forEach((d, v) {
         score[d] = (score[d] ?? 0) + idf * v;
-        covered[d] = (covered[d] ?? 0) + idf;
-        if (docs[d].kind == DocKind.guide && (_titles[d]!.contains(t.stem) || t.also.any(_titles[d]!.contains))) titled.add(d);
+        covered[d] = (covered[d] ?? 0) + weight;
+        if (docs[d].written && (_titles[d]!.contains(t.stem) || t.also.any(_titles[d]!.contains))) titled.add(d);
+        if (symptom && !Words.isSymptom(t.stem)) {
+          named.add(d);
+          if (_titles[d]!.contains(t.stem)) namedInTitle.add(d);
+        }
       });
     }
     final hits = <DocHit>[];
     score.forEach((d, s) {
-      final guide = docs[d].kind == DocKind.guide;
+      final guide = docs[d].written;
       final c = min(1, covered[d]! / total + (titled.contains(d) ? titleBonus : 0)).toDouble();
       if (c < (guide ? guideCoverage : passageCoverage)) return;
+      if (symptom) {
+        // De las plantas para un dolor se encargan las fichas de remedios.
+        if (!named.contains(d) || docs[d].kind == DocKind.plant) return;
+        if (guide && !(namedInTitle.contains(d) && docs[d].health)) return;
+      }
       // Con una sola palabra, que el pasaje trate de ella y no solo la nombre.
       if (!guide && q.length == 1 && !_about(d, {q.first.stem, ...q.first.also})) return;
       final boost = switch (docs[d].kind) {
         DocKind.guide => 1.7,
+        DocKind.ailment => 1.75,
         DocKind.manual => 1.0,
         DocKind.plant => 0.8,
       };
@@ -202,7 +240,7 @@ class DocsIndex {
   }
 
   static String _group(Doc d) => switch (d.kind) {
-    DocKind.guide => d.id,
+    DocKind.guide || DocKind.ailment => d.id,
     DocKind.manual => 'm:${d.manual!.id}',
     DocKind.plant => 'p:${d.plant!.scientific}',
   };

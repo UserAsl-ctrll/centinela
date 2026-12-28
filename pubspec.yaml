@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 0.65.0+68
+version: 0.66.0+69
 
 environment:
   sdk: ^3.14.3
@@ -107,6 +107,7 @@ flutter:
     - assets/saber/biblioteca.json
     # Fase 2: guías, manuales traducidos, vídeos (subtítulos y miniaturas) y huerto (tool/saber/).
     - assets/saber/guias.json
+    - assets/saber/dolencias.json
     # Plantas y setas más vistas en Bélgica, con foto (tool/saber/plantas_belgica/).
     - assets/saber/belgica.json.gz
     - assets/saber/belgica_fotos.bin

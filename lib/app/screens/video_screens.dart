@@ -11,6 +11,7 @@ import '../library/downloads.dart';
 import '../library/saber.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'own_videos_section.dart';
 import 'situation_widgets.dart';
 import 'skill_screens.dart';
 
@@ -19,7 +20,8 @@ extension on SkillVideo {
       OfflineItem(name: '$id.${url.path.split('.').last}', url: url, sha256: sha256, bytes: bytes);
 }
 
-String _size(int b) => b < 1 << 30 ? '${(b / (1 << 20)).round()} MB' : '${fmt1(b / (1 << 30))} GB';
+/// «85 MB» o «1,2 GB».
+String videoSize(int b) => b < 1 << 30 ? '${(b / (1 << 20)).round()} MB' : '${fmt1(b / (1 << 30))} GB';
 
 /// Todos los vídeos, por temas.
 class VideosScreen extends StatelessWidget {
@@ -31,7 +33,7 @@ class VideosScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = shelf ?? OfflineShelf.shared;
-    final total = videos.fold(0, (a, v) => a + v.bytes);
+    final total = _bytes(videos);
     return Scaffold(
       backgroundColor: Ui.bg,
       body: SafeArea(
@@ -65,9 +67,9 @@ class VideosScreen extends StatelessWidget {
                       if (have < videos.length) ...[
                         const SizedBox(height: 12),
                         FilledButton.icon(
-                          onPressed: busy ? null : () => unawaited(_all(context, s, total)),
+                          onPressed: busy ? null : () => unawaited(_all(context, s, videos)),
                           icon: const Icon(Icons.download_rounded, size: 18),
-                          label: Text(busy ? 'Descargando…' : 'Descargar todos · ${_size(total)}'),
+                          label: Text(busy ? 'Descargando…' : 'Descargar todos · ${videoSize(total)}'),
                         ),
                       ],
                     ],
@@ -75,9 +77,10 @@ class VideosScreen extends StatelessWidget {
                 );
               },
             ),
+            OwnVideosSection(topics: topics),
             for (final t in topics)
               if (videos.any((v) => v.topic == t.id)) ...[
-                BlockTitle(t.title),
+                _TopicTitle(topic: t, videos: _of(t), shelf: s, onAll: () => unawaited(_all(context, s, _of(t)))),
                 for (final v in videos)
                   if (v.topic == t.id) ...[VideoTile(video: v, shelf: s), const SizedBox(height: 8)],
               ],
@@ -87,12 +90,19 @@ class VideosScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _all(BuildContext context, OfflineShelf s, int total) async {
+  List<SkillVideo> _of(GuideTopic t) => [
+    for (final v in videos)
+      if (v.topic == t.id) v,
+  ];
+
+  static int _bytes(List<SkillVideo> l) => l.fold(0, (a, v) => a + v.bytes);
+
+  Future<void> _all(BuildContext context, OfflineShelf s, List<SkillVideo> which) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Descargar todos los vídeos'),
-        content: Text('Son ${_size(total)}. Hazlo con wifi y el móvil enchufado. Si se corta, sigue donde estaba.'),
+        title: Text('Descargar ${which.length} vídeos'),
+        content: Text('Son ${videoSize(_bytes(which))}. Hazlo con wifi y el móvil enchufado. Si se corta, sigue donde estaba.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Ahora no')),
           FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Descargar')),
@@ -101,11 +111,37 @@ class VideosScreen extends StatelessWidget {
     );
     if (!(ok ?? false)) return;
     // De uno en uno: el móvil y el servidor lo agradecen.
-    for (final v in videos) {
+    for (final v in which) {
       if (s.file(v.item.name) == null) await s.fetch(v.item);
       if (s.progress(v.item.name)?.error != null) return;
     }
   }
+}
+
+/// Un tema, con lo que pesa bajarlo entero.
+class _TopicTitle extends StatelessWidget {
+  const _TopicTitle({required this.topic, required this.videos, required this.shelf, required this.onAll});
+  final GuideTopic topic;
+  final List<SkillVideo> videos;
+  final OfflineShelf shelf;
+  final VoidCallback onAll;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: shelf,
+    builder: (context, _) {
+      final left = [
+        for (final v in videos)
+          if (shelf.file(v.item.name) == null) v,
+      ];
+      return BlockTitle(
+        topic.title,
+        trailing: left.length < 2
+            ? null
+            : TextButton(onPressed: onAll, child: Text('Bajar ${left.length} · ${videoSize(VideosScreen._bytes(left))}')),
+      );
+    },
+  );
 }
 
 /// Un vídeo: qué enseña, cuánto dura y pesa, y descargar o ver.
@@ -173,7 +209,7 @@ class _VideoTileState extends State<VideoTile> {
                       const SizedBox(height: 3),
                       Text(v.about, style: Txt.bodySoft),
                       const SizedBox(height: 4),
-                      Text('${v.minutes} min · ${_size(v.bytes)}', style: Txt.mono),
+                      Text('${v.minutes} min · ${videoSize(v.bytes)}', style: Txt.mono),
                     ],
                   ),
                 ),
@@ -199,9 +235,12 @@ class _VideoTileState extends State<VideoTile> {
 
 /// El vídeo, con subtítulos en español y lo que hoy se hace de otra manera.
 class VideoScreen extends StatefulWidget {
-  const VideoScreen({super.key, required this.video, required this.file});
+  const VideoScreen({super.key, required this.video, required this.file, this.onDelete});
   final SkillVideo video;
   final File file;
+
+  /// Cómo se borra, si no es de los que se descargan.
+  final VoidCallback? onDelete;
 
   static void open(BuildContext context, SkillVideo video, File file) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoScreen(video: video, file: file)));
@@ -364,7 +403,7 @@ class _VideoScreenState extends State<VideoScreen> {
                   tooltip: 'Borrar del móvil',
                   icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: () {
-                    unawaited(OfflineShelf.shared.remove(v.item.name));
+                    (widget.onDelete ?? () => unawaited(OfflineShelf.shared.remove(v.item.name)))();
                     Navigator.of(context).pop();
                   },
                 ),
@@ -391,8 +430,8 @@ class _VideoScreenState extends State<VideoScreen> {
                     ),
                     const SizedBox(height: Ui.gap),
                   ],
-                  Text('${v.author} · ${v.licence}', style: Txt.bodySoft),
-                  if (v.spoken.isNotEmpty) Text('Hablan en inglés. Subtítulos hechos por máquina.', style: Txt.bodySoft),
+                  if (v.author.isNotEmpty) Text('${v.author} · ${v.licence}', style: Txt.bodySoft),
+                  if (v.spoken.isNotEmpty) Text('Hablan en ${v.language}. Subtítulos hechos por máquina.', style: Txt.bodySoft),
                 ],
               ),
             ),

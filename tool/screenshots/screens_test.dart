@@ -16,6 +16,7 @@ import 'package:centinela/app/library/plant_photos.dart';
 import 'package:centinela/app/sat/photo_tiles.dart';
 import 'package:centinela/app/sat/sat_photo.dart';
 import 'package:centinela/app/sat/sat_service.dart';
+import 'package:centinela/app/screens/ailment_screens.dart';
 import 'package:centinela/app/screens/chat_screen.dart';
 import 'package:centinela/app/screens/garden_screen.dart';
 import 'package:centinela/app/screens/imint_reports.dart';
@@ -23,6 +24,7 @@ import 'package:centinela/app/screens/imint_zones.dart';
 import 'package:centinela/app/screens/intel_hub.dart';
 import 'package:centinela/app/screens/manual_screen.dart';
 import 'package:centinela/app/screens/plant_screen.dart';
+import 'package:centinela/app/screens/remedy_card.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
 import 'package:centinela/app/screens/satellite_sheet.dart';
 import 'package:centinela/app/screens/skill_screens.dart';
@@ -42,6 +44,7 @@ import 'package:centinela/core/module.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/plants.dart';
 import 'package:centinela/core/remedies.dart';
+import 'package:centinela/core/saber/ailments.dart';
 import 'package:centinela/core/saber/docs.dart';
 import 'package:centinela/core/saber/garden.dart';
 import 'package:centinela/core/saber/guides.dart';
@@ -909,7 +912,8 @@ void main() {
     jsonDecode(utf8.decode(gzip.decode(File('assets/saber/manuales/$id.json.gz').readAsBytesSync()))) as Map<String, dynamic>,
   );
   // Las plantas se leen en setUpAll: el índice, cuando haga falta.
-  late final index = DocsIndex.build(guides: guides, manuals: [for (final c in catalog.cards) manual(c.id)], plants: plants, safety: safety);
+  final ailments = AilmentBook.parse(File('assets/saber/dolencias.json').readAsStringSync());
+  late final index = DocsIndex.build(guides: guides, ailments: ailments, manuals: [for (final c in catalog.cards) manual(c.id)], plants: plants, safety: safety);
   final now = DateTime(2026, 5, 20);
   final shelf = OfflineShelf(directory: () async => throw const FileSystemException('sin carpeta'));
   Widget chat(String q, {EventBus? bus}) {
@@ -935,10 +939,17 @@ void main() {
           library: BookLibrary(directory: () async => throw const FileSystemException('sin carpeta')),
           onSearch: ({section}) {},
           now: () => now,
-          shelf: Future.value((guides: guides, manuals: catalog, videos: videos, garden: garden)),
+          shelf: Future.value((
+            guides: guides,
+            manuals: catalog,
+            videos: videos,
+            garden: garden,
+            ailments: ailments,
+            remedies: remedies,
+          )),
         ),
       ),
-      height: 2300,
+      height: 2800,
     );
   });
   testWidgets('fase 2: tema de fuego', (t) async {
@@ -975,6 +986,28 @@ void main() {
   testWidgets('fase 2: planta de Bélgica', (t) async {
     final p = plants.plants.firstWhere((p) => p.shortScientific == 'Convallaria majalis');
     await page(t, '20m_planta_belgica', PlantScreen(plant: p, safety: safety, remedies: remedies), height: 1600);
+  });
+  testWidgets('fase 3: curar con plantas', (t) async {
+    await page(t, '21_dolencias', AilmentsScreen(ailments: ailments, remedies: remedies, guides: guides), height: 3000);
+  });
+  testWidgets('fase 3: gripe', (t) async {
+    await page(t, '21b_gripe', AilmentScreen(ailment: ailments['gripe']!, remedies: remedies, guides: guides), height: 4300);
+  });
+  testWidgets('fase 3: herida, oscuro', (t) async {
+    await page(t, '21c_herida_oscura', AilmentScreen(ailment: ailments['herida']!, remedies: remedies, guides: guides), height: 4300, dark: true);
+  });
+  testWidgets('fase 3: preguntar por el dolor de cabeza', (t) => page(t, '21d_charla_cabeza', chat('me duele la cabeza'), height: 1700));
+  testWidgets('fase 3: trampas', (t) async {
+    final topic = guides.topics.firstWhere((x) => x.id == 'trampas');
+    await page(t, '21e_trampas', SkillTopicScreen(topic: topic, book: guides, videos: videos), height: 1700);
+  });
+  testWidgets('fase 3: construir', (t) async {
+    final topic = guides.topics.firstWhere((x) => x.id == 'construir');
+    await page(t, '21f_construir', SkillTopicScreen(topic: topic, book: guides, videos: videos), height: 2300);
+  });
+  testWidgets('fase 3: ficha del jengibre', (t) async {
+    final r = remedies['jengibre_mareo']!;
+    await page(t, '21g_ficha_remedio', Scaffold(body: ListView(padding: const EdgeInsets.all(16), children: [RemedyCard(remedy: r, open: true)])), height: 2000);
   });
   testWidgets('fase 2: no está escrito', (t) => page(t, '20l_charla_nada', chat('receta de tiramisú'), height: 900));
 

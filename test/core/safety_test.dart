@@ -119,7 +119,10 @@ void main() {
   test('una intoxicación ofrece llamar al 112 y a Toxicología', () {
     final a = safety.check('se ha comido una seta').alarms.single;
     expect(a.calls.map((c) => c.number), ['112', '070245245']);
-    expect(safety.check('quiero morirme').alarms.single.calls.first.number, '024');
+    expect(safety.check('quiero morirme').alarms.single.calls.map((c) => c.number), ['080032123', '1813', '112']);
+    for (final q in ['le duele el pecho', 'me aprieta el pecho', 'mi abuela se ha caído y le duele la cadera', 'mi padre no respira']) {
+      expect(safety.check(q).alarms, isNotEmpty, reason: q);
+    }
   });
 
   test('lista negra: por su nombre en la pregunta o por la planta que sale', () {
