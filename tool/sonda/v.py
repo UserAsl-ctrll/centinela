@@ -10,7 +10,7 @@ def get(u,t=60):
             time.sleep(5*(k+1))
     print('ERR',u[:140],err,flush=True); return ''
 def J(u):
-    for k in range(8):
+    for k in range(4):
         try: d=json.loads(get(u))
         except Exception: d={}
         if 'too-busy' in str(d.get('error','')): time.sleep(6+4*k); continue
@@ -45,10 +45,10 @@ if W=='cats':
                 if not re.search(r'sport|football|car|train|rail|music|politic|military|by year|by country of|aircraft|ship|bridge|star|space|dance|festival',t,re.I): Q.append((t,dp+1))
     print('cats',len(seen),'videos',len(V))
 elif W.startswith('s'):
-    qs='''fish trap|eel trap|basket trap fishing|crab trap|lobster pot|fishing weir|net making|cast net fishing|fishing with nets traditional|ice fishing|snare trap|deadfall|Reusen flechten|Fischfang Reuse|nasse pêche|pièges|trampa pesca|bushcraft|survival shelter|shelter building|wigwam|tipi|yurt|Jurte|yourte|nomads tent|Beduinen Zelt|tente nomade|lavvu|reindeer herders|Nomaden|nomades|transhumance|log cabin building|Blockhaus|timber framing|cob building|adobe making|brique terre crue|Lehmhaus|rammed earth|pisé|wattle daub|thatching roof|Reetdach|chaumier|bamboo house construction|dry stone wall|pierre sèche|lime kiln|Kalkbrennen|brick making|clay oven|four à pain|masonry heater|well digging|creuser un puits|biosand filter|water filter homemade|bow drill fire|fire making traditional|Feuerbohren|charcoal burner|Köhler|tar kiln|blacksmith forging|knife forging|tanning leather|Gerben|spinning wool|weaving loom|basket weaving|Korbflechten|vannerie|rope making|Seiler|goat milking|cheese making traditional|Käse Alp|butter churn|smoking fish|drying fish|stockfish|salting meat|bread baking traditional|Brotbacken|chicken keeping|chicken coop build|beekeeping|Imker|apiculture|honey extraction|potato planting|scythe mowing|faucher à la faux|threshing flail|winnowing grain|hand mill grain|sowing seeds garden|seed saving|pruning fruit trees|grafting|greffe arbre|composting|permaculture garden|raised bed|irrigation traditional|mushroom growing|medicinal plants|plantes médicinales|Heilpflanzen|herbal medicine preparation|herbal salve|calendula|elderberry|tincture|essential oil distillation|dugout canoe|Einbaum|raft building|coracle|bark canoe|snowshoe making|ski making|soap making|candle making|pottery traditional|Töpfer|kiln firing|first aid|bandage|splint|oral rehydration|handwashing|knot tying|axe splitting wood|sharpening knife|sled building|igloo|snow shelter'''.split('|')
+    qs='''fish trap|eel trap|crab trap|fishing weir|net making|animal trap|Reusen|Fischfang|nasse pêche|bushcraft|survival shelter|shelter building|tipi|yurt|Jurte|nomad tent|Beduinen Zelt|Nomaden|reindeer herders|log cabin|Blockhaus|timber framing|cob building|adobe bricks|mud house|Lehmhaus|rammed earth|thatching|Reetdach|dry stone wall|clay oven|well digging|fire drill|Feuerbohren|tanning leather|Gerben|medicinal plants|Heilpflanzen|herbal medicine|pottery'''.split('|')
     k=int(W[1]); 
-    for q in qs[k::3]:
-        d=J(C+urllib.parse.urlencode(P|dict(generator='search',gsrsearch=f'filetype:video {q}',gsrnamespace=6,gsrlimit=30))); print(q,add(d,q),str(d.get('error',''))[:80],flush=True); time.sleep(2.5)
+    for q in qs[k::4]:
+        d=J(C+urllib.parse.urlencode(P|dict(generator='search',gsrsearch=f'filetype:video {q}',gsrnamespace=6,gsrlimit=30))); print(q,add(d,q),str(d.get('error',''))[:80],flush=True); json.dump(V,open(f'{O}/com-{W}.json','w'),ensure_ascii=False); time.sleep(2.5)
 elif W=='ia':
     T='trap OR trapping OR fishtrap|"log cabin" OR "log house" OR cabin|cob OR adobe OR earthen OR "rammed earth" OR earthbag OR earthship|yurt OR nomad OR nomads OR tipi|bushcraft OR "survival skills" OR "wilderness survival" OR primitive|shelter|permaculture|"food forest" OR homestead OR homesteading|gardening OR "vegetable garden" OR "seed saving"|compost OR composting|herbal OR herbalism OR "medicinal plants" OR herbs|tincture OR salve OR "herbal medicine"|"rocket stove" OR "solar oven" OR biochar|"rainwater" OR "water filter" OR biosand|beekeeping OR bees|chickens OR goats OR rabbits|fishing|foraging|"fire making" OR "bow drill" OR "friction fire"|blacksmith OR forge|basket OR weaving OR spinning|tanning OR hide OR leather|canning OR fermentation OR "food preservation"|mushrooms OR mushroom|thatch OR "timber frame" OR "straw bale"|canoe OR raft|soap|cheese|bread'.split('|')
     A={}
