@@ -9,11 +9,10 @@ jobs:
       - uses: actions/checkout@v4
       - run: pip install -q ctranslate2 transformers sentencepiece sacremoses torch huggingface_hub --extra-index-url https://download.pytorch.org/whl/cpu
       - run: |
-          mkdir -p /tmp/o; git fetch -q origin saber-vid3 && git archive FETCH_HEAD | tar x -C /tmp/o || echo '{"key":"p","lang":"de","subs":[[0,4,"","Am Abend werden die Reusen",0],[4,9,"","in den Fluss gelegt und mit 3 Steinen beschwert.",0],[9,14,"","Der Aal schlüpft hinein und findet nicht mehr heraus.",0]]}' > /tmp/o/p.json
+          mkdir -p /tmp/o; for b in saber-vid saber-vid3; do git fetch -q origin $b && git archive FETCH_HEAD | tar x -C /tmp/o; done; rm -f /tmp/o/busca*.json; ls /tmp/o | wc -l
           python3 tool/saber/videos/traducir.py /tmp/o
-          [ -f /tmp/o/p.json ] && cat /tmp/o/p.json || true
       - uses: actions/upload-artifact@v4
-        with: {name: tr, path: "/tmp/o/*.json"}
+        with: {name: tr, path: /tmp/o}
   sube:
     needs: [tr]
     permissions: {contents: write}
