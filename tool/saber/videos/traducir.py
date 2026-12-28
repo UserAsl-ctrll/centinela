@@ -20,7 +20,7 @@ class Madlad:
     def __call__(self, sents):
         out = []
         for i in range(0, len(sents), 8):
-            r = self.t.translate_batch([self.sp.encode('<2es> ' + s, out_type=str) for s in sents[i:i + 8]], beam_size=3, batch_type='tokens', max_batch_size=1024, no_repeat_ngram_size=5, max_decoding_length=400)
+            r = self.t.translate_batch([self.sp.encode('<2es> ' + s, out_type=str) + ['</s>'] for s in sents[i:i + 8]], beam_size=3, batch_type='tokens', max_batch_size=1024, max_decoding_length=400)
             out += [self.sp.decode(x.hypotheses[0]).strip() for x in r]
         return out
 
