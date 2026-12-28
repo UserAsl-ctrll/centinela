@@ -1,24 +1,15 @@
-name: saber-proceso
-on: {push: {branches: [sonda-saber]}}
+name: saber-peq
+on: {push: {branches: [sonda-peq]}}
 permissions: {contents: write}
 jobs:
-  manual:
+  s:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
-    strategy: {fail-fast: false, max-parallel: 18, matrix: {m: ["fm3-05-70", "fm4-25-11", "fm31-70", "fm3-25-26", "tc4-02-3", "fm5-125", "afr64-4", "tc3-97-61", "usda-conservas", "huerto-guerra", "usda-compost", "usda-semillas", "usda-cerdo", "usda-cordero", "pc-abejas", "pc-peces", "pc-pozos", "epa-agua", "pc-suelo", "nwss", "trampas", "nudos", "kephart"]}}
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q >/dev/null; sudo apt-get install -y -q poppler-utils tesseract-ocr >/dev/null; pip install -q ctranslate2 transformers sentencepiece sacremoses wordfreq torch --extra-index-url https://download.pytorch.org/whl/cpu
-      - run: mkdir -p /tmp/o; python3 tool/saber/manuales/construir.py ${{ matrix.m }} /tmp/o
-      - uses: actions/upload-artifact@v4
-        with: {name: "m-${{ matrix.m }}", path: /tmp/o}
-  junta:
-    needs: [manual]
-    if: always()
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with: {path: /tmp/o, merge-multiple: true}
       - run: |
-          cd /tmp/o; git init -q -b saber-out; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" saber-out
+          sudo apt-get install -y -q poppler-utils >/dev/null; mkdir -p /tmp/o; cd /tmp/o
+          curl -sL -A "Mozilla/5.0 CentinelaSaber" -o a.pdf https://natpro.be/wp-content/uploads/2024/08/CET-CalendrierDesSemis-2022-Web.pdf; pdfinfo a.pdf | head -20; pdftoppm -r 130 -png a.pdf cal; ls -la
+          python3 $GITHUB_WORKSPACE/enlaces.py > enlaces.txt || true
+      - run: |
+          cd /tmp/o; git init -q -b saber-peq; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" saber-peq
