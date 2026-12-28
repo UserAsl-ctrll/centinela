@@ -1,24 +1,24 @@
-name: sonda-fase3
-on: {push: {branches: [sonda-fase3d]}}
+name: saber-manuales3
+on: {push: {branches: [sonda-fase3m]}}
 permissions: {contents: write}
 jobs:
-  s:
+  manual:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy: {fail-fast: false, matrix: {p: [x]}}
+    timeout-minutes: 180
+    strategy: {fail-fast: false, matrix: {m: ["pc-tierra", "usfs-troncos", "pc-construir", "beard-refugios", "usda-chimeneas", "usda-curtir", "usda-medicinales", "usda-setas"]}}
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q >/dev/null; sudo apt-get install -y -q poppler-utils >/dev/null; mkdir -p /tmp/o; python3 tool/sonda/p.py /tmp/o
+      - run: sudo apt-get update -q >/dev/null; sudo apt-get install -y -q poppler-utils tesseract-ocr >/dev/null; pip install -q ctranslate2 transformers sentencepiece sacremoses wordfreq torch --extra-index-url https://download.pytorch.org/whl/cpu
+      - run: mkdir -p /tmp/o; python3 tool/saber/manuales/construir.py ${{ matrix.m }} /tmp/o
       - uses: actions/upload-artifact@v4
-        if: always()
-        with: {name: "s-${{ matrix.p }}", path: /tmp/o}
+        with: {name: "m-${{ matrix.m }}", path: /tmp/o}
   junta:
-    needs: [s]
+    needs: [manual]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: {path: /tmp/o, merge-multiple: true}
       - run: |
-          cd /tmp/o; git init -q -b fase3d-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" fase3d-datos
+          cd /tmp/o; git init -q -b fase3m-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" fase3m-datos
