@@ -82,7 +82,7 @@ class SurvivalScreen extends StatefulWidget {
 }
 
 class _SurvivalScreenState extends State<SurvivalScreen> {
-  static const _examples = ['¿Cómo potabilizo agua?', '¿Cómo hago fuego con lluvia?', '¿Cómo limpio una herida?'];
+  static const _examples = ['¿Cómo curo la gripe con plantas?', '¿Cómo potabilizo agua?', '¿Cómo pesco sin caña?'];
 
   late final Future<SkillShelf> _shelf = widget.shelf ?? loadSkillShelf();
 
@@ -317,7 +317,7 @@ class _Skills extends StatelessWidget {
               LinkRow(
                 icon: Icons.play_circle_outline_rounded,
                 title: '${videos.length} vídeos',
-                detail: 'Fuego, frío, señales, conservas, huerto. Se bajan con wifi y se ven sin conexión.',
+                detail: 'Pesca, casa, oficios, fuego, frío, conservas. Y los tuyos. Se ven sin conexión.',
                 onTap: () => _go(context, VideosScreen(videos: videos, topics: guides.topics)),
               ),
             ],

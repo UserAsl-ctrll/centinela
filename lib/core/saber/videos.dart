@@ -36,8 +36,14 @@ class SkillVideo {
   /// Lo que hoy se hace de otra manera (vídeos antiguos).
   final String? warning;
 
-  /// Idioma en que hablan (`en`); vacío si no hablan.
+  /// Idioma en que hablan (`en`, `de`); vacío si no hablan.
   final String spoken;
+
+  String get language => switch (spoken) {
+    'de' => 'alemán',
+    'fr' => 'francés',
+    _ => 'inglés',
+  };
 
   int get minutes => (seconds / 60).ceil();
 

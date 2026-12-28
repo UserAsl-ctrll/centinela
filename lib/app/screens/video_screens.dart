@@ -398,7 +398,7 @@ class _VideoScreenState extends State<VideoScreen> {
                     const SizedBox(height: Ui.gap),
                   ],
                   if (v.author.isNotEmpty) Text('${v.author} · ${v.licence}', style: Txt.bodySoft),
-                  if (v.spoken.isNotEmpty) Text('Hablan en inglés. Subtítulos hechos por máquina.', style: Txt.bodySoft),
+                  if (v.spoken.isNotEmpty) Text('Hablan en ${v.language}. Subtítulos hechos por máquina.', style: Txt.bodySoft),
                 ],
               ),
             ),
