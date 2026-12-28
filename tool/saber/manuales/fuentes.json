@@ -1,26 +1,185 @@
 [
- {"id":"fm3-05-70","ia":"fm-3-05.70-survival-2002","titulo":"Manual de supervivencia del Ejército de EE. UU.","ref":"FM 3-05.70 (2002)","tema":"Supervivencia","fuera":["Field-Expedient Weapons","Survival Planning and Survival Kits, weapons"]},
- {"id":"fm4-25-11","ia":"FM4-25.11","titulo":"Primeros auxilios del Ejército de EE. UU.","ref":"FM 4-25.11 (2002)","tema":"Salud"},
- {"id":"fm31-70","ia":"fm-31-70-basic-cold-weather-manual-1968","titulo":"Vivir y moverse en frío extremo","ref":"FM 31-70 (1968)","tema":"Frío"},
- {"id":"fm3-25-26","ia":"FM3-25x26","titulo":"Leer mapas y orientarse","ref":"FM 3-25.26 (2001)","tema":"Orientación"},
- {"id":"tc4-02-3","ia":"field-hygiene-and-sanitation-tc-4-02.3-may-2015","titulo":"Higiene y saneamiento en campaña","ref":"TC 4-02.3 (2015)","tema":"Higiene"},
- {"id":"fm5-125","ia":"fm-5-125-rigging-techniques-procedures-and-applications-1995","titulo":"Cuerdas, nudos, poleas y anclajes","ref":"FM 5-125 (1995)","tema":"Cuerdas"},
- {"id":"afr64-4","ia":"Afr64-4352-481Survivalmanual","todos":true,"titulo":"Manual de supervivencia de la Fuerza Aérea de EE. UU.","ref":"AFR 64-4, vol. I (1985)","tema":"Supervivencia"},
- {"id":"tc3-97-61","ia":"military-mountaineering-tc-3-97.61-november-2025","titulo":"Montaña: rescate, aludes y cruces de río","ref":"TC 3-97.61 (2025)","tema":"Montaña"},
- {"id":"usda-conservas","ia":"usda-complete-guide-to-home-canning-2015-revision","titulo":"Guía completa de conservas caseras","ref":"USDA, AIB 539 (2015)","tema":"Conservar comida"},
- {"id":"usda-huerto","ia":"growingvegetabl00west","titulo":"Cultivar verduras en el huerto de casa","ref":"USDA, HG 202 (1972)","tema":"Huerto"},
- {"id":"huerto-guerra","ia":"warvegetablegard00nati","titulo":"Huertos de guerra y guardar la cosecha","ref":"National War Garden Commission (1918)","tema":"Huerto"},
- {"id":"usda-compost","ia":"compostfornextye1941unit","titulo":"Compost para el huerto del año que viene","ref":"USDA (1941)","tema":"Huerto"},
- {"id":"usda-semillas","ia":"storageofvegetab220tool","titulo":"Guardar semillas de verduras","ref":"USDA, Leaflet 220 (1942)","tema":"Huerto"},
- {"id":"usda-cerdo","ia":"CAT79707693","titulo":"Matanza, despiece y conserva del cerdo en casa","ref":"USDA (1978)","tema":"Animales"},
- {"id":"usda-cordero","ia":"CAT78693718","titulo":"Matanza, despiece y conserva del cordero en casa","ref":"USDA (1977)","tema":"Animales"},
- {"id":"pc-abejas","ia":"micro_IA41153448_0063","titulo":"Apicultura a pequeña escala","ref":"Peace Corps, M-17 (1982)","tema":"Animales"},
- {"id":"pc-peces","ia":"micro_IA41153448_0827","titulo":"Estanques y cría de peces de agua dulce","ref":"Peace Corps, M-1B (1981)","tema":"Animales"},
- {"id":"pc-pozos","ia":"micro_IA41153448_0058","titulo":"Hacer un pozo a mano","ref":"Peace Corps, M-9 (1982)","tema":"Agua"},
- {"id":"epa-agua","ia":"micro_IA41159431_0445","titulo":"Agua propia: captar, proteger y desinfectar","ref":"EPA-430/9-73-003 (1973)","tema":"Agua"},
- {"id":"pc-suelo","ia":"micro_IA41153301_0667","titulo":"Conservar el suelo y el agua","ref":"Peace Corps (1985)","tema":"Huerto"},
- {"id":"nwss","ia":"DTIC_ADA328301","titulo":"Sobrevivir a una guerra nuclear","ref":"ORNL-5037, C. H. Kearny (1979)","tema":"Nuclear"},
- {"id":"trampas","ia":"deadfalls-and-snares-by-a.-r.-harding-1907","titulo":"Trampas de peso y lazos","ref":"A. R. Harding (1907)","tema":"Caza y pesca"},
- {"id":"nudos","ia":"knots-splices-and-rope-work-a.-hyatt-verrill-191","titulo":"Nudos, empalmes y trabajos de cuerda","ref":"A. H. Verrill (1917)","tema":"Cuerdas"},
- {"id":"kephart","ia":"campingwoodcraft00kephrich","titulo":"Acampar y vivir en el bosque","ref":"H. Kephart (1921)","tema":"Campamento"}
+ {
+  "id": "fm3-05-70",
+  "ia": "fm-3-05.70-survival-2002",
+  "titulo": "Manual de supervivencia del Ejército de EE. UU.",
+  "ref": "FM 3-05.70 (2002)",
+  "tema": "Supervivencia",
+  "fuera": [
+   "Field-Expedient Weapons",
+   "Survival Planning and Survival Kits, weapons"
+  ]
+ },
+ {
+  "id": "fm4-25-11",
+  "ia": "FM4-25.11",
+  "titulo": "Primeros auxilios del Ejército de EE. UU.",
+  "ref": "FM 4-25.11 (2002)",
+  "tema": "Salud"
+ },
+ {
+  "id": "fm31-70",
+  "ia": "fm-31-70-basic-cold-weather-manual-1968",
+  "titulo": "Vivir y moverse en frío extremo",
+  "ref": "FM 31-70 (1968)",
+  "tema": "Frío",
+  "releer": true
+ },
+ {
+  "id": "fm3-25-26",
+  "ia": "FM3-25x26",
+  "titulo": "Leer mapas y orientarse",
+  "ref": "FM 3-25.26 (2001)",
+  "tema": "Orientación"
+ },
+ {
+  "id": "tc4-02-3",
+  "ia": "field-hygiene-and-sanitation-tc-4-02.3-may-2015",
+  "titulo": "Higiene y saneamiento en campaña",
+  "ref": "TC 4-02.3 (2015)",
+  "tema": "Higiene"
+ },
+ {
+  "id": "fm5-125",
+  "ia": "fm-5-125-rigging-techniques-procedures-and-applications-1995",
+  "titulo": "Cuerdas, nudos, poleas y anclajes",
+  "ref": "FM 5-125 (1995)",
+  "tema": "Cuerdas",
+  "releer": true
+ },
+ {
+  "id": "afr64-4",
+  "ia": "Afr64-4352-481Survivalmanual",
+  "todos": true,
+  "titulo": "Manual de supervivencia de la Fuerza Aérea de EE. UU.",
+  "ref": "AFR 64-4, vol. I (1985)",
+  "tema": "Supervivencia",
+  "releer": true
+ },
+ {
+  "id": "tc3-97-61",
+  "ia": "military-mountaineering-tc-3-97.61-november-2025",
+  "titulo": "Montaña: rescate, aludes y cruces de río",
+  "ref": "TC 3-97.61 (2025)",
+  "tema": "Montaña"
+ },
+ {
+  "id": "usda-conservas",
+  "ia": "usda-complete-guide-to-home-canning-2015-revision",
+  "titulo": "Guía completa de conservas caseras",
+  "ref": "USDA, AIB 539 (2015)",
+  "tema": "Conservar comida"
+ },
+ {
+  "id": "huerto-guerra",
+  "ia": "warvegetablegard00nati",
+  "titulo": "Huertos de guerra y guardar la cosecha",
+  "ref": "National War Garden Commission (1918)",
+  "tema": "Huerto",
+  "releer": true
+ },
+ {
+  "id": "usda-compost",
+  "ia": "compostfornextye1941unit",
+  "titulo": "Compost para el huerto del año que viene",
+  "ref": "USDA (1941)",
+  "tema": "Huerto",
+  "releer": true
+ },
+ {
+  "id": "usda-semillas",
+  "ia": "storageofvegetab220tool",
+  "titulo": "Guardar semillas de verduras",
+  "ref": "USDA, Leaflet 220 (1942)",
+  "tema": "Huerto",
+  "releer": true
+ },
+ {
+  "id": "usda-cerdo",
+  "ia": "CAT79707693",
+  "titulo": "Matanza, despiece y conserva del cerdo en casa",
+  "ref": "USDA (1978)",
+  "tema": "Animales",
+  "releer": true
+ },
+ {
+  "id": "usda-cordero",
+  "ia": "CAT78693718",
+  "titulo": "Matanza, despiece y conserva del cordero en casa",
+  "ref": "USDA (1977)",
+  "tema": "Animales",
+  "releer": true
+ },
+ {
+  "id": "pc-abejas",
+  "ia": "micro_IA41153448_0063",
+  "titulo": "Apicultura a pequeña escala",
+  "ref": "Peace Corps, M-17 (1982)",
+  "tema": "Animales",
+  "releer": true
+ },
+ {
+  "id": "pc-peces",
+  "ia": "micro_IA41153448_0827",
+  "titulo": "Estanques y cría de peces de agua dulce",
+  "ref": "Peace Corps, M-1B (1981)",
+  "tema": "Animales",
+  "releer": true
+ },
+ {
+  "id": "pc-pozos",
+  "ia": "micro_IA41153448_0058",
+  "titulo": "Hacer un pozo a mano",
+  "ref": "Peace Corps, M-9 (1982)",
+  "tema": "Agua",
+  "releer": true
+ },
+ {
+  "id": "epa-agua",
+  "ia": "micro_IA41159431_0445",
+  "titulo": "Agua propia: captar, proteger y desinfectar",
+  "ref": "EPA-430/9-73-003 (1973)",
+  "tema": "Agua",
+  "releer": true
+ },
+ {
+  "id": "pc-suelo",
+  "ia": "micro_IA41153301_0667",
+  "titulo": "Conservar el suelo y el agua",
+  "ref": "Peace Corps (1985)",
+  "tema": "Huerto",
+  "releer": true
+ },
+ {
+  "id": "nwss",
+  "ia": "DTIC_ADA328301",
+  "titulo": "Sobrevivir a una guerra nuclear",
+  "ref": "ORNL-5037, C. H. Kearny (1979)",
+  "tema": "Nuclear",
+  "releer": true
+ },
+ {
+  "id": "trampas",
+  "ia": "deadfalls-and-snares-by-a.-r.-harding-1907",
+  "titulo": "Trampas de peso y lazos",
+  "ref": "A. R. Harding (1907)",
+  "tema": "Caza y pesca",
+  "releer": true
+ },
+ {
+  "id": "nudos",
+  "ia": "knots-splices-and-rope-work-a.-hyatt-verrill-1917",
+  "titulo": "Nudos, empalmes y trabajos de cuerda",
+  "ref": "A. H. Verrill (1917)",
+  "tema": "Cuerdas",
+  "releer": true
+ },
+ {
+  "id": "kephart",
+  "ia": "campingwoodcraft00kephrich",
+  "titulo": "Acampar y vivir en el bosque",
+  "ref": "H. Kephart (1921)",
+  "tema": "Campamento",
+  "releer": true
+ }
 ]

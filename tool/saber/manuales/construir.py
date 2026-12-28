@@ -25,7 +25,23 @@ def get(u, t=900):
     raise SystemExit(f'{u}: {err}')
 
 
-def pages(ia, todos=False):
+def ocr(pdf, n):
+    """Relee las páginas con Tesseract, que respeta las columnas (los PDF viejos
+    traen un texto con las columnas mezcladas)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(i):
+        subprocess.run(['pdftoppm', '-r', '300', '-gray', '-f', str(i), '-l', str(i), '-singlefile', '-png', pdf, f'/tmp/p{i}'], check=False)
+        r = subprocess.run(['tesseract', f'/tmp/p{i}.png', '-', '--psm', '1', '-l', 'eng'], capture_output=True, text=True, env={**os.environ, 'OMP_THREAD_LIMIT': '1'})
+        if os.path.exists(f'/tmp/p{i}.png'):
+            os.remove(f'/tmp/p{i}.png')
+        return r.stdout.replace('\f', '')
+
+    with ThreadPoolExecutor(os.cpu_count() or 4) as ex:
+        return list(ex.map(one, range(1, n + 1)))
+
+
+def pages(ia, todos=False, releer=False):
     """[(pdf, página, texto)] con la página del PDF, empezando en 1."""
     files = json.loads(get(f'https://archive.org/metadata/{ia}'))['files']
     pdfs = [f for f in files if f['name'].lower().endswith('.pdf')]
@@ -38,6 +54,11 @@ def pages(ia, todos=False):
     out = []
     for f in base or pdfs[:1]:
         best = None
+        if releer:
+            open('/tmp/a.pdf', 'wb').write(get(f'https://archive.org/download/{ia}/' + urllib.parse.quote(f['name'])))
+            info = subprocess.run(['pdfinfo', '/tmp/a.pdf'], capture_output=True, text=True).stdout
+            out += [(f['name'], i + 1, p) for i, p in enumerate(ocr('/tmp/a.pdf', int(re.search(r'Pages:\s+(\d+)', info)[1])))]
+            continue
         for name in [f['name'], f['name'][:-4] + '_text.pdf']:
             if not any(p['name'] == name for p in pdfs):
                 continue
@@ -64,7 +85,16 @@ def ok(p):
     w = re.findall(r"[A-Za-z']+", p)
     if len(w) < 12:
         return False
-    return sum(x.lower().strip("'") in WORDS for x in w) / len(w) >= 0.9 and sum(len(x) for x in w) / max(1, len(p)) > 0.62
+    if sum(x.lower().strip("'") in WORDS for x in w) / len(w) < 0.95 or sum(len(x) for x in w) / max(1, len(p)) < 0.66:
+        return False
+    # Columnas mezcladas: frases que empiezan en minúscula tras un punto, signos sueltos.
+    bad = len(re.findall(r'[.!?] [a-z]', p)) + len(re.findall(r'(^|\s)[^\w\s(\"“•*-](\s|$)', p)) + len(re.findall(r'\b[b-hj-zB-HJ-Z]\b(?!\.)', p))
+    return bad <= max(1, len(w) // 60)
+
+
+def good_head(s):
+    w = re.findall(r"[A-Za-z']+", s)
+    return bool(w) and all(x.lower() in WORDS for x in w) and max(len(x) for x in w) > 3
 
 
 HEAD = re.compile(r'^(chapter|section|appendix|part)\b|^\d+[-–]\d+\.? [A-Z]', re.I)
@@ -87,7 +117,7 @@ def passages(text_pages):
             k = re.sub(r'\d+', '#', s)
             if s and (count.get(k, 0) > max(4, n * 0.04) and len(s) < 90 or re.fullmatch(r'[\divxlc#. -]+', s, re.I)):
                 continue
-            head = s and len(s) < 70 and not s.endswith(('.', ',', ';', ':')) and (s.isupper() or HEAD.match(s)) and len(re.findall('[A-Za-z]', s)) > 4
+            head = s and len(s) < 70 and not s.endswith(('.', ',', ';', ':')) and (s.isupper() or HEAD.match(s)) and good_head(s)
             if not s or head:
                 if cur:
                     paras.append(('p', ' '.join(cur)))
@@ -169,7 +199,7 @@ FIX = [(r'\bcasualt(y|ies)\b', None)]
 
 
 def build(src, tr, limit=None):
-    ps = passages(pages(src['ia'], src.get('todos', False)))
+    ps = passages(pages(src['ia'], src.get('todos', False), src.get('releer', False)))
     if limit: ps = ps[:limit]
     flat, idx = [], []
     for k, p in enumerate(ps):
@@ -187,7 +217,7 @@ def build(src, tr, limit=None):
     names = sorted({p[0] for p in ps}, key=lambda x: [int(y) for y in re.findall(r'\d+', x)])
     out = dict(id=src['id'], titulo=src['titulo'], ref=src['ref'], tema=src['tema'], ia=src['ia'], pdf=names,
                pasajes=[[p[1], ht.get(p[2], ''), ' '.join(body[k]) if good[k] else '', p[3]] + ([names.index(p[0])] if len(names) > 1 else []) for k, p in enumerate(ps)])
-    print(src['id'], 'pasajes', len(ps), 'sin traducir', good.count(False), 'letras', sum(len(p[3]) for p in ps))
+    print(src['id'], 'páginas con texto', len({(p[0], p[1]) for p in ps}), 'pasajes', len(ps), 'sin traducir', good.count(False), 'letras', sum(len(p[3]) for p in ps))
     return out
 
 
