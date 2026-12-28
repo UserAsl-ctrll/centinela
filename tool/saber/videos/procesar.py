@@ -20,12 +20,16 @@ info = dict(key=key, url=url, s=round(d), bytes=os.path.getsize('/tmp/v.mp4'), s
 x_lang = sys.argv[5] if len(sys.argv) > 5 else 'en'
 from faster_whisper import WhisperModel
 m = WhisperModel('small' if x_lang == 'en' else 'medium', device='cpu', compute_type='int8')
-seg, inf = m.transcribe('/tmp/v.mp4', vad_filter=True, beam_size=5, language=x_lang if x_lang in ('de', 'fr') else None)
+import numpy as np
+# ffmpeg y no PyAV: su API cambia de una versión a otra.
+pcm = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', '/tmp/v.mp4', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout, dtype=np.float32)
+mudo = len(pcm) < 16000 or x_lang not in ('en', 'de', 'fr')
+seg, inf = m.transcribe(pcm if not mudo else np.zeros(16000, dtype=np.float32), vad_filter=True, beam_size=5, language=x_lang if x_lang in ('de', 'fr') else None)
 # Lo que no se sabe traducir se queda sin subtítulos.
-S = [(round(x.start, 1), round(x.end, 1), x.text.strip(), round(x.no_speech_prob, 2)) for x in seg] if x_lang in ('en', 'de', 'fr') else []
-info['lang'] = inf.language
+S = [(round(x.start, 1), round(x.end, 1), x.text.strip(), round(x.no_speech_prob, 2)) for x in seg] if not mudo else []
+info['lang'] = '' if mudo else inf.language
 MT = {'en': ('/tmp/mt', 'Helsinki-NLP/opus-mt-tc-big-en-es'), 'de': ('/tmp/mt-de', 'Helsinki-NLP/opus-mt-de-es'), 'fr': ('/tmp/mt-fr', 'Helsinki-NLP/opus-mt-fr-es')}
-es = Translator(*MT[inf.language])([x[2] for x in S]) if inf.language in MT and S else [x[2] for x in S]
+es = Translator(*MT[inf.language])([x[2] for x in S]) if S and inf.language in MT else [x[2] for x in S]
 info['subs'] = [[a, b, e, t, int(same_numbers(t, e))] for (a, b, t, _), e in zip(S, es)]
 json.dump(info, open(f'{dest}/{key}.json', 'w'), ensure_ascii=False)
 print(key, info['s'], len(S), info['lang'])
