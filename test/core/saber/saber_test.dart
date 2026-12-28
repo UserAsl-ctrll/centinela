@@ -98,6 +98,18 @@ const questions = {
   'qué hago si hay una explosión nuclear': 'nuclear_primeras',
   'hacer una letrina': 'higiene_retrete',
   'fuga química cerca de casa': 'quimico_refugio',
+  'hay un incendio en casa': 'casa_incendio',
+  'se está inundando el sótano': 'casa_inundacion',
+  'qué hago en un terremoto': 'casa_terremoto',
+  'mi bebé tiene fiebre': 'salud_fiebre_nino',
+  'me ha picado una avispa': 'salud_picadura',
+  'me duelen las muelas': 'salud_muelas',
+  'mi mujer está de parto y no llega la ambulancia': 'salud_parto',
+  'cómo hago pan': 'campamento_pan',
+  'criar conejos': 'animales_conejos',
+  'guardar trigo sin que le entren bichos': 'conservar_grano',
+  'leer las curvas de nivel': 'orientar_relieve',
+  'cómo se hace jabón': 'herramienta_jabon_duro',
   'huele a gas y me duele la cabeza por la estufa': 'salud_monoxido',
 };
 
@@ -182,8 +194,8 @@ void main() {
     });
     // ignore: avoid_print
     print('primera: $first de ${questions.length}; fuera de las tres primeras: ${missed.length}\n${missed.join('\n')}');
-    expect(missed.length / questions.length, lessThan(.05), reason: missed.join('\n'));
-    expect(first / questions.length, greaterThan(.85));
+    expect(missed.length / questions.length, lessThan(.03), reason: missed.join('\n'));
+    expect(first / questions.length, greaterThan(.92));
   });
 
   test('lo que no está en la documentación no se contesta', () {

@@ -11,7 +11,7 @@ dict(id='cuerda_amarre',tema='cuerdas',titulo='Atar dos palos en cruz',para='Par
 dict(id='cuerda_plantas',tema='cuerdas',titulo='Hacer cuerda con ortigas o corteza',para='Con fibras y paciencia sale una cuerda que aguanta de verdad.',
  necesitas=['Tallos largos de ortiga, corteza interior de tilo o sauce, o tiras de tela o plástico'],
  pasos=['Prueba la fibra: retuércela, haz un nudo y tira. Si no se rompe, vale.','Ortiga: con guantes, quita hojas, aplasta el tallo y separa las tiras de fuera. Déjalas secar y mójalas un poco al usarlas.','Coge un manojo por el centro y retuércelo hasta que se doble solo.','Con las dos mitades: retuerce una hacia fuera y pásala por encima de la otra, hacia ti. Cambia y repite.','Añade fibra nueva antes de que se acabe la vieja, nunca en las dos mitades a la vez.','Acaba con un nudo. Para más fuerza, retuerce dos cuerdas juntas al revés.'],
- fuentes=[['afr64-4',37],[S,201]],palabras=['cuerda','ortiga','fibra','cordel'],ver=['cuerda_nudos']),
+ fuentes=[['afr64-4',37],[S,201]],palabras=['planta','plantas','fibra','trenzar','fabricar cuerda','cuerda','ortiga','fibra','cordel'],ver=['cuerda_nudos']),
 dict(id='cuerda_polea',tema='cuerdas',titulo='Mover algo muy pesado con cuerda',para='Un coche atascado, un tronco o una viga.',
  necesitas=['Cuerda gruesa sin daños','Dos mosquetones o poleas','Un anclaje firme: un árbol grande'],
  ojo=['Nadie en línea con la cuerda: si se parte, golpea como un látigo.','No uses cuerda vieja, con cortes o quemaduras.'],
@@ -71,5 +71,5 @@ dict(id='nuclear_agua',tema='nuclear',titulo='Agua y comida tras un accidente o 
 dict(id='quimico_refugio',tema='nuclear',titulo='Nube química: quedarse dentro o irse',para='Un accidente industrial o un ataque: minutos que cuentan.',
  ojo=['No bajes al sótano: casi todos los gases tóxicos pesan más que el aire y bajan.'],
  pasos=['Fuera: aléjate de través al viento, no a favor ni en contra, y sube a un sitio alto.','Tápate nariz y boca con un paño mojado mientras tanto.','Si te ha salpicado: quítate la ropa cortándola, no por la cabeza, y lávate con mucha agua.','Dentro: cierra todo, apaga ventilación y calderas.','Ve a una habitación alta con pocas ventanas y tapa rendijas con cinta y toallas mojadas.','Pon la radio y espera. Suele durar horas, no días.','Cuando avisen de que ha pasado, ventila bien y sal.'],
- videos=['ntis-ava21190vnb1'],fuentes=[['CDC, refugiarse en casa','https://www.cdc.gov/chemical-emergencies/response/sheltering-in-place.html']],palabras=['químico','gas','nube tóxica','cloro','seveso'],ver=['nuclear_primeras']),
+ videos=['ntis-ava21190vnb1'],fuentes=[['CDC, refugiarse en casa','https://www.cdc.gov/chemical-emergencies/response/sheltering-in-place.html']],palabras=['fuga','escape','amoniaco','cloro','químico','gas','nube tóxica','cloro','seveso'],ver=['nuclear_primeras']),
 ]

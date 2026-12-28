@@ -61,7 +61,7 @@ abstract final class Grounding {
         }
       }
     }
-    return best >= .75 && not && !_not.hasMatch(fold(clean));
+    return best >= .6 && not && !_not.hasMatch(fold(clean));
   }
 
   static String _n(String s) => s.replaceAll('.', ',').replaceAll(RegExp(r',0+$'), '');
@@ -86,7 +86,7 @@ abstract final class Grounding {
           for (final n in RegExp(r'\d+').allMatches(m[1]!))
             if (int.parse(n[0]!) case final i when i >= 1 && i <= docs.length) i - 1,
       }.toList();
-      final text = raw.replaceAll(_ref, '').replaceAll(RegExp(r'\s+([.,;:])'), r'$1').replaceAll(RegExp(r'\s+'), ' ').trim();
+      final text = raw.replaceAll(_ref, '').replaceAllMapped(RegExp(r'\s+([.,;:])'), (m) => m[1]!).replaceAll(RegExp(r'\s+'), ' ').trim();
       final clean = text.replaceFirst(RegExp(r'^\s*(\d{1,2}[.)]|[-*•])\s*'), '').replaceAll('**', '').trim();
       if (clean.length < 4) continue;
       void drop(String why) => dropped.add((text: clean, why: why));

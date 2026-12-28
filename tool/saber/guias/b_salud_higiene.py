@@ -30,7 +30,7 @@ dict(id='salud_fractura',tema='salud',titulo='Inmovilizar un hueso roto',para='Q
 dict(id='salud_esguince',tema='salud',titulo='Esguince de tobillo lejos de casa',para='Descanso, frío, venda y pie en alto.',
  ojo=['Si no puede dar cuatro pasos o duele al tocar el hueso, trátalo como una fractura.'],
  pasos=['Para y no apoyes el pie.','Frío con un paño por medio, 20 minutos cada pocas horas, los dos primeros días. Sirve el agua de un arroyo.','Venda firme, sin cortar la circulación.','Pie más alto que el corazón.','Si tienes que seguir andando, no te quites la bota: sujeta el tobillo y no volverá a entrar.','Usa un palo de apoyo en la mano del lado sano.'],
- fuentes=[[S,51]],palabras=['esguince','tobillo','torcedura'],ver=['salud_fractura']),
+ fuentes=[[S,51]],palabras=['torcí','torcedura','esguince','tobillo','torcedura'],ver=['salud_fractura']),
 dict(id='salud_shock',tema='salud',titulo='Colapso por una herida o un golpe (shock)',para='Pálido, piel fría y sudorosa, pulso rápido, confuso.',
  ojo=['Llama al 112.','No le des de beber ni comer si está dormido, vomita o tiene herida en la barriga.'],
  pasos=['Para la hemorragia primero.','Túmbalo boca arriba. Si está inconsciente y respira, ponlo de lado.','Quítale lo mojado, tápalo y aíslalo del suelo.','Afloja cinturón y cuello.','Háblale y tranquilízalo, y no lo dejes solo.','Vigila la respiración hasta que llegue ayuda.'],
