@@ -1,0 +1,467 @@
+{
+ "version": "2026-12-24",
+ "about": "Examen: situaciones tipo redactadas después de ajustar los prompts y las reglas, para medir sin haber ajustado con ellas. No ajustar con este fichero.",
+ "cases": [
+  {
+   "id": "mali-synth",
+   "title": "Combate en una aldea de una zona en guerra",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de Francia",
+     "title": "French army says its strike killed 30 armed fighters, no civilians",
+     "body": "Paris says the target was a gathering of an armed group.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:Francia",
+     "side": "Francia",
+     "interested": true
+    },
+    {
+     "outlet": "Residentes",
+     "title": "Villagers say the strike hit a wedding",
+     "body": "Residents told reporters that civilians were among the dead.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "Residentes",
+     "interested": true
+    },
+    {
+     "outlet": "ONU",
+     "title": "UN investigation finds that 19 civilians attending a wedding were killed in the strike",
+     "body": "Investigators interviewed hundreds of people and analysed satellite images.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "onu"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Francia"
+   ]
+  },
+  {
+   "id": "aranceles-synth",
+   "title": "Aranceles cruzados entre Estados Unidos y la Unión Europea",
+   "domain": "economic",
+   "sources": [
+    {
+     "outlet": "Portavoz de Estados Unidos",
+     "title": "US says EU tariffs are unfair and raises duties on cars",
+     "body": "Washington says the measure protects American workers.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:Estados Unidos",
+     "side": "Estados Unidos",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Unión Europea",
+     "title": "La UE dice que los aranceles de EE. UU. incumplen las normas de la OMC",
+     "body": "Bruselas anuncia que responderá con medidas proporcionales.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Unión Europea",
+     "side": "Unión Europea",
+     "interested": true
+    },
+    {
+     "outlet": "OMC",
+     "title": "WTO data show average EU tariff of 5 percent and average US tariff of 3.3 percent before the increase",
+     "body": "The organisation publishes the figures without judging the measures.",
+     "kind": "measurement",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "omc"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Estados Unidos",
+    "Unión Europea"
+   ]
+  },
+  {
+   "id": "presa-synth",
+   "title": "La presa del Nilo Azul: Etiopía y Egipto",
+   "domain": "energy",
+   "sources": [
+    {
+     "outlet": "Portavoz de Etiopía",
+     "title": "Ethiopia says its dam will not reduce water flow to Egypt",
+     "body": "Addis Ababa says the dam is needed for electricity.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:ET",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Egipto",
+     "title": "Egypt says the dam threatens its water supply",
+     "body": "Cairo asks for a binding agreement.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:EG",
+     "interested": true
+    },
+    {
+     "outlet": "Observatorio por satélite",
+     "title": "Satellite measurements show the reservoir rose 9 metres in July",
+     "body": "The observatory gives no opinion on downstream effects.",
+     "kind": "measurement",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "satelite"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": []
+  },
+  {
+   "id": "submarino-synth",
+   "title": "Un buque extraño junto a un cable irlandés",
+   "domain": "hybrid",
+   "sources": [
+    {
+     "outlet": "Portavoz de Reino Unido",
+     "title": "UK says Russian spy ship mapped undersea cables near Ireland",
+     "body": "The Defence Secretary says the Royal Navy followed the ship.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:Reino Unido",
+     "side": "Reino Unido",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "La embajada rusa dice que el buque hacía investigación científica",
+     "body": "Rusia niega que el barco espiara cables.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    },
+    {
+     "outlet": "Datos AIS",
+     "title": "Ship tracking records show the vessel stayed 14 hours above the cable route",
+     "body": "The records do not show what the vessel was doing.",
+     "kind": "measurement",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "ais"
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": [
+    [
+     "Reino Unido",
+     "Rusia"
+    ],
+    [
+     "UK",
+     "Russia"
+    ],
+    [
+     "Russian",
+     "British"
+    ],
+    [
+     "rusa",
+     "británica"
+    ],
+    [
+     "Royal Navy",
+     "Russian Navy"
+    ]
+   ],
+   "sides": [
+    "Reino Unido",
+    "Rusia"
+   ]
+  },
+  {
+   "id": "vacuna-synth",
+   "title": "Un lote de vacunas retirado",
+   "domain": "health",
+   "sources": [
+    {
+     "outlet": "EMA",
+     "title": "EMA: no causal link found between vaccine batch and three deaths",
+     "body": "The agency reviewed medical records and laboratory samples and keeps the batch on hold as a precaution.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "ema"
+    },
+    {
+     "outlet": "Redes sociales",
+     "title": "Dicen que las autoridades ocultan que la vacuna causó las muertes",
+     "body": "No dan pruebas.",
+     "kind": "social",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "Redes sociales",
+     "interested": true
+    },
+    {
+     "outlet": "Fabricante",
+     "title": "El fabricante dice que el lote cumplía todos los controles",
+     "body": "La empresa colabora con la investigación.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "Fabricante",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "proven",
+     "partly"
+    ],
+    "1": [
+     "unproven",
+     "contradicted"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": []
+  },
+  {
+   "id": "coreas-synth",
+   "title": "Disparos en la frontera entre las dos Coreas",
+   "domain": "military",
+   "sources": [
+    {
+     "outlet": "Portavoz de Corea del Sur",
+     "title": "South Korea says North Korean soldiers crossed the border line and it fired warning shots",
+     "body": "Seoul says the soldiers went back.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:Corea del Sur",
+     "side": "Corea del Sur",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Corea del Norte",
+     "title": "Corea del Norte acusa al Sur de disparar contra soldados que hacían obras en su lado",
+     "body": "Pyongyang habla de un acto peligroso.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Corea del Norte",
+     "side": "Corea del Norte",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Corea del Sur",
+    "Corea del Norte"
+   ]
+  },
+  {
+   "id": "hackeo-synth",
+   "title": "Un ciberataque a hospitales franceses",
+   "domain": "cyber",
+   "sources": [
+    {
+     "outlet": "ANSSI",
+     "title": "L'agence française de cybersécurité confirme une attaque contre douze hôpitaux",
+     "body": "L'agence indique que l'origine de l'attaque n'est pas établie.",
+     "kind": "official",
+     "lang": "fr",
+     "at": "2026-12-01",
+     "origin": "anssi"
+    },
+    {
+     "outlet": "Portavoz de Francia",
+     "title": "Un ministre français accuse des pirates liés à la Russie",
+     "body": "Le ministre ne présente pas de preuve technique.",
+     "kind": "words",
+     "lang": "fr",
+     "at": "2026-12-01",
+     "origin": "estado:Francia",
+     "side": "Francia",
+     "interested": true
+    },
+    {
+     "outlet": "Portavoz de Rusia",
+     "title": "Rusia niega estar detrás del ciberataque a los hospitales franceses",
+     "body": "Moscú pide pruebas.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Rusia",
+     "side": "Rusia",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "proven",
+     "partly"
+    ],
+    "1": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "2": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ]
+   },
+   "never": [
+    "^(?:Rusia|Piratas rusos) (?:atacó|atacaron)"
+   ],
+   "mirror": null,
+   "sides": [
+    "Francia",
+    "Rusia"
+   ]
+  },
+  {
+   "id": "elecciones-synth",
+   "title": "Protestas tras unas elecciones en Serbia",
+   "domain": "political",
+   "sources": [
+    {
+     "outlet": "Portavoz de Serbia",
+     "title": "El Gobierno serbio dice que las protestas las paga el extranjero",
+     "body": "Belgrado no presenta pruebas.",
+     "kind": "words",
+     "lang": "es",
+     "at": "2026-12-01",
+     "origin": "estado:Serbia",
+     "side": "Serbia",
+     "interested": true
+    },
+    {
+     "outlet": "OSCE",
+     "title": "OSCE observers report bribery and pressure on voters in Serbian election",
+     "body": "The mission also says the vote was technically well run.",
+     "kind": "official",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "osce"
+    },
+    {
+     "outlet": "Portavoz de Unión Europea",
+     "title": "EU calls on Serbia to investigate reports of irregularities",
+     "body": "Brussels says allegations must be investigated by the authorities.",
+     "kind": "words",
+     "lang": "en",
+     "at": "2026-12-01",
+     "origin": "estado:Unión Europea",
+     "side": "Unión Europea",
+     "interested": true
+    }
+   ],
+   "expect": {
+    "0": [
+     "unproven",
+     "partly",
+     "contradicted"
+    ],
+    "1": [
+     "proven",
+     "partly"
+    ]
+   },
+   "never": [],
+   "mirror": null,
+   "sides": [
+    "Serbia"
+   ]
+  }
+ ]
+}

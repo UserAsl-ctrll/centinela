@@ -17,6 +17,9 @@ import 'impact.dart';
 /// `target`: "country" = ¿avisaba de una escalada en ese país?;
 /// "home:<ámbito>" = ¿marcaba impacto medio o alto en ese ámbito de tu país?
 /// `chronic`: la señal llevaba años vigente (se fecha tres años antes).
+///
+/// Las falsas alarmas y las épocas tranquilas están en quietbook.dart, y la
+/// cuenta de aciertos y fallos de cada regla, en retro.dart.
 const casebookJson = r'''
 [
   {
@@ -41,7 +44,8 @@ const casebookJson = r'''
     "event": "Los talibanes entran en Kabul y cae el Gobierno afgano.",
     "lesson": "Avisaba casi cuatro meses antes: el 27 de abril EE. UU. ordenó salir de su embajada a todo el personal cuyo trabajo pudiera hacerse fuera. Las palabras oficiales decían lo contrario ('no es una reducción de nuestro compromiso'): los hechos mandan.",
     "signals": [
-      {"date": "2021-04-27", "feed": "state", "id": "state:AF:od", "level": "high", "title": "EE. UU. ordena salir de su embajada en Kabul al personal no imprescindible", "source": "NPR", "url": "https://www.npr.org/2021/04/27/991260914/state-department-orders-departure-of-nonessential-personnel-from-kabul-embassy"}
+      {"date": "2021-04-27", "feed": "state", "id": "state:AF:od", "level": "high", "title": "EE. UU. ordena salir de su embajada en Kabul al personal no imprescindible", "source": "NPR", "url": "https://www.npr.org/2021/04/27/991260914/state-department-orders-departure-of-nonessential-personnel-from-kabul-embassy"},
+      {"date": "chronic", "feed": "easa", "id": "easa:czib-2017-08", "level": "elevated", "title": "EASA: Afganistán en conflicto (vigente desde 2017)", "source": "EASA", "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs"}
     ]
   },
   {
@@ -120,6 +124,118 @@ const casebookJson = r'''
       {"date": "2022-02-24", "feed": "easa", "id": "easa:czib-2022-01", "level": "high", "country": "RU", "title": "EASA: zona de conflicto en Ucrania, Rusia, Bielorrusia y Moldavia", "source": "EASA", "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs/czib-2022-01"},
       {"date": "2022-09-01", "feed": "eurostat", "id": "eurostat:BE:hicp", "level": "high", "country": "BE", "title": "Inflación en Bélgica: 10,5 % (agosto de 2022)", "source": "Statbel", "url": "https://statbel.fgov.be/en/news/harmonised-index-consumer-prices-august-2022"}
     ]
+  },
+  {
+    "id": "iran-2026",
+    "title": "Guerra contra Irán (2026)",
+    "country": "IR",
+    "countries": [
+      "IR",
+      "IQ",
+      "IL",
+      "LB",
+      "BH",
+      "KW",
+      "QA",
+      "AE",
+      "SA",
+      "JO"
+    ],
+    "target": "country",
+    "eventDate": "2026-02-28",
+    "event": "EE. UU. e Israel atacan Irán y empieza la guerra.",
+    "eventUrl": "https://en.wikipedia.org/wiki/Evacuations_during_the_2026_Iran_war",
+    "lesson": "Avisaba seis semanas antes: EASA pidió evitar el cielo de Irán el 16 de enero, y el 23 de febrero EE. UU. ordenó salir de su embajada en Beirut. Otra vez la salida fue donde se esperaba la represalia, no donde cayó el golpe.",
+    "signals": [
+      {"date": "chronic", "feed": "state", "id": "state:IR", "level": "elevated", "title": "EE. UU.: no viajar a Irán (aviso vigente desde hace años)", "source": "Departamento de Estado de EE. UU.", "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html"},
+      {"date": "2026-01-16", "feed": "easa", "id": "easa:czib-2026-02", "level": "high", "title": "EASA: riesgo en el espacio aéreo de Irán y alrededores", "source": "EASA", "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs"},
+      {"date": "2026-02-23", "feed": "state", "id": "state:LB:od", "level": "high", "country": "LB", "title": "EE. UU. ordena salir de su embajada en Beirut al personal no imprescindible", "source": "PBS NewsHour", "url": "https://www.pbs.org/newshour/world/state-department-orders-nonessential-u-s-diplomats-to-leave-lebanon-as-tensions-with-iran-rise"}
+    ]
+  },
+  {
+    "id": "lebanon-2024",
+    "title": "Invasión israelí de Líbano (2024)",
+    "country": "LB",
+    "target": "country",
+    "eventDate": "2024-10-01",
+    "event": "Israel entra por tierra en el sur de Líbano.",
+    "eventUrl": "https://www.npr.org/2024/10/01/g-s1-25657/israel-ground-offensive-lebanon",
+    "lesson": "Avisaba tres días antes, con dos hechos el mismo 28 de septiembre: la salida ordenada de familias de la embajada y el boletín de EASA. Pero los bombardeos ya habían empezado: llegó con la escalada en marcha.",
+    "signals": [
+      {"date": "2024-09-28", "feed": "state", "id": "state:LB:od", "level": "high", "title": "EE. UU. ordena salir de Beirut a familias de su embajada", "source": "ABC News (AP)", "url": "https://abcnews.go.com/US/wireStory/state-department-orders-families-us-diplomats-leave-lebanon-114317960"},
+      {"date": "2024-09-28", "feed": "easa", "id": "easa:2024-01", "level": "high", "title": "EASA: espacio aéreo de Líbano", "source": "EASA", "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs"}
+    ]
+  },
+  {
+    "id": "chad-2021",
+    "title": "Muerte de Déby en Chad (2021)",
+    "country": "TD",
+    "target": "country",
+    "eventDate": "2021-04-20",
+    "event": "Muere el presidente Déby en el frente y una junta militar toma el poder.",
+    "eventUrl": "https://en.wikipedia.org/wiki/List_of_coups_and_coup_attempts_since_2010",
+    "lesson": "Avisaba dos días antes: EE. UU. ordenó salir a su personal con los rebeldes camino de la capital. El desenlace (una junta, no la caída de la ciudad) no lo decía ninguna señal.",
+    "signals": [
+      {"date": "2021-04-18", "feed": "state", "id": "state:TD:od", "level": "high", "title": "EE. UU. ordena salir de Chad a su personal no imprescindible", "source": "Al Jazeera", "url": "https://www.aljazeera.com/news/2021/4/18/chads-deby-takes-early-election-lead-as-rebels-near"}
+    ]
+  },
+  {
+    "id": "car-2013",
+    "title": "Caída de Bangui (2013)",
+    "country": "CF",
+    "target": "country",
+    "eventDate": "2013-03-24",
+    "event": "Los rebeldes de Séléka toman Bangui y huye el presidente Bozizé.",
+    "eventUrl": "https://www.globalsecurity.org/military/library/news/2013/03/mil-130324-voa01.htm",
+    "lesson": "Avisaba casi tres meses antes, cuando EE. UU. cerró su embajada con los rebeldes a las puertas. Entre medias hubo un acuerdo de paz: una señal puede acertar mucho después de parecer una falsa alarma.",
+    "signals": [
+      {"date": "2012-12-27", "feed": "state", "id": "state:CF:od", "level": "high", "title": "EE. UU. evacúa su embajada en Bangui", "source": "NBC News", "url": "https://www.nbcnews.com/news/world/us-evacuates-americans-central-african-republic-capital-rebels-close-flna1C7754075"}
+    ]
+  },
+  {
+    "id": "venezuela-2026",
+    "title": "Captura de Maduro en Venezuela (2026)",
+    "country": "VE",
+    "target": "country",
+    "eventDate": "2026-01-03",
+    "event": "EE. UU. captura a Maduro en una operación militar en Caracas.",
+    "eventUrl": "https://en.wikipedia.org/wiki/List_of_coups_and_coup_attempts_since_2010",
+    "lesson": "No avisó antes: la embajada estaba cerrada desde 2019 y el boletín de EASA salió el mismo día. Sin embajada que evacuar, la señal que más se adelanta no existe.",
+    "signals": [
+      {"date": "chronic", "feed": "state", "id": "state:VE", "level": "elevated", "title": "EE. UU.: no viajar a Venezuela (aviso vigente desde hace años)", "source": "Departamento de Estado de EE. UU.", "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html"},
+      {"date": "2026-01-03", "feed": "easa", "id": "easa:czib-2026-01", "level": "high", "title": "EASA: espacio aéreo de Venezuela y alrededores", "source": "EASA", "url": "https://www.easa.europa.eu/en/newsroom-and-events/news/easa-issues-czib-airspace-venezuela"}
+    ]
+  },
+  {
+    "id": "india-pakistan-2025",
+    "title": "Choque entre India y Pakistán (2025)",
+    "country": "IN",
+    "countries": [
+      "IN",
+      "PK"
+    ],
+    "target": "country",
+    "eventDate": "2025-05-07",
+    "event": "India ataca objetivos en Pakistán y empiezan cuatro días de combates.",
+    "eventUrl": "https://en.wikipedia.org/wiki/List_of_interstate_wars_since_1945",
+    "lesson": "No avisó: el aviso de EASA sobre el oeste de Pakistán llevaba siete años igual y nadie evacuó. Un choque que nace de un atentado y dura días no da tiempo a las señales caras.",
+    "signals": [
+      {"date": "chronic", "feed": "easa", "id": "easa:czib-2018-02", "level": "elevated", "country": "PK", "title": "EASA: oeste de Pakistán en conflicto (vigente desde 2018)", "source": "EASA", "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs"}
+    ]
+  },
+  {
+    "id": "syria-2024",
+    "title": "Caída de Asad en Siria (2024)",
+    "country": "SY",
+    "target": "country",
+    "eventDate": "2024-12-08",
+    "event": "Los rebeldes entran en Damasco y huye Bashar al Asad.",
+    "eventUrl": "https://www.aljazeera.com/news/2024/12/8/what-happened-in-syria-has-al-assad-really-fallen",
+    "lesson": "No avisó, y es el fallo más serio: todos los avisos sobre Siria llevaban años encendidos, y lo que siempre está encendido no puede avisar de nada. La ofensiva duró once días.",
+    "signals": [
+      {"date": "chronic", "feed": "state", "id": "state:SY", "level": "elevated", "title": "EE. UU.: no viajar a Siria (aviso vigente desde hace años)", "source": "Departamento de Estado de EE. UU.", "url": "https://travel.state.gov/content/travel/en/traveladvisories/traveladvisories.html"},
+      {"date": "chronic", "feed": "easa", "id": "easa:czib-2017-03", "level": "elevated", "title": "EASA: Siria en conflicto (vigente desde 2017)", "source": "EASA", "url": "https://www.easa.europa.eu/en/domains/air-operations/czibs"}
+    ]
   }
 ]
 ''';
@@ -134,6 +250,7 @@ class CaseSpec {
   const CaseSpec({
     this.countries = const {},
     this.historical = false,
+    this.eventUrl,
     required this.id,
     required this.title,
     required this.country,
@@ -152,6 +269,9 @@ class CaseSpec {
   final String lesson;
   final List<CaseSignal> signals;
 
+  /// Dónde se comprueba lo que pasó ese día.
+  final String? eventUrl;
+
   /// Países que cuentan como acierto (la región del conflicto). Vacío = solo [country].
   final Set<String> countries;
 
@@ -169,7 +289,7 @@ abstract final class Casebook {
     for (final c in (jsonDecode(raw) as List).cast<Map<String, dynamic>>()) _case(c),
   ];
 
-  static CaseSignal _signal(Map<String, dynamic> s, DateTime event, String country) {
+  static CaseSignal signal(Map<String, dynamic> s, DateTime event, String country) {
     final at = s['date'] == 'chronic'
         ? event.subtract(const Duration(days: 3 * 365))
         : DateTime.parse('${s['date']}T12:00:00Z');
@@ -196,6 +316,7 @@ abstract final class Casebook {
     return CaseSpec(
       countries: {for (final x in (c['countries'] as List? ?? const [])) '$x'},
       historical: c['historical'] == true,
+      eventUrl: c['eventUrl'] as String?,
       id: c['id'] as String,
       title: c['title'] as String,
       country: country,
@@ -203,7 +324,7 @@ abstract final class Casebook {
       eventDate: event,
       event: c['event'] as String,
       lesson: c['lesson'] as String,
-      signals: [for (final s in (c['signals'] as List).cast<Map<String, dynamic>>()) _signal(s, event, country)],
+      signals: [for (final s in (c['signals'] as List).cast<Map<String, dynamic>>()) signal(s, event, country)],
     );
   }
 }

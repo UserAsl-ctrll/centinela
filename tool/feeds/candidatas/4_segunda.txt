@@ -1,0 +1,181 @@
+# Segunda tanda: para equilibrar bloques y reforzar lo especializado.
+@ bloc=china lang=en type=media layers=political,economic rel=c lvl=normal cc=CN
+yicai|Yicai Global|-|https://www.yicaiglobal.com|stake=CN layers=economic
+technode|TechNode|-|https://technode.com|rel=b layers=economic lvl=slow
+pandaily|Pandaily|-|https://pandaily.com|layers=economic lvl=slow
+shine|Shanghai Daily (SHINE)|-|https://www.shine.cn|stake=CN lvl=slow
+thestandard-hk|The Standard (Hong Kong)|https://www.thestandard.com.hk/newsfeed/latest/news.xml|https://www.thestandard.com.hk|cc=HK
+gov-hk|Gobierno de Hong Kong|https://www.info.gov.hk/gia/rss/general_en.xml|https://www.info.gov.hk/gia/|cc=HK type=official stake=CN rel=b lvl=slow
+scmp-diplo|SCMP: diplomacia y defensa|https://www.scmp.com/rss/318199/feed/ https://www.scmp.com/rss/318198/feed/|https://www.scmp.com/news/china/diplomacy|cc=HK owner=scmp layers=military,political
+scmp-asia|SCMP Asia|https://www.scmp.com/rss/3/feed/|https://www.scmp.com/week-asia|cc=HK owner=scmp
+macaonews|Macao News|-|https://macaonews.org|cc=MO lvl=slow
+chinaglobalsouth|China-Global South Project|-|https://chinaglobalsouth.com|cc=US type=thinktank rel=b lvl=slow
+cgtn-biz|CGTN Economía|https://www.cgtn.com/subscribe/rss/section/business.xml|https://www.cgtn.com/business|stake=CN owner=cgtn layers=economic
+sinocism|Sinocism|https://sinocism.com/feed|https://sinocism.com|bloc=us cc=US rel=b lvl=slow
+@ bloc=iran lang=en type=media layers=political,military rel=c lvl=normal cc=IR
+shana|SHANA (Ministerio del Petróleo)|https://en.shana.ir/rss|https://en.shana.ir|type=official stake=IR layers=energy
+financialtribune|Financial Tribune|-|https://financialtribune.com|layers=economic lvl=slow
+abna|ABNA|https://en.abna24.com/rss|https://en.abna24.com|type=agency stake=IR rel=d
+irna-fr|IRNA (francés)|https://fr.irna.ir/rss|https://fr.irna.ir|type=agency stake=IR lang=fr owner=irna lvl=slow
+irna-es|IRNA (español)|https://es.irna.ir/rss|https://es.irna.ir|type=agency stake=IR lang=es owner=irna
+mehr-politics|Mehr: política|https://en.mehrnews.com/rss/tp/557|https://en.mehrnews.com|type=agency stake=IR owner=mehr
+hrana|HRANA (derechos humanos en Irán)|-|https://www.en-hrana.org|cc=US rel=b layers=social lvl=slow
+iranhr|Center for Human Rights in Iran|-|https://iranhumanrights.org|cc=US rel=b layers=social type=thinktank lvl=slow
+zamaneh|Radio Zamaneh|-|https://en.radiozamaneh.com|cc=NL rel=b layers=social lvl=slow
+bourse-bazaar|Bourse & Bazaar|https://www.bourseandbazaar.com/articles?format=rss|https://www.bourseandbazaar.org|cc=GB rel=b type=thinktank layers=economic lvl=slow
+@ bloc=india lang=en type=media layers=political,economic rel=b lvl=normal cc=IN
+et-defence|The Economic Times: defensa|https://economictimes.indiatimes.com/news/defence/rssfeeds/46687796.cms|https://economictimes.indiatimes.com/news/defence|layers=military owner=times-in
+et-intl|The Economic Times: mundo|https://economictimes.indiatimes.com/news/international/rssfeeds/858478126.cms|https://economictimes.indiatimes.com|owner=times-in layers=economic,political
+ndtv|NDTV Mundo|https://feeds.feedburner.com/ndtvnews-world-news|https://www.ndtv.com|
+mint|Mint|https://www.livemint.com/rss/news|https://www.livemint.com|layers=economic owner=ht-in
+businessstandard|Business Standard|https://www.business-standard.com/rss/world-news-221.rss|https://www.business-standard.com|layers=economic
+firstpost|Firstpost|https://www.firstpost.com/commonfeeds/v1/mfp/rss/world.xml|https://www.firstpost.com|rel=c
+indiatoday|India Today|https://www.indiatoday.in/rss/1206577|https://www.indiatoday.in|
+businessline|BusinessLine|https://www.thehindubusinessline.com/feeder/default.rss|https://www.thehindubusinessline.com|layers=economic owner=hindu
+scroll-in|Scroll.in|-|https://scroll.in|lvl=slow
+eurasiantimes|The EurAsian Times|-|https://eurasiantimes.com|layers=military rel=d
+deccanherald|Deccan Herald|-|https://www.deccanherald.com|lvl=slow
+bharatshakti|BharatShakti|-|https://bharatshakti.in|layers=military rel=c lvl=slow
+@ bloc=turkey lang=en type=media layers=political,military rel=c lvl=normal cc=TR
+turkiyetoday|Türkiye Today|-|https://www.turkiyetoday.com|
+yenisafak|Yeni Şafak|https://www.yenisafak.com/en/rss|https://www.yenisafak.com/en|stake=TR rel=d
+aa-tr|Anadolu: mundo|https://www.aa.com.tr/en/rss/default?cat=world|https://www.aa.com.tr/en/world|type=agency stake=TR owner=anadolu
+nordicmonitor|Nordic Monitor|-|https://nordicmonitor.com|cc=SE lvl=slow
+medyascope|Medyascope|-|https://medyascope.tv|lang=tr rel=b lvl=slow
+hurriyet-w|Hürriyet: mundo|https://www.hurriyetdailynews.com/rss/world|https://www.hurriyetdailynews.com/world|owner=hurriyet lvl=slow
+defensehere|DefenceHere|-|https://defensehere.com/en|layers=military lvl=slow
+@ bloc=arab lang=en type=media layers=political,military rel=c lvl=normal cc=GB
+memo|Middle East Monitor|-|https://www.middleeastmonitor.com|
+dohanews|Doha News|-|https://dohanews.co|cc=QA
+arabianbusiness|Arabian Business|-|https://www.arabianbusiness.com|cc=AE layers=economic lvl=slow
+gulfbusiness|Gulf Business|-|https://gulfbusiness.com|cc=AE layers=economic lvl=slow
+arabweekly|The Arab Weekly|-|https://thearabweekly.com|cc=GB lvl=slow
+hespress|Hespress|-|https://en.hespress.com|cc=MA lvl=slow
+libyaherald|Libya Herald|-|https://libyaherald.com|cc=LY lvl=slow
+npasyria|North Press Agency (Siria)|-|https://npasyria.com/en/|cc=SY type=agency lvl=slow
+timesofoman|Times of Oman|-|https://timesofoman.com|cc=OM lvl=slow
+saudigazette|Saudi Gazette|-|https://saudigazette.com.sa|cc=SA stake=SA lvl=slow
+aljazeera-ar|Al Jazeera (árabe)|https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9|https://www.aljazeera.net|cc=QA stake=QA lang=ar owner=aljazeera
+@ bloc=russia lang=ru type=media layers=political,military rel=c lvl=normal cc=RU
+gazeta-ru|Gazeta.Ru|https://www.gazeta.ru/export/rss/lenta.xml|https://www.gazeta.ru|
+mk-ru|Moskovski Komsomolets|https://www.mk.ru/rss/index.xml|https://www.mk.ru|lvl=slow
+ng-ru|Nezavisimaya Gazeta|https://www.ng.ru/rss/|https://www.ng.ru|
+nvo|NVO (suplemento militar)|https://nvo.ng.ru/rss/|https://nvo.ng.ru|owner=ng-ru layers=military
+forbes-ru|Forbes Rusia|https://www.forbes.ru/newrss.xml|https://www.forbes.ru|layers=economic lvl=slow
+fontanka|Fontanka|https://www.fontanka.ru/fontanka.rss|https://www.fontanka.ru|layers=social lvl=slow
+zonamedia|Mediazona|https://zona.media/rss|https://zona.media|rel=b layers=social cc=LT
+verstka|Verstka|-|https://verstka.media|rel=b cc=LV lvl=slow
+agents|Agentstvo|-|https://www.agents.media|rel=b cc=LV lvl=slow
+vpkname|VPK.name|https://vpk.name/rss.xml|https://vpk.name|layers=military rel=d
+interfax-russia|Interfax Regiones|https://www.interfax-russia.ru/rss.xml|https://www.interfax-russia.ru|type=agency stake=RU owner=interfax lvl=slow
+neftegaz|Neftegaz.RU|https://neftegaz.ru/export/yandex.php https://neftegaz.ru/rss/|https://neftegaz.ru|layers=energy lvl=slow
+charter97|Charter 97|https://charter97.org/en/rss/all/|https://charter97.org/en/news/|bloc=euNato cc=BY lang=en rel=c lvl=slow
+euroradio|Euroradio|-|https://euroradio.fm/en|bloc=euNato cc=BY lang=en rel=b lvl=slow
+belsat|Belsat|-|https://belsat.eu/en/|bloc=euNato cc=PL lang=en stake=PL rel=c lvl=slow
+sb-by|SB. Belarus Segodnya|https://www.sb.by/rss/ https://www.sb.by/en/rss|https://www.sb.by|cc=BY stake=BY rel=d lvl=slow
+@ bloc=latam lang=es type=media layers=political,social rel=b lvl=normal cc=BR
+valor|Valor Económico|https://pox.globo.com/rss/valor|https://valor.globo.com|lang=pt layers=economic lvl=slow
+estadao|Estadão|https://www.estadao.com.br/arc/outboundfeeds/feeds/rss/sections/internacional/?body=%7B%22layout%22:%22google-news%22%7D|https://www.estadao.com.br|lang=pt
+defesanet|DefesaNet|-|https://www.defesanet.com.br|lang=pt layers=military lvl=slow
+milenio|Milenio|-|https://www.milenio.com|cc=MX
+pagina12|Página/12|https://www.pagina12.com.ar/rss/secciones/el-mundo/notas|https://www.pagina12.com.ar|cc=AR
+elnacional|El Nacional (Venezuela)|-|https://www.elnacional.com|cc=VE
+runrunes|Runrun.es|-|https://runrun.es|cc=VE lvl=slow
+bloomberglinea|Bloomberg Línea|https://www.bloomberglinea.com/arc/outboundfeeds/rss/?outputType=xml|https://www.bloomberglinea.com|cc=US layers=economic owner=bloomberg
+dialogo|Diálogo Américas|-|https://dialogo-americas.com/es/|bloc=us cc=US stake=US layers=military lvl=slow
+prensalibre|Prensa Libre|-|https://www.prensalibre.com|cc=GT lvl=slow
+@ bloc=africa lang=en type=media layers=political,social rel=b lvl=normal cc=NG
+vanguard-ng|Vanguard|-|https://www.vanguardngr.com|
+thisday|The Africa Report|-|https://www.theafricareport.com|cc=FR
+citizen-tz|The East African|https://www.theeastafrican.co.ke/tea/rss.xml|https://www.theeastafrican.co.ke/tea|cc=KE
+ghanaweb|MyJoyOnline|-|https://www.myjoyonline.com|cc=GH lvl=slow
+mg-za|Mail & Guardian|-|https://mg.co.za|cc=ZA
+humanglemedia|HumAngle|-|https://humanglemedia.com|layers=military,social lvl=slow
+militaryafrica|Military Africa|-|https://www.military.africa|layers=military rel=c lvl=slow
+apanews|APA News|-|https://apanews.net|cc=SN type=agency
+dakaractu|Dakaractu|-|https://www.dakaractu.com|cc=SN lang=fr lvl=slow
+studiotamani|Maliweb|-|https://www.maliweb.net|cc=ML lang=fr lvl=slow
+eswatini|African Arguments|-|https://africanarguments.org|cc=GB lvl=slow
+@ bloc=asia lang=en type=media layers=political,economic rel=b lvl=normal cc=JP
+mainichi|The Mainichi|https://mainichi.jp/rss/etc/english_latest.rss|https://mainichi.jp/english/|
+hani|Hankyoreh|https://english.hani.co.kr/rss/|https://english.hani.co.kr|cc=KR
+koreatimes|The Korea Times|https://www.koreatimes.co.kr/www/rss/world.xml https://www.koreatimes.co.kr/www/rss/nation.xml|https://www.koreatimes.co.kr|cc=KR
+dailynk|Daily NK|-|https://www.dailynk.com/english/|cc=KR layers=military,social lvl=slow
+philstar|Philstar|https://www.philstar.com/rss/headlines|https://www.philstar.com|cc=PH
+themalaymail|Malay Mail|https://www.malaymail.com/feed/rss/world|https://www.malaymail.com|cc=MY
+tempo|Tempo|https://rss.tempo.co/en|https://en.tempo.co|cc=ID
+asianmilitary|Asian Military Review|-|https://www.asianmilitaryreview.com|cc=SG layers=military lvl=slow
+navalgr|Quwa (Pakistán)|-|https://quwa.org|cc=PK layers=military lvl=slow
+tolonews|TOLOnews|-|https://tolonews.com|cc=AF rel=c lvl=slow
+kun-uz|Kun.uz|https://kun.uz/en/news/rss|https://kun.uz/en|cc=UZ lvl=slow
+akipress|24.kg|-|https://24.kg/english/|cc=KG lvl=slow
+themoscow-kz|Kazinform|-|https://qazinform.com|cc=KZ stake=KZ type=agency rel=c lvl=slow
+mizzima|Mizzima|-|https://eng.mizzima.com|cc=MM lvl=slow
+@ bloc=euNato lang=en type=media layers=military rel=b lvl=normal cc=GB
+defence-industry|Defence Industry Europe|-|https://defence-industry.eu|cc=PL
+joint-forces|Joint Forces News|-|https://www.joint-forces.com|lvl=slow
+navaltoday|Naval Today|-|https://www.navaltoday.com|cc=NL
+armadaint|Armada International|-|https://www.armadainternational.com|cc=CH lvl=slow
+metadefense|Meta-Defense|-|https://meta-defense.fr/en/|cc=FR rel=c lvl=slow
+lignesdefense|Lignes de défense|https://lignesdedefense.blogs.ouest-france.fr/atom.xml|https://lignesdedefense.blogs.ouest-france.fr|cc=FR lang=fr
+defensepost|The Defense Post|-|https://thedefensepost.com|bloc=us cc=US
+armytech|Army Technology|-|https://www.army-technology.com|owner=globaldata lvl=slow
+navaltech|Naval Technology|-|https://www.naval-technology.com|owner=globaldata lvl=slow
+mwi|Modern War Institute|-|https://mwi.westpoint.edu|bloc=us cc=US type=thinktank stake=US lvl=slow
+cepa|CEPA|-|https://cepa.org|bloc=us cc=US type=thinktank layers=political,military lvl=slow
+neweasterneurope|New Eastern Europe|-|https://neweasterneurope.eu|cc=PL layers=political,military lvl=slow
+visegradinsight|Visegrad Insight|-|https://visegradinsight.eu|cc=PL type=thinktank layers=political lvl=slow
+friendsofeurope|Friends of Europe|-|https://www.friendsofeurope.org|cc=BE type=thinktank layers=political lvl=slow
+epc|European Policy Centre|-|https://www.epc.eu|cc=BE type=thinktank layers=political lvl=slow
+grandcontinent|Le Grand Continent|-|https://legrandcontinent.eu/fr/|cc=FR lang=fr layers=political lvl=slow
+diis|DIIS (Copenhague)|-|https://www.diis.dk/en|cc=DK type=thinktank layers=political,military lvl=slow
+gcsp|GCSP (Ginebra)|-|https://www.gcsp.ch|cc=CH type=thinktank layers=political lvl=slow
+frontelligence|Frontelligence Insight|https://frontelligence.substack.com/feed|https://frontelligence.substack.com|cc=UA rel=c lvl=slow
+@ bloc=euNato lang=en type=media layers=energy rel=b lvl=slow cc=GB
+powermag|POWER Magazine|-|https://www.powermag.com|bloc=us cc=US
+ans|Nuclear Newswire (ANS)|-|https://www.ans.org/news/|bloc=us cc=US layers=cbrn,energy
+euronuclear|European Nuclear Society|-|https://www.euronuclear.org|cc=BE layers=cbrn,energy
+onr|Regulador nuclear británico (ONR)|https://www.onr.org.uk/rss.xml https://news.onr.org.uk/feed/|https://www.onr.org.uk|type=official layers=cbrn rel=a
+ea-gb|Agencia de Medio Ambiente británica|https://www.gov.uk/government/organisations/environment-agency.atom|https://www.gov.uk/government/organisations/environment-agency|type=official layers=natural,cbrn rel=a
+sfen|SFEN|-|https://www.sfen.org|cc=FR lang=fr layers=cbrn,energy
+process|Process Worldwide|https://www.process-worldwide.com/rss/news.xml|https://www.process-worldwide.com|cc=DE layers=cbrn,economic
+cen|C&EN|https://feeds.feedburner.com/cen_latestnews|https://cen.acs.org|bloc=us cc=US layers=cbrn
+chemeng|The Chemical Engineer|-|https://www.thechemicalengineer.com|layers=cbrn
+ogj|Oil & Gas Journal|https://www.ogj.com/__rss/website-scheduled-content.xml?input=%7B%22sectionAlias%22%3A%22home%22%7D|https://www.ogj.com|bloc=us cc=US
+pvmag|pv magazine|-|https://www.pv-magazine.com|cc=DE
+telegeography|TeleGeography|https://blog.telegeography.com/rss.xml|https://blog.telegeography.com|bloc=us cc=US layers=energy,hybrid
+safecast|Safecast|-|https://safecast.org|bloc=asia cc=JP type=scientific layers=cbrn
+energylive|Energy Live News|-|https://www.energylivenews.com|
+@ bloc=us lang=en type=scientific layers=health rel=b lvl=slow cc=US
+un-health|ONU: salud|https://news.un.org/feed/subscribe/en/news/topic/health/feed/rss.xml|https://news.un.org/en/news/topic/health|bloc=intl cc=INT type=official owner=onu stake=UN lvl=normal
+eid|Emerging Infectious Diseases|https://wwwnc.cdc.gov/eid/rss/ahead-of-print.xml https://wwwnc.cdc.gov/eid/rss/current-issue.xml|https://wwwnc.cdc.gov/eid|owner=cdc rel=a
+ecdc-news|ECDC: noticias|https://www.ecdc.europa.eu/en/taxonomy/term/1307/feed|https://www.ecdc.europa.eu/en/news-events|bloc=euNato cc=EU type=official owner=ecdc rel=a lvl=normal
+ecdc-risk|ECDC: evaluaciones de riesgo|https://www.ecdc.europa.eu/en/taxonomy/term/1295/feed https://www.ecdc.europa.eu/en/taxonomy/term/1276/feed|https://www.ecdc.europa.eu/en|bloc=euNato cc=EU type=official owner=ecdc rel=a
+contagion|Contagion Live|-|https://www.contagionlive.com|type=media
+sciencedaily-id|ScienceDaily: infecciosas|https://www.sciencedaily.com/rss/health_medicine/infectious_diseases.xml|https://www.sciencedaily.com|type=media
+newsmedical|News-Medical: infecciosas|https://www.news-medical.net/tag/feed/Infectious-Diseases.aspx|https://www.news-medical.net|type=media bloc=euNato cc=GB
+medrxiv-id|medRxiv: infecciosas|http://connect.medrxiv.org/medrxiv_xml.php?subject=infectious_diseases|https://www.medrxiv.org|rel=c
+apha|Sanidad animal británica (APHA)|https://www.gov.uk/government/organisations/animal-and-plant-health-agency.atom|https://www.gov.uk/government/organisations/animal-and-plant-health-agency|bloc=euNato cc=GB type=official rel=a
+wattagnet|WATTPoultry|-|https://www.wattagnet.com|type=media layers=health,economic
+thinkglobalhealth|Think Global Health|-|https://www.thinkglobalhealth.org|type=thinktank
+devex|Devex|https://www.devex.com/news/feed.rss|https://www.devex.com|type=media
+afsca|AFSCA (seguridad alimentaria belga)|-|https://favv-afsca.be/en|bloc=euNato cc=BE type=official rel=a lvl=normal
+@ bloc=euNato lang=en type=company layers=economic rel=b lvl=normal cc=BE stake=company
+gnw-be|Comunicados de empresas: Bélgica (GlobeNewswire)|https://www.globenewswire.com/RssFeed/country/Belgium/feedTitle/GlobeNewswire%20-%20News%20from%20Belgium|https://www.globenewswire.com|
+gnw-nl|Comunicados de empresas: Países Bajos (GlobeNewswire)|https://www.globenewswire.com/RssFeed/country/Netherlands/feedTitle/GlobeNewswire%20-%20News%20from%20Netherlands|https://www.globenewswire.com|cc=NL lvl=slow
+gnw-fr|Comunicados de empresas: Francia (GlobeNewswire)|https://www.globenewswire.com/RssFeed/country/France/feedTitle/GlobeNewswire%20-%20News%20from%20France|https://www.globenewswire.com|cc=FR lvl=slow
+gnw-de|Comunicados de empresas: Alemania (GlobeNewswire)|https://www.globenewswire.com/RssFeed/country/Germany/feedTitle/GlobeNewswire%20-%20News%20from%20Germany|https://www.globenewswire.com|cc=DE lvl=slow
+gnw-defence|Comunicados de empresas: defensa (GlobeNewswire)|https://www.globenewswire.com/RssFeed/industry/2717-Defense/feedTitle/GlobeNewswire%20-%20Industry%20News%20on%20Defense|https://www.globenewswire.com|bloc=us cc=US layers=military lvl=slow
+gnw-pharma|Comunicados de empresas: farmacia (GlobeNewswire)|https://www.globenewswire.com/RssFeed/industry/4577-Pharmaceuticals/feedTitle/GlobeNewswire%20-%20Industry%20News%20on%20Pharmaceuticals|https://www.globenewswire.com|bloc=us cc=US layers=health lvl=slow
+aviation24|Aviation24.be|-|https://www.aviation24.be|type=media stake=
+bitschips|Bits&Chips|-|https://bits-chips.com|cc=NL type=media stake= lvl=slow
+eenews|eeNews Europe|-|https://www.eenewseurope.com/en/|type=media stake= lvl=slow
+bollore|MBDA|-|https://www.mbda-systems.com|cc=FR layers=military lvl=slow
+bae|BAE Systems|-|https://www.baesystems.com/en/newsroom|cc=GB layers=military lvl=slow
+dassault|Dassault Aviation|-|https://www.dassault-aviation.com/en/|cc=FR layers=military lvl=slow
+hensoldt|Hensoldt|-|https://www.hensoldt.net|cc=DE layers=military lvl=slow
+patria|Patria|-|https://www.patriagroup.com|cc=FI layers=military lvl=slow
+nokia|Nokia|-|https://www.nokia.com/newsroom/|cc=FI layers=energy lvl=slow
+ericsson|Ericsson|-|https://www.ericsson.com/en/newsroom|cc=SE layers=energy lvl=slow
+eurostar|Lineas|-|https://lineas.net|lvl=slow
+dhl|DHL|-|https://group.dhl.com/en/media-relations.html|cc=DE lvl=slow

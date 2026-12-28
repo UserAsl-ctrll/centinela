@@ -1,0 +1,173 @@
+# ── Internacionales oficiales ─────────────────────────────────────
+@ bloc=intl lang=en type=official layers=political rel=b lvl=normal cc=INT
+onu|Noticias ONU|https://news.un.org/feed/subscribe/es/news/all/rss.xml|https://news.un.org/es|lang=es stake=UN owner=onu
+un-peace|ONU: paz y seguridad|https://news.un.org/feed/subscribe/en/news/topic/peace-and-security/feed/rss.xml|https://news.un.org/en/news/topic/peace-and-security|owner=onu stake=UN layers=political,military
+un-press|ONU: comunicados|https://press.un.org/en/rss.xml|https://press.un.org/en|owner=onu stake=UN
+reliefweb|ReliefWeb|https://reliefweb.int/updates/rss.xml https://reliefweb.int/headlines/rss.xml|https://reliefweb.int|owner=onu layers=natural,social
+reliefweb-dis|ReliefWeb: catástrofes|https://reliefweb.int/disasters/rss.xml|https://reliefweb.int/disasters|owner=onu layers=natural rel=a
+unhcr|ACNUR|-|https://www.unhcr.org|layers=social owner=onu lvl=slow
+iom|OIM|-|https://www.iom.int|layers=social owner=onu lvl=slow
+ohchr|ONU Derechos Humanos|-|https://www.ohchr.org/en|owner=onu lvl=slow
+icrc|Cruz Roja Internacional (CICR)|-|https://www.icrc.org/en|layers=social lvl=slow
+icj|Corte Internacional de Justicia|-|https://www.icj-cij.org|lvl=slow
+icc|Corte Penal Internacional|-|https://www.icc-cpi.int|lvl=slow
+osce|OSCE|-|https://www.osce.org|lvl=slow
+nato|OTAN|https://www.nato.int/cps/rss/en/natohq/rssFeed.xsl/rssFeed.xml|https://www.nato.int/en/news-and-events|bloc=euNato stake=NATO layers=military,political lvl=critical owner=nato
+shape|OTAN: mando militar (SHAPE)|https://shape.nato.int/rss.aspx|https://shape.nato.int|bloc=euNato stake=NATO layers=military owner=nato
+wto|OMC|http://www.wto.org/library/rss/latest_news_e.xml|https://www.wto.org|layers=economic lvl=slow
+imf|FMI|https://www.imf.org/en/News/RSS?Language=ENG|https://www.imf.org/en/News|layers=economic lvl=slow
+worldbank|Banco Mundial|-|https://blogs.worldbank.org/en|layers=economic lvl=slow
+bis-int|Banco de Pagos Internacionales|https://www.bis.org/doclist/all_pressrels.rss|https://www.bis.org|layers=economic lvl=slow rel=a
+oecd|OCDE|https://oecdecoscope.blog/feed/|https://www.oecd.org|layers=economic lvl=slow
+fao|FAO|https://www.fao.org/newsroom/rss https://www.fao.org/news/rss-feed/en/|https://www.fao.org/newsroom/en|layers=economic,health lvl=slow
+wfp|Programa Mundial de Alimentos|-|https://www.wfp.org|layers=economic,social owner=onu lvl=slow
+interpol|INTERPOL|-|https://www.interpol.int/en|layers=hybrid lvl=slow
+wmo|OMM|-|https://wmo.int|layers=natural lvl=slow rel=a
+# ── UE ────────────────────────────────────────────────────────────
+@ bloc=euNato lang=en type=official layers=political rel=b lvl=normal cc=EU stake=EU
+eu-council|Consejo de la UE|https://www.consilium.europa.eu/en/rss/pressreleases.ashx https://www.consilium.europa.eu/en/about-site/rss/rss-press-releases/|https://www.consilium.europa.eu/en/press/press-releases/|lvl=critical
+eu-commission|Comisión Europea|https://ec.europa.eu/commission/presscorner/api/rss?language=en|https://ec.europa.eu/commission/presscorner/home/en|lvl=critical
+eeas|Servicio Europeo de Acción Exterior|https://www.eeas.europa.eu/eeas/rss_en https://www.eeas.europa.eu/rss_en|https://www.eeas.europa.eu/_en|
+europarl|Parlamento Europeo|https://www.europarl.europa.eu/rss/doc/press-releases/en.xml|https://www.europarl.europa.eu/news/en|
+eprs|Servicio de Estudios del Parlamento Europeo|-|https://epthinktank.eu|lvl=slow
+ecb|Banco Central Europeo|https://www.ecb.europa.eu/rss/press.html|https://www.ecb.europa.eu|layers=economic rel=a stake=
+eba|Autoridad Bancaria Europea|-|https://www.eba.europa.eu|layers=economic lvl=slow stake=
+echo|Protección Civil UE (ECHO)|https://civil-protection-humanitarian-aid.ec.europa.eu/node/2/rss_en https://civil-protection-humanitarian-aid.ec.europa.eu/rss_en|https://civil-protection-humanitarian-aid.ec.europa.eu|layers=natural lvl=slow stake=
+frontex|Frontex|-|https://www.frontex.europa.eu|layers=hybrid,social lvl=slow
+europol|Europol|https://www.europol.europa.eu/cms/api/rss/news|https://www.europol.europa.eu|layers=hybrid lvl=slow stake=
+eda|Agencia Europea de Defensa|-|https://eda.europa.eu|layers=military lvl=slow
+eurostat|Eurostat|https://ec.europa.eu/eurostat/api/dissemination/catalogue/rss/en/statistics-update.rss|https://ec.europa.eu/eurostat|layers=economic lvl=slow rel=a stake=
+copernicus-ems|Copernicus Emergencias|https://mapping.emergency.copernicus.eu/activations/feed/|https://mapping.emergency.copernicus.eu|layers=natural lvl=slow rel=a stake=
+easa|EASA|https://www.easa.europa.eu/en/newsroom-and-events/news/feed.xml|https://www.easa.europa.eu/en|layers=military,economic lvl=slow stake=
+# ── Gobiernos europeos ────────────────────────────────────────────
+@ bloc=euNato lang=en type=official layers=political rel=b lvl=normal cc=BE stake=BE
+belgium-news|Gobierno de Bélgica (news.belgium)|-|https://news.belgium.be/en|lvl=critical
+mfa-be|Ministerio de Exteriores de Bélgica|-|https://diplomatie.belgium.be/en|
+mil-be|Defensa de Bélgica|-|https://beldefnews.mil.be|layers=military lang=nl
+crisiscenter|Centro Nacional de Crisis|-|https://crisiscenter.be/en|layers=natural,hybrid lvl=critical stake=
+nbb|Banco Nacional de Bélgica|-|https://www.nbb.be/en|layers=economic lvl=slow stake=
+vlaanderen|Gobierno de Flandes|-|https://www.vlaanderen.be|lang=nl lvl=slow
+@ bloc=euNato lang=en type=official layers=political rel=b lvl=normal cc=GB stake=GB
+fcdo|Ministerio de Exteriores británico|https://www.gov.uk/government/organisations/foreign-commonwealth-development-office.atom|https://www.gov.uk/government/organisations/foreign-commonwealth-development-office|owner=gov-uk
+mod-gb|Ministerio de Defensa británico|https://www.gov.uk/government/organisations/ministry-of-defence.atom|https://www.gov.uk/government/organisations/ministry-of-defence|layers=military owner=gov-uk
+no10|Gobierno británico|https://www.gov.uk/government/organisations/prime-ministers-office-10-downing-street.atom|https://www.gov.uk/government/organisations/prime-ministers-office-10-downing-street|lvl=slow owner=gov-uk
+boe|Banco de Inglaterra|https://www.bankofengland.co.uk/rss/news|https://www.bankofengland.co.uk|layers=economic lvl=slow stake=
+quai|Ministerio de Exteriores francés|https://www.diplomatie.gouv.fr/spip.php?page=backend-fd&lang=en https://www.diplomatie.gouv.fr/spip.php?page=backend|https://www.diplomatie.gouv.fr/en|cc=FR stake=FR
+defense-fr|Ministerio de Defensa francés|-|https://www.defense.gouv.fr|cc=FR stake=FR lang=fr layers=military
+elysee|Elíseo|-|https://www.elysee.fr|cc=FR stake=FR lang=fr lvl=slow
+aa-de|Ministerio de Exteriores alemán|-|https://www.auswaertiges-amt.de/en|cc=DE stake=DE
+bmvg|Ministerio de Defensa alemán|https://www.bmvg.de/service/rss/de/17680/feed|https://www.bmvg.de|cc=DE stake=DE lang=de layers=military
+bundeswehr|Bundeswehr|https://www.bundeswehr.de/service/rss/de/517054/feed|https://www.bundeswehr.de|cc=DE stake=DE lang=de layers=military lvl=slow
+bundesreg|Gobierno alemán|https://www.bundesregierung.de/service/rss/breg-de/1151242/feed.xml|https://www.bundesregierung.de|cc=DE stake=DE lang=de lvl=slow
+bbk|Protección Civil alemana (BBK)|-|https://www.bbk.bund.de|cc=DE stake= lang=de layers=natural lvl=slow
+rijksoverheid|Gobierno neerlandés|https://feeds.rijksoverheid.nl/nieuws.rss|https://www.rijksoverheid.nl|cc=NL stake=NL lang=nl owner=rijksoverheid
+defensie-nl|Ministerio de Defensa neerlandés|https://feeds.defensie.nl/nieuws.rss|https://www.defensie.nl|cc=NL stake=NL lang=nl layers=military
+buza-nl|Ministerio de Exteriores neerlandés|https://feeds.rijksoverheid.nl/ministeries/ministerie-van-buitenlandse-zaken/nieuws.rss|https://www.rijksoverheid.nl/ministeries/ministerie-van-buitenlandse-zaken|cc=NL stake=NL lang=nl owner=rijksoverheid
+nctv|NCTV|https://feeds.nctv.nl/actueel.rss|https://www.nctv.nl|cc=NL stake= lang=nl layers=hybrid lvl=slow
+moncloa|La Moncloa|https://www.lamoncloa.gob.es/paginas/rss.aspx?tipo=2|https://www.lamoncloa.gob.es|cc=ES stake=ES lang=es lvl=slow
+dsn-es|Seguridad Nacional (España)|-|https://www.dsn.gob.es|cc=ES stake=ES lang=es layers=hybrid,political lvl=slow
+esteri|Ministerio de Exteriores italiano|https://www.esteri.it/en/feed/|https://www.esteri.it/en/|cc=IT stake=IT
+mfa-pl|Ministerio de Exteriores polaco|-|https://www.gov.pl/web/diplomacy|cc=PL stake=PL
+mon-pl|Ministerio de Defensa polaco|-|https://www.gov.pl/web/national-defence|cc=PL stake=PL layers=military
+mfa-ee|Ministerio de Exteriores de Estonia|-|https://www.vm.ee/en|cc=EE stake=EE
+mil-ee|Fuerzas de Defensa de Estonia|https://mil.ee/feed/|https://mil.ee/en/|cc=EE stake=EE layers=military lang=et
+mfa-lv|Ministerio de Exteriores de Letonia|-|https://www.mfa.gov.lv/en|cc=LV stake=LV
+mod-lv|Ministerio de Defensa de Letonia|-|https://www.mod.gov.lv/en|cc=LV stake=LV layers=military
+kam-lt|Ministerio de Defensa de Lituania|https://kam.lt/en/feed/|https://kam.lt/en/|cc=LT stake=LT layers=military
+urm-lt|Ministerio de Exteriores de Lituania|-|https://www.urm.lt/en|cc=LT stake=LT
+um-fi|Ministerio de Exteriores de Finlandia|-|https://um.fi/frontpage|cc=FI stake=FI
+valtio-fi|Gobierno de Finlandia|-|https://valtioneuvosto.fi/en|cc=FI stake=FI lvl=slow
+puolustusvoimat|Fuerzas de Defensa de Finlandia|-|https://puolustusvoimat.fi/en|cc=FI stake=FI layers=military
+regeringen-se|Gobierno de Suecia|-|https://www.government.se|cc=SE stake=SE lvl=slow
+mcf-se|Defensa Civil sueca (MCF, antes MSB)|-|https://www.mcf.se|cc=SE stake= lang=sv layers=natural,hybrid lvl=slow
+regjeringen|Gobierno de Noruega|https://www.regjeringen.no/en/rss/Rss/2581966/|https://www.regjeringen.no/en/|cc=NO stake=NO
+um-dk|Ministerio de Exteriores de Dinamarca|-|https://um.dk/en|cc=DK stake=DK
+mae-ro|Ministerio de Exteriores de Rumanía|-|https://www.mae.ro/en|cc=RO stake=RO
+army-md|Ministerio de Defensa de Moldavia|https://www.army.md/ro/rss.xml|https://www.army.md|cc=MD stake=MD lang=ro layers=military
+mfa-gr|Ministerio de Exteriores de Grecia|https://www.mfa.gr/en/feed/|https://www.mfa.gr/en/|cc=GR stake=GR lvl=slow
+admin-ch|Gobierno suizo|https://www.newsd.admin.ch/newsd/feeds/rss?lang=en&org-nr=1&topic=&keyword=&offer-nr=&catalogueElement=&kind=M,R&start_date=2015-01-01|https://www.news.admin.ch/en|cc=CH stake=CH lvl=slow
+mzv-cz|Ministerio de Exteriores checo|-|https://mzv.gov.cz/jnp/en|cc=CZ stake=CZ lvl=slow
+mfa-il|Ministerio de Exteriores de Israel|-|https://www.gov.il/en/departments/ministry_of_foreign_affairs|cc=IL stake=IL
+@ bloc=us lang=en type=official layers=political rel=c lvl=normal cc=US stake=US
+whitehouse|Casa Blanca|https://www.whitehouse.gov/news/feed/ https://www.whitehouse.gov/feed/|https://www.whitehouse.gov/news/|owner=whitehouse lvl=critical
+wh-actions|Casa Blanca: decretos|https://www.whitehouse.gov/presidential-actions/feed/|https://www.whitehouse.gov/presidential-actions/|owner=whitehouse
+state|Departamento de Estado|https://www.state.gov/rss-feed/press-releases/feed/|https://www.state.gov|
+dod|Pentágono: noticias|https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=1&Site=945&max=10 https://www.defense.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=1&Site=945&max=10|https://www.war.gov|layers=military owner=dod
+dod-releases|Pentágono: comunicados|https://www.war.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=9&Site=945&max=10 https://www.defense.gov/DesktopModules/ArticleCS/RSS.ashx?ContentType=9&Site=945&max=10|https://www.war.gov/News/Releases/|layers=military owner=dod
+eucom|Mando Europeo de EE. UU.|-|https://www.eucom.mil|layers=military owner=dod
+centcom|Mando Central de EE. UU.|https://www.centcom.mil/DesktopModules/ArticleCS/RSS.ashx?ContentType=9&Site=808&max=10|https://www.centcom.mil|layers=military owner=dod
+navy-us|Marina de EE. UU.|https://www.navy.mil/DesktopModules/ArticleCS/RSS.ashx?ContentType=1&Site=1067&max=10|https://www.navy.mil|layers=military lvl=slow owner=dod
+af-mil|Fuerza Aérea de EE. UU.|https://www.af.mil/DesktopModules/ArticleCS/RSS.ashx?ContentType=1&Site=1&max=10|https://www.af.mil|layers=military lvl=slow owner=dod
+ofac|Tesoro de EE. UU.: sanciones (OFAC)|https://ofac.treasury.gov/recent-actions/rss.xml|https://ofac.treasury.gov/recent-actions|layers=economic,political
+fed|Reserva Federal|https://www.federalreserve.gov/feeds/press_all.xml|https://www.federalreserve.gov|layers=economic lvl=slow rel=a
+ustr|Representante de Comercio de EE. UU.|-|https://ustr.gov|layers=economic lvl=slow
+fedreg-bis|Registro Federal: control de exportaciones|https://www.federalregister.gov/api/v1/documents.rss?conditions%5Bagencies%5D%5B%5D=industry-and-security-bureau|https://www.federalregister.gov|layers=economic lvl=slow
+gao|GAO|https://www.gao.gov/rss/reports.xml|https://www.gao.gov|lvl=slow stake= rel=a
+fema|FEMA|https://www.fema.gov/feeds/news.rss|https://www.fema.gov|layers=natural lvl=slow stake=
+doj|Departamento de Justicia de EE. UU.|https://www.justice.gov/news/rss?type=press_release|https://www.justice.gov/news|layers=hybrid lvl=slow
+canada-mfa|Ministerio de Exteriores de Canadá|https://api.io.canada.ca/io-server/gc/news/en/v2?dept=departmentofforeignaffairstradeanddevelopment&sort=publishedDate&orderBy=desc&pick=30&format=atom|https://www.canada.ca/en/global-affairs.html|cc=CA stake=CA rel=b
+canada-dnd|Ministerio de Defensa de Canadá|https://api.io.canada.ca/io-server/gc/news/en/v2?dept=departmentnationaldefence&sort=publishedDate&orderBy=desc&pick=30&format=atom|https://www.canada.ca/en/department-national-defence.html|cc=CA stake=CA rel=b layers=military lvl=slow
+mod-au|Ministerio de Defensa de Australia|-|https://www.minister.defence.gov.au|bloc=asia cc=AU stake=AU rel=b layers=military lvl=slow
+# ── Empresas ──────────────────────────────────────────────────────
+@ bloc=euNato lang=en type=company layers=economic rel=b lvl=slow cc=BE stake=company
+portantwerp|Puerto de Amberes-Brujas|-|https://newsroom.portofantwerpbruges.com|
+portrotterdam|Puerto de Róterdam|-|https://www.portofrotterdam.com/en|cc=NL
+proximus|Proximus|-|https://www.proximus.com/news|layers=energy
+orange-be|Orange Belgium|-|https://corporate.orange.be/en|layers=energy
+orange|Orange (grupo)|-|https://newsroom.orange.com|cc=FR layers=energy
+telenet|Telenet|-|https://press.telenet.be|layers=energy
+sncb|SNCB|-|https://press.sncb.be|
+infrabel|Infrabel|-|https://press.infrabel.be|
+brusselsairport|Brussels Airport|-|https://press.brusselsairport.be|
+brusselsairlines|Brussels Airlines|-|https://press.brusselsairlines.com|
+stib|STIB-MIVB|-|https://press.stib-mivb.be|layers=social
+engie|ENGIE|-|https://en.newsroom.engie.com|cc=FR layers=energy owner=engie
+engie-be|ENGIE Bélgica|-|https://news.engie.be|layers=energy owner=engie
+luminus|Luminus|-|https://press.luminus.be|layers=energy
+ucb|UCB|-|https://www.ucb.com|layers=health
+pfizer|Pfizer|https://www.pfizer.com/newsfeeds/rss/press-release|https://www.pfizer.com/news|bloc=us cc=US layers=health
+gsk|GSK|-|https://www.gsk.com/en-gb/media/press-releases/|cc=GB layers=health
+umicore|Umicore|-|https://www.umicore.com/en|
+solvay|Solvay|-|https://www.solvay.com/en|
+syensqo|Syensqo|-|https://www.syensqo.com/en|
+imec|imec|-|https://www.imec-int.com/en|type=scientific
+asml|ASML|-|https://www.asml.com/en/news|cc=NL
+tsmc|TSMC|https://pr.tsmc.com/rss/english/latest-news|https://pr.tsmc.com/english|bloc=asia cc=TW
+intel|Intel|-|https://newsroom.intel.com|bloc=us cc=US
+nvidia|NVIDIA|https://nvidianews.nvidia.com/releases.xml|https://nvidianews.nvidia.com|bloc=us cc=US
+samsung|Samsung|https://news.samsung.com/global/feed|https://news.samsung.com/global/|bloc=asia cc=KR
+siemens|Siemens|-|https://press.siemens.com/global/en|cc=DE layers=energy
+rheinmetall|Rheinmetall|-|https://www.rheinmetall.com/en|cc=DE layers=military
+airbus|Airbus|-|https://www.airbus.com/en/newsroom|cc=FR layers=military,economic
+saab|Saab|-|https://www.saab.com/newsroom|cc=SE layers=military
+thales|Thales|-|https://www.thalesgroup.com/en|cc=FR layers=military
+leonardo|Leonardo|-|https://www.leonardo.com/en|cc=IT layers=military
+kongsberg|Kongsberg|-|https://www.kongsberg.com|cc=NO layers=military
+johncockerill|John Cockerill|-|https://johncockerill.com/en/|layers=military,energy
+lockheed|Lockheed Martin|https://news.lockheedmartin.com/news-releases?pagetemplate=rss|https://news.lockheedmartin.com|bloc=us cc=US layers=military
+boeing|Boeing|https://boeing.mediaroom.com/news-releases-statements?pagetemplate=rss|https://boeing.mediaroom.com|bloc=us cc=US layers=military,economic
+kbc|KBC|-|https://newsroom.kbc.com|
+belfius|Belfius|-|https://press.belfius.be|
+bnpfortis|BNP Paribas Fortis|-|https://newsroom.bnpparibasfortis.com|
+ing|ING|-|https://www.ing.com|cc=NL owner=ing
+ing-think|ING Think|https://think.ing.com/rss/|https://think.ing.com|cc=NL owner=ing
+ageas|Ageas|-|https://www.ageas.com|
+euroclear|Euroclear|-|https://www.euroclear.com/newsandinsights/en/|
+swift|SWIFT|-|https://www.swift.com|
+allianz|Allianz|-|https://www.allianz.com/en/press|cc=DE
+swissre|Swiss Re|-|https://www.swissre.com|cc=CH layers=economic,natural
+munichre|Munich Re|-|https://www.munichre.com/en|cc=DE layers=economic,natural
+maersk|Maersk|-|https://www.maersk.com/news|cc=DK
+hapag|Hapag-Lloyd|-|https://www.hapag-lloyd.com/en|cc=DE
+shell|Shell|-|https://www.shell.com|cc=GB layers=energy
+totalenergies|TotalEnergies|-|https://totalenergies.com|cc=FR layers=energy
+equinor|Equinor|-|https://www.equinor.com/news|cc=NO layers=energy
+edf|EDF|-|https://www.edf.fr/en|cc=FR layers=energy
+gazprom|Gazprom|-|https://www.gazprom.com|bloc=russia cc=RU stake=RU rel=c layers=energy
+basf|BASF|-|https://www.basf.com/global/en/media.html|cc=DE
+bayer|Bayer|-|https://www.bayer.com/en|cc=DE layers=health
+astrazeneca|AstraZeneca|-|https://www.astrazeneca.com|cc=GB layers=health
+sanofi|Sanofi|-|https://www.sanofi.com/en|cc=FR layers=health
+biontech|BioNTech|https://investors.biontech.de/rss/news-releases.xml|https://investors.biontech.de|cc=DE layers=health
+moderna|Moderna|https://investors.modernatx.com/rss/news-releases.xml|https://investors.modernatx.com|bloc=us cc=US layers=health
+eutelsat|Eutelsat|-|https://www.eutelsat.com|cc=FR layers=space

@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:centinela/core/ai.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
+import 'package:centinela/core/news.dart';
 import 'package:centinela/core/personal.dart';
 import 'package:centinela/core/search.dart';
 import 'package:centinela/core/tension.dart';
@@ -244,6 +245,27 @@ void main() {
       host.bus.publish(AiBriefRequest(source: 'ui', at: now));
       await pumpEventQueue();
       expect(briefs, hasLength(2));
+    });
+
+    test('una situación se investiga con sus pruebas, aunque no sea un suceso de la prensa', () async {
+      await boot(runtime: FakeRuntime()..installed.add('qwen3.5-2b'));
+      host.bus.publish(
+        StoryInvestigate(
+          source: 'ui',
+          at: now,
+          storyId: 'sit:cables',
+          evidence: const [AiEvidence(ref: 'N1', text: 'Guardia costera, fuente oficial, en contra: nada sospechoso')],
+        ),
+      );
+      await pumpEventQueue();
+      final d = host.blackboard.latest<StoryDossier>()!;
+      expect(d.storyId, 'sit:cables');
+      expect(d.failed, isNull);
+      expect(d.unverified, contains('45'), reason: 'la cifra que la IA se inventa queda marcada');
+      expect(rt.prompts.last, contains('[N1] Guardia costera'));
+      host.bus.publish(StoryInvestigate(source: 'ui', at: now, storyId: 'sit:otra'));
+      await pumpEventQueue();
+      expect(host.blackboard.latest<StoryDossier>()!.failed, contains('ya no está'));
     });
 
     test('un móvil que no puede: se dice por qué y no se ofrece descargar', () async {

@@ -2,7 +2,6 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/ai.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
@@ -13,28 +12,43 @@ import '../../core/track_record.dart';
 import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
-import 'ai_sheet.dart';
+import 'cbrn_screen.dart';
 import 'world_future.dart';
 import 'world_home.dart';
 import 'world_personal.dart';
 import 'world_tension.dart';
 import 'world_warning.dart';
-import 'intel_hub.dart';
 import 'watch_brief.dart';
 import 'satellite_sheet.dart';
 
-/// Pestaña principal: el vigía mundial (OSINT). Estado del mundo en una
-/// cifra, mapa de lo que pasa, lo nuevo, el pulso de la prensa y las fuentes.
+/// El mundo, en una pantalla (se abre desde Más): cómo está, qué hay cerca de
+/// ti, lo esencial redactado, lo que puede venir y lo que pasa.
 class WorldScreen extends StatelessWidget {
   const WorldScreen({super.key, required this.board, required this.bus, this.now = DateTime.now});
   final Blackboard board;
   final EventBus bus;
   final DateTime Function() now;
 
-  static const title = 'Vigía mundial';
-
-  /// Máximo de filas en "Activo ahora" (el resto, en el mapa).
+  /// Máximo de filas en «Lo que pasa».
   static const activeRows = 12;
+
+  static Future<void> open(
+    BuildContext context, {
+    required Blackboard board,
+    required EventBus bus,
+    DateTime Function() now = DateTime.now,
+  }) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        backgroundColor: Ui.bg,
+        appBar: AppBar(title: const Text('Mundo'), backgroundColor: Ui.bg),
+        body: ListenableBuilder(
+          listenable: board,
+          builder: (_, _) => WorldScreen(board: board, bus: bus, now: now),
+        ),
+      ),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +67,7 @@ class WorldScreen extends StatelessWidget {
     return SafeArea(
       bottom: false,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, Ui.navClearance),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
           _Header(
             onRefresh: () => bus.publish(WorldRefresh(source: 'ui', at: now())),
@@ -102,15 +116,11 @@ class WorldScreen extends StatelessWidget {
             ),
           ],
           const SizedBox(height: Ui.gap),
-          // 6. El porqué, todo junto: satélite, Flanco Este, casos, voces, tu país, fuentes…
-          IntelHubEntry(board: board, bus: bus, now: now),
+          CbrnEntry(board: board),
         ],
       ),
     );
   }
-
-  /// Muestra la ficha de un suceso (fuentes, nivel, por qué).
-  static void showItem(BuildContext context, WorldItem i, DateTime now) => _ItemSheet.show(context, i, now);
 
   /// El análisis de fondo del mundo y de tu país, que antes iba apilado en esta
   /// pestaña: va en el centro de inteligencia, una sola vez.
@@ -127,7 +137,6 @@ class WorldScreen extends StatelessWidget {
       if (snap.impacts.isNotEmpty) ...[HomeImpactSection(snapshot: snap, now: t), gap()],
       if (board.latest<TensionReport>() case final tr?) ...[TensionCard(report: tr, board: board, bus: bus, now: now), gap()],
       if (snap.home != null) ...[PersonalCard(board: board, bus: bus, now: now, home: snap.home?.name), gap()],
-      if (board.latest<AiState>() != null) ...[AiCard(board: board, bus: bus, now: now), gap()],
       if (snap.home != null) ...[BriefCard(snapshot: snap), gap()],
       if (snap.pulse != null || snap.headlines.isNotEmpty) ...[_PulseCard(snap, t), gap()],
       if (snap.home != null) ...[DiscoveriesSection(snapshot: snap, now: t), gap()],
@@ -240,22 +249,6 @@ String fmtAgo(DateTime at, DateTime now) {
   return 'hace ${d.inDays} d';
 }
 
-String _band(int index) => index < 15
-    ? 'Calma'
-    : index < 35
-    ? 'Vigilancia'
-    : index < 60
-    ? 'Tensión'
-    : 'Crisis';
-
-Tone _bandTone(int index) => index < 15
-    ? Tone.green
-    : index < 35
-    ? Tone.blue
-    : index < 60
-    ? Tone.amber
-    : Tone.red;
-
 // ---------------------------------------------------------------- tarjetas --
 
 class _Header extends StatelessWidget {
@@ -268,11 +261,7 @@ class _Header extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: Row(
         children: [
-          Icon(Icons.public_rounded, size: 22, color: Ui.ink),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(WorldScreen.title, style: Txt.title.copyWith(fontSize: 19), overflow: TextOverflow.ellipsis),
-          ),
+          Expanded(child: Text('Lo que pasa ahora, lejos y cerca de ti.', style: Txt.body.copyWith(fontSize: 15))),
           RoundOutlineButton(icon: Icons.refresh_rounded, tooltip: 'Actualizar', onPressed: onRefresh),
         ],
       ),
@@ -340,10 +329,14 @@ class _StatusCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final tone = _bandTone(s.index);
+    final tone = s.items.any((i) => i.level == WorldLevel.critical)
+        ? Tone.red
+        : s.items.any((i) => i.level == WorldLevel.high)
+        ? Tone.amber
+        : Tone.green;
     final checked = s.checkedAt.toLocal();
-    // Una cifra grande y el estado en dos tonos. Lo que te afecta va en la tarjeta
-    // de debajo (antes salía también aquí, en una franja roja).
+    // Sin nota del mundo «sobre 10»: no significaba nada comprobable y chocaba
+    // con lo que dice Hoy. Se cuentan sucesos, y lo que te afecta va debajo.
     return SurfaceCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -353,23 +346,8 @@ class _StatusCard extends StatelessWidget {
             trailing: s.fromCache ? 'Sin conexión' : 'Revisado a las ${fmtClock(checked)}',
             trailingColor: s.fromCache ? Tone.amber.fg : null,
           ),
-          const SizedBox(height: 18),
-          BigNumber(value: fmt1(s.index / 10), unit: 'sobre 10'),
-          const SizedBox(height: 12),
-          ToneBar(value: s.index / 100, tone: tone),
-          const SizedBox(height: 16),
-          Text.rich(
-            TextSpan(
-              children: [
-                TextSpan(text: '${_band(s.index)}. '),
-                TextSpan(
-                  text: _summary(),
-                  style: TextStyle(color: Ui.sheetGrey),
-                ),
-              ],
-            ),
-            style: Txt.label.copyWith(fontSize: 16, height: 1.4, fontWeight: FontWeight.w600),
-          ),
+          const SizedBox(height: 14),
+          Text(_summary(), style: Txt.label.copyWith(fontSize: 18, height: 1.4, fontWeight: FontWeight.w600)),
           if (s.fromCache) ...[
             const SizedBox(height: 10),
             Text(

@@ -52,7 +52,13 @@ class ModuleHost {
 
   static const autoSaverThreshold = 20;
 
-  Future<void> startAll() async {
+  Future<void>? _starting;
+
+  /// Arranca todo, una sola vez aunque se pida dos: lo pide la pantalla al
+  /// abrirse y también `main`, por si Android arrancó la app sin pantalla.
+  Future<void> startAll() => _starting ??= _startAll();
+
+  Future<void> _startAll() async {
     for (final m in modules) {
       await _start(m).timeout(
         startPatience,
@@ -77,6 +83,7 @@ class ModuleHost {
   }
 
   Future<void> stopAll() async {
+    _starting = null;
     for (final m in modules.reversed) {
       try {
         await m.stop();

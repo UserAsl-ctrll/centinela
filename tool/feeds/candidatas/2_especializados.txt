@@ -1,0 +1,317 @@
+# ── Defensa y seguridad ───────────────────────────────────────────
+@ bloc=us lang=en type=media layers=military rel=b lvl=normal cc=US
+breakingdefense|Breaking Defense|-|https://breakingdefense.com|
+defensenews|Defense News|https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml|https://www.defensenews.com|lvl=critical owner=sightline
+militarytimes|Military Times|https://www.militarytimes.com/arc/outboundfeeds/rss/?outputType=xml|https://www.militarytimes.com|owner=sightline lvl=slow
+c4isrnet|C4ISRNET|https://www.c4isrnet.com/arc/outboundfeeds/rss/?outputType=xml|https://www.c4isrnet.com|owner=sightline lvl=slow
+twz|The War Zone|-|https://www.twz.com|lvl=critical
+defenseone|Defense One|https://www.defenseone.com/rss/all/|https://www.defenseone.com|
+usni|USNI News|-|https://news.usni.org|
+warontherocks|War on the Rocks|-|https://warontherocks.com|type=thinktank lvl=slow
+taskpurpose|Task & Purpose|-|https://taskandpurpose.com|lvl=slow
+stripes|Stars and Stripes|https://www.stripes.com/arc/outboundfeeds/rss/?outputType=xml|https://www.stripes.com|stake=US
+airandspace|Air & Space Forces Magazine|-|https://www.airandspaceforces.com|lvl=slow
+defensescoop|DefenseScoop|-|https://defensescoop.com|owner=scoop
+spacenews|SpaceNews|-|https://spacenews.com|layers=space,military
+nasaspaceflight|NASASpaceflight|-|https://www.nasaspaceflight.com|layers=space lvl=slow
+19fortyfive|19FortyFive|-|https://www.19fortyfive.com|rel=c lvl=slow
+nationaldefense|National Defense Magazine|-|https://www.nationaldefensemagazine.org|lvl=slow
+isw|Instituto para el Estudio de la Guerra (ISW)|-|https://understandingwar.org|type=thinktank owner=isw
+criticalthreats|Critical Threats|-|https://www.criticalthreats.org|type=thinktank lvl=slow owner=isw
+longwar|FDD Long War Journal|-|https://www.longwarjournal.org|type=thinktank rel=c lvl=slow
+armscontrol|Arms Control Association|-|https://www.armscontrol.org|type=thinktank layers=military,cbrn lvl=slow
+armscontrolwonk|Arms Control Wonk|-|https://www.armscontrolwonk.com|type=thinktank layers=cbrn,military lvl=slow
+jamestown|The Jamestown Foundation|-|https://jamestown.org|type=thinktank lvl=slow
+smallwars|Small Wars Journal|-|https://smallwarsjournal.com|type=thinktank lvl=slow
+@ bloc=euNato lang=en type=media layers=military rel=b lvl=normal cc=GB
+janes|Janes|https://www.janes.com/feeds/news|https://www.janes.com/osint-insights/defence-news|
+navalnews|Naval News|-|https://www.navalnews.com|cc=FR
+navylookout|Navy Lookout|-|https://www.navylookout.com|lvl=slow
+ukdj|UK Defence Journal|-|https://ukdefencejournal.org.uk|
+armyrecognition|Army Recognition|-|https://www.armyrecognition.com|cc=BE rel=c
+edr|EDR Magazine|-|https://www.edrmagazine.eu|cc=IT
+bulgarianmilitary|BulgarianMilitary|-|https://bulgarianmilitary.com|cc=BG rel=d
+defence-blog|Defence Blog|-|https://defence-blog.com|rel=c
+euro-sd|European Security & Defence|-|https://euro-sd.com|cc=DE
+shephard|Shephard Media|-|https://www.shephardmedia.com|lvl=slow
+overtdefense|Overt Defense|-|https://www.overtdefense.com|lvl=slow
+aviationist|The Aviationist|-|https://theaviationist.com|cc=IT
+aerotime|Aerotime|-|https://www.aerotime.aero|cc=LT layers=military,economic lvl=slow
+flightglobal|FlightGlobal|https://www.flightglobal.com/45.rss|https://www.flightglobal.com|layers=military,economic lvl=slow
+bellingcat|Bellingcat|-|https://www.bellingcat.com|cc=NL layers=military,hybrid
+oryx|Oryx|https://www.oryxspioenkop.com/feeds/posts/default?alt=rss|https://www.oryxspioenkop.com|cc=NL lvl=slow
+covertshores|Covert Shores (H I Sutton)|-|http://www.hisutton.com|lvl=slow
+rusi|RUSI|https://www.rusi.org/rss/latest-commentary.xml https://www.rusi.org/rss/latest-publications.xml|https://www.rusi.org|type=thinktank lvl=slow
+iiss|IISS|-|https://www.iiss.org|type=thinktank lvl=slow
+sipri|SIPRI|https://www.sipri.org/rss/combined.xml|https://www.sipri.org|cc=SE type=thinktank lvl=slow rel=a
+icds|ICDS (Tallin)|-|https://icds.ee/en/|cc=EE type=thinktank lvl=slow
+fiia|FIIA (Helsinki)|-|https://fiia.fi/en|cc=FI type=thinktank layers=political lvl=slow
+hybridcoe|Hybrid CoE|-|https://www.hybridcoe.fi|cc=FI type=thinktank layers=hybrid lvl=slow stake=NATO
+warsawinstitute|Warsaw Institute|-|https://warsawinstitute.org|cc=PL type=thinktank rel=c lvl=slow stake=PL
+euvsdisinfo|EUvsDisinfo|-|https://euvsdisinfo.eu|cc=EU type=official layers=hybrid stake=EU lvl=slow rel=c
+disinfolab|EU DisinfoLab|-|https://www.disinfo.eu|cc=BE type=thinktank layers=hybrid lvl=slow
+dfrlab|DFRLab|-|https://dfrlab.org|bloc=us cc=US type=thinktank layers=hybrid lvl=slow owner=atlanticcouncil
+gpsworld|GPS World|-|https://www.gpsworld.com|bloc=us cc=US layers=hybrid,space lvl=slow
+rntfnd|RNT Foundation|-|https://rntfnd.org|bloc=us cc=US type=thinktank layers=hybrid,space lvl=slow
+insidegnss|Inside GNSS|-|https://insidegnss.com|bloc=us cc=US layers=hybrid,space lvl=slow
+opsgroup|OPSGROUP|-|https://ops.group/blog/|bloc=intl cc=INT layers=military,economic
+# ── Centros de análisis ───────────────────────────────────────────
+@ bloc=us lang=en type=thinktank layers=political,military rel=b lvl=slow cc=US
+csis|CSIS|-|https://www.csis.org|
+carnegie|Carnegie Endowment|https://carnegieendowment.org/rss/solr/?lang=en|https://carnegieendowment.org|
+brookings|Brookings|-|https://www.brookings.edu|
+rand|RAND|https://www.rand.org/pubs/commentary.xml https://www.rand.org/blog.xml https://www.rand.org/news/press.xml|https://www.rand.org|
+atlanticcouncil|Atlantic Council|-|https://www.atlanticcouncil.org|owner=atlanticcouncil
+cfr|Council on Foreign Relations|-|https://www.cfr.org|
+quincy|Quincy Institute|-|https://quincyinst.org|rel=c owner=quincy
+heritage|The Heritage Foundation|https://www.heritage.org/rss|https://www.heritage.org|rel=c
+stimson|Stimson Center|-|https://www.stimson.org|
+lawfare|Lawfare|https://www.lawfaremedia.org/feeds/articles|https://www.lawfaremedia.org|layers=hybrid,political
+justsecurity|Just Security|-|https://www.justsecurity.org|
+fpri|FPRI|-|https://www.fpri.org|
+gmf|German Marshall Fund|-|https://www.gmfus.org|
+nti|Nuclear Threat Initiative|-|https://www.nti.org|layers=cbrn
+bulletin|Bulletin of the Atomic Scientists|-|https://thebulletin.org|layers=cbrn,military type=media
+fas|Federation of American Scientists|-|https://fas.org|layers=cbrn
+@ bloc=euNato lang=en type=thinktank layers=political,military rel=b lvl=slow cc=GB
+chatham|Chatham House|https://www.chathamhouse.org/path/whatsnew.xml|https://www.chathamhouse.org|
+ecfr|ECFR|-|https://ecfr.eu|cc=DE
+egmont|Egmont Institute|-|https://egmontinstitute.be|cc=BE
+bruegel|Bruegel|-|https://www.bruegel.org|cc=BE layers=economic
+ceps|CEPS|-|https://www.ceps.eu|cc=BE
+crisisgroup|International Crisis Group|-|https://www.crisisgroup.org|cc=BE bloc=intl
+swp|SWP Berlín|https://www.swp-berlin.org/SWPPublications.rss|https://www.swp-berlin.org/en|cc=DE
+dgap|DGAP|-|https://dgap.org/en|cc=DE
+ifri|IFRI|-|https://www.ifri.org/en|cc=FR
+iris-fr|IRIS (París)|-|https://www.iris-france.org|cc=FR lang=fr
+frstrategie|FRS|-|https://www.frstrategie.org|cc=FR lang=fr
+elcano|Real Instituto Elcano|-|https://www.realinstitutoelcano.org|cc=ES lang=es
+cidob|CIDOB|-|https://www.cidob.org|cc=ES lang=es
+iai|IAI (Roma)|-|https://www.iai.it/en|cc=IT
+ispi|ISPI (Milán)|-|https://www.ispionline.it/en|cc=IT
+clingendael|Clingendael|-|https://www.clingendael.org|cc=NL
+prif|PRIF Blog|-|https://blog.prif.org|cc=DE
+prio|PRIO|-|https://blogs.prio.org|cc=NO
+globalinit|Global Initiative (crimen organizado)|-|https://globalinitiative.net|cc=CH layers=hybrid bloc=intl
+occrp|OCCRP|-|https://www.occrp.org/en|cc=NL type=media layers=hybrid,political
+acled|ACLED|-|https://acleddata.com|bloc=intl cc=US type=scientific layers=military,social
+# ── Salud ─────────────────────────────────────────────────────────
+@ bloc=intl lang=en type=official layers=health rel=a lvl=normal cc=INT
+who|OMS|https://www.who.int/rss-feeds/news-english.xml|https://www.who.int/news|lvl=critical owner=who
+who-afro|OMS África|https://www.afro.who.int/rss/featured-news.xml|https://www.afro.who.int|owner=who lvl=slow
+who-emro|OMS Mediterráneo oriental|https://www.emro.who.int/?format=feed&type=rss|https://www.emro.who.int|owner=who lvl=slow
+paho|OPS|-|https://www.paho.org/en|owner=who lvl=slow
+ecdc|ECDC|https://www.ecdc.europa.eu/en/taxonomy/term/1310/feed|https://www.ecdc.europa.eu/en|bloc=euNato cc=EU owner=ecdc
+ecdc-cdtr|ECDC: informe semanal de amenazas|https://www.ecdc.europa.eu/en/taxonomy/term/1505/feed https://www.ecdc.europa.eu/en/taxonomy/term/2942/feed|https://www.ecdc.europa.eu/en/publications-and-data/monitoring/weekly-threats-reports|bloc=euNato cc=EU owner=ecdc lvl=slow
+eurosurv|Eurosurveillance|https://www.eurosurveillance.org/rss/content/eurosurveillance/latestarticles?fmt=rss|https://www.eurosurveillance.org|bloc=euNato cc=EU type=scientific lvl=slow owner=ecdc
+cdc|CDC|https://tools.cdc.gov/api/v2/resources/media/132608.rss https://tools.cdc.gov/api/v2/resources/media/403372.rss|https://www.cdc.gov|bloc=us cc=US rel=b owner=cdc
+cdc-travel|CDC: avisos de viaje|https://wwwnc.cdc.gov/travel/rss/notices.xml|https://wwwnc.cdc.gov/travel/notices|bloc=us cc=US owner=cdc rel=b lvl=slow
+cdc-mmwr|CDC MMWR|https://tools.cdc.gov/api/v2/resources/media/342778.rss|https://www.cdc.gov/mmwr/|bloc=us cc=US owner=cdc type=scientific lvl=slow rel=b
+cdc-han|CDC: red de alerta (HAN)|https://tools.cdc.gov/api/v2/resources/media/413690.rss|https://www.cdc.gov/han/|bloc=us cc=US owner=cdc lvl=slow rel=b
+fda|FDA|https://www.fda.gov/about-fda/contact-fda/stay-informed/rss-feeds/press-releases/rss.xml|https://www.fda.gov|bloc=us cc=US lvl=slow rel=b
+africacdc|CDC África|-|https://africacdc.org|bloc=africa cc=ET
+sciensano|Sciensano|-|https://www.sciensano.be/en|bloc=euNato cc=BE
+rivm|RIVM|-|https://www.rivm.nl|bloc=euNato cc=NL lang=nl lvl=slow
+rki|Instituto Robert Koch|https://www.rki.de/SiteGlobals/Functions/RSS/RSS-EpidBull.xml|https://www.rki.de|bloc=euNato cc=DE lang=de lvl=slow
+spf|Santé publique France|https://www.santepubliquefrance.fr/rss/actualites.xml|https://www.santepubliquefrance.fr|bloc=euNato cc=FR lang=fr lvl=slow
+itg|Instituto de Medicina Tropical de Amberes|-|https://www.itg.be/en|bloc=euNato cc=BE type=scientific lvl=slow
+chp-hk|Centro de Salud de Hong Kong (CHP)|https://www.chp.gov.hk/rss/pressrelease_en_RSS.xml|https://www.chp.gov.hk/en/|bloc=china cc=HK lvl=slow
+woah|OMSA (salud animal)|-|https://www.woah.org/en/|layers=health,economic lvl=slow
+ukhsa|Seguridad Sanitaria británica (UKHSA)|https://www.gov.uk/government/organisations/uk-health-security-agency.atom|https://www.gov.uk/government/organisations/uk-health-security-agency|bloc=euNato cc=GB
+ema|Agencia Europea de Medicamentos|https://www.ema.europa.eu/en/news.xml|https://www.ema.europa.eu/en|bloc=euNato cc=EU lvl=slow
+efsa|EFSA|https://www.efsa.europa.eu/en/press/rss https://www.efsa.europa.eu/en/all/rss|https://www.efsa.europa.eu/en|bloc=euNato cc=EU lvl=slow
+@ bloc=us lang=en type=media layers=health rel=b lvl=normal cc=US
+cidrap|CIDRAP|https://www.cidrap.umn.edu/news/49/rss https://www.cidrap.umn.edu/rss.xml|https://www.cidrap.umn.edu|type=scientific lvl=critical
+promed|ProMED|-|https://www.promedmail.org|type=scientific
+outbreaknews|Outbreak News Today|https://outbreaknewstoday.substack.com/feed|https://outbreaknewstoday.substack.com|rel=c
+statnews|STAT|-|https://www.statnews.com|
+kff|KFF Health News|-|https://kffhealthnews.org|lvl=slow
+healthpolicywatch|Health Policy Watch|-|https://healthpolicy-watch.news|bloc=intl cc=CH
+bnonews|BNO News|https://bnonews.com/index.php/feed/|https://bnonews.com|rel=c layers=health,natural
+aviandiary|Avian Flu Diary|https://afludiary.blogspot.com/feeds/posts/default?alt=rss|https://afludiary.blogspot.com|rel=c lvl=slow
+flutrackers|FluTrackers|https://flutrackers.com/forum/external?type=rss2|https://flutrackers.com|rel=c lvl=slow
+virology|Virology Blog|-|https://virology.ws|type=scientific lvl=slow
+lancet-id|The Lancet Infectious Diseases|https://www.thelancet.com/rssfeed/laninf_online.xml|https://www.thelancet.com/journals/laninf/|bloc=euNato cc=GB type=scientific lvl=slow rel=a
+nejm|NEJM|https://www.nejm.org/action/showFeed?jc=nejm&type=etoc&feed=rss|https://www.nejm.org|type=scientific lvl=slow rel=a
+nature-news|Nature|https://www.nature.com/nature.rss|https://www.nature.com|bloc=euNato cc=GB type=scientific lvl=slow rel=a layers=health,natural
+science-news|Science|https://www.science.org/rss/news_current.xml|https://www.science.org/news|type=scientific lvl=slow rel=a layers=health,natural
+newscientist|New Scientist|https://www.newscientist.com/subject/health/feed/|https://www.newscientist.com|bloc=euNato cc=GB lvl=slow
+medicalxpress|Medical Xpress: enfermedades infecciosas|https://medicalxpress.com/rss-feed/diseases-news/|https://medicalxpress.com|lvl=slow
+globalbiodefense|Global Biodefense|-|https://globalbiodefense.com|layers=health,cbrn lvl=slow
+gavi|Gavi|-|https://www.gavi.org|bloc=intl cc=CH lvl=slow
+foodsafety|Food Safety News|-|https://www.foodsafetynews.com|lvl=slow
+# ── Ciber ─────────────────────────────────────────────────────────
+@ bloc=euNato lang=en type=official layers=cyber rel=a lvl=normal cc=EU
+cert-eu|CERT-EU: avisos|https://cert.europa.eu/publications/security-advisories-rss|https://cert.europa.eu/publications/security-advisories/|owner=cert-eu
+cert-eu-ti|CERT-EU: amenazas|https://cert.europa.eu/publications/threat-intelligence-rss|https://cert.europa.eu/publications/threat-intelligence/|owner=cert-eu lvl=slow
+ccb|CCB (Bélgica): avisos|https://ccb.belgium.be/advisories.xml|https://ccb.belgium.be/advisories|cc=BE lvl=critical owner=ccb
+ccb-news|CCB (Bélgica): noticias|https://ccb.belgium.be/news.xml|https://ccb.belgium.be|cc=BE owner=ccb
+safeonweb|Safeonweb|-|https://safeonweb.be/en|cc=BE owner=ccb
+enisa|ENISA|-|https://www.enisa.europa.eu|lvl=slow
+ncsc-uk|NCSC (Reino Unido)|https://www.ncsc.gov.uk/api/1/services/v1/all-rss-feed.xml https://www.ncsc.gov.uk/api/1/services/v1/report-rss-feed.xml|https://www.ncsc.gov.uk|cc=GB
+ncsc-nl|NCSC (Países Bajos): avisos|https://advisories.ncsc.nl/rss/advisories|https://advisories.ncsc.nl|cc=NL lang=nl
+ncsc-ie|NCSC (Irlanda)|-|https://www.ncsc.gov.ie|cc=IE lvl=slow
+ncsc-fi|NCSC-FI (Finlandia)|https://www.kyberturvallisuuskeskus.fi/feed/rss/en|https://www.kyberturvallisuuskeskus.fi/en|cc=FI lvl=slow
+certfr|CERT-FR (ANSSI): avisos|https://www.cert.ssi.gouv.fr/avis/feed/|https://www.cert.ssi.gouv.fr|cc=FR lang=fr owner=certfr
+certfr-alerte|CERT-FR: alertas|https://www.cert.ssi.gouv.fr/alerte/feed/|https://www.cert.ssi.gouv.fr/alerte/|cc=FR lang=fr owner=certfr lvl=critical
+certfr-cti|CERT-FR: amenazas|https://www.cert.ssi.gouv.fr/cti/feed/|https://www.cert.ssi.gouv.fr/cti/|cc=FR lang=fr owner=certfr lvl=slow
+bsi|BSI: avisos (WID)|https://wid.cert-bund.de/content/public/securityAdvisory/rss|https://wid.cert-bund.de|cc=DE lang=de owner=bsi
+bsi-presse|BSI: prensa|https://www.bsi.bund.de/SiteGlobals/Functions/RSSFeed/RSSNewsfeed/RSSNewsfeed_Presse_Veranstaltungen.xml|https://www.bsi.bund.de|cc=DE lang=de owner=bsi lvl=slow
+incibe|INCIBE-CERT|https://www.incibe.es/incibe-cert/alerta-temprana/avisos/feed|https://www.incibe.es/incibe-cert|cc=ES lang=es
+cert-pl|CERT Polska|-|https://cert.pl/en|cc=PL
+cert-ua|CERT-UA|-|https://cert.gov.ua|cc=UA lang=uk stake=UA
+cert-at|CERT.at|https://www.cert.at/cert-at.de.all.rss_2.0.xml|https://www.cert.at|cc=AT lang=de lvl=slow
+cisa-adv|CISA: avisos|https://www.cisa.gov/cybersecurity-advisories/all.xml|https://www.cisa.gov/news-events/cybersecurity-advisories|bloc=us cc=US lvl=critical owner=cisa
+cisa-news|CISA: noticias|https://www.cisa.gov/news.xml|https://www.cisa.gov/news-events/news|bloc=us cc=US owner=cisa lvl=slow
+cccs|Centro canadiense de ciberseguridad|https://www.cyber.gc.ca/api/cccs/rss/v1/get?feed=alerts_advisories&lang=en|https://www.cyber.gc.ca/en|bloc=us cc=CA
+acsc|ACSC (Australia)|https://www.cyber.gov.au/rss/alerts|https://www.cyber.gov.au|bloc=asia cc=AU lvl=slow
+jpcert|JPCERT|https://blogs.jpcert.or.jp/en/atom.xml|https://www.jpcert.or.jp/english/|bloc=asia cc=JP lvl=slow
+hkcert|HKCERT|https://www.hkcert.org/getrss/security-bulletin|https://www.hkcert.org|bloc=china cc=HK lvl=slow
+@ bloc=us lang=en type=media layers=cyber rel=b lvl=normal cc=US
+bleeping|BleepingComputer|https://www.bleepingcomputer.com/feed/|https://www.bleepingcomputer.com|lvl=critical
+therecord|The Record|https://therecord.media/feed|https://therecord.media|lvl=critical owner=recordedfuture
+securityweek|SecurityWeek|https://www.securityweek.com/feed/|https://www.securityweek.com|
+hackernews|The Hacker News|https://feeds.feedburner.com/TheHackersNews|https://thehackernews.com|rel=c cc=IN
+darkreading|Dark Reading|https://www.darkreading.com/rss.xml|https://www.darkreading.com|
+krebs|Krebs on Security|-|https://krebsonsecurity.com|lvl=slow
+cyberscoop|CyberScoop|-|https://cyberscoop.com|owner=scoop
+helpnet|Help Net Security|-|https://www.helpnetsecurity.com|bloc=euNato cc=HR
+register-sec|The Register: seguridad|https://www.theregister.com/security/headlines.atom|https://www.theregister.com/security/|bloc=euNato cc=GB
+arstechnica|Ars Technica|https://feeds.arstechnica.com/arstechnica/security|https://arstechnica.com/security/|
+wired-sec|Wired: seguridad|https://www.wired.com/feed/category/security/latest/rss|https://www.wired.com/category/security/|
+infosecmag|Infosecurity Magazine|https://www.infosecurity-magazine.com/rss/news/|https://www.infosecurity-magazine.com|bloc=euNato cc=GB
+databreaches|DataBreaches.net|-|https://databreaches.net|lvl=slow
+schneier|Schneier on Security|-|https://www.schneier.com|lvl=slow
+heise-sec|heise Security|https://www.heise.de/security/rss/news-atom.xml https://www.heise.de/security/feed.xml|https://www.heise.de/security/|bloc=euNato cc=DE lang=de
+sans-isc|SANS Internet Storm Center|https://isc.sans.edu/rssfeed.xml|https://isc.sans.edu|type=scientific
+industrialcyber|Industrial Cyber|-|https://industrialcyber.co|layers=cyber,energy
+scmedia|SC Media|-|https://www.scworld.com|
+security-affairs|Security Affairs|-|https://securityaffairs.com|bloc=euNato cc=IT rel=c
+risky-biz|Risky Business News|https://risky.biz/feeds/risky-business-news/|https://news.risky.biz|bloc=asia cc=AU
+citizenlab|The Citizen Lab|-|https://citizenlab.ca|cc=CA type=scientific lvl=slow
+netblocks|NetBlocks|-|https://netblocks.org|bloc=intl cc=GB layers=cyber,political lvl=slow
+@ bloc=us lang=en type=company layers=cyber rel=b lvl=slow cc=US stake=company
+ms-security|Microsoft: seguridad|https://www.microsoft.com/en-us/security/blog/feed/|https://www.microsoft.com/en-us/security/blog/|owner=microsoft
+msrc|Microsoft MSRC|https://msrc.microsoft.com/blog/feed|https://msrc.microsoft.com/blog/|owner=microsoft
+google-ti|Google: análisis de amenazas|https://cloudblog.withgoogle.com/topics/threat-intelligence/rss/ https://feeds.feedburner.com/threatintelligence/pvexyqv7v0v|https://cloud.google.com/blog/topics/threat-intelligence|lvl=normal owner=google
+google-sec|Google: blog de seguridad|https://security.googleblog.com/feeds/posts/default?alt=rss|https://security.googleblog.com|owner=google
+unit42|Unit 42 (Palo Alto)|-|https://unit42.paloaltonetworks.com|
+talos|Cisco Talos|https://blog.talosintelligence.com/rss/|https://blog.talosintelligence.com|
+eset|ESET WeLiveSecurity|https://www.welivesecurity.com/en/rss/feed/|https://www.welivesecurity.com|bloc=euNato cc=SK
+kaspersky|Kaspersky Securelist|-|https://securelist.com|bloc=russia cc=RU stake=RU rel=c
+crowdstrike|CrowdStrike|https://www.crowdstrike.com/en-us/blog/feed|https://www.crowdstrike.com/en-us/blog/|
+sentinellabs|SentinelLabs|https://www.sentinelone.com/labs/feed/|https://www.sentinelone.com/labs/|
+checkpoint|Check Point Research|-|https://research.checkpoint.com|bloc=euNato cc=IL
+sekoia|Sekoia|-|https://blog.sekoia.io|bloc=euNato cc=FR
+recordedfuture|Recorded Future|https://www.recordedfuture.com/feed|https://www.recordedfuture.com/research|owner=recordedfuture
+proofpoint|Proofpoint|https://www.proofpoint.com/us/rss.xml|https://www.proofpoint.com/us/blog|
+sophos|Sophos|https://news.sophos.com/en-us/category/threat-research/feed/|https://news.sophos.com|bloc=euNato cc=GB
+trendmicro|Trend Micro|http://feeds.trendmicro.com/TrendMicroResearch|https://www.trendmicro.com/en_us/research.html|bloc=asia cc=JP
+rapid7|Rapid7|https://www.rapid7.com/blog/rss/ https://blog.rapid7.com/rss/|https://www.rapid7.com/blog/|
+dragos|Dragos|-|https://www.dragos.com|layers=cyber,energy
+volexity|Volexity|https://www.volexity.com/blog/feed/|https://www.volexity.com/blog/|
+cloudflare|Cloudflare|https://blog.cloudflare.com/rss/|https://blog.cloudflare.com|layers=cyber,energy owner=cloudflare
+kentik|Kentik|-|https://www.kentik.com/blog/|layers=cyber,energy
+nviso|NVISO Labs|-|https://blog.nviso.eu|bloc=euNato cc=BE
+huntress|Huntress|https://www.huntress.com/blog/rss.xml|https://www.huntress.com/blog|
+watchtowr|watchTowr Labs|https://labs.watchtowr.com/rss/|https://labs.watchtowr.com|bloc=euNato cc=GB
+xlab|QiAnXin XLab|https://blog.xlab.qianxin.com/rss/|https://blog.xlab.qianxin.com|bloc=china cc=CN stake=CN
+aws-status|AWS: estado|https://status.aws.amazon.com/rss/all.rss|https://health.aws.amazon.com/health/status|layers=cyber,energy
+azure-status|Azure: estado|https://azure.status.microsoft/en-us/status/feed/|https://azure.status.microsoft|layers=cyber,energy owner=microsoft
+cloudflare-st|Cloudflare: estado|https://www.cloudflarestatus.com/history.rss|https://www.cloudflarestatus.com|layers=cyber,energy owner=cloudflare
+gcloud-status|Google Cloud: estado|https://status.cloud.google.com/en/feed.atom|https://status.cloud.google.com|layers=cyber,energy owner=google
+# ── Energía e infraestructura ─────────────────────────────────────
+@ bloc=euNato lang=en type=official layers=energy rel=a lvl=slow cc=EU
+entsoe|ENTSO-E|-|https://www.entsoe.eu|
+entsog|ENTSOG|-|https://www.entsog.eu|
+elia|Elia|-|https://www.elia.be/en|cc=BE type=company stake=company lvl=normal
+fluxys|Fluxys|-|https://www.fluxys.com/en|cc=BE type=company stake=company
+creg|CREG (Bélgica)|-|https://www.creg.be/en|cc=BE
+rte-fr|RTE (Francia)|-|https://www.rte-france.com|cc=FR type=company stake=company lang=fr
+gie|Gas Infrastructure Europe|-|https://www.gie.eu|type=company stake=company
+acer|ACER (reguladores de energía)|-|https://www.acer.europa.eu|
+iea|Agencia Internacional de la Energía|-|https://www.iea.org/news|bloc=intl cc=INT
+opec|OPEP|-|https://www.opec.org|bloc=intl cc=INT stake=OPEC rel=b
+eia|EIA|https://www.eia.gov/rss/todayinenergy.xml https://www.eia.gov/rss/press_rss.xml|https://www.eia.gov|bloc=us cc=US layers=energy,economic
+@ bloc=euNato lang=en type=media layers=energy rel=b lvl=normal cc=NO
+montel|Montel News|-|https://montelnews.com|
+oilprice|OilPrice|https://oilprice.com/rss/main|https://oilprice.com|bloc=us cc=US rel=c
+naturalgasworld|Natural Gas World|-|https://www.naturalgasworld.com|bloc=us cc=CA lvl=slow
+lngprime|LNG Prime|-|https://lngprime.com|cc=HR
+offshore-energy|Offshore Energy|-|https://www.offshore-energy.biz|cc=NL
+powertech|Power Technology|-|https://www.power-technology.com|cc=GB lvl=slow
+utilitydive|Utility Dive|https://www.utilitydive.com/feeds/news/|https://www.utilitydive.com|bloc=us cc=US lvl=slow
+balkangreen|Balkan Green Energy News|-|https://balkangreenenergynews.com|cc=RS lvl=slow
+cleanenergywire|Clean Energy Wire|-|https://www.cleanenergywire.org|cc=DE lvl=slow
+argus|Argus Media|https://www.argusmedia.com/en/rss-feeds/oil|https://www.argusmedia.com|cc=GB layers=energy,economic
+rigzone|Rigzone|https://www.rigzone.com/news/rss/rigzone_latest.aspx|https://www.rigzone.com|bloc=us cc=US lvl=slow
+subtelforum|SubTel Forum|-|https://subtelforum.com|bloc=us cc=US layers=energy,hybrid
+submarinenetworks|Submarine Networks|https://www.submarinenetworks.com/en/?format=feed&type=rss|https://www.submarinenetworks.com|bloc=asia cc=SG layers=energy,hybrid lvl=slow
+datacenterdynamics|Data Centre Dynamics|https://www.datacenterdynamics.com/en/rss/|https://www.datacenterdynamics.com/en/|cc=GB
+lightreading|Light Reading|-|https://www.lightreading.com|bloc=us cc=US lvl=slow
+totaltele|Total Telecom|-|https://totaltele.com|cc=GB lvl=slow
+railfreight|RailFreight|-|https://www.railfreight.com|cc=NL layers=economic,energy
+ripe|RIPE Labs|-|https://labs.ripe.net|cc=NL type=scientific layers=energy,cyber lvl=slow
+# ── Química y nuclear ─────────────────────────────────────────────
+@ bloc=euNato lang=en type=media layers=cbrn rel=b lvl=normal cc=GB
+wnn|World Nuclear News|https://www.world-nuclear-news.org/rss|https://www.world-nuclear-news.org|stake=company layers=cbrn,energy
+nei|Nuclear Engineering International|-|https://www.neimagazine.com|layers=cbrn,energy
+nucnet|NucNet|https://www.nucnet.org/feed.rss|https://www.nucnet.org|cc=BE layers=cbrn,energy
+fanc|FANC (regulador nuclear belga)|-|https://fanc.fgov.be/en|cc=BE type=official rel=a
+sckcen|SCK CEN|-|https://www.sckcen.be/en|cc=BE type=scientific lvl=slow
+asnr|ASNR (regulador nuclear francés)|-|https://www.asnr.fr|cc=FR lang=fr type=official rel=a
+stuk|STUK (Finlandia)|-|https://stuk.fi/en|cc=FI type=official rel=a lvl=slow
+energoatom|Energoatom|-|https://energoatom.com.ua/en|cc=UA type=company stake=UA
+rosatom|Rosatom|https://rosatom-newsletter.com/feed/|https://www.rosatom.ru/en/|bloc=russia cc=RU type=company stake=RU rel=c lvl=slow
+ipfm|IPFM (materiales fisibles)|https://fissilematerials.org/blog/index.xml|https://fissilematerials.org/blog/|bloc=us cc=US type=scientific lvl=slow
+russianforces|Russian Strategic Nuclear Forces|https://russianforces.org/index.xml|https://russianforces.org|bloc=intl cc=CH type=scientific layers=cbrn,military lvl=slow
+chemistryworld|Chemistry World|https://www.chemistryworld.com/45.rss|https://www.chemistryworld.com|lvl=slow
+csb|CSB (accidentes químicos, EE. UU.)|-|https://www.csb.gov|bloc=us cc=US type=official rel=a lvl=slow
+nrc-gov|NRC (regulador nuclear de EE. UU.)|https://www.nrc.gov/public-involve/rss?feed=news|https://www.nrc.gov|bloc=us cc=US type=official rel=a lvl=slow
+iaea|OIEA|https://www.iaea.org/feeds/topnews|https://www.iaea.org|bloc=intl cc=INT type=official rel=a lvl=critical owner=iaea
+iaea-press|OIEA: comunicados|https://www.iaea.org/feeds/pressreleases https://www.iaea.org/feeds/pressalerts|https://www.iaea.org/newscenter/pressreleases|bloc=intl cc=INT type=official rel=a owner=iaea
+opcw|OPAQ|https://www.opcw.org/rss.xml|https://www.opcw.org|bloc=intl cc=INT type=official rel=a
+ctbto|CTBTO|-|https://www.ctbto.org|bloc=intl cc=INT type=official rel=a lvl=slow
+# ── Economía y suministro ─────────────────────────────────────────
+@ bloc=us lang=en type=media layers=economic rel=b lvl=normal cc=US
+freightwaves|FreightWaves|https://www.freightwaves.com/news/feed|https://www.freightwaves.com|
+gcaptain|gCaptain|-|https://gcaptain.com|layers=economic,military lvl=critical
+maritimeexec|The Maritime Executive|https://maritime-executive.com/articles.rss|https://maritime-executive.com|layers=economic,military
+splash247|Splash247|-|https://splash247.com|bloc=asia cc=SG
+tradewinds|TradeWinds|https://services.tradewindsnews.com/api/feed/rss|https://www.tradewindsnews.com|bloc=euNato cc=NO
+seatrade|Seatrade Maritime|-|https://www.seatrade-maritime.com|bloc=euNato cc=GB
+hellenicship|Hellenic Shipping News|-|https://www.hellenicshippingnews.com|bloc=euNato cc=GR rel=c
+porttech|Port Technology|-|https://www.porttechnology.org|bloc=euNato cc=GB lvl=slow
+theloadstar|The Loadstar|-|https://theloadstar.com|bloc=euNato cc=GB
+flows|Flows (puerto de Amberes)|-|https://www.flows.be|bloc=euNato cc=BE lang=nl
+supplychaindive|Supply Chain Dive|https://www.supplychaindive.com/feeds/news/|https://www.supplychaindive.com|lvl=slow
+supplychainbrain|SupplyChainBrain|https://www.supplychainbrain.com/rss/articles|https://www.supplychainbrain.com|lvl=slow
+mining|Mining.com|-|https://www.mining.com|cc=CA
+miningweekly|Mining Weekly|https://www.miningweekly.com/page/home/feed|https://www.miningweekly.com|bloc=africa cc=ZA lvl=slow
+fastmarkets|Fastmarkets|-|https://www.fastmarkets.com|bloc=euNato cc=GB lvl=slow
+digitimes|DigiTimes|https://www.digitimes.com/rss/daily.xml|https://www.digitimes.com|bloc=asia cc=TW
+eetimes|EE Times|-|https://www.eetimes.com|lvl=slow
+semieng|Semiconductor Engineering|-|https://semiengineering.com|lvl=slow
+trendforce|TrendForce|https://www.trendforce.com/news/feed/|https://www.trendforce.com/news/|bloc=asia cc=TW
+world-grain|World Grain|https://www.world-grain.com/rss/articles|https://www.world-grain.com|lvl=slow
+ukragro|UkrAgroConsult|-|https://ukragroconsult.com/en/|bloc=euNato cc=UA lvl=slow
+marketwatch|MarketWatch|https://feeds.content.dowjones.io/public/rss/mw_topstories|https://www.marketwatch.com|owner=news-corp
+investing|Investing.com|https://www.investing.com/rss/news_25.rss https://www.investing.com/rss/news.rss|https://www.investing.com|bloc=euNato cc=CY rel=c lvl=slow
+voxeu|VoxEU (CEPR)|https://cepr.org/rss/vox-content|https://cepr.org/voxeu|bloc=euNato cc=GB type=scientific lvl=slow
+aircargonews|Air Cargo News|-|https://www.aircargonews.net|bloc=euNato cc=GB lvl=slow
+ainonline|AIN Online|-|https://www.ainonline.com|lvl=slow
+eurocontrol|EUROCONTROL|-|https://www.eurocontrol.int|bloc=euNato cc=BE type=official rel=a lvl=slow
+# ── Naturaleza y espacio ──────────────────────────────────────────
+@ bloc=intl lang=en type=scientific layers=natural rel=a lvl=slow cc=INT
+volcano|Global Volcanism Program|https://volcano.si.edu/news/WeeklyVolcanoRSS.xml|https://volcano.si.edu|bloc=us cc=US
+temblor|Temblor|-|https://temblor.net|bloc=us cc=US rel=b
+severeweather|Severe Weather Europe|-|https://www.severe-weather.eu|bloc=euNato cc=SI type=media rel=c
+spaceweather|SpaceWeatherLive|-|https://www.spaceweatherlive.com/en/news.html|bloc=euNato cc=BE layers=space type=media rel=b
+sidc|SIDC (Observatorio Real de Bélgica)|-|https://www.sidc.be|bloc=euNato cc=BE layers=space
+watchers|The Watchers|-|https://watchers.news|bloc=euNato cc=SI type=media rel=c layers=natural,space
+carbonbrief|Carbon Brief|-|https://www.carbonbrief.org|bloc=euNato cc=GB type=media rel=b
+floodlist|FloodList|-|https://floodlist.com|bloc=euNato cc=GB type=media rel=b
+eos|Eos (AGU)|-|https://eos.org|bloc=us cc=US rel=b
+wwa|World Weather Attribution|-|https://www.worldweatherattribution.org|bloc=euNato cc=GB rel=b
+nasa-eo|NASA Earth Observatory|https://earthobservatory.nasa.gov/feeds/natural-hazards.rss|https://earthobservatory.nasa.gov|bloc=us cc=US
+esa|ESA|https://www.esa.int/rssfeed/TopNews https://www.esa.int/rssfeed/Our_Activities/Space_News|https://www.esa.int|type=official bloc=euNato cc=EU layers=space

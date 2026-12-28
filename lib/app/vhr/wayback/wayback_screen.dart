@@ -7,7 +7,7 @@ import '../../../core/event_bus.dart';
 import '../../../core/imagery.dart';
 import '../../../core/imint.dart';
 import '../../../core/vhr.dart';
-import '../../map/tile_map.dart';
+import '../../sat/sat_photo.dart';
 import '../../ui/components.dart';
 import '../../ui/tokens.dart';
 import '../vhr_service.dart';
@@ -465,8 +465,8 @@ class _WaybackScreenState extends State<WaybackScreen> {
             aspectRatio: 1,
             child: BeforeAfter(
               key: ValueKey('wayback-ba:${b.release.number}:${a.release.number}:$_zoom'),
-              before: _map(b),
-              after: _map(a),
+              before: _photo(b),
+              after: _photo(a),
               beforeLabel: 'Antes · ${waybackDay(b.date)}',
               afterLabel: 'Después · ${waybackDay(a.date)}',
             ),
@@ -483,7 +483,7 @@ class _WaybackScreenState extends State<WaybackScreen> {
     ];
   }
 
-  Widget _map(WaybackVersion v) => TileMap(
+  Widget _photo(WaybackVersion v) => SatPhoto(
     base: TileSource(
       id: 'wayback-${v.release.number}',
       label: 'Esri Wayback ${waybackDay(v.release.date)}',
@@ -494,10 +494,7 @@ class _WaybackScreenState extends State<WaybackScreen> {
     lat: widget.site.lat,
     lon: widget.site.lon,
     zoom: _zoom.toDouble(),
-    minZoom: Wayback.minZoom.toDouble(),
-    maxZoom: Wayback.maxZoom.toDouble(),
-    interactive: false,
-    showAttribution: false,
+    showCredit: false,
   );
 
   List<Widget> _proposeSection() {

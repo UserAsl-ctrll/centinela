@@ -18,8 +18,8 @@ import '../library/library.dart';
 import '../library/plant_photos.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
-import 'ai_sheet.dart';
 import 'book_screen.dart';
+import 'brain_card.dart';
 import 'plant_screen.dart';
 import 'remedy_card.dart';
 import 'safety_cards.dart';
@@ -260,7 +260,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _ask(List<SearchHit> hits) {
     if (!_hasIntelModel) {
-      unawaited(AiSheet.show(context, widget.board, widget.bus, widget.now));
+      unawaited(BrainSheet.show(context, widget.board, widget.bus, widget.now));
       return;
     }
     setState(() => _answer = AiAnswer(source: 'ui', at: widget.now(), query: _query, working: true));
@@ -368,7 +368,7 @@ class _SearchScreenState extends State<SearchScreen> {
             ),
           ),
           const SizedBox(height: 8),
-          _ModeLine(semantic: _hasSearchModel, index: _index, failed: _semFailed, onSetup: () => AiSheet.show(context, widget.board, widget.bus, widget.now)),
+          _ModeLine(semantic: _hasSearchModel, index: _index, failed: _semFailed, onSetup: () => BrainSheet.show(context, widget.board, widget.bus, widget.now)),
           const SizedBox(height: Ui.gap),
           if (_loading)
             const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
@@ -405,7 +405,7 @@ class _SearchScreenState extends State<SearchScreen> {
                 padding: const EdgeInsets.all(24),
                 child: Text(
                   'Nada en Centinela sobre «$_query».'
-                  '${_hasSearchModel ? '' : ' Con el modelo de búsqueda también encontraría frases parecidas.'}',
+                  '${_hasSearchModel ? '' : ' Con la inteligencia activa también encontraría frases parecidas.'}',
                   style: Txt.bodySoft,
                   textAlign: TextAlign.center,
                 ),
@@ -436,7 +436,7 @@ class _ModeLine extends StatelessWidget {
     final i = index;
     final String text;
     if (!semantic) {
-      text = 'Busca por palabras. Descarga el modelo de búsqueda para que entienda frases y sinónimos.';
+      text = 'Busca por palabras. Activa la inteligencia para que entienda frases y sinónimos.';
     } else if (failed case final f?) {
       text = f;
     } else if (i?.paused case final p?) {
@@ -523,7 +523,7 @@ class _AnswerBox extends StatelessWidget {
         child: OutlinedButton.icon(
           onPressed: onAsk,
           icon: const Icon(Icons.auto_awesome_rounded, size: 18),
-          label: Text(hasModel ? 'Que la IA conteste con esto' : 'Descargar la IA para que conteste'),
+          label: Text(hasModel ? 'Que la IA conteste con esto' : 'Activar la inteligencia para que conteste'),
         ),
       );
     }
@@ -576,7 +576,7 @@ class _AnswerBox extends StatelessWidget {
               ),
             const SizedBox(height: 6),
             Text(
-              'Un modelo pequeño puede equivocarse: comprueba en las fichas. No sustituye a un médico ni al 112.',
+              'Puede equivocarse: comprueba en las fichas. No sustituye a un médico ni al 112.',
               style: Txt.bodySoft.copyWith(fontSize: 11),
             ),
           ],

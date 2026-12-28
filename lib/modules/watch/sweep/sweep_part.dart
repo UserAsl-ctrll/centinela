@@ -548,6 +548,12 @@ class SweepPart implements WatchPart {
           key: a.key,
           priority: p,
           level: a.level,
+          // GDELT lee la prensa del mundo con un programa: muchos medios
+          // suyos siguen siendo un solo origen.
+          originKeys: const {'gdelt'},
+          country: a.country,
+          topic: _topic(a.kind),
+          reach: a.country == 'BE' ? 2 : (near ? 1 : null),
           dimension: a.country == 'BE' ? Dimension.belgium : Dimension.world,
           title: '${a.kind.label} fuera de lo normal en ${a.name}',
           what:
@@ -569,6 +575,12 @@ class SweepPart implements WatchPart {
     }
     return out;
   }
+
+  static String _topic(SweepKind k) => switch (k) {
+    SweepKind.posture || SweepKind.fight || SweepKind.massViolence => 'military',
+    SweepKind.coerce => 'political',
+    _ => 'social',
+  };
 
   static String _meaning(SweepAnomaly a, bool near) {
     if (a.country == 'BE') return 'Pasa en Bélgica: puede afectar a tus desplazamientos, transporte y servicios.';

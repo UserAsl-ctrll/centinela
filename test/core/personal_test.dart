@@ -133,8 +133,12 @@ void main() {
       final all = [...r, ...q];
       final likely = TrackRecord.stats(all).first;
       expect([likely.resolved, likely.hits, likely.rate], [2, 1, 0.5]);
-      expect(TrackRecord.brier(all), closeTo(((0.7 - 1) * (0.7 - 1) + 0.7 * 0.7) / 2, 1e-9));
-      final back = [for (final f in all) Forecast.fromJson(f.toJson())!];
+      // «Probable» ya no vale 70 % porque sí: con dos casos no hay número.
+      expect(likely.calibrated, isNull);
+      expect(TrackRecord.probability(Likelihood.likely, all), isNull);
+      final many = [for (var i = 0; i < 10; i++) ...all];
+      expect(TrackRecord.probability(Likelihood.likely, many), closeTo(10.5 / 21, 1e-9), reason: 'con 20 casos, lo que ha pasado');
+      final back = [for (final f in all) CountryCall.fromJson(f.toJson())!];
       expect(back.map((f) => f.outcome), all.map((f) => f.outcome));
     });
   });

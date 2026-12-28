@@ -52,6 +52,10 @@ jobs:
       - run: flutter build apk --release
         env:
           CENTINELA_KEY_PASSWORD: ${{ secrets.CENTINELA_KEY_PASSWORD || 'centinela-firma' }}
+      # La lógica del botón de emergencia (qué se envía, cuándo y cuándo no) se
+      # prueba en la JVM. Después del APK: gradlew ya existe y casi todo está compilado.
+      - name: Pruebas de Kotlin
+        run: cd android && ./gradlew --no-daemon -q :app:testDebugUnitTest
       # El fallo de la v0.62: el APK compilaba, pero sin las piezas del
       # traductor. Si vuelve a pasar, que no se publique.
       - name: El APK lleva el traductor entero
@@ -102,7 +106,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release view capturas >/dev/null 2>&1 || gh release create capturas --prerelease --title "Capturas de pantalla" --notes "Las genera la CI en cada PR (tool/screenshots)."
-          gh release upload capturas tool/screenshots/goldens/*.png --clobber
+          # GitHub falla a veces al reemplazar ficheros (502): se reintenta.
+          for i in 1 2 3; do
+            gh release upload capturas tool/screenshots/goldens/*.png --clobber && exit 0
+            sleep $((i * 15))
+          done
+          exit 1
 
   ios:
     if: github.event_name == 'workflow_dispatch' && inputs.ios

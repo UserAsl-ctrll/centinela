@@ -1,0 +1,38 @@
+# Comprueba en vivo las fuentes del catálogo (tool/feeds) y deja el resultado
+# en la rama probe-feeds-out. Solo corre al empujar a la rama probe-feeds o a
+# mano: no gasta nada en los cambios normales.
+name: sonda-fuentes
+on:
+  push:
+    branches: [probe-feeds]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -I tool/feeds/sonda.py tool/feeds/candidatas lib/core/sanctions.dart /tmp/salida
+      - name: Publicar el resultado
+        run: |
+          cd /tmp/salida
+          git init -q -b probe-feeds-out
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add . && git commit -qm "Resultado de la sonda ($GITHUB_SHA)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" probe-feeds-out
+
+  # El motor de la app, con la red de verdad (se puede lanzar solo, sin sonda).
+  motor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - run: flutter test tool/feeds/en_vivo_test.dart

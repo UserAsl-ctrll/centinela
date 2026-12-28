@@ -17,6 +17,9 @@ class WatchStore {
   WatchStore({this.keepObservations = const Duration(days: 7), this.keepDays = 120, this.maxObservations = 30000});
 
   final Duration keepObservations;
+
+  /// Lo que dura un titular corriente.
+  static const keepPlainNews = Duration(hours: 48);
   final int keepDays;
   final int maxObservations;
 
@@ -92,7 +95,12 @@ class WatchStore {
 
   void prune(DateTime now) {
     final cut = now.subtract(keepObservations);
-    _obs.removeWhere((_, o) => o.at.isBefore(cut));
+    // Un titular que no pasó el filtro solo sirve para agrupar lo de ahora:
+    // con cientos de fuentes, guardarlos una semana no cabría.
+    final short = now.subtract(keepPlainNews);
+    _obs.removeWhere(
+      (_, o) => o.at.isBefore(cut) || (o.at.isBefore(short) && o.tags.contains('news') && !o.tags.contains('estrategica')),
+    );
     if (_obs.length > maxObservations) {
       final sorted = _obs.values.toList()..sort((a, b) => a.at.compareTo(b.at));
       for (final o in sorted.take(_obs.length - maxObservations)) {
@@ -123,6 +131,7 @@ class WatchStore {
           'err': h.lastError,
           'f': h.failures,
           'n': h.observations24h,
+          'e': ?h.every?.inMinutes,
         },
     },
     'alerted': {
@@ -160,6 +169,7 @@ class WatchStore {
         lastError: h['err'] as String?,
         failures: (h['f'] as num?)?.toInt() ?? 0,
         observations24h: (h['n'] as num?)?.toInt() ?? 0,
+        every: h['e'] is num ? Duration(minutes: (h['e'] as num).toInt()) : null,
       );
     }
     for (final e in ((j['alerted'] as Map?) ?? const {}).entries) {
@@ -177,7 +187,7 @@ class WatchStore {
   }
 
   /// Comprimido (gzip): las observaciones son texto muy repetitivo.
-  List<int> encode() => GZipEncoder().encodeBytes(utf8.encode(jsonEncode(toJson())));
+  List<int> encode() => gzip.encode(utf8.encode(jsonEncode(toJson())));
 
   static WatchStore decode(List<int> bytes) {
     try {

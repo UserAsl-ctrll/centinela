@@ -9,7 +9,7 @@ import 'runtime.dart';
 /// Motor real: LiteRT-LM en el móvil, a través de flutter_edge_ai. Es el
 /// único archivo de Centinela que conoce el paquete: para cambiar de motor
 /// basta con otra implementación de [AiRuntime].
-class EdgeAiRuntime implements AiRuntime {
+class EdgeAiRuntime implements AiRuntime, ShapedRuntime {
   bool _ready = false;
   InferenceModel? _model;
   String? _loaded;
@@ -117,6 +117,36 @@ class EdgeAiRuntime implements AiRuntime {
   Stream<String> generate(String modelId, {required String system, required String prompt, int maxOutputTokens = 600}) async* {
     final model = await _open(modelId);
     final chat = await model.openChat(temperature: 0.3, systemInstruction: system, maxOutputTokens: maxOutputTokens);
+    try {
+      await chat.addQueryChunk(Message.text(text: prompt, isUser: true));
+      await for (final r in chat.generateChatResponseAsync()) {
+        if (r is TextResponse) yield r.token;
+      }
+    } finally {
+      await chat.close();
+    }
+  }
+
+  @override
+  Stream<String> generateShaped(
+    String modelId, {
+    required String system,
+    required String prompt,
+    required Map<String, Object?> schema,
+    int maxOutputTokens = 600,
+  }) async* {
+    final model = await _open(modelId);
+    final format = ResponseFormat.jsonSchema(schema);
+    if (model.refusalFor(format) != null) {
+      yield* generate(modelId, system: system, prompt: prompt, maxOutputTokens: maxOutputTokens);
+      return;
+    }
+    final chat = await model.openChat(
+      temperature: 0.2,
+      systemInstruction: system,
+      maxOutputTokens: maxOutputTokens,
+      responseFormat: format,
+    );
     try {
       await chat.addQueryChunk(Message.text(text: prompt, isUser: true));
       await for (final r in chat.generateChatResponseAsync()) {

@@ -1,8 +1,14 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import 'app/backup_buttons.dart';
+import 'app/first_run.dart';
 import 'app/home_page.dart';
+import 'app/home_slots.dart';
 import 'app/imint/cloud_vision.dart';
 import 'app/registry.dart';
+import 'app/screens/sos_screen.dart';
 import 'app/translate/translations.dart';
 import 'app/ui/appearance.dart';
 import 'app/ui/tokens.dart';
@@ -25,6 +31,12 @@ void main() {
   VhrService(sources: [OpenVhr(), SkyfiSource()]).attach(host.bus);
   final appearance = Appearance()..load();
   runApp(CentinelaApp(host: host, appearance: appearance));
+  // Tras reiniciar el móvil no hay pantalla que ponga en marcha los módulos: se
+  // hace aquí. Con la app abierta ya lo hizo la pantalla y esto no hace nada.
+  // Recién instalada, espera a los primeros pasos (los permisos, con su motivo).
+  Timer(const Duration(seconds: 5), () {
+    if (!FirstRun.waiting) unawaited(host.startAll());
+  });
 }
 
 class CentinelaApp extends StatelessWidget {
@@ -40,7 +52,15 @@ class CentinelaApp extends StatelessWidget {
         title: 'Centinela',
         debugShowCheckedModeBanner: false,
         theme: buildTheme(),
-        home: HomePage(host: host),
+        home: HomePage(
+          host: host,
+          slots: HomeSlots(
+            sos: (context) => SosScreen.open(context, host),
+            saveContact: (contact) => SosScreen.saveFirst(host, contact),
+            saveBackup: (_) => BackupButtons.save(host.bus),
+            restoreBackup: (context) => BackupButtons.restore(context, host.bus),
+          ),
+        ),
       ),
     );
   }

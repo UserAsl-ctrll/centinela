@@ -70,3 +70,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Pruebas en la JVM de la lógica del botón de emergencia (src/test).
+    testImplementation("junit:junit:4.13.2")
+}

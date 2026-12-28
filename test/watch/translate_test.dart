@@ -367,6 +367,22 @@ void main() {
     });
   });
 
+  testWidgets('sin traducir y en otro alfabeto: se dice de qué idioma, no se enseña en ruso', (tester) async {
+    Translations.book.value = TranslationBook.empty;
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(body: Column(children: [TrText('Над Белгородом сбиты дроны'), TrText('У Кременчуці зросла кількість'), TrText('Drones over Kyiv')])),
+      ),
+    );
+    expect(find.text('Над Белгородом сбиты дроны'), findsNothing);
+    expect(find.textContaining('Traduciendo del ruso'), findsOneWidget);
+    expect(find.textContaining('Traduciendo del ucraniano'), findsOneWidget);
+    expect(find.text('Drones over Kyiv'), findsOneWidget);
+    await tester.tap(find.textContaining('del ruso'));
+    await tester.pump();
+    expect(find.text('Над Белгородом сбиты дроны'), findsOneWidget);
+  });
+
   testWidgets('TrText enseña el español y el original con un toque en la pista', (tester) async {
     final c = TranslationCache()..put(TranslationEntry(original: 'Над Белгородом сбиты 25 БПЛА', es: 'Sobre Bélgorod derribados 25 drones', lang: 'ru', via: TranslationVia.device, at: now));
     Translations.book.value = TranslationBook(source: 't', at: now, cache: c);

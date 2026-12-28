@@ -10,7 +10,7 @@ import '../../core/imint.dart';
 import '../../core/imint_explain.dart';
 import '../../core/imint_report.dart';
 import '../../core/vhr.dart';
-import '../map/tile_map.dart';
+import '../sat/sat_photo.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'imint_reports.dart';
@@ -19,14 +19,13 @@ import 'vhr_image.dart' show VhrBoxesPainter;
 import 'vhr_shared.dart';
 import 'vhr_site.dart';
 import 'world_home.dart' show openSource;
-import 'world_map_screen.dart';
 
 // Vigía por satélite: la tarjeta (centro de inteligencia y Mundo), la
-// pantalla con el mapa de los sitios y la ficha de cada sitio, con lo medido,
+// pantalla con la lista de los sitios y la ficha de cada sitio, con lo medido,
 // antes y después, y lo que la IA cree ver. Todo se lee del ImintBoard de la
 // pizarra; la pantalla publica ImintAsk, y la ficha, además, la zona activa
-// y la alta resolución (vhr_site.dart). Desde el mapa se añaden sitios
-// propios (imint_zones.dart) y se abren los informes (imint_reports.dart).
+// y la alta resolución (vhr_site.dart). Desde la pantalla se añaden
+// sitios propios (imint_zones.dart) y se abren los informes (imint_reports.dart).
 
 /// Lo que se ve y lo que no a 10 m, dicho siempre igual.
 const imintHonest =
@@ -42,7 +41,7 @@ Tone imintLevelTone(ChangeLevel l) => switch (l) {
   ChangeLevel.info => Tone.blue,
 };
 
-/// Cómo está un sitio, para el color de su marca en el mapa.
+/// Cómo está un sitio, para el color de su marca en la lista.
 enum SiteLook {
   alert('Con cambio importante', Tone.red),
   watch('Vigilar', Tone.amber),
@@ -264,7 +263,7 @@ class ImintCard extends StatelessWidget {
 
 // ───────────────────────────────────────────────────────────── Pantalla ──
 
-/// El vigía por satélite: mapa de los sitios por estado, filtros por lado y
+/// El vigía por satélite: cuántos sitios hay en cada estado, filtros por lado y
 /// zona, cambios recientes, sitios por zona y el gasto de datos de hoy.
 class ImintScreen extends StatefulWidget {
   const ImintScreen({super.key, required this.board, required this.bus, required this.now});
@@ -289,42 +288,8 @@ class _ImintScreenState extends State<ImintScreen> {
   ImintSide? _side;
   ImintZone? _zone;
 
-  /// Centro del mapa: el del encuadre y, si se movió, el último (con la
-  /// clave del mapa en que se movió).
-  (double, double) _fitCenter = (60.0, 30.0);
-  (double, double)? _moved;
-  String? _movedKey;
-
-  static const _mapHeight = 300.0;
-
-  String get _mapKey => 'imint-map:${_side?.name}:${_zone?.name}';
-
-  (double, double) get _center => _movedKey == _mapKey ? (_moved ?? _fitCenter) : _fitCenter;
-
-  void _addSite(ImintBoard b, double lat, double lon) =>
-      unawaited(addImintUserSite(context, imint: b, bus: widget.bus, now: widget.now, lat: lat, lon: lon));
-
   void _openSite(ImintSite s) =>
       ImintSiteScreen.open(context, board: widget.board, bus: widget.bus, now: widget.now, siteId: s.id);
-
-  /// Centro y zoom para que quepan todos los sitios.
-  static (double, double, double) _fit(List<ImintSite> sites, double w, double h) {
-    if (sites.isEmpty) return (60, 30, 3.5);
-    var x0 = 1.0, x1 = 0.0, y0 = 1.0, y1 = 0.0;
-    for (final s in sites) {
-      final (x, y) = WebMercator.norm(s.lat, s.lon);
-      x0 = math.min(x0, x);
-      x1 = math.max(x1, x);
-      y0 = math.min(y0, y);
-      y1 = math.max(y1, y);
-    }
-    final (lat, lon) = WebMercator.point((x0 + x1) / 2, (y0 + y1) / 2);
-    // Un margen para que las marcas no queden en el borde.
-    final dx = math.max(x1 - x0, 1e-4) * 1.3 + 4 / 256;
-    final dy = math.max(y1 - y0, 1e-4) * 1.3 + 4 / 256;
-    final z = math.min(math.log(w / (256 * dx)), math.log(h / (256 * dy))) / math.ln2;
-    return (lat, lon, z.clamp(3.0, 10.0).toDouble());
-  }
 
   Widget _chip(Key key, String label, bool on, VoidCallback tap) => Padding(
     padding: const EdgeInsets.only(right: 6),
@@ -372,46 +337,6 @@ class _ImintScreenState extends State<ImintScreen> {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _map(ImintBoard b, List<ImintSite> sites, DateTime t) {
-    // Las de más peso, encima.
-    final order = [...sites]..sort((a, c) => SiteLook.of(b, c, t).index - SiteLook.of(b, a, t).index);
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(Ui.rInner),
-      child: SizedBox(
-        height: _mapHeight,
-        child: LayoutBuilder(
-          builder: (context, box) {
-            final (lat, lon, zoom) = _fit(sites, box.maxWidth, _mapHeight);
-            _fitCenter = (lat, lon);
-            return TileMap(
-              key: ValueKey(_mapKey),
-              base: EoxCloudless.current,
-              lat: lat,
-              lon: lon,
-              zoom: zoom,
-              maxZoom: 14,
-              onLongPress: (la, lo) => _addSite(b, la, lo),
-              onMoved: (la, lo, _) {
-                _moved = (la, lo);
-                _movedKey = _mapKey;
-              },
-              markers: [
-                for (final s in order)
-                  MapMarker(
-                    lat: s.lat,
-                    lon: s.lon,
-                    label: s.name,
-                    color: SiteLook.of(b, s, t).tone.fg,
-                    onTap: () => _openSite(s),
-                  ),
-              ],
-            );
-          },
-        ),
-      ),
     );
   }
 
@@ -500,8 +425,6 @@ class _ImintScreenState extends State<ImintScreen> {
       const SizedBox(height: 12),
       _filters(b),
       const SizedBox(height: 12),
-      _map(b, sites, t),
-      const SizedBox(height: 8),
       _legend(b, sites, t),
       const SizedBox(height: 12),
       Wrap(
@@ -522,15 +445,15 @@ class _ImintScreenState extends State<ImintScreen> {
           ),
           OutlinedButton.icon(
             key: const ValueKey('imint-here'),
-            onPressed: () => _addSite(b, _center.$1, _center.$2),
+            onPressed: () => unawaited(addImintUserSite(context, imint: b, bus: widget.bus, now: widget.now)),
             icon: const Icon(Icons.add_location_alt_outlined, size: 18),
-            label: const Text('Vigilar aquí'),
+            label: const Text('Vigilar otro sitio'),
           ),
         ],
       ),
       const SizedBox(height: 6),
       Text(
-        'Mantén pulsado el mapa, o usa «Vigilar aquí» en su centro, para vigilar un sitio propio (solo a 10\u00A0m).',
+        'Para vigilar un sitio propio, escribe sus coordenadas (solo a 10\u00A0m).',
         style: Txt.caption.copyWith(fontSize: 10.5, letterSpacing: 0),
       ),
       const SizedBox(height: 12),
@@ -569,7 +492,7 @@ class _ImintScreenState extends State<ImintScreen> {
         ],
       const SizedBox(height: 16),
       Text(
-        'Imágenes: Copernicus Sentinel (UE/ESA) servidas por Microsoft Planetary Computer, sin cuenta. Mapa: '
+        'Imágenes: Copernicus Sentinel (UE/ESA) servidas por Microsoft Planetary Computer, sin cuenta. Fondo sin nubes: '
         '${EoxCloudless.attribution(2025)} · ${EoxCloudless.licence}.',
         style: Txt.caption.copyWith(fontSize: 10, letterSpacing: 0),
       ),
@@ -874,20 +797,24 @@ class _ImintSiteScreenState extends State<ImintSiteScreen> {
           const SizedBox(height: 10),
           for (final u in s.sources) _SourceLink(url: u),
         ],
-        Align(
-          alignment: Alignment.centerLeft,
-          child: TextButton.icon(
-            style: TextButton.styleFrom(padding: EdgeInsets.zero),
-            onPressed: () => WorldMapScreen.open(
+        const SizedBox(height: 12),
+        // El sitio, en la foto sin nubes; al tocarla se ve en grande.
+        Semantics(
+          button: true,
+          label: 'Ver la foto del sitio en grande',
+          child: GestureDetector(
+            onTap: () => SatPhotoScreen.open(
               context,
-              lat: s.lat,
-              lon: s.lon,
-              zoom: 12,
-              now: widget.now(),
-              markers: [MapMarker(lat: s.lat, lon: s.lon, label: s.name)],
+              title: s.name,
+              photo: SatPhoto(base: EoxCloudless.current, lat: s.lat, lon: s.lon, zoom: 14, pin: true),
             ),
-            icon: const Icon(Icons.map_outlined, size: 18),
-            label: const Text('Abrir en el mapa del mundo'),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: SizedBox(
+                height: 200,
+                child: SatPhoto(base: EoxCloudless.current, lat: s.lat, lon: s.lon, pin: true),
+              ),
+            ),
           ),
         ),
       ],
@@ -1277,7 +1204,7 @@ class _ChangeCard extends StatelessWidget {
           for (final x in ordered) ...[_ExplanationView(x), const SizedBox(height: 10)],
           if (ordered.isEmpty) ...[
             Text(
-              'Aún sin explicación. La IA del móvil la escribe al confirmarse el cambio; sin modelo, se explica por reglas.',
+              'Aún sin explicación. La IA del móvil la escribe al confirmarse el cambio; sin ella, se explica por reglas.',
               style: Txt.bodySoft.copyWith(fontSize: 12),
             ),
             const SizedBox(height: 10),
@@ -1453,16 +1380,13 @@ class _CountScene extends StatelessWidget {
             child: Stack(
               children: [
                 Positioned.fill(
-                  child: TileMap(
+                  child: SatPhoto(
                     base: EoxCloudless.current,
                     overlay: PlanetaryComputer.scene(count.sceneId, view: view),
                     lat: lat,
                     lon: lon,
                     zoom: zoom,
-                    minZoom: 0,
-                    maxZoom: 18,
-                    interactive: false,
-                    showAttribution: false,
+                    showCredit: false,
                   ),
                 ),
                 Positioned.fill(
@@ -1511,16 +1435,13 @@ class _SceneCompare extends StatelessWidget {
             final world = width / (x1 - x0);
             final zoom = math.log(world / 256) / math.ln2;
             final height = ((y1 - y0) * world).clamp(120.0, 600.0).toDouble();
-            Widget scene(String id) => TileMap(
+            Widget scene(String id) => SatPhoto(
               base: EoxCloudless.current,
               overlay: PlanetaryComputer.scene(id, view: view),
               lat: lat,
               lon: lon,
               zoom: zoom,
-              minZoom: 0,
-              maxZoom: 18,
-              interactive: false,
-              showAttribution: false,
+              showCredit: false,
             );
             return ClipRRect(
               borderRadius: BorderRadius.circular(12),
@@ -1683,7 +1604,7 @@ class _ExplanationView extends StatelessWidget {
           part('Lo que no se puede saber', x.cannotTell),
           const SizedBox(height: 10),
           Text(
-            'Confianza ${x.confidence.label} · escrita por ${x.by}',
+            'Confianza ${x.confidence.label}',
             style: Txt.label.copyWith(fontSize: 12, color: Ui.inkSoft),
           ),
           if (x.problems.isNotEmpty) ...[

@@ -6,28 +6,21 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/plants.dart';
 import '../../core/remedies.dart';
 import '../../core/safety.dart';
-import '../../core/search.dart';
 import '../library/library.dart';
 import '../library/plant_photos.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
-import 'ask_screen.dart';
-import 'library_screen.dart';
 import 'plant_photo.dart';
 import 'plant_screen.dart';
 import 'remedy_card.dart';
 import 'safety_cards.dart';
 
-/// Saber: lo que conviene tener a mano sin conexión. La biblioteca de libros (medicina,
-/// agua, cultivo, supervivencia) y las plantas silvestres de España (qué se come, qué es
-/// tóxico y con qué se confunde), con el aviso de qué hacer si alguien se intoxica.
+/// Las plantas silvestres de España: qué se come, qué es tóxico y con qué se
+/// confunde, con lo que hay que hacer si alguien se intoxica.
 class SaberScreen extends StatefulWidget {
-  const SaberScreen({super.key, this.book, this.dial, this.library, this.safety, this.onSearch});
+  const SaberScreen({super.key, this.book, this.dial, this.library, this.safety});
 
-  /// Abre el buscador de todo Centinela; sin él (tests) no sale la tarjeta.
-  final void Function({SearchSection? section})? onSearch;
-
-  /// Libros ZIM; sin ella (en algunos tests) no se muestra la tarjeta de la biblioteca.
+  /// De los libros descargados salen las fotos de las plantas; sin ella, no hay fotos.
   final BookLibrary? library;
 
   /// Para tests y capturas; si no, se lee de assets/saber/plantas.json, venenosas.json y reconocer.json.
@@ -38,6 +31,16 @@ class SaberScreen extends StatefulWidget {
 
   /// Para tests; si no, assets/saber/seguridad.json.
   final Future<Safety>? safety;
+
+  static Future<void> open(BuildContext context, {BookLibrary? library}) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => Scaffold(
+        backgroundColor: Ui.bg,
+        appBar: AppBar(title: const Text('Plantas'), backgroundColor: Ui.bg),
+        body: SaberScreen(library: library),
+      ),
+    ),
+  );
 
   static PlantBook? _ready;
   static Future<PlantBook>? _loading;
@@ -117,39 +120,14 @@ class _SaberScreenState extends State<SaberScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Expanded(child: Text('Saber', style: Txt.headline)),
+                          Expanded(child: Text('Plantas silvestres de España', style: Txt.headline.copyWith(fontSize: 26))),
                           if (book != null) Text('${book.plants.length} plantas', style: Txt.bodySoft),
                         ],
                       ),
                     ),
                     const SizedBox(height: 16),
-                    if (widget.onSearch case final search?) ...[
-                      _SearchCard(onTap: () => search(section: SearchSection.saber)),
-                      const SizedBox(height: Ui.gap),
-                    ],
                     _PoisonCard(dial: _dial),
                     const SizedBox(height: Ui.gap),
-                    if (widget.library case final library?) ...[
-                      _AskCard(
-                        onAsk: (q) => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => AskScreen(
-                              plants: _book,
-                              library: library,
-                              dial: widget.dial,
-                              initial: q,
-                              safety: _safetyFuture,
-                              remedies: _remediesFuture,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: Ui.gap),
-                      _LibraryCard(library: library),
-                      const SizedBox(height: 22),
-                      const Caption('Plantas silvestres de España'),
-                      const SizedBox(height: 10),
-                    ],
                     _SearchField(controller: _query, onChanged: () => setState(() {})),
                     const SizedBox(height: Ui.gap),
                     SingleChildScrollView(
@@ -202,7 +180,7 @@ class _SaberScreenState extends State<SaberScreen> {
                 ),
               ),
               SliverPadding(
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, Ui.navClearance),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
                 sliver: SliverToBoxAdapter(child: Text(book?.source ?? '', style: Txt.bodySoft.copyWith(fontSize: 12))),
               ),
             ],
@@ -256,127 +234,6 @@ class _PoisonCard extends StatelessWidget {
           Text('No comas nada que no hayas identificado con seguridad, y ninguna seta silvestre.', style: Txt.bodySoft),
         ],
       ),
-    );
-  }
-}
-
-/// Acceso a la biblioteca: cuántos libros hay y si se está descargando alguno.
-/// Pregunta a la biblioteca (plantas y libros), sin conexión.
-/// La entrada al buscador: plantas, remedios, libros y lo que vigila Centinela.
-class _SearchCard extends StatelessWidget {
-  const _SearchCard({required this.onTap});
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: Ui.card,
-    borderRadius: BorderRadius.circular(99),
-    child: InkWell(
-      key: const Key('saber-search'),
-      borderRadius: BorderRadius.circular(99),
-      onTap: onTap,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-        child: Row(
-          children: [
-            Icon(Icons.search_rounded, color: Ui.inkSoft),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                'Buscar plantas, remedios, libros, avisos…',
-                style: Txt.body.copyWith(color: Ui.inkFaint),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-            Icon(Icons.auto_awesome_rounded, size: 16, color: Ui.inkSoft),
-          ],
-        ),
-      ),
-    ),
-  );
-}
-
-class _AskCard extends StatelessWidget {
-  const _AskCard({required this.onAsk});
-  final void Function(String? question) onAsk;
-
-  @override
-  Widget build(BuildContext context) {
-    return SurfaceCard(
-      onTap: () => onAsk(null),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const CardHeader(tag: TagPill(icon: Icons.question_answer_outlined, label: 'Preguntar', tone: Tone.violet)),
-          const SizedBox(height: 12),
-          Text('Pregunta y te responde con los libros y las plantas del móvil, citando de dónde sale.', style: Txt.body),
-          const SizedBox(height: 14),
-          OutlinedButton.icon(
-            onPressed: () => onAsk(null),
-            icon: const Icon(Icons.search_rounded, size: 18),
-            label: const Text('Pregunta a la biblioteca'),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _LibraryCard extends StatelessWidget {
-  const _LibraryCard({required this.library});
-  final BookLibrary library;
-
-  @override
-  Widget build(BuildContext context) {
-    void open() => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => LibraryScreen(library: library)));
-    return ListenableBuilder(
-      listenable: library,
-      builder: (context, _) {
-        final n = library.books.length;
-        final downloading = library.downloads.where((d) => d.running).toList();
-        return SurfaceCard(
-          onTap: open,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CardHeader(
-                tag: const TagPill(icon: Icons.local_library_outlined, label: 'Biblioteca', tone: Tone.blue),
-                trailing: n == 0 ? null : '$n ${n == 1 ? 'libro' : 'libros'}',
-              ),
-              const SizedBox(height: 12),
-              Text(
-                n == 0
-                    ? 'Medicina, agua, cultivo y supervivencia: descarga los libros con internet y léelos sin conexión.'
-                    : library.books.map((b) => b.title).join(' · '),
-                style: Txt.body,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (downloading.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(99),
-                  child: LinearProgressIndicator(
-                    value: downloading.first.progress,
-                    minHeight: 6,
-                    backgroundColor: Ui.track,
-                    color: Ui.accent,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text('Descargando ${downloading.first.book.title}…', style: Txt.bodySoft),
-              ],
-              const SizedBox(height: 14),
-              FilledButton.icon(
-                onPressed: open,
-                icon: const Icon(Icons.menu_book_rounded, size: 18),
-                label: Text(n == 0 ? 'Ver libros' : 'Abrir biblioteca'),
-              ),
-            ],
-          ),
-        );
-      },
     );
   }
 }

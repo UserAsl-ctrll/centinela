@@ -29,7 +29,7 @@ import 'warning.dart';
 
 /// De qué parte de Centinela sale un resultado.
 enum SearchSection {
-  saber('Saber'),
+  saber('Supervivencia'),
   mundo('Mundo'),
   tension('Tensión social'),
   historia('Historia');

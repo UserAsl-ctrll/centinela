@@ -81,11 +81,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Saúco'), findsOneWidget);
     expect(find.text('Incendio forestal con mucho humo y tos'), findsOneWidget);
-    expect(find.text('Saber (1)'), findsOneWidget);
+    expect(find.text('Supervivencia (1)'), findsOneWidget);
     expect(find.text('Mundo (1)'), findsOneWidget);
     expect(requests, isEmpty, reason: 'sin modelo de búsqueda no se pide nada a la IA');
 
-    await tester.tap(find.text('Saber (1)'));
+    await tester.tap(find.text('Supervivencia (1)'));
     await tester.pumpAndSettle();
     expect(find.text('Incendio forestal con mucho humo y tos'), findsNothing);
     expect(find.text('Saúco'), findsOneWidget);

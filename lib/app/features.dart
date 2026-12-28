@@ -7,11 +7,6 @@ abstract final class Features {
   static const radar = false;
 
   /// Grupo: mensajes, SOS, pase de lista y plan familiar por la malla (Bluetooth
-  /// y LoRa). Pestaña Grupo y módulo `mesh`.
+  /// y LoRa). Entrada «Grupo» en Más y módulo `mesh`.
   static const group = false;
-
-  /// Pestaña Mapa: mapa sin conexión con capas, zonas descargadas, puntos, camino
-  /// de vuelta y brújula. El mapa de la pestaña Intel sigue. Quitada a petición
-  /// (22-12-2026); el módulo `navigation` sigue guardando posición y camino.
-  static const map = false;
 }

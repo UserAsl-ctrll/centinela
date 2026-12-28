@@ -10,6 +10,7 @@
 library;
 
 import 'events.dart';
+import 'situation.dart' show SituationDomain;
 
 // ─────────────────────────────────────────────────────────── L0 Fuentes ──
 
@@ -40,7 +41,9 @@ enum WatchSourceKind {
   thinkTank('Centro de análisis'),
   osint('OSINT'),
   sensor('Sensor/datos'),
-  market('Mercado de predicción');
+  market('Mercado de predicción'),
+  company('Empresa'),
+  scientific('Ciencia');
 
   const WatchSourceKind(this.label);
   final String label;
@@ -88,7 +91,11 @@ class IntelSource {
     this.country,
     this.lang = 'en',
     this.license = 'Titular y enlace',
+    this.layers = const {},
   });
+
+  /// Las capas que mira, si se sabe (para decir qué se está viendo).
+  final Set<SituationDomain> layers;
   final String id;
   final String name;
   final Bloc bloc;
@@ -556,7 +563,24 @@ class IntelAlert extends AppEvent {
     this.basis = const [],
     this.url,
     this.level = 0,
+    this.official = false,
+    this.origins = 1,
+    this.originKeys = const {},
+    this.country,
+    this.topic,
+    this.reach,
+    this.wordsOnly = false,
   });
+
+  /// Lo mismo que en [Alert]: con qué respaldo cuenta, para que el mostrador
+  /// decida si suena.
+  final bool official;
+  final int origins;
+  final Set<String> originKeys;
+  final String? country;
+  final String? topic;
+  final int? reach;
+  final bool wordsOnly;
 
   /// Para no repetir: misma clave y mismo nivel = no se vuelve a avisar.
   final String key;
@@ -587,7 +611,11 @@ class SourceHealth {
     this.lastError,
     this.failures = 0,
     this.observations24h = 0,
+    this.every,
   });
+
+  /// Cada cuánto se espera algo de ella (null: no se sabe).
+  final Duration? every;
   final String sourceId;
   final DateTime? lastOk;
   final DateTime? lastTry;
@@ -598,6 +626,13 @@ class SourceHealth {
   final int observations24h;
 
   bool fresh(DateTime now, Duration maxAge) => lastOk != null && now.difference(lastOk!) <= maxAge;
+
+  /// ¿Responde? Un día de margen, o tres veces su ritmo si se mira menos (con
+  /// datos móviles, muchas fuentes se leen cada día o dos y no están caídas).
+  bool alive(DateTime now) {
+    final t = (every ?? Duration.zero) * 3;
+    return fresh(now, t > const Duration(hours: 24) ? t : const Duration(hours: 24));
+  }
 }
 
 class SourceHealthReport extends AppEvent {
@@ -607,7 +642,12 @@ class SourceHealthReport extends AppEvent {
     required this.sources,
     required this.health,
     this.notes = const {},
+    this.parts = const {},
   });
+
+  /// Piezas del análisis que están fallando («news», «guardar»…), con su
+  /// error: un análisis roto no puede parecer calma. Vacío: todo bien.
+  final Map<String, SourceHealth> parts;
   final List<IntelSource> sources;
   final Map<String, SourceHealth> health;
 

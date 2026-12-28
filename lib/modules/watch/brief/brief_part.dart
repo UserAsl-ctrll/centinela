@@ -1,4 +1,7 @@
+import '../../../core/alert_prefs.dart';
 import '../../../core/events.dart';
+import '../../../core/situation.dart';
+import '../../../core/today.dart';
 import '../../../core/translate.dart';
 import '../../../core/watch.dart';
 import '../../../core/watch_brief.dart';
@@ -6,7 +9,8 @@ import '../part.dart';
 
 /// Ensambla el briefing con lo último que ha aportado cada parte. Va la
 /// última en la lista de partes. Guarda lo que salió ayer para decir qué es
-/// nuevo, y avisa una vez al día (a partir de las 07:00) de que está listo.
+/// nuevo, y avisa una vez al día (a la hora que pidas, por defecto las 07:00)
+/// de que está listo. Si hay situaciones, el aviso parte de ellas.
 class BriefPart implements WatchPart {
   BriefPart({this.local = _toLocal});
 
@@ -34,7 +38,9 @@ class BriefPart implements WatchPart {
     final translated = <String, BriefTranslation>{};
     final parts = book == null ? latest.values : [for (final c in latest.values) _spanish(c, book, translated)];
     final sections = Briefing.assemble(parts);
-    final edition = Briefing.edition(local(run.now));
+    final prefs = run.board.latest<AlertPrefs>();
+    final hour = prefs?.briefHour ?? AlertPrefs.defaultBriefHour;
+    final edition = Briefing.edition(local(run.now), hour: hour);
 
     // Lo de ayer, para marcar lo nuevo.
     final state = run.store.part(id);
@@ -49,10 +55,11 @@ class BriefPart implements WatchPart {
     var announced = m['announced'] == edition;
 
     final h = run.board.latest<SourceHealthReport>();
-    final ok = h?.health.values.where((x) => x.fresh(run.now, const Duration(hours: 24))).length ?? 0;
+    final listed = h?.sources ?? const <IntelSource>[];
+    final ok = listed.where((s) => h!.health[s.id]?.alive(run.now) ?? false).length;
     final stale = [
-      for (final s in h?.sources ?? const <IntelSource>[])
-        if (!(h!.health[s.id]?.fresh(run.now, const Duration(hours: 24)) ?? false)) s.name,
+      for (final s in listed)
+        if (!(h!.health[s.id]?.alive(run.now) ?? false)) s.name,
     ];
 
     final b = DailyBriefing(
@@ -62,7 +69,7 @@ class BriefPart implements WatchPart {
       sections: sections,
       newSinceYesterday: fresh,
       sourcesOk: ok,
-      sourcesTotal: h?.health.length ?? 0,
+      sourcesTotal: listed.length,
       stale: stale,
       translated: {
         for (final l in sections.values)
@@ -72,7 +79,8 @@ class BriefPart implements WatchPart {
     );
     run.publish(b);
 
-    if (!announced && local(run.now).hour >= 7 && b.of(BriefSection.essentials).isNotEmpty) {
+    final situations = run.board.latest<SituationBoard>();
+    if (!announced && local(run.now).hour >= hour && (situations != null || b.of(BriefSection.essentials).isNotEmpty)) {
       announced = true;
       run.publish(
         Alert(
@@ -80,8 +88,10 @@ class BriefPart implements WatchPart {
           at: run.now,
           ruleId: 'watch:brief:$edition',
           level: AlertLevel.info,
-          title: 'Briefing del día listo',
-          body: b.of(BriefSection.essentials).map((i) => i.text).join(' · '),
+          title: situations == null ? 'Briefing del día listo' : 'Resumen de la mañana',
+          body: situations == null
+              ? b.of(BriefSection.essentials).map((i) => i.text).join(' · ')
+              : MorningText.of(situations, run.now, prefs: prefs, es: book == null ? null : (t) => book.render(t).text),
         ),
       );
     }

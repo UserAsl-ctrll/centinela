@@ -1,3 +1,4 @@
+import 'package:centinela/core/alert_prefs.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/watch.dart';
@@ -7,6 +8,8 @@ import 'package:centinela/modules/watch/net.dart';
 import 'package:centinela/modules/watch/part.dart';
 import 'package:centinela/modules/watch/watch_module.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/situation_demo.dart';
 
 final t0 = DateTime.utc(2026, 12, 21, 8);
 
@@ -79,6 +82,29 @@ void main() {
     await m.cycle(force: true);
     await pumpEventQueue();
     expect(host.blackboard.recent<Alert>().where((a) => a.ruleId.startsWith('watch:brief')), hasLength(2));
+    await host.dispose();
+  });
+
+  test('el resumen espera a la hora que pides y sale de las situaciones, no de los titulares', () async {
+    final feeder = _Feeder([item(BriefSection.belgium, 'Huelga en Francia', w: 0.8)]);
+    var t = t0;
+    final m = WatchModule(parts: [feeder, BriefPart(local: (x) => x)], net: FakeWatchNet(), autoStart: false);
+    final host = ModuleHost(modules: [m], clock: () => t);
+    host.bus
+      ..publish(AlertPrefs(source: 'ui', at: t, briefHour: 10))
+      ..publish(SituationDemo.board(t, situations: [SituationDemo.storm(t)]));
+    await pumpEventQueue();
+    await host.startAll();
+    await m.cycle();
+    await pumpEventQueue();
+    Iterable<Alert> alerts() => host.blackboard.recent<Alert>().where((a) => a.ruleId.startsWith('watch:brief'));
+    expect(alerts(), isEmpty, reason: 'son las 8 y se pidió a las 10');
+    t = t0.add(const Duration(hours: 2));
+    await m.cycle(force: true);
+    await pumpEventQueue();
+    expect(alerts().single.title, 'Resumen de la mañana');
+    expect(alerts().single.body, contains('Temporal de viento'));
+    expect(alerts().single.body, isNot(contains('Huelga')));
     await host.dispose();
   });
 }

@@ -1,7 +1,3 @@
-import 'dart:io';
-
-import 'package:centinela/app/map/map_view.dart';
-import 'package:centinela/app/map/world_map.dart';
 import 'package:centinela/app/screens/intel_hub.dart';
 import 'package:centinela/app/screens/world_screen.dart';
 import 'package:centinela/app/ui/tokens.dart';
@@ -12,8 +8,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
-  setUpAll(() => WorldMapAsset.preload(WorldMap.parse(File('assets/map/world.cwm').readAsBytesSync())));
-
   testWidgets('sin datos explica qué hace; con datos, estado, novedades, cercanía y fuentes', (tester) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
@@ -77,7 +71,7 @@ void main() {
     await tester.pump();
     await tester.pump();
 
-    expect(find.textContaining('Tensión. ', findRichText: true), findsOneWidget); // 45 → banda
+    expect(find.textContaining('sobre 10'), findsNothing, reason: 'una nota del mundo no significa nada comprobable');
     expect(find.text('Sin conexión'), findsOneWidget);
     expect(find.textContaining('2 sucesos graves activos (1 en rojo)'), findsOneWidget);
     expect(find.textContaining('Empeora'), findsOneWidget);

@@ -1,120 +1,120 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../core/ai.dart';
+import '../../core/backup.dart';
 import '../../core/blackboard.dart';
+import '../../core/brain.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/module_host.dart';
-import '../../core/news.dart';
-import '../../core/translate.dart';
+import '../../core/situation.dart';
+import '../../core/today.dart';
 import '../../core/watch.dart';
+import '../advice_done.dart';
 import '../speaker.dart';
+import '../today_visit.dart';
 import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
-import 'ai_sheet.dart';
-import 'health_screen.dart';
-import 'world_home.dart' show openSource;
+import 'brain_card.dart';
+import 'day_screen.dart';
+import 'emergency_card.dart';
+import 'family_message_sheet.dart';
+import 'situation_screen.dart';
+import 'situation_widgets.dart';
+import 'threat_widgets.dart';
+import 'threats_screen.dart';
 
-String newsAgo(DateTime at, DateTime now) {
-  final m = now.difference(at).inMinutes;
-  if (m < 1) return 'ahora';
-  if (m < 60) return 'hace $m min';
-  final h = m ~/ 60;
-  return h < 24 ? 'hace $h h' : 'hace ${h ~/ 24} d';
-}
-
-IconData topicIcon(NewsTopic t) => switch (t) {
-  NewsTopic.war => Icons.shield_outlined,
-  NewsTopic.cyber => Icons.bug_report_outlined,
-  NewsTopic.disaster => Icons.warning_amber_rounded,
-  NewsTopic.health => Icons.medical_services_outlined,
-  NewsTopic.economy => Icons.trending_up_rounded,
-  NewsTopic.politics => Icons.account_balance_outlined,
-  NewsTopic.tech => Icons.memory_rounded,
-  NewsTopic.other => Icons.public_rounded,
-};
-
-/// Pestaña «Hoy»: qué pasa, qué te toca y qué hacer. Lo primero que se ve.
+/// Pestaña «Hoy»: el día de un vistazo. Una frase, qué ha pasado, qué amenaza
+/// y qué hacer; todo en la primera pantalla de un móvil pequeño. El resto,
+/// detrás de «Ver más». Sin datos o a ciegas se dice: nunca se finge calma.
 class TodayScreen extends StatefulWidget {
-  const TodayScreen({super.key, required this.host, this.now = DateTime.now});
+  const TodayScreen({
+    super.key,
+    required this.host,
+    this.now = DateTime.now,
+    this.share = FamilyMessageSheet.systemShare,
+    this.dial = EmergencyCard.dial,
+    this.restore,
+  });
   final ModuleHost host;
   final DateTime Function() now;
+  final ShareText share;
+
+  /// Abre el marcador con el número puesto; no llama.
+  final void Function(String number) dial;
+
+  /// Recupera una copia de antes de reinstalar; dice qué ha pasado.
+  final Future<String> Function(BuildContext context)? restore;
+
+  /// Filas de cada parte: tres caben sin desplazar.
+  static const rows = 3;
 
   @override
   State<TodayScreen> createState() => _TodayScreenState();
 }
 
-class _TodayScreenState extends State<TodayScreen> {
-  static const _key = 'hoy.visita';
-
-  /// La última visita de antes de abrir hoy: una por sesión de la app.
-  static DateTime? _visit;
-  static bool _loaded = false;
-
-  NewsTopic? _topic;
-  bool _homeOnly = false;
-
+class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
   Blackboard get _board => widget.host.blackboard;
   EventBus get _bus => widget.host.bus;
+
+  /// Marcados en esta visita: siguen a la vista, por si hay que deshacer.
+  final _justDone = <String>{};
 
   @override
   void initState() {
     super.initState();
-    if (!_loaded) _loadVisit();
-  }
-
-  Future<void> _loadVisit() async {
-    _loaded = true;
-    try {
-      final p = await SharedPreferences.getInstance();
-      final v = p.getInt(_key);
-      if (v != null) _visit = DateTime.fromMillisecondsSinceEpoch(v);
-      await p.setInt(_key, widget.now().millisecondsSinceEpoch);
+    WidgetsBinding.instance.addObserver(this);
+    AdviceDone.load(widget.now()).ignore();
+    TodayVisit.load().then((_) {
       if (mounted) setState(() {});
-    } catch (_) {}
+    }).ignore();
   }
 
-  void _refresh() {
-    _bus
-      ..publish(WatchRefresh(source: 'ui', at: widget.now()))
-      ..publish(WorldRefresh(source: 'ui', at: widget.now()));
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    TodayVisit.leave(_board.latest<SituationBoard>(), widget.now()).ignore();
+    super.dispose();
   }
 
-  void _open(NewsStory s) => StoryScreen.open(context, s.id, board: _board, bus: _bus, now: widget.now);
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused) {
+      TodayVisit.leave(_board.latest<SituationBoard>(), widget.now()).ignore();
+    } else if (state == AppLifecycleState.resumed) {
+      setState(() => TodayVisit.back(widget.now()));
+    }
+  }
 
-  String _es(String t) => _board.latest<TranslationBook>()?.render(t).text ?? t;
+  void _refresh() => _bus
+    ..publish(WatchRefresh(source: 'ui', at: widget.now()))
+    ..publish(WorldRefresh(source: 'ui', at: widget.now()));
 
-  /// El parte hablado: lo principal, con lo que te toca.
-  void _listen(NewsBoard b) {
+  void _open(String id) =>
+      SituationScreen.open(context, id, board: _board, bus: _bus, now: widget.now, share: widget.share, dial: widget.dial);
+
+  void _more() => DayScreen.open(context, widget.host, now: widget.now, share: widget.share, dial: widget.dial);
+
+  void _listen(TodayModel m, Glance g) {
     if (Speaker.instance.speaking.value) {
       Speaker.instance.stop();
       return;
     }
-    final top = b.stories.take(5).toList();
-    Speaker.instance.say([
-      'Parte de Centinela.',
-      for (final (i, s) in top.indexed)
-        '${i + 1}. ${_es(s.title)}. ${s.outlets.length > 1 ? 'Lo cuentan ${s.outlets.length} medios. ' : ''}${NewsDesk.why(s, b.home)}',
-    ]);
+    Speaker.instance.say(m.spoken(es: Translations.es, line: g.line));
+  }
+
+  void _mark(Advice a, bool done) {
+    _justDone.add(a.id);
+    AdviceDone.mark(a, widget.now(), done: done).ignore();
   }
 
   @override
   Widget build(BuildContext context) {
-    final t = widget.now();
-    final b = _board.latest<NewsBoard>();
-    final all = b?.stories ?? const <NewsStory>[];
-    final list = [
-      for (final s in all)
-        if ((_topic == null || s.topic == _topic) && (!_homeOnly || s.reach == NewsReach.home)) s,
-    ];
-    final filtered = _topic != null || _homeOnly;
-    final hero = filtered || list.isEmpty ? null : list.first;
-    final rest = hero == null ? list : list.skip(1).toList();
-    final near = [for (final s in all) if (s.reach == NewsReach.home) s].take(3).toList();
-    final visit = _visit;
-    final fresh = visit == null ? 0 : all.where((s) => s.firstAt.isAfter(visit)).length;
+    final m = todayModel(_board, widget.now());
+    final g = Glance.of(m, digest: _board.latest<DayDigest>(), threats: _board.latest<ThreatBoard>());
+    final brain = _board.latest<BrainState>();
+    final brainOn = BrainText.on(brain?.phase);
+    final act = m.ask == TodayAsk.act;
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
@@ -123,479 +123,366 @@ class _TodayScreenState extends State<TodayScreen> {
           await Future<void>.delayed(const Duration(seconds: 1));
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, Ui.navClearance),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           children: [
-            _header(b, t),
-            const SizedBox(height: 14),
-            if (all.isEmpty)
-              _waiting()
-            else ...[
-              if (visit != null && !filtered) ...[
-                Text(
-                  fresh == 0
-                      ? 'Nada nuevo desde tu última visita (${newsAgo(visit, t)}).'
-                      : '$fresh ${fresh == 1 ? 'suceso nuevo' : 'sucesos nuevos'} desde tu última visita (${newsAgo(visit, t)}).',
-                  style: Txt.bodySoft,
-                ),
-                const SizedBox(height: 12),
-              ],
-              if (hero != null) ...[
-                _Hero(story: hero, home: b!.home, now: t, onTap: () => _open(hero)),
-                const SizedBox(height: Ui.gap),
-                if (near.isNotEmpty && near.first.id != hero.id) ...[
-                  _Near(stories: near, home: b.home, now: t, onTap: _open),
-                  const SizedBox(height: Ui.gap),
-                ],
-              ],
-              _filters(all, b!.home),
-              const SizedBox(height: 10),
-              if (list.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 24),
-                  child: Text('Nada de esto en las últimas 48 horas.', style: Txt.bodySoft),
-                ),
-              for (final s in rest.take(40)) ...[
-                StoryRow(story: s, now: t, isNew: visit != null && s.firstAt.isAfter(visit), onTap: () => _open(s)),
-                const SizedBox(height: 8),
-              ],
+            if (act) ...[
+              const SizedBox(height: 4),
+              _ActNow(model: m, onOpen: m.asking.isEmpty ? null : () => _open(m.asking.first.id)),
+              const SizedBox(height: Ui.gap),
+              _urgentButtons(m),
+            ] else
+              _head(m, g),
+            _status(m, brainOn ? brain : null),
+            if (m.blind.isNotEmpty) _blind(m),
+            // Con algo que hacer ya, nada que distraiga.
+            if (!brainOn && !act) ...[
+              const SizedBox(height: 8),
+              BrainCard(board: _board, bus: _bus, now: widget.now),
             ],
+            const _Section('Qué ha pasado'),
+            if (g.happened.isEmpty) _Nothing(g.noNews),
+            for (final d in g.happened.take(TodayScreen.rows))
+              _HappenedRow(item: d, onTap: d.situationId == null ? _more : () => _open(d.situationId!)),
+            const _Section('Amenazas'),
+            if (g.threats.isEmpty) _Nothing(g.noThreats),
+            for (final t in g.threats.take(TodayScreen.rows))
+              ThreatRow(
+                key: ValueKey('amenaza:${t.id}'),
+                threat: t,
+                onTap: () => ThreatScreen.open(context, t.id, board: _board, bus: _bus, now: widget.now),
+              ),
+            const _Section('Qué te recomiendo'),
+            _advice(g),
+            if (!act && widget.restore != null && (_board.latest<BackupState>()?.offer ?? false)) ...[
+              const SizedBox(height: 8),
+              _RestoreCard(restore: widget.restore!),
+            ],
+            const SizedBox(height: 4),
+            TextButton(
+              key: const Key('hoy-ver-mas'),
+              style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
+              onPressed: _more,
+              child: const Text('Ver más'),
+            ),
           ],
         ),
       ),
     );
   }
 
-  Widget _header(NewsBoard? b, DateTime t) => Row(
+  Widget _head(TodayModel m, Glance g) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
     children: [
       Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Hoy', style: Txt.headline),
-            Text(
-              b == null || b.stories.isEmpty ? 'Primera vuelta en marcha' : '${b.outletsOk} de ${b.outletsTotal} medios · ${newsAgo(b.at, t)}',
-              style: Txt.bodySoft.copyWith(fontSize: 12),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ),
-      ),
-      if (b != null && b.stories.isNotEmpty) ...[
-        ValueListenableBuilder(
-          valueListenable: Speaker.instance.speaking,
-          builder: (context, on, _) => RoundOutlineButton(
-            icon: on ? Icons.stop_rounded : Icons.volume_up_outlined,
-            tooltip: on ? 'Parar' : 'Escuchar el parte',
-            onPressed: () => _listen(b),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(4, 6, 4, 2),
+          child: Semantics(
+            header: true,
+            liveRegion: true,
+            child: Text(g.line, style: Txt.headline.copyWith(fontSize: 23, height: 1.18, letterSpacing: -0.6)),
           ),
         ),
-        const SizedBox(width: 8),
-      ],
-      RoundOutlineButton(
-        icon: Icons.monitor_heart_outlined,
-        tooltip: 'Salud de Centinela',
-        onPressed: () => HealthScreen.open(context, widget.host, now: widget.now),
       ),
+      if (m.board != null)
+        ValueListenableBuilder(
+          valueListenable: Speaker.instance.speaking,
+          builder: (context, on, _) => IconButton(
+            tooltip: on ? 'Parar' : 'Escuchar',
+            onPressed: () => _listen(m, g),
+            icon: Icon(on ? Icons.stop_rounded : Icons.volume_up_outlined, color: Ui.ink),
+          ),
+        ),
     ],
   );
 
-  Widget _waiting() => SurfaceCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text('Leyendo los medios', style: Txt.title),
-        const SizedBox(height: 6),
-        Text(
-          'Lo primero sale en menos de un minuto. Si no llega nada, mira en Salud de Centinela qué está fallando.',
-          style: Txt.bodySoft,
-        ),
-      ],
-    ),
-  );
-
-  void _filter(NewsTopic? topic, {bool home = false}) => setState(() {
-    _topic = topic;
-    _homeOnly = home;
-  });
-
-  Widget _filters(List<NewsStory> all, String home) {
-    final topics = [
-      for (final t in NewsTopic.values)
-        if (t != NewsTopic.other && all.any((s) => s.topic == t)) t,
-    ];
-    Widget chip(String label, bool on, VoidCallback tap) => Padding(
-      padding: const EdgeInsets.only(right: 8),
-      child: Material(
-        color: on ? Ui.ink : Ui.card,
-        borderRadius: BorderRadius.circular(12),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: tap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            child: Text(label, style: Txt.label.copyWith(fontSize: 13, color: on ? Ui.onInk : Ui.ink)),
-          ),
-        ),
-      ),
-    );
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: [
-          chip('Todo', _topic == null && !_homeOnly, () => _filter(null)),
-          chip(home, _homeOnly, () => _filter(null, home: true)),
-          for (final t in topics) chip(t.label, _topic == t, () => _filter(t)),
-        ],
-      ),
+  /// Cuándo se miró y, con la inteligencia activa, qué está haciendo.
+  Widget _status(TodayModel m, BrainState? brain) {
+    final b = m.board;
+    final text = [
+      if (b == null)
+        m.watching
+      else if (m.stale)
+        m.watching
+      else
+        'Visto ${SituationText.ago(b.at, m.now)}.',
+      if (brain != null) '${BrainText.line(brain).replaceAll(RegExp(r'[.…]+$'), '')}.',
+    ].join(' ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 2, 4, 0),
+      child: Text(text, style: Txt.bodySoft),
     );
   }
-}
 
-class _Hero extends StatelessWidget {
-  const _Hero({required this.story, required this.home, required this.now, required this.onTap});
-  final NewsStory story;
-  final String home;
-  final DateTime now;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final tone = story.severe ? Tone.red : Tone.blue;
-    return SurfaceCard(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CardHeader(
-            tag: TagPill(icon: topicIcon(story.topic), label: story.topic.label, tone: tone),
-            trailing: newsAgo(story.lastAt, now),
-          ),
-          const SizedBox(height: 12),
-          TrText(story.title, style: Txt.headline.copyWith(fontSize: 25), maxLines: 5, overflow: TextOverflow.ellipsis),
-          const SizedBox(height: 12),
-          OutletBar(story: story),
-          const SizedBox(height: 14),
-          _Answer('Qué te toca', NewsDesk.why(story, home)),
-          const SizedBox(height: 8),
-          _Answer('Qué hacer', NewsDesk.action(story)),
-        ],
-      ),
-    );
-  }
-}
-
-class _Answer extends StatelessWidget {
-  const _Answer(this.head, this.text);
-  final String head;
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Text.rich(
-    TextSpan(
-      children: [
-        TextSpan(text: '$head  ', style: Txt.label.copyWith(fontSize: 13)),
-        TextSpan(text: text, style: Txt.bodySoft.copyWith(fontSize: 13)),
-      ],
-    ),
-  );
-}
-
-/// Cuántos medios lo cuentan y de qué parte del mundo.
-class OutletBar extends StatelessWidget {
-  const OutletBar({super.key, required this.story});
-  final NewsStory story;
-
-  static Color _color(Bloc b) => switch (b) {
-    Bloc.euNato => Tone.blue.fg,
-    Bloc.us => Tone.violet.fg,
-    Bloc.arab => Tone.green.fg,
-    Bloc.china => Tone.red.fg,
-    Bloc.india => Tone.amber.fg,
-    _ => Ui.inkSoft,
-  };
-
-  @override
-  Widget build(BuildContext context) {
-    final seen = <String, Bloc>{for (final r in story.refs) r.outlet: r.bloc};
-    final n = seen.length;
-    return Row(
-      children: [
-        for (final b in seen.values.take(10))
-          Container(
-            width: 14,
-            height: 6,
-            margin: const EdgeInsets.only(right: 3),
-            decoration: BoxDecoration(color: _color(b), borderRadius: BorderRadius.circular(3)),
-          ),
-        const SizedBox(width: 6),
-        Expanded(
-          child: Text(
-            n == 1 ? 'Solo ${seen.keys.first}' : '$n medios: ${seen.keys.take(3).join(', ')}${n > 3 ? '…' : ''}',
-            style: Txt.bodySoft.copyWith(fontSize: 12),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Near extends StatelessWidget {
-  const _Near({required this.stories, required this.home, required this.now, required this.onTap});
-  final List<NewsStory> stories;
-  final String home;
-  final DateTime now;
-  final void Function(NewsStory s) onTap;
-
-  @override
-  Widget build(BuildContext context) => SurfaceCard(
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        CardHeader(tag: TagPill(icon: Icons.home_outlined, label: 'Donde vives: $home', tone: Tone.green)),
-        for (final s in stories)
-          InkWell(
-            onTap: () => onTap(s),
-            child: Padding(
-              padding: const EdgeInsets.only(top: 12),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: TrText(s.title, style: Txt.body, maxLines: 3, overflow: TextOverflow.ellipsis),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(newsAgo(s.lastAt, now), style: Txt.bodySoft.copyWith(fontSize: 12)),
-                ],
-              ),
-            ),
-          ),
-      ],
-    ),
-  );
-}
-
-class StoryRow extends StatelessWidget {
-  const StoryRow({super.key, required this.story, required this.now, required this.onTap, this.isNew = false});
-  final NewsStory story;
-  final DateTime now;
-  final bool isNew;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => SurfaceCard(
-    onTap: onTap,
-    padding: const EdgeInsets.all(16),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
+  /// Lo que no se ve, en una línea; al tocar, el detalle.
+  Widget _blind(TodayModel m) {
+    final all = m.blind.length == m.layers.length || m.ask == TodayAsk.blind;
+    final names = [for (final c in m.blind.take(2)) domainShort(c.domain).toLowerCase()].join(' y ');
+    final more = m.blind.length - 2;
+    return InkWell(
+      onTap: _more,
+      borderRadius: BorderRadius.circular(Ui.rInner),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Row(
           children: [
-            Icon(topicIcon(story.topic), size: 15, color: story.severe ? Tone.red.fg : Ui.inkSoft),
-            const SizedBox(width: 6),
+            Icon(Icons.visibility_off_outlined, size: 18, color: Tone.amber.fg),
+            const SizedBox(width: 10),
             Expanded(
               child: Text(
-                [
-                  story.topic.label,
-                  if (story.reach != NewsReach.world) story.reach.label,
-                  if (story.growing(now)) 'va a más',
-                ].join(' · '),
-                style: Txt.bodySoft.copyWith(fontSize: 12),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                all
+                    ? 'Vigilando a ciegas en todo'
+                    : 'Vigilando a ciegas en $names${more > 0 ? ' y $more más' : ''}',
+                style: Txt.body.copyWith(fontWeight: FontWeight.w600),
               ),
             ),
-            if (isNew) ...[
-              Text('Nuevo', style: Txt.label.copyWith(fontSize: 12, color: Tone.blue.fg)),
-              const SizedBox(width: 8),
-            ],
-            Text(newsAgo(story.lastAt, now), style: Txt.bodySoft.copyWith(fontSize: 12)),
+            Icon(Icons.chevron_right_rounded, color: Ui.inkSoft),
           ],
         ),
-        const SizedBox(height: 8),
-        TrText(story.title, style: Txt.label.copyWith(fontSize: 16, height: 1.3), maxLines: 4, overflow: TextOverflow.ellipsis),
-        const SizedBox(height: 10),
-        OutletBar(story: story),
-      ],
-    ),
-  );
-}
-
-/// Un suceso entero: qué te toca, qué dice la IA y cómo lo cuenta cada medio.
-class StoryScreen extends StatefulWidget {
-  const StoryScreen({super.key, required this.id, required this.board, required this.bus, this.now = DateTime.now});
-  final String id;
-  final Blackboard board;
-  final EventBus bus;
-  final DateTime Function() now;
-
-  static Future<void> open(
-    BuildContext context,
-    String id, {
-    required Blackboard board,
-    required EventBus bus,
-    DateTime Function() now = DateTime.now,
-  }) => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => StoryScreen(id: id, board: board, bus: bus, now: now)));
-
-  @override
-  State<StoryScreen> createState() => _StoryScreenState();
-}
-
-class _StoryScreenState extends State<StoryScreen> {
-  final _ask = TextEditingController();
-  NewsStory? _last;
-
-  @override
-  void dispose() {
-    _ask.dispose();
-    super.dispose();
+      ),
+    );
   }
 
-  void _investigate([String? q]) => widget.bus.publish(
-    StoryInvestigate(source: 'ui', at: widget.now(), storyId: _last!.id, question: q),
-  );
-
-  void _send() {
-    final q = _ask.text.trim();
-    if (q.length < 3) return;
-    _ask.clear();
-    FocusScope.of(context).unfocus();
-    _investigate(q);
-  }
-
-  @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Ui.bg,
-    appBar: AppBar(title: const Text('Suceso'), backgroundColor: Ui.bg),
-    body: ListenableBuilder(
-      listenable: widget.board,
-      builder: (context, _) {
-        final b = widget.board.latest<NewsBoard>();
-        final s = _last = b?.story(widget.id) ?? _last;
-        if (s == null) return Center(child: Text('Este suceso ya no está en la lista.', style: Txt.bodySoft));
-        final t = widget.now();
-        final home = b?.home ?? '';
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
-          children: [
-            TrText(s.title, style: Txt.headline.copyWith(fontSize: 26)),
-            const SizedBox(height: 10),
-            OutletBar(story: s),
-            const SizedBox(height: 16),
-            SurfaceCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _Answer('Qué te toca', NewsDesk.why(s, home)),
-                  const SizedBox(height: 10),
-                  _Answer('Qué hacer', NewsDesk.action(s)),
-                ],
-              ),
-            ),
-            const SizedBox(height: Ui.gap),
-            _ai(s),
-            const SizedBox(height: 20),
-            Text('Cómo lo cuenta cada medio', style: Txt.title),
-            Text(
-              'Primera noticia ${newsAgo(s.firstAt, t)}. Que varios medios lo repitan no prueba que sea verdad: pueden citar la misma fuente.',
-              style: Txt.bodySoft.copyWith(fontSize: 12),
-            ),
-            const SizedBox(height: 10),
-            for (final r in s.refs) ...[
-              SurfaceCard(
-                onTap: r.url == null ? null : () => openSource(r.url!),
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _advice(Glance g) => ValueListenableBuilder(
+    valueListenable: AdviceDone.marks,
+    builder: (context, _, _) {
+      final now = widget.now();
+      final list = [
+        for (final a in g.advice)
+          if (_justDone.contains(a.id) || !AdviceDone.isDone(a, now)) a,
+      ].take(TodayScreen.rows).toList();
+      return SurfaceCard(
+        padding: EdgeInsets.symmetric(horizontal: 14, vertical: list.isEmpty ? 14 : 2),
+        child: SizedBox(
+          width: double.infinity,
+          child: list.isEmpty
+              ? Text(g.noAdvice, style: Txt.body.copyWith(fontSize: 15))
+              : Column(
                   children: [
-                    Row(
-                      children: [
-                        Expanded(child: Text('${r.outlet} · ${r.bloc.label}', style: Txt.bodySoft.copyWith(fontSize: 12))),
-                        Text(newsAgo(r.at, t), style: Txt.bodySoft.copyWith(fontSize: 12)),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    TrText(r.title, style: Txt.label),
-                    if (r.summary.length > 20) ...[
-                      const SizedBox(height: 6),
-                      TrText(r.summary, style: Txt.bodySoft.copyWith(fontSize: 13)),
+                    for (final (i, a) in list.indexed) ...[
+                      if (i > 0) Divider(height: 1, color: Ui.line),
+                      AdviceRow(advice: a, done: AdviceDone.isDone(a, now), onDone: (v) => _mark(a, v)),
                     ],
                   ],
                 ),
-              ),
-              const SizedBox(height: 8),
-            ],
-          ],
-        );
-      },
-    ),
+        ),
+      );
+    },
   );
 
-  Widget _ai(NewsStory s) {
-    final ids = {for (final r in s.refs) r.id};
-    final mine = widget.board.recent<StoryDossier>().where((d) => ids.contains(d.storyId)).toList();
-    final main = mine.where((d) => d.question == null).firstOrNull;
-    final asked = mine.where((d) => d.question != null).firstOrNull;
-    final hasModel = widget.board.latest<AiState>()?.active.containsKey(AiTask.intel) ?? false;
-    return SurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const CardHeader(tag: TagPill(icon: Icons.psychology_outlined, label: 'La IA lo investiga', tone: Tone.violet)),
-          const SizedBox(height: 10),
-          if (!hasModel) ...[
-            Text(
-              'Con un modelo descargado, la IA del móvil compara lo que dice cada medio, busca contradicciones y contesta tus preguntas. Sin conexión y sin enviar nada fuera.',
-              style: Txt.bodySoft.copyWith(fontSize: 13),
-            ),
-            TextButton(
-              onPressed: () => AiSheet.show(context, widget.board, widget.bus, widget.now),
-              child: const Text('Elegir modelo'),
-            ),
-          ] else ...[
-            if (main == null)
-              TextButton(onPressed: _investigate, child: const Text('Investigar este suceso'))
-            else
-              _dossier(main),
-            if (asked != null) ...[
-              const SizedBox(height: 14),
-              Text(asked.question!, style: Txt.label),
-              const SizedBox(height: 4),
-              _dossier(asked),
-            ],
-            const SizedBox(height: 12),
-            TextField(
-              controller: _ask,
-              onSubmitted: (_) => _send(),
-              textInputAction: TextInputAction.send,
-              decoration: InputDecoration(
-                hintText: 'Pregunta sobre este suceso',
-                suffixIcon: IconButton(tooltip: 'Preguntar', icon: const Icon(Icons.arrow_upward_rounded), onPressed: _send),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _dossier(StoryDossier d) {
-    if (d.working) return Text('Comparando las fuentes…', style: Txt.bodySoft);
-    if (d.failed case final f?) return Text(f, style: Txt.bodySoft.copyWith(color: Tone.red.fg));
+  Widget _urgentButtons(TodayModel m) {
+    final number = _board.latest<EmergencyInfo>()?.contact.number ?? '112';
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SelectableText(d.text, style: Txt.body),
-        const SizedBox(height: 6),
-        Text(
-          d.unverified.isEmpty
-              ? 'Hecho en el móvil con ${d.evidence.length} notas de los medios de abajo. Puede equivocarse.'
-              : 'Ojo: ${d.unverified.join(', ')} no sale en ninguna de las fuentes. No te fíes de esa cifra.',
-          style: Txt.bodySoft.copyWith(fontSize: 12, color: d.unverified.isEmpty ? null : Tone.red.fg),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(52)),
+          onPressed: () => widget.dial(number),
+          icon: const Icon(Icons.call_rounded),
+          label: Text('Abrir el teléfono con el $number'),
         ),
+        const SizedBox(height: 4),
+        Text('Solo si hay peligro para la vida. No llama hasta que tú pulses.', style: Txt.body),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(52), backgroundColor: Ui.card),
+          onPressed: () => FamilyMessageSheet.show(
+            context,
+            board: _board,
+            bus: _bus,
+            now: widget.now,
+            situation: m.asking.firstOrNull,
+            partial: m.partial,
+            share: widget.share,
+          ),
+          icon: const Icon(Icons.family_restroom_rounded),
+          label: const Text('Avisar a mi familia'),
+        ),
+        const SizedBox(height: 8),
       ],
     );
   }
+}
+
+/// Título de una parte de la portada: pequeño, que lo importante son las filas.
+class _Section extends StatelessWidget {
+  const _Section(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 12, 4, 3),
+    child: Semantics(
+      header: true,
+      child: Text(text, style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: Ui.inkSoft)),
+    ),
+  );
+}
+
+class _Nothing extends StatelessWidget {
+  const _Nothing(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 6, 4, 6),
+    child: Text(text, style: Txt.body.copyWith(fontSize: 15)),
+  );
+}
+
+/// Algo que ha pasado, en una línea, y su efecto para ti debajo.
+class _HappenedRow extends StatelessWidget {
+  const _HappenedRow({required this.item, required this.onTap});
+  final DigestItem item;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Ui.rInner),
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+        alignment: Alignment.centerLeft,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              Translations.es(item.text),
+              style: compactTitle,
+              maxLines: compactLines(context),
+              overflow: TextOverflow.ellipsis,
+            ),
+            if (item.effect.isNotEmpty)
+              Text(
+                Translations.es(item.effect),
+                style: Txt.bodySoft.copyWith(height: 1.3),
+                maxLines: compactLines(context),
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// Hay que hacer algo ya: el único bloque de color de la pantalla.
+class _ActNow extends StatelessWidget {
+  const _ActNow({required this.model, required this.onOpen});
+  final TodayModel model;
+  final VoidCallback? onOpen;
+
+  /// Quién lo dice: una orden de las autoridades no es lo mismo que nuestra lectura.
+  static String _who(Situation s) => s.tier == ActionTier.official
+      ? 'Aviso de las autoridades.'
+      : s.kinds.contains(EvidenceKind.official)
+      ? 'Hay una fuente oficial; el consejo es de Centinela.'
+      : 'Lo dice Centinela, no es un aviso oficial.';
+
+  @override
+  Widget build(BuildContext context) {
+    final m = model;
+    final s = m.asking.firstOrNull;
+    const ink = Ui.onAccent;
+    return Material(
+      color: Tone.red.fg,
+      borderRadius: const BorderRadius.all(Radius.circular(Ui.rCard)),
+      child: InkWell(
+        borderRadius: const BorderRadius.all(Radius.circular(Ui.rCard)),
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  liveRegion: true,
+                  child: Text(m.headline, style: Txt.headline.copyWith(height: 1.1, color: ink)),
+                ),
+                const SizedBox(height: 12),
+                for (final (i, step) in m.steps.indexed)
+                  PointRow(
+                    step,
+                    // Un solo paso no lleva número.
+                    number: m.steps.length > 1 ? i + 1 : null,
+                    icon: Icons.arrow_forward_rounded,
+                    iconSize: 18,
+                    color: ink,
+                    style: Txt.body.copyWith(fontSize: 17, height: 1.35, fontWeight: FontWeight.w500, color: ink),
+                  ),
+                if (s != null) ...[
+                  const SizedBox(height: 2),
+                  Text('Por: ${Translations.es(s.title)}. ${_who(s)}', style: Txt.body.copyWith(color: ink)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'Ver por qué y qué más hacer',
+                          style: Txt.label.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: ink),
+                        ),
+                      ),
+                      const Icon(Icons.chevron_right_rounded, size: 20, color: ink),
+                    ],
+                  ),
+                ] else if (m.notices.isNotEmpty)
+                  Text(
+                    '${m.notices.first.title}. ${m.notices.first.tier == ActionTier.official ? 'Aviso de las autoridades, ' : 'Avisado '}${SituationText.ago(m.notices.first.at, m.now)}.',
+                    style: Txt.body.copyWith(color: ink),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Recién reinstalada: lo de antes se puede recuperar.
+class _RestoreCard extends StatefulWidget {
+  const _RestoreCard({required this.restore});
+  final Future<String> Function(BuildContext context) restore;
+
+  @override
+  State<_RestoreCard> createState() => _RestoreCardState();
+}
+
+class _RestoreCardState extends State<_RestoreCard> {
+  bool _busy = false;
+  String? _said;
+
+  Future<void> _go() async {
+    setState(() => _busy = true);
+    final line = await widget.restore(context);
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _said = line;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => SurfaceCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text('¿Ya usabas Centinela?', style: Txt.label.copyWith(fontSize: 16)),
+        const SizedBox(height: 4),
+        Text(
+          _said ?? 'Recupera tus pronósticos, contactos y ajustes. La copia está en Descargas, en la carpeta Centinela.',
+          style: Txt.bodySoft,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton(onPressed: _busy ? null : _go, child: const Text('Recuperar copia')),
+      ],
+    ),
+  );
 }

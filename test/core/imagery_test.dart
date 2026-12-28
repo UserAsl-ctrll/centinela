@@ -106,7 +106,25 @@ void main() {
       final i = NightWatch.indicators(book, now);
       expect(i['UA']!.dim, WarningDim.internal);
       expect(i['UA']!.label, contains('Kiev al 25 %'));
-      expect(i['UA']!.url, contains('VIIRS_SNPP_DayNightBand_ENCC'));
+      expect(i['UA']!.url, contains('VIIRS_NOAA21_GapFilled'));
+    });
+
+    test('aprende las noches que faltan, de la más nueva a la más vieja', () {
+      final book = SeriesBook();
+      expect(NightWatch.missing(book, 'BE', now), [for (var i = 1; i <= NightWatch.nights; i++) i]);
+      NightWatch.record(book, 'BE', now, 0.4, ago: 2);
+      expect(NightWatch.missing(book, 'BE', now), isNot(contains(2)));
+      expect(NightWatch.image('BE', now, ago: 2).queryParameters['TIME'], '2026-12-18');
+    });
+
+    test('con la última noche aún sin publicar, el apagón se ve igual', () {
+      final book = SeriesBook();
+      for (var d = 4; d <= 14; d++) {
+        NightWatch.record(book, 'UA', now, 0.4, ago: d);
+      }
+      NightWatch.record(book, 'UA', now, 0.1, ago: 3);
+      NightWatch.record(book, 'UA', now, 0.1, ago: 2);
+      expect(NightWatch.indicators(book, now)['UA'], isNotNull);
     });
 
     test('la luz media ignora los píxeles vacíos', () {

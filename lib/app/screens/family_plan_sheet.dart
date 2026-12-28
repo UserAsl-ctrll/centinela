@@ -37,20 +37,23 @@ abstract final class FamilyPlanStore {
 /// la zona y cuándo ir; se comparte por la malla y se ensaya con un pase de
 /// lista marcado como simulacro.
 class FamilyPlanSheet extends StatefulWidget {
-  const FamilyPlanSheet({super.key, required this.board, required this.bus, required this.now, this.initial});
+  const FamilyPlanSheet({super.key, required this.board, required this.bus, required this.now, this.initial, this.mesh = true});
   final Blackboard board;
   final EventBus bus;
   final DateTime Function() now;
 
+  /// Hay grupo de malla en marcha: sin él, ni se comparte ni se ensaya por ahí.
+  final bool mesh;
+
   /// Plan con el que abrir (en tests); si es null, se lee del móvil.
   final FamilyPlan? initial;
 
-  static Future<void> show(BuildContext context, Blackboard board, EventBus bus, DateTime Function() now) =>
+  static Future<void> show(BuildContext context, Blackboard board, EventBus bus, DateTime Function() now, {bool mesh = true}) =>
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
         backgroundColor: Ui.bg,
-        builder: (_) => FamilyPlanSheet(board: board, bus: bus, now: now),
+        builder: (_) => FamilyPlanSheet(board: board, bus: bus, now: now, mesh: mesh),
       );
 
   @override
@@ -152,7 +155,7 @@ class _FamilyPlanSheetState extends State<FamilyPlanSheet> {
               const SizedBox(height: 6),
               Text(
                 'Decididlo ahora, con calma: en una emergencia no habrá red para ponerse de acuerdo. '
-                'Compartidlo por la malla y ensayadlo cada pocos meses.',
+                '${widget.mesh ? 'Compartidlo por la malla y ensayadlo cada pocos meses.' : 'Sale en los mensajes que mandes a tu familia.'}',
                 style: Txt.bodySoft.copyWith(fontSize: 12),
               ),
               const SizedBox(height: 16),
@@ -192,20 +195,23 @@ class _FamilyPlanSheetState extends State<FamilyPlanSheet> {
                 runSpacing: 8,
                 children: [
                   FilledButton(onPressed: _save, child: const Text('Guardar')),
-                  OutlinedButton(onPressed: _share, child: const Text('Compartir con el grupo')),
-                  OutlinedButton(onPressed: _drill, child: const Text('Hacer un simulacro')),
+                  if (widget.mesh) ...[
+                    OutlinedButton(onPressed: _share, child: const Text('Compartir con el grupo')),
+                    OutlinedButton(onPressed: _drill, child: const Text('Hacer un simulacro')),
+                  ],
                 ],
               ),
               if (_note != null) ...[const SizedBox(height: 8), Text(_note!, style: Txt.bodySoft.copyWith(fontSize: 12))],
               const SizedBox(height: 16),
-              Text(
-                _plan.lastDrill == null
-                    ? 'Aún no habéis hecho ningún simulacro.'
-                    : _plan.drillDue(t)
-                    ? 'El último simulacro fue hace ${t.difference(_plan.lastDrill!).inDays} días: toca repetirlo.'
-                    : 'Último simulacro hace ${t.difference(_plan.lastDrill!).inDays} días.',
-                style: Txt.body.copyWith(fontSize: 13),
-              ),
+              if (widget.mesh)
+                Text(
+                  _plan.lastDrill == null
+                      ? 'Aún no habéis hecho ningún simulacro.'
+                      : _plan.drillDue(t)
+                      ? 'El último simulacro fue hace ${t.difference(_plan.lastDrill!).inDays} días: toca repetirlo.'
+                      : 'Último simulacro hace ${t.difference(_plan.lastDrill!).inDays} días.',
+                  style: Txt.body.copyWith(fontSize: 13),
+                ),
               if (drill != null) ...[
                 const SizedBox(height: 12),
                 SurfaceCard(

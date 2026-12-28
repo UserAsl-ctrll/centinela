@@ -95,14 +95,6 @@ class CertFeedCollector implements Collector {
   static CertFeedCollector ccb() =>
       CertFeedCollector(source: DimSources.ccb, feed: 'https://ccb.belgium.be/advisories.xml', tag: 'ccb', country: 'BE');
 
-  /// Prensa de ciberseguridad (titulares del día).
-  static List<CertFeedCollector> press() => [
-    CertFeedCollector(source: DimSources.theRecord, feed: 'https://therecord.media/feed', tag: 'cyberpress'),
-    CertFeedCollector(source: DimSources.bleeping, feed: 'https://www.bleepingcomputer.com/feed/', tag: 'cyberpress'),
-    CertFeedCollector(source: DimSources.securityWeek, feed: 'https://www.securityweek.com/feed/', tag: 'cyberpress'),
-    CertFeedCollector(source: DimSources.hackerNews, feed: 'https://feeds.feedburner.com/TheHackersNews', tag: 'cyberpress'),
-  ];
-
   /// Palabras que marcan un aviso grave en el título.
   static final critical = RegExp(
     r'critical|kritiek|critique|patch immediately|actively exploited|exploited in the wild|zero-day|0-day',

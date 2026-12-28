@@ -90,7 +90,7 @@ Widget _byPill(ImintReport r) => Container(
       const SizedBox(width: 5),
       Flexible(
         child: Text(
-          r.byRules ? 'Por reglas' : r.by,
+          r.byRules ? 'Por reglas' : 'Con la IA del móvil',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: Txt.label.copyWith(fontSize: 11.5, color: Ui.inkSoft),

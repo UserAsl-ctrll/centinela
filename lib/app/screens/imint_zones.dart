@@ -72,12 +72,10 @@ Future<ImintSite?> showUserSiteSheet(
   BuildContext context, {
   required List<ImintSite> sites,
   required DateTime Function() now,
-  double? lat,
-  double? lon,
 }) => showModalBottomSheet<ImintSite>(
   context: context,
   isScrollControlled: true,
-  builder: (_) => _UserSiteSheet(sites: sites, now: now, lat: lat, lon: lon),
+  builder: (_) => _UserSiteSheet(sites: sites, now: now),
 );
 
 /// Añade un sitio propio con la hoja y lo publica.
@@ -86,8 +84,6 @@ Future<void> addImintUserSite(
   required ImintBoard? imint,
   required EventBus bus,
   required DateTime Function() now,
-  double? lat,
-  double? lon,
 }) async {
   final own = imint?.sites.where((s) => imintUserSite(s.id)).length ?? 0;
   final messenger = ScaffoldMessenger.of(context);
@@ -97,18 +93,16 @@ Future<void> addImintUserSite(
     );
     return;
   }
-  final site = await showUserSiteSheet(context, sites: imint?.sites ?? const [], now: now, lat: lat, lon: lon);
+  final site = await showUserSiteSheet(context, sites: imint?.sites ?? const [], now: now);
   if (site == null) return;
   bus.publish(ImintUserSite(source: 'ui', at: now(), site: site));
   messenger.showSnackBar(SnackBar(content: Text('${site.name}: se medirá en la próxima vuelta del vigía.')));
 }
 
 class _UserSiteSheet extends StatefulWidget {
-  const _UserSiteSheet({required this.sites, required this.now, this.lat, this.lon});
+  const _UserSiteSheet({required this.sites, required this.now});
   final List<ImintSite> sites;
   final DateTime Function() now;
-  final double? lat;
-  final double? lon;
 
   @override
   State<_UserSiteSheet> createState() => _UserSiteSheetState();
@@ -116,27 +110,27 @@ class _UserSiteSheet extends StatefulWidget {
 
 class _UserSiteSheetState extends State<_UserSiteSheet> {
   final _name = TextEditingController();
-  late final _coords = TextEditingController(
-    text: widget.lat == null || widget.lon == null
-        ? ''
-        : '${widget.lat!.toStringAsFixed(5)}, ${widget.lon!.toStringAsFixed(5)}',
-  );
+  final _coords = TextEditingController();
   double _radius = 2;
   ImintZone? _zone;
   ImintSide? _side;
   SiteKind _kind = SiteKind.other;
   String? _error;
 
-  @override
-  void initState() {
-    super.initState();
-    if (widget.lat case final la?) {
-      if (widget.lon case final lo?) {
-        final near = imintNearest(widget.sites, la, lo);
-        _zone = near?.$1;
-        _side = near?.$2;
-      }
-    }
+  /// La persona ya ha elegido zona o lado: no se le cambia.
+  bool _picked = false;
+
+  /// Al escribir las coordenadas se proponen la zona y el lado del sitio
+  /// vigilado más cercano; se pueden cambiar.
+  void _suggest(String text) {
+    final at = imintParseCoords(text);
+    if (at == null || _picked) return;
+    final near = imintNearest(widget.sites, at.$1, at.$2);
+    if (near == null) return;
+    setState(() {
+      _zone = near.$1;
+      _side = near.$2;
+    });
   }
 
   @override
@@ -238,6 +232,7 @@ class _UserSiteSheetState extends State<_UserSiteSheet> {
           TextField(
             key: const ValueKey('user-site-coords'),
             controller: _coords,
+            onChanged: _suggest,
             keyboardType: const TextInputType.numberWithOptions(signed: true, decimal: true),
             decoration: _field('Latitud, longitud'),
           ),
@@ -262,11 +257,17 @@ class _UserSiteSheetState extends State<_UserSiteSheet> {
           ),
           Text('ZONA', style: Txt.caption),
           const SizedBox(height: 8),
-          _chips<ImintZone>('user-zone', ImintZone.values, (z) => z.label, _zone, (z) => _zone = z),
+          _chips<ImintZone>('user-zone', ImintZone.values, (z) => z.label, _zone, (z) {
+            _zone = z;
+            _picked = true;
+          }),
           const SizedBox(height: 14),
           Text('LADO', style: Txt.caption),
           const SizedBox(height: 8),
-          _chips<ImintSide>('user-side', ImintSide.values, (s) => s.label, _side, (s) => _side = s),
+          _chips<ImintSide>('user-side', ImintSide.values, (s) => s.label, _side, (s) {
+            _side = s;
+            _picked = true;
+          }),
           const SizedBox(height: 14),
           Text('TIPO', style: Txt.caption),
           const SizedBox(height: 8),
@@ -541,10 +542,6 @@ class ImintZonesScreen extends StatelessWidget {
               label: const Text('Añadir un sitio propio'),
             ),
             const SizedBox(height: 6),
-            Text(
-              'También desde el mapa del vigía: mantén pulsado un punto o usa «Vigilar aquí».',
-              style: Txt.caption.copyWith(fontSize: 11, letterSpacing: 0),
-            ),
             if (b.note case final n?) ...[
               const SizedBox(height: 10),
               Text(n, style: Txt.body.copyWith(fontSize: 12, color: Ui.inkSoft)),
