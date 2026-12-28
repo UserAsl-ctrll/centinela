@@ -242,8 +242,8 @@ void main() {
       );
       await t.pumpAndSettle();
       expect(find.text('Si alguien se intoxica'), findsOneWidget);
-      await t.tap(find.text('Toxicología 91 562 04 20'));
-      expect(dialed, ['915620420']);
+      await t.tap(find.text('Antivenenos 070 245 245'));
+      expect(dialed, ['070245245']);
 
       await t.enterText(find.byType(TextField), 'cicuta');
       await t.pumpAndSettle();

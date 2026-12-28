@@ -231,6 +231,11 @@ ABOUT = {
     'pc-peces': 'Hacer un estanque, llenarlo, criar carpas o tilapias y cosecharlas.',
     'usda-cerdo': 'De la matanza a la despensa: despiece, curado y ahumado.',
     'usda-cordero': 'Matanza, despiece y conservación del cordero.',
+    'pc-gallinas': 'De los pollitos a los huevos: gallinero, comida, enfermedades y sacrificio con pocos medios.',
+    'usda-conejos': 'Jaulas, razas, cría, comida y enfermedades. Carne en poco espacio.',
+    'pc-cultivos': 'Entender tu suelo, regar, abonar y cuánto sembrar, cultivo a cultivo.',
+    'pc-grano': 'Secar trigo, maíz y legumbre, silos caseros y mantener fuera insectos y ratas.',
+    'usda-jabon': 'Jabón con grasa y lejía, en caliente y en frío.',
     'nwss': 'Refugios, ventilación, agua y comida contra la lluvia radiactiva. Del laboratorio de Oak Ridge.',
     'trampas': 'Trampas de peso y lazos tradicionales, con dibujos.',
 }

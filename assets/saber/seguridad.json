@@ -4,7 +4,7 @@
   "aviso": "Centinela es una biblioteca de consulta: no diagnostica ni receta. Estas tarjetas resumen guías de primeros auxilios y avisos de toxicología, redactados por Centinela con sus fuentes; no sustituyen a un sanitario.",
   "llamadas": {
     "112": { "numero": "112", "texto": "Llamar al 112" },
-    "toxicologia": { "numero": "915620420", "texto": "Toxicología 91 562 04 20" },
+    "toxicologia": { "numero": "070245245", "texto": "Antivenenos 070 245 245" },
     "024": { "numero": "024", "texto": "Llamar al 024" }
   },
   "alarmas": [

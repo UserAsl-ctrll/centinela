@@ -169,6 +169,46 @@
    "paginas": 23
   },
   {
+   "id": "pc-gallinas",
+   "titulo": "Criar gallinas con poco",
+   "ref": "Cuerpo de Paz M-11 (1981)",
+   "tema": "Animales",
+   "de": "De los pollitos a los huevos: gallinero, comida, enfermedades y sacrificio con pocos medios.",
+   "paginas": 110
+  },
+  {
+   "id": "usda-conejos",
+   "titulo": "Criar conejos",
+   "ref": "USDA, Agriculture Handbook 309 (1966)",
+   "tema": "Animales",
+   "de": "Jaulas, razas, cría, comida y enfermedades. Carne en poco espacio.",
+   "paginas": 60
+  },
+  {
+   "id": "pc-cultivos",
+   "titulo": "Suelo, abono y cultivos",
+   "ref": "Cuerpo de Paz R-8 (1980)",
+   "tema": "Cultivar",
+   "de": "Entender tu suelo, regar, abonar y cuánto sembrar, cultivo a cultivo.",
+   "paginas": 53
+  },
+  {
+   "id": "pc-grano",
+   "titulo": "Guardar grano sin que se pudra ni se lo coman",
+   "ref": "Cuerpo de Paz M-2 (1976)",
+   "tema": "Conservar",
+   "de": "Secar trigo, maíz y legumbre, silos caseros y mantener fuera insectos y ratas.",
+   "paginas": 245
+  },
+  {
+   "id": "usda-jabon",
+   "titulo": "Hacer jabón en casa",
+   "ref": "USDA (1933)",
+   "tema": "Casa",
+   "de": "Jabón con grasa y lejía, en caliente y en frío.",
+   "paginas": 3
+  },
+  {
    "id": "nwss",
    "titulo": "Sobrevivir a una guerra nuclear",
    "ref": "ORNL-5037, C. H. Kearny (1979)",

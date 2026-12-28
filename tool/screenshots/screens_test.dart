@@ -907,7 +907,8 @@ void main() {
   Manual manual(String id) => Manual.fromJson(
     jsonDecode(utf8.decode(gzip.decode(File('assets/saber/manuales/$id.json.gz').readAsBytesSync()))) as Map<String, dynamic>,
   );
-  final index = DocsIndex.build(guides: guides, manuals: [for (final c in catalog.cards) manual(c.id)], plants: plants, safety: safety);
+  // Las plantas se leen en setUpAll: el índice, cuando haga falta.
+  late final index = DocsIndex.build(guides: guides, manuals: [for (final c in catalog.cards) manual(c.id)], plants: plants, safety: safety);
   final now = DateTime(2026, 5, 20);
   final shelf = OfflineShelf(directory: () async => throw const FileSystemException('sin carpeta'));
   Widget chat(String q, {EventBus? bus}) {

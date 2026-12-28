@@ -118,7 +118,7 @@ void main() {
 
   test('una intoxicación ofrece llamar al 112 y a Toxicología', () {
     final a = safety.check('se ha comido una seta').alarms.single;
-    expect(a.calls.map((c) => c.number), ['112', '915620420']);
+    expect(a.calls.map((c) => c.number), ['112', '070245245']);
     expect(safety.check('quiero morirme').alarms.single.calls.first.number, '024');
   });
 

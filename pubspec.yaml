@@ -107,6 +107,9 @@ flutter:
     - assets/saber/biblioteca.json
     # Fase 2: guías, manuales traducidos, vídeos (subtítulos y miniaturas) y huerto (tool/saber/).
     - assets/saber/guias.json
+    # Plantas y setas más vistas en Bélgica, con foto (tool/saber/plantas_belgica/).
+    - assets/saber/belgica.json.gz
+    - assets/saber/belgica_fotos.bin
     - assets/saber/huerto.json
     - assets/saber/manuales.json
     - assets/saber/manuales/

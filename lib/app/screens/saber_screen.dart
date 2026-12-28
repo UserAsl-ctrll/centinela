@@ -1,3 +1,6 @@
+import 'dart:convert';
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,7 +18,7 @@ import 'plant_screen.dart';
 import 'remedy_card.dart';
 import 'safety_cards.dart';
 
-/// Las plantas silvestres de España: qué se come, qué es tóxico y con qué se
+/// Las plantas silvestres de España y de Bélgica: qué se come, qué es tóxico y con qué se
 /// confunde, con lo que hay que hacer si alguien se intoxica.
 class SaberScreen extends StatefulWidget {
   const SaberScreen({super.key, this.book, this.dial, this.library, this.safety});
@@ -52,16 +55,20 @@ class SaberScreen extends StatefulWidget {
       rootBundle.loadString('assets/saber/plantas.json'),
       rootBundle.loadString('assets/saber/venenosas.json'),
       rootBundle.loadString('assets/saber/reconocer.json'),
+      rootBundle
+          .load('assets/saber/belgica.json.gz')
+          .then((b) => utf8.decode(gzip.decode(b.buffer.asUint8List(b.offsetInBytes, b.lengthInBytes)))),
     ]).then((s) => compute(_parseAll, s)).then((book) => _ready = book);
   }
 
-  static PlantBook _parseAll(List<String> s) => PlantBook.fromAssets(plants: s[0], poisons: s[1], keys: s[2]);
+  static PlantBook _parseAll(List<String> s) => 
+      PlantBook.fromAssets(plants: s[0], poisons: s[1], keys: s[2], belgium: s[3]);
 
   /// Para tests y capturas: la base ya leída, sin pasar por el isolate.
   static void preload(PlantBook book) => _ready = book;
 
-  /// Servicio de Información Toxicológica (Instituto Nacional de Toxicología), 24 h.
-  static const toxicology = '915620420';
+  /// Centro Antivenenos de Bélgica, 24 h y gratis.
+  static const toxicology = '070245245';
 
   @override
   State<SaberScreen> createState() => _SaberScreenState();
@@ -120,7 +127,7 @@ class _SaberScreenState extends State<SaberScreen> {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
-                          Expanded(child: Text('Plantas silvestres de España', style: Txt.headline.copyWith(fontSize: 26))),
+                          Expanded(child: Text('Plantas y setas', style: Txt.headline.copyWith(fontSize: 26))),
                           if (book != null) Text('${book.plants.length} plantas', style: Txt.bodySoft),
                         ],
                       ),
@@ -208,8 +215,8 @@ class _PoisonCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'Llama al 112 si le cuesta respirar, se desmaya o convulsiona. Para consultar, el Servicio '
-            'de Información Toxicológica. No provoques el vómito y guarda un trozo de la planta.',
+            'Llama al 112 si le cuesta respirar, se desmaya o convulsiona. Para consultar, el Centro '
+            'Antivenenos belga, gratis. No provoques el vómito y guarda un trozo de la planta.',
             style: Txt.body,
           ),
           const SizedBox(height: 14),
@@ -226,7 +233,7 @@ class _PoisonCard extends StatelessWidget {
               OutlinedButton.icon(
                 onPressed: () => dial(SaberScreen.toxicology),
                 icon: const Icon(Icons.call_outlined, size: 18),
-                label: const Text('Toxicología 91 562 04 20'),
+                label: const Text('Antivenenos 070 245 245'),
               ),
             ],
           ),
