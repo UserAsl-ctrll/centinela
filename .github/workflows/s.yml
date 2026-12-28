@@ -5,7 +5,7 @@ jobs:
   video:
     runs-on: ubuntu-latest
     timeout-minutes: 170
-    strategy: {fail-fast: false, max-parallel: 15, matrix: {v: [51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95]}}
+    strategy: {fail-fast: false, max-parallel: 15, matrix: {v: [87]}}
     steps:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -q >/dev/null; sudo apt-get install -y -q ffmpeg >/dev/null; pip install -q ctranslate2 transformers sentencepiece sacremoses faster-whisper torch --extra-index-url https://download.pytorch.org/whl/cpu
@@ -20,5 +20,5 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {path: /tmp/o, merge-multiple: true}
       - run: |
-          cd /tmp/o; git init -q -b saber-vid3; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" saber-vid3
+          cd /tmp/o; git init -q -b saber-vid4; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" saber-vid4
