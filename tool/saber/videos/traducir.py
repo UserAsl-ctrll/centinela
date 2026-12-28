@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Traduce al español lo que oyó procesar.py. Uso: traducir.py CARPETA [CLAVE…]
 
-Se corta por frases, no por subtítulo: traducidas a trozos no se entienden.
+Se traduce por frases, no por subtítulo: traducidas a trozos no se entienden.
 El inglés, con opus-mt; el alemán, con MADLAD-400 (Google, Apache 2.0), que
 entiende bastante mejor los oficios."""
 import glob, json, os, re, sys
@@ -34,17 +34,20 @@ def tr(lang):
 for f in sorted(glob.glob(sys.argv[1] + '/*.json')):
     d = json.load(open(f))
     if d['lang'] not in ('en', 'de') or not d['subs'] or sys.argv[2:] and d['key'] not in sys.argv[2:]: continue
-    # Junta los trozos de una frase, traduce y vuelve a repartir por tiempo.
-    G, cur = [], []
+    # El texto seguido, partido en frases; luego cada subtítulo recoge las palabras
+    # que le tocan por su sitio en la frase.
+    text = ''; at = []
     for a, b, _, t, _ in d['subs']:
-        cur.append((a, b, t))
-        if re.search(r'[.!?]["»]?$', t) or sum(len(x[2]) for x in cur) > 320: G.append(cur); cur = []
-    if cur: G.append(cur)
-    src = [' '.join(x[2] for x in g) for g in G]
-    out = []
-    for g, de, es in zip(G, src, tr(d['lang'])(src)):
-        ok = int(same_numbers(de, es)); n = len(g); words = es.split(); tot = sum(len(x[2]) for x in g) or 1; i = 0; acc = 0
-        for k, (a, b, t) in enumerate(g):
-            acc += len(t); j = len(words) if k == n - 1 else round(len(words) * acc / tot)
-            out.append([a, b, ' '.join(words[i:j]), t, ok]); i = j
-    d['subs'] = out; json.dump(d, open(f, 'w'), ensure_ascii=False); print(d['key'], len(G), flush=True)
+        text += (' ' if text else '') + t; at.append(len(text))
+    cut = [0] + [m.end() for m in re.finditer(r'(?<=[a-zäöüß]{3}[.!?]) (?=[A-ZÄÖÜ"„])|(?<=\d{4}[.!?]) (?=[A-ZÄÖÜ])', text)] + [len(text)]
+    src = [text[i:j].strip() for i, j in zip(cut, cut[1:])]
+    words = []  # (posición en el original, palabra, ¿cuadran las cifras?)
+    for i, j, de, es in zip(cut, cut[1:], src, tr(d['lang'])(src)):
+        w = es.split(); ok = int(same_numbers(de, es))
+        words += [(i + (j - i) * (k + 1) / len(w) - .5, x, ok) for k, x in enumerate(w)]
+    out = []; k = 0
+    for (a, b, _, t, _), end in zip(d['subs'], at):
+        mine = []
+        while k < len(words) and words[k][0] <= end: mine.append(words[k]); k += 1
+        out.append([a, b, ' '.join(x[1] for x in mine), t, int(all(x[2] for x in mine))])
+    d['subs'] = out; json.dump(d, open(f, 'w'), ensure_ascii=False); print(d['key'], len(src), flush=True)
