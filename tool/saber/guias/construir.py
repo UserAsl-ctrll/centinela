@@ -29,11 +29,17 @@ TOPICS = [
 ]
 G = [g for f in sorted(glob.glob(H + '/[a-z]_*.py')) for g in runpy.run_path(f)['G']]
 VIDEOS = {
-    'fuego_preparar': ['faa-survival-3'], 'frio_hipotermia': ['ntis-ava11657vnb1'], 'frio_congelacion': ['dod-dimoc-65021'],
-    'frio_ropa': ['faa-survival-1'], 'frio_refugio_nieve': ['111-fb-220'], 'orientar_mapa': ['dod-dimoc-29407'], 'agua_lluvia': ['bidon-lluvia'],
+    'frio_hipotermia': ['ntis-ava11657vnb1'], 'frio_congelacion': ['dod-dimoc-65021'],
+    'frio_ropa': ['faa-survival-1'], 'frio_refugio_nieve': ['111-fb-220', 'inuit-iglu'], 'orientar_mapa': ['dod-dimoc-29407'], 'agua_lluvia': ['bidon-lluvia'],
     'huerto_empezar': ['victory_garden'], 'conservar_botes': ['ak-fnh-01281-1', 'ak-fnh-01281-2', 'ak-fnh-01290', 'ak-fnh-01284-3'],
-    'campamento_montar': ['dod-dimoc-28925'], 'salud_calor': ['faa-survival-2'], 'comida_nasa': ['nasa-embudo'], 'cuerda_nudos': ['nudo-amarre'],
+    'campamento_montar': ['dod-dimoc-28925'], 'salud_calor': ['faa-survival-2'], 'comida_nasa': ['nasa-embudo', 'mosela-anguilas'], 'cuerda_nudos': ['nudos-ejercito', 'nudo-amarre'],
     'conservar_secar': ['ak-fnh-01285-1', 'ak-fnh-01285-2', 'ak-fnh-01285-3', 'ak-fnh-01287-2'],
+    'comida_red': ['mosela-redes', 'rin-redes'], 'trampa_palangre': ['mosela-anguilas'], 'trampa_recorrido': ['trampas-brao'], 'trampa_arroyo': ['trampas-brao'],
+    'construir_troncos': ['tablas-sierra', 'entramado', 'hacha-2'], 'construir_tierra': ['barro-1'], 'construir_adobe': ['barro-ladrillos', 'superadobe'],
+    'construir_paja': ['pared-paja'], 'construir_tienda': ['grass-nomadas'], 'construir_chimenea': ['horno-comunal'],
+    'herramienta_curtir': ['corteza-roble', 'cuero-1', 'cuero-2'], 'campamento_cuchillo': ['piedra-afilar', 'hacha-1'], 'campamento_pan': ['pan-arena', 'pan-comunal'],
+    'herramienta_jabon': ['ceniza-lejia', 'colada-ceniza'], 'huerto_patata': ['patata-arado'], 'conservar_grano': ['trillar', 'ratoneras'],
+    'cuerda_plantas': ['cesto-mimbre', 'cesto-zarza'], 'hierbas_secar': ['ak-fnh-01285-4'], 'fuego_preparar': ['faa-survival-3', 'lenera'],
 }
 for g in G:
     if g['id'] in VIDEOS: g['videos'] = VIDEOS[g['id']]

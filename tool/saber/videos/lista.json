@@ -762,12 +762,9 @@
   "key": "nanuk",
   "lang": "xx",
   "urls": [
-   "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/08/Nanook_of_the_North.webm/Nanook_of_the_North.webm.480p.vp9.webm",
-   "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/08/Nanook_of_the_North.webm/Nanook_of_the_North.webm.360p.vp9.webm",
-   "https://upload.wikimedia.org/wikipedia/commons/transcoded/0/08/Nanook_of_the_North.webm/Nanook_of_the_North.webm.360p.webm",
-   "https://upload.wikimedia.org/wikipedia/commons/0/08/Nanook_of_the_North.webm"
+   "https://upload.wikimedia.org/wikipedia/commons/transcoded/9/99/Robert_J_Flaherty_-_1922_-_Nanook_Of_The_North_%28Nanuk_El_Esquimal%29.ogv/Robert_J_Flaherty_-_1922_-_Nanook_Of_The_North_%28Nanuk_El_Esquimal%29.ogv.480p.vp9.webm"
   ],
-  "pagina": "https://commons.wikimedia.org/wiki/File:Nanook_of_the_North.webm",
+  "pagina": "https://commons.wikimedia.org/wiki/File:Robert_J_Flaherty_-_1922_-_Nanook_Of_The_North_%28Nanuk_El_Esquimal%29.ogv",
   "licencia": "Public domain",
   "autor": "Robert J. Flaherty",
   "s": 4683
@@ -836,12 +833,6 @@
   "key": "nudos-ejercito",
   "id": "gov.dod.dimoc.29576",
   "file": "gov.dod.dimoc.29576_512kb.mp4",
-  "s": 0
- },
- {
-  "key": "pozo-desinfectar",
-  "id": "DisinfectYourWaterWell",
-  "file": "DisinfectYourWaterWell_512kb.mp4",
   "s": 0
  }
 ]
