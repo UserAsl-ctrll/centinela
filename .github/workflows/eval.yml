@@ -1,0 +1,22 @@
+name: eval
+on: {push: {branches: [eval]}}
+permissions: {contents: write}
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, cache: true}
+      - run: flutter pub get; mkdir -p /tmp/out; flutter test tool/eval/eval_test.dart --plain-name eval; ls -la /tmp/preg.json
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          mkdir llama; T=$(gh api repos/ggml-org/llama.cpp/releases/latest --jq '.assets[]|select(.name|test("bin-ubuntu-x64\\.(zip|tar.gz)$"))|.browser_download_url'); echo $T
+          curl -sL -o l "$T"; (tar xzf l -C llama || unzip -q l -d llama); B=$(find llama -name llama-server | head -1); D=$(dirname $B); [ "$D" = llama ] || cp -r $D/* llama/
+          pip install -q huggingface_hub; LD_LIBRARY_PATH=$PWD/llama python3 tool/eval/gen.py; tail -5 /tmp/srv.log
+      - run: flutter test tool/eval/eval_test.dart --plain-name eval
+      - if: always()
+        run: |
+          cp /tmp/resp.json /tmp/out/ || true; tail -50 /tmp/srv.log > /tmp/out/srv.txt || true; cd /tmp/out; git init -q -b eval-out; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add -A; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" eval-out
