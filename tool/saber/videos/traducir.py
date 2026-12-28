@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Traduce al español lo que procesar.py dejó en alemán. Uso: traducir.py CARPETA
+"""Traduce al español lo que oyó procesar.py, en inglés o en alemán. Uso: traducir.py CARPETA
 
 Se corta por frases, no por subtítulo: traducidas a trozos no se entienden."""
 import glob, json, os, re, subprocess, sys
@@ -18,10 +18,10 @@ if not os.path.exists(D + '/model.safetensors'):
     finally:
         os.remove(D + '/pytorch_model.bin')
     torch.save(w, D + '/pytorch_model.bin')
-T = Translator('/tmp/mt-de', D)
+TR = {'de': Translator('/tmp/mt-de', D), 'en': Translator()}
 for f in sorted(glob.glob(sys.argv[1] + '/*.json')):
     d = json.load(open(f))
-    if d['lang'] != 'de' or not d['subs']: continue
+    if d['lang'] not in TR or not d['subs']: continue
     # Junta los trozos de una frase, traduce y vuelve a repartir por tiempo.
     G, cur = [], []
     for a, b, _, t, _ in d['subs']:
@@ -30,7 +30,7 @@ for f in sorted(glob.glob(sys.argv[1] + '/*.json')):
     if cur: G.append(cur)
     src = [' '.join(x[2] for x in g) for g in G]
     out = []
-    for g, de, es in zip(G, src, T(src)):
+    for g, de, es in zip(G, src, TR[d['lang']](src)):
         ok = int(same_numbers(de, es)); n = len(g); words = es.split(); tot = sum(len(x[2]) for x in g) or 1; i = 0; acc = 0
         for k, (a, b, t) in enumerate(g):
             acc += len(t); j = len(words) if k == n - 1 else round(len(words) * acc / tot)
