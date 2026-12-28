@@ -1,14 +1,14 @@
 name: sonda-fase3
-on: {push: {branches: [sonda-fase3p]}}
+on: {push: {branches: [sonda-fase3k]}}
 permissions: {contents: write}
 jobs:
   s:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: {fail-fast: false, matrix: {p: [pt]}}
+    strategy: {fail-fast: false, matrix: {p: [s0, s1, s2, s3, ia]}}
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -q >/dev/null; sudo apt-get install -y -q poppler-utils >/dev/null; mkdir -p /tmp/o; python3 tool/sonda/p.py /tmp/o
+      - run: sudo apt-get update -q >/dev/null; sudo apt-get install -y -q poppler-utils >/dev/null; mkdir -p /tmp/o; timeout 1200 python3 tool/sonda/v.py ${{ matrix.p }} /tmp/o || true
       - uses: actions/upload-artifact@v4
         if: always()
         with: {name: "s-${{ matrix.p }}", path: /tmp/o}
@@ -20,5 +20,5 @@ jobs:
       - uses: actions/download-artifact@v4
         with: {path: /tmp/o, merge-multiple: true}
       - run: |
-          cd /tmp/o; git init -q -b fase3p-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" fase3p-datos
+          cd /tmp/o; git init -q -b fase3k-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" fase3k-datos
