@@ -87,7 +87,7 @@ class GuideBook {
     GuideSource src(Object? o) {
       final l = o as List;
       final id = l[0] as String;
-      return switch (l[1]) {
+      return switch (l.length > 1 ? l[1] : null) {
         final int page => GuideSource(label: '${manualRef?.call(id) ?? id}, pág. $page', manual: id, page: page),
         final String url => GuideSource(label: id, url: Uri.parse(url)),
         _ => GuideSource(label: id),
