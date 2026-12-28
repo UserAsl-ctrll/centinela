@@ -12,7 +12,7 @@ jobs:
       - run: flutter pub get; mkdir -p /tmp/out; flutter test tool/eval/eval_test.dart --plain-name eval; ls -la /tmp/preg.json
       - env: {GH_TOKEN: "${{ github.token }}"}
         run: |
-          mkdir llama; T=$(gh api repos/ggml-org/llama.cpp/releases/latest --jq '.assets[]|select(.name|test("bin-ubuntu-x64\\.(zip|tar.gz)$"))|.browser_download_url'); echo $T
+          mkdir llama; T=$(gh api 'repos/ggml-org/llama.cpp/releases?per_page=30' --jq '[.[].assets[]|select(.name|test("ubuntu")) | select(.name|test("x64")) | select(.name|test("vulkan|cuda|rocm|sycl|openvino|hip")|not) | .browser_download_url][0]'); echo "motor $T"
           curl -sL -o l "$T"; (tar xzf l -C llama || unzip -q l -d llama); B=$(find llama -name llama-server | head -1); D=$(dirname $B); [ "$D" = llama ] || cp -r $D/* llama/
           pip install -q huggingface_hub; LD_LIBRARY_PATH=$PWD/llama python3 tool/eval/gen.py; tail -5 /tmp/srv.log
       - run: flutter test tool/eval/eval_test.dart --plain-name eval
