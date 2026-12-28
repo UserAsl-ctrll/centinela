@@ -26,9 +26,10 @@ las cruza para generar alertas.
 | `background` | Servicio en primer plano (Android): sigue vigilando con la pantalla apagada y notifica | Android |
 
 Además de los módulos, la pestaña **Supervivencia** lleva
-dentro, sin conexión, **357 plantas y setas silvestres de España**: qué se come y cómo, qué es
-tóxico, con qué se confunde y sus usos, con **foto** de cada una (ver
-[Saber](#saber-plantas-silvestres)), y una
+dentro, sin conexión, **111 guías paso a paso**, **28 manuales enteros** en español, un **huerto**
+con calendario belga, **33 vídeos** que se descargan y una **conversación que solo contesta con
+lo que está escrito** (ver [Supervivencia](#supervivencia)). También **1.355 plantas y setas** de
+España y Bélgica para reconocerlas, con foto (ver [Saber](#saber-plantas-silvestres)), y una
 **biblioteca de libros Kiwix** (medicina, agua, cultivo y supervivencia) con un manual de
 supervivencia en español (ver [Biblioteca](#saber-biblioteca-sin-conexión)).
 
@@ -312,7 +313,39 @@ Desde **Supervivencia → Brújula y camino de vuelta** (`lib/app/screens/guide_
 La tabla de declinación se regenera con `pip install pygeomag` y
 `python3 tool/declination/build_declination.py`.
 
+## Supervivencia
+
+**Conversación.** Se pregunta con palabras de andar por casa. Un buscador propio (BM25 con raíces y
+sinónimos, `lib/core/saber/`) mira en las guías, los manuales y las fichas de plantas. Si una guía
+contesta, sale entera; si no, los pasajes de los manuales tal cual, con su página; y si no está
+escrito, dice «No está en la documentación». Si suena a urgencia, primero va el 112.
+La IA del móvil solo entra en preguntas concretas («¿cuántas gotas?») o cuando no hay guía, y cada
+frase suya se comprueba antes de enseñarla (`grounding.dart`): tiene que citar un fragmento, el
+fragmento tiene que decirlo, las cifras tienen que coincidir (también escritas con letras), no puede
+decir lo contrario ni que algo se come. Lo que no pasa se quita. Las pruebas hacen 82 preguntas
+reales y 7 fuera de tema.
+
+**Guías** (`tool/saber/guias/`). Cada una cita la página del manual o la web oficial de donde sale.
+`construir.py` falla si una página, un vídeo o un enlace entre guías no existe, y lista las cifras
+que no salen en lo citado para repasarlas a mano.
+
+**Manuales** (`tool/saber/manuales/`). Obras libres (Ejército de EE. UU., USDA, EPA, Cuerpo de Paz, libros
+sin derechos), traducidas por máquina. Si al traducir no cuadra una cifra, el pasaje se queda en
+inglés y se dice. El original va al lado y el PDF se puede descargar. Lo que hoy se sabe que hace
+daño lleva su corrección encima y no se usa para contestar. Se han quitado armas, combate y
+venenos.
+
+**Huerto** (`tool/saber/huerto/`). Qué toca cada quincena en Bélgica, distancias, cuánto da y para
+cuántos días alcanza, contando con lo que saca un principiante.
+
+**Vídeos** (`tool/saber/videos/`). De dominio público o con licencia libre. Se descargan con reanudación
+y huella, y llevan subtítulos en español. Si enseñan algo que ha cambiado, se avisa.
+
 ## Saber: plantas silvestres
+
+Además de las de abajo, **997 especies de las más vistas en Bélgica** (GBIF), con descripción de
+Wikipedia (CC BY-SA) y foto de Commons, solo para reconocerlas: nunca dicen si se comen
+(`tool/saber/plantas_belgica/`).
 
 Una base de **335 especies** (332 plantas, 2 hongos y 1 liquen) que va dentro de la app
 (`assets/saber/plantas.json`, 2,5 MB) y funciona sin conexión. Cada ficha dice:
@@ -334,8 +367,7 @@ Una base de **335 especies** (332 plantas, 2 hongos y 1 liquen) que va dentro de
 
 Se busca sin tildes, por nombre ("sauco", "cicuta", "Taxus") o por lo que dice la ficha
 ("mermelada", "cuerdas"). Hay filtros (se comen, tóxicas, medicinales) y, arriba, qué hacer si
-alguien se intoxica: botones para llamar al 112 y al Servicio de Información Toxicológica
-(91 562 04 20, 24 h).
+alguien se intoxica: botones para llamar al 112 y al Centro Antivenenos belga (070 245 245, 24 h).
 
 **De dónde sale:** del *Inventario Español de los Conocimientos Tradicionales relativos a la
 Biodiversidad* (MITECO y CSIC), fases I (2014) y II (2018). La obra permite reutilizar su
@@ -414,7 +446,7 @@ biblioteca de consulta: no diagnostica ni receta.
 
 ## Saber: fichas de remedios con evidencia
 
-Debajo de la seguridad, y nunca en su lugar, «Pregunta a la biblioteca» y la ficha de cada
+Debajo de la seguridad, y nunca en su lugar, la conversación y la ficha de cada
 planta muestran **fichas de remedios** (`assets/saber/remedios.json`, lógica en
 `lib/core/remedies.dart`). Hay 37: 5 de revisiones Cochrane y OMS (suero oral, miel en
 quemaduras, en heridas infectadas y en la tos, arándano para prevenir cistitis) y 32 de las

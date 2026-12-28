@@ -23,7 +23,8 @@ const _guides = '''
 
 void main() {
   final book = GuideBook.parse(_guides);
-  final sources = ChatSources(
+  // Uno por prueba: un Future hecho fuera del reloj falso no avanza dentro.
+  ChatSources sources() => ChatSources(
     index: DocsIndex.build(guides: book),
     guides: book,
     safety: Safety.parse(File('assets/saber/seguridad.json').readAsStringSync()),
@@ -41,7 +42,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: ChatScreen(board: board, bus: bus, initial: q, sources: Future.value(sources)),
+        home: ChatScreen(board: board, bus: bus, initial: q, sources: Future.value(sources())),
       ),
     );
     return (bus, board);
@@ -71,7 +72,7 @@ void main() {
     await t.pumpWidget(
       MaterialApp(
         theme: buildTheme(),
-        home: ChatScreen(board: board, bus: bus, initial: '¿Cuánto hiervo el agua?', sources: Future.value(sources)),
+        home: ChatScreen(board: board, bus: bus, initial: '¿Cuánto hiervo el agua?', sources: Future.value(sources())),
       ),
     );
     await t.pump();
