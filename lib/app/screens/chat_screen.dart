@@ -9,6 +9,7 @@ import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
 import '../../core/plants.dart';
 import '../../core/remedies.dart';
+import '../../core/saber/ailments.dart';
 import '../../core/saber/chat.dart';
 import '../../core/saber/docs.dart';
 import '../../core/saber/grounding.dart';
@@ -19,6 +20,7 @@ import '../library/library.dart';
 import '../library/saber.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'ailment_screens.dart';
 import 'book_screen.dart';
 import 'manual_screen.dart';
 import 'plant_screen.dart';
@@ -54,9 +56,14 @@ class ChatSources {
 
   static Future<ChatSources> _load() async {
     final safety = await SafetyAsset.load();
-    final (plants, remedies, guides) = await (SaberScreen.load(), RemedyAsset.load(), SaberAssets.guides()).wait;
+    final (plants, remedies, guides, ailments) = await (
+      SaberScreen.load(),
+      RemedyAsset.load(),
+      SaberAssets.guides(),
+      SaberAssets.ailments(),
+    ).wait;
     return ChatSources(
-      index: DocsIndex.build(guides: guides),
+      index: DocsIndex.build(guides: guides, ailments: ailments),
       full: SaberAssets.index(plants: plants, safety: safety),
       guides: guides,
       safety: safety,
@@ -125,6 +132,7 @@ class _ChatScreenState extends State<ChatScreen> {
   late final Future<ChatSources> _sources = widget.sources ?? ChatSources.load();
   StreamSubscription<AiAnswer>? _sub;
   GuideBook? _guides;
+  Remedies? _remedies;
 
   bool get _hasAi => widget.board.latest<AiState>()?.active[AiTask.intel] != null;
 
@@ -163,6 +171,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) setState(() {});
       final s = await _sources;
       _guides = s.guides;
+      _remedies = s.remedies;
       // Si una guía contesta de lleno, sale ya; lo demás se añade después.
       final alarm = t.safety.alarms.isNotEmpty;
       SkillAnswer calm(SkillAnswer a) => alarm ? a.during(urgent: t.safety.urgent) : a;
@@ -174,8 +183,12 @@ class _ChatScreenState extends State<ChatScreen> {
       final a = t.answer = calm(SkillAnswer.of(await s.full, q, before: before));
       final found = t.safety.urgent ? null : s.remedies?.findFor(q);
       t
-        ..remedies = found?.shown ?? const []
-        ..remediesNote = found?.note;
+        // La ficha de la dolencia ya trae sus plantas: solo las que se nombran.
+        ..remedies = [
+          for (final r in found?.shown ?? const <Remedy>[])
+            if (a.lead?.ailment == null || Remedies.named(r, q)) r,
+        ]
+        ..remediesNote = a.lead?.ailment == null ? found?.note : null;
       if (_hasAi && a.wantsAi && !alarm) {
         t.writing = true;
         widget.bus.publish(
@@ -240,6 +253,8 @@ class _ChatScreenState extends State<ChatScreen> {
     switch (d.kind) {
       case DocKind.guide:
         SkillGuideScreen.open(context, d.guide!, _guides!);
+      case DocKind.ailment:
+        AilmentScreen.open(context, d.ailment!, remedies: _remedies, guides: _guides!);
       case DocKind.manual:
         ManualScreen.open(context, d.manual!.id, passage: d.passage);
       case DocKind.plant:
@@ -347,7 +362,11 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
       if (t.written case final w?) ...[_Written(written: w, docs: a.evidence, open: _open), const SizedBox(height: 10)],
       // La guía antes que las hierbas: una herida se lava, no se unta.
-      if (lead != null) ...[_GuideAnswer(guide: lead.guide!, open: () => _open(lead)), const SizedBox(height: 10)],
+      if (lead?.guide case final g?) ...[_GuideAnswer(guide: g, open: () => _open(lead!)), const SizedBox(height: 10)],
+      if (lead?.ailment case final d?) ...[
+        _AilmentAnswer(ailment: d, remedies: _remedies, who: Remedies.patientOf(t.question), open: () => _open(lead!)),
+        const SizedBox(height: 10),
+      ],
       for (final (i, r) in t.remedies.take(2).indexed) ...[
         RemedyCard(remedy: r, open: i == 0 && lead == null, index: i + 1),
         const SizedBox(height: 10),
@@ -459,6 +478,55 @@ class _GuideAnswer extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// La dolencia por la que se pregunta: lo grave, los pasos y qué plantas.
+class _AilmentAnswer extends StatelessWidget {
+  const _AilmentAnswer({required this.ailment, required this.remedies, required this.who, required this.open});
+  final Ailment ailment;
+  final Remedies? remedies;
+  final Patient who;
+  final VoidCallback open;
+
+  @override
+  Widget build(BuildContext context) {
+    final a = ailment;
+    final helpers = [
+      for (final h in a.helpers)
+        if (remedies?[h.remedy] case final r? when Remedies.fits(r, who)) r,
+    ];
+    return SurfaceCard(
+      onTap: open,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(a.name, style: Txt.title.copyWith(fontSize: 19)),
+          const SizedBox(height: 10),
+          if (a.callNow.isNotEmpty)
+            PointRow('112 si: ${a.callNow.join(' ')}', icon: Icons.emergency_rounded, iconSize: 17, color: Tone.red.fg),
+          PointRow('Médico si: ${a.doctor.first}', icon: Icons.local_hospital_outlined, iconSize: 17, color: Tone.amber.fg),
+          const SizedBox(height: 4),
+          for (final (i, s) in a.steps.indexed) PointRow(s, number: i + 1),
+          if (helpers.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            Text('Plantas que ayudan', style: Txt.label.copyWith(fontSize: 15)),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final r in helpers) SoftChip(icon: Icons.spa_outlined, label: r.name, onTap: () => HelperCard.open(context, r)),
+              ],
+            ),
+          ],
+          const SizedBox(height: 10),
+          Text(a.limit, style: Txt.body),
+          const SizedBox(height: 8),
+          const _From(icon: Icons.arrow_forward_rounded, text: 'Abrir la ficha: cómo reconocerla, dosis y fuentes'),
+        ],
+      ),
+    );
+  }
 }
 
 class _Passage extends StatelessWidget {

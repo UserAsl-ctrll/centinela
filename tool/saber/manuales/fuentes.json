@@ -221,5 +221,13 @@
   "ref": "Cuerpo de Paz R-8 (1980)",
   "tema": "Cultivar",
   "releer": true
- }
+ },
+ {"id": "pc-tierra", "ia": "ERIC_ED242877", "titulo": "Construir una casa de tierra", "ref": "Cuerpo de Paz y HUD (1981)", "tema": "Construir", "releer": true},
+ {"id": "usfs-troncos", "ia": "buildingwithlogs579fick_0", "titulo": "Construir con troncos", "ref": "Servicio Forestal de EE. UU., Misc. Pub. 579 (1945)", "tema": "Construir", "releer": true},
+ {"id": "pc-construir", "ia": "ERIC_ED241769", "titulo": "Levantar una casa de una planta", "ref": "Cuerpo de Paz M-6 (1977)", "tema": "Construir", "releer": true},
+ {"id": "beard-refugios", "ia": "sheltersshackssh00bear", "titulo": "Refugios, chozas y cabañas", "ref": "D. C. Beard (1914)", "tema": "Construir", "releer": true},
+ {"id": "usda-chimeneas", "ia": "CAT87203753", "titulo": "Hogares y chimeneas", "ref": "USDA, boletín 1889 (1941)", "tema": "Construir", "releer": true},
+ {"id": "usda-curtir", "ia": "CAT31295346", "titulo": "Curtir pieles en casa", "ref": "USDA (1940)", "tema": "Casa", "releer": true},
+ {"id": "usda-medicinales", "ia": "CAT31127820", "titulo": "Cultivar plantas medicinales", "ref": "USDA, boletín 663 (1927)", "tema": "Huerto", "releer": true},
+ {"id": "usda-setas", "ia": "CAT87203746", "titulo": "Cultivar champiñones", "ref": "USDA (1941)", "tema": "Huerto", "releer": true}
 ]

@@ -69,6 +69,8 @@ class Remedy {
     this.pregnancyOk = false,
     this.evidence,
     this.figures = const [],
+    this.origin,
+    this.getting,
   });
 
   final String id;
@@ -119,6 +121,9 @@ class Remedy {
   /// Cifras de la dosis para leer de un vistazo ("1–2 g" / "de planta en 150 ml").
   /// Sus números salen tal cual de [dose] (lo comprueba un test).
   final List<({String value, String caption})> figures;
+
+  /// De dónde es la planta («Sudáfrica») y cómo conseguirla en Bélgica.
+  final String? origin, getting;
 
   /// "Desde 3 años", "Solo adultos"… Para verlo sin abrir la ficha.
   String? get ageText => switch (minAge) {
@@ -188,6 +193,8 @@ class Remedies {
         minAge: (f['edad_min'] as num?)?.toDouble(),
         pregnancyOk: f['embarazo_apto'] as bool? ?? false,
         evidence: _evidence(id, f['pruebas'] as Map<String, dynamic>?),
+        origin: f['origen'] as String?,
+        getting: f['conseguir'] as String?,
         figures: [
           for (final c in (f['cifras'] as List? ?? const []).cast<Map<String, dynamic>>())
             (value: c['valor'] as String, caption: c['pie'] as String),
@@ -224,6 +231,9 @@ class Remedies {
     return (verdict: verdict, summary: p['resumen'] as String, studies: studies, checked: p['revisado'] as String);
   }
 
+  late final Map<String, Remedy> _byId = {for (final r in remedies) r.id: r};
+  Remedy? operator [](String id) => _byId[id];
+
   /// Fichas que responden a la pregunta (ya filtradas por edad y embarazo).
   List<Remedy> find(String question) => findFor(question).shown;
 
@@ -240,7 +250,7 @@ class Remedies {
       final byProblem = r.problems.any((p) => _mentions(q, p));
       final byName = r.names.any((n) => _mentions(q, n));
       if (!byProblem && !byName) continue;
-      if (!_fits(r, who)) {
+      if (!fits(r, who)) {
         hidden++;
         continue;
       }
@@ -261,7 +271,8 @@ class Remedies {
     return (shown: [for (final (r, _) in scored.take(maxShown)) r], hidden: hidden, note: note);
   }
 
-  static bool _fits(Remedy r, Patient who) {
+  /// ¿La fuente lo admite para quien pregunta?
+  static bool fits(Remedy r, Patient who) {
     if (who.pregnant && !r.pregnancyOk) return false;
     final min = r.minAge;
     if (min == null || min == 0) return true;
@@ -311,6 +322,12 @@ class Remedies {
     for (final r in remedies)
       if (r.scientific.any((t) => scientific == t || scientific.startsWith('$t '))) r,
   ];
+
+  /// ¿La pregunta nombra este remedio («miel para la tos»)?
+  static bool named(Remedy r, String question) {
+    final q = fold(question);
+    return r.names.any((n) => _mentions(q, n));
+  }
 
   static bool _mentions(String folded, String word) {
     final w = RegExp.escape(fold(word));

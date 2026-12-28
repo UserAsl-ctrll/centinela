@@ -11,6 +11,7 @@ import '../library/downloads.dart';
 import '../library/saber.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'own_videos_section.dart';
 import 'situation_widgets.dart';
 import 'skill_screens.dart';
 
@@ -19,7 +20,8 @@ extension on SkillVideo {
       OfflineItem(name: '$id.${url.path.split('.').last}', url: url, sha256: sha256, bytes: bytes);
 }
 
-String _size(int b) => b < 1 << 30 ? '${(b / (1 << 20)).round()} MB' : '${fmt1(b / (1 << 30))} GB';
+/// «85 MB» o «1,2 GB».
+String videoSize(int b) => b < 1 << 30 ? '${(b / (1 << 20)).round()} MB' : '${fmt1(b / (1 << 30))} GB';
 
 /// Todos los vídeos, por temas.
 class VideosScreen extends StatelessWidget {
@@ -67,7 +69,7 @@ class VideosScreen extends StatelessWidget {
                         FilledButton.icon(
                           onPressed: busy ? null : () => unawaited(_all(context, s, total)),
                           icon: const Icon(Icons.download_rounded, size: 18),
-                          label: Text(busy ? 'Descargando…' : 'Descargar todos · ${_size(total)}'),
+                          label: Text(busy ? 'Descargando…' : 'Descargar todos · ${videoSize(total)}'),
                         ),
                       ],
                     ],
@@ -75,6 +77,7 @@ class VideosScreen extends StatelessWidget {
                 );
               },
             ),
+            OwnVideosSection(topics: topics),
             for (final t in topics)
               if (videos.any((v) => v.topic == t.id)) ...[
                 BlockTitle(t.title),
@@ -92,7 +95,7 @@ class VideosScreen extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Descargar todos los vídeos'),
-        content: Text('Son ${_size(total)}. Hazlo con wifi y el móvil enchufado. Si se corta, sigue donde estaba.'),
+        content: Text('Son ${videoSize(total)}. Hazlo con wifi y el móvil enchufado. Si se corta, sigue donde estaba.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Ahora no')),
           FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Descargar')),
@@ -173,7 +176,7 @@ class _VideoTileState extends State<VideoTile> {
                       const SizedBox(height: 3),
                       Text(v.about, style: Txt.bodySoft),
                       const SizedBox(height: 4),
-                      Text('${v.minutes} min · ${_size(v.bytes)}', style: Txt.mono),
+                      Text('${v.minutes} min · ${videoSize(v.bytes)}', style: Txt.mono),
                     ],
                   ),
                 ),
@@ -199,9 +202,12 @@ class _VideoTileState extends State<VideoTile> {
 
 /// El vídeo, con subtítulos en español y lo que hoy se hace de otra manera.
 class VideoScreen extends StatefulWidget {
-  const VideoScreen({super.key, required this.video, required this.file});
+  const VideoScreen({super.key, required this.video, required this.file, this.onDelete});
   final SkillVideo video;
   final File file;
+
+  /// Cómo se borra, si no es de los que se descargan.
+  final VoidCallback? onDelete;
 
   static void open(BuildContext context, SkillVideo video, File file) =>
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => VideoScreen(video: video, file: file)));
@@ -364,7 +370,7 @@ class _VideoScreenState extends State<VideoScreen> {
                   tooltip: 'Borrar del móvil',
                   icon: const Icon(Icons.delete_outline_rounded),
                   onPressed: () {
-                    unawaited(OfflineShelf.shared.remove(v.item.name));
+                    (widget.onDelete ?? () => unawaited(OfflineShelf.shared.remove(v.item.name)))();
                     Navigator.of(context).pop();
                   },
                 ),
@@ -391,7 +397,7 @@ class _VideoScreenState extends State<VideoScreen> {
                     ),
                     const SizedBox(height: Ui.gap),
                   ],
-                  Text('${v.author} · ${v.licence}', style: Txt.bodySoft),
+                  if (v.author.isNotEmpty) Text('${v.author} · ${v.licence}', style: Txt.bodySoft),
                   if (v.spoken.isNotEmpty) Text('Hablan en inglés. Subtítulos hechos por máquina.', style: Txt.bodySoft),
                 ],
               ),

@@ -62,7 +62,16 @@ GLOSS = [
     (r'figure.eight', r'\bocho figuras\b', 'ocho'),
     (r'maggot', r'\bterapia de gusanos?\b', 'terapia con larvas'),
     (r'soldier', r'\bSoldados\b', 'soldados'),
+    (r'\btan(s|ned|ning)?\b', r'\b([Bb])roncead(o|a|os|as)\b', lambda m: ('C' if m[1] == 'B' else 'c') + 'urtid' + m[2]),
+    (r'\btan(s|ned|ning)?\b', r'\b([Bb])roncea(r|ndo)\b', lambda m: ('C' if m[1] == 'B' else 'c') + ('urtir' if m[2] == 'r' else 'urtiendo')),
+    (r'\blogs?\b', r'\b(registro|rollizo)(s?)\b', r'tronco\2'),
+    (r'\bstuds?\b', r'\b(tachuela|espárrago|perno prisionero|perno)(s?)\b', r'montante\2'),
+    (r'\bshakes?\b', r'\b(temblor|sacudida|batido)(es|s)?\b', 'tablillas'),
+    (r'\bdrills?\b.*\b(seed|sow|row)|\b(seed|sow).*\bdrills?\b', r'\btaladro(s?)\b', r'surco\1'),
+    (r'\bspawn\b.*(mushroom|manure|compost|casing|beds?)|(mushroom|manure|compost|casing|beds?).*\bspawn\b', r'\bdesove\b', 'micelio'),
 ]
+# En el cultivo de setas, «casing» es la capa de tierra, no el tubo de un pozo.
+GLOSS_DOC = {'usda-setas': [(r'\bcasing', r'\b(carcasa|cubierta|entubado)(s?)\b', r'capa de tierra')]}
 
 # Fuera del todo.
 DROP = [
@@ -76,7 +85,9 @@ DROP = [
 ]
 MILITARY = re.compile(r'\b(enem(y|ies)|combat|weapons?|rifles?|hostile|camouflage|attack|assault|patrol|evad(e|er|ing)|evasion|captur(e|ed) by|tactical|platoon|squad leader|battalion|brigade|commander|infantry|tanks?|vehicles? column)\b', I)
 MIL_DOCS = {'fm3-05-70', 'fm31-70', 'fm3-25-26', 'tc3-97-61', 'afr64-4', 'fm4-25-11', 'fm5-125', 'tc4-02-3'}
-PAGES_OUT = {'fm3-05-70': [(1, 14), (191, 199), (138, 139), (334, 357), (640, 676)], 'nudos': [(100, 999)], 'trampas': [(330, 999)], 'fm4-25-11': [(140, 170), (1, 12)], 'nwss': [(1, 6)]}
+PAGES_OUT = {'fm3-05-70': [(1, 14), (191, 199), (138, 139), (334, 357), (640, 676)], 'nudos': [(100, 999)], 'trampas': [(330, 999)], 'fm4-25-11': [(140, 170), (1, 12)], 'nwss': [(1, 6)], 'beard-refugios': [(1, 24)], 'usda-medicinales': [(1, 2), (16, 17), (40, 41)], 'pc-tierra': [(1, 5)], 'pc-construir': [(1, 8)]}
+# Plantas que matan o prohibidas: no se enseña a cultivarlas.
+DROP_DOC = {'usda-medicinales': r'belladonna|digitalis|foxglove|aconit|henbane|stramon|cannabis|hemp\b|castor[- ]bean|poppy|lobelia|wormseed|pennyroyal|tansy|insect flowers|pyrethrum'}
 
 NOTES = {
     'serpiente': ('No cortes, no succiones y no pongas torniquete, banda ni hielo en una mordedura de serpiente: hace daño. Quieto, miembro inmovilizado y 112.', 'ERC 2025, primeros auxilios'),
@@ -95,6 +106,7 @@ NOTES = {
     'pesticida': ('Este pasaje recomienda venenos que hoy están prohibidos por peligrosos. No los uses.', 'Criterio de Centinela'),
     'conserva': ('Este método antiguo de hacer conservas puede causar botulismo. Usa solo las recetas de la guía del USDA de 2015.', 'USDA, AIB 539'),
     'yodo': ('El yodo estable se toma solo si lo dicen las autoridades, en la dosis que digan y a su hora.', 'OMS, 2017'),
+    'amianto': ('Este pasaje usa amianto, que causa cáncer y está prohibido. Usa lana mineral o ladrillo refractario.', 'OMS, amianto'),
     'agua_quimica': ('Desinfectar el agua con esto no está recomendado hoy. Hiérvela o usa lejía sin perfume con su dosis.', 'CDC, agua en una emergencia'),
 }
 
@@ -102,6 +114,7 @@ NOTES = {
 def note(d, en):
     s = en
     f = lambda p: re.search(p, s, I | re.S)
+    if f(r'asbestos'): return 'amianto'
     if f(r'snake|\bbite\b|venom') and f(r'incision|suction|suck|constricti|tourniquet|\bice\b|cut .{0,30}(bite|wound)|whisk'):
         return 'serpiente'
     if f(r'\bticks?\b') and f(r'petroleum|\boil\b|\bsap\b|cigarette|air supply|kerosene|heat|burn|nail'):
@@ -176,7 +189,14 @@ def outside(t, m):
     return not re.match(r'(\s+de \w+)?\s*[(\[]\s*(aprox\w* )?\d', after)
 
 
+HEADS = {'Bronceado en casa': 'Curtir en casa', 'Cueros y pieles de bronceado para cuero': 'Curtir cueros y pieles', 'Pieles de bronceado': 'Pieles para curtir', 'Tener pieles bronceadas': 'Encargar el curtido', 'Pieles de piel': 'Pieles con pelo',
+         'Suela y arnés de cuero': 'Cuero de suela y arnés', 'Comprar cuero a un lado': '', 'Judías de ricino': '', 'Flores de insectos en polvo': '', 'Bandera azul': '', 'Estados': '', 'Nébalo': '', 'Wintergreen': 'Gaulteria', 'Amateur cultura de la seta': 'Champiñón para aficionados',
+         'Desove y cubierta': 'Micelio y capa de tierra', 'Fabricación de spawn': 'Hacer micelio', 'Preparando los registros': 'Preparar los troncos', 'Rafters de poste con muescas': 'Cabios con muescas', 'Sill': 'Solera', 'Edificio': '', 'Fin Frente': '', 'Para recibir los marcos': '',
+         'Construyendo la Fundación': 'Hacer los cimientos', 'Encuadre de techo': 'Armar el techo', 'Encuadre de chimenea': 'Hueco de la chimenea', 'Compostaje en el Rick': 'Compost en montón', 'Burbujas': '', 'Ghee': '', 'Cajas': '', 'Plumb Bob': 'Plomada', '¿Éxito o fracaso?': ''}
+
+
 def heading(h):
+    if h in HEADS: return HEADS[h]
     h = re.sub(r'^\W*(\d+[-–.]\d*[-–.]?\d*\.?|[a-zA-Z]\.|\d+)\s+', '', h).strip(' .:-')
     if not h or not h[0].isupper() or len(h) > 60 or len(h) < 4 or re.search(r'[|{}\[\]_]|\d{3}|\bFig|\b(de|la|el|un|una|y|o|en|del|con|para|que|no|se)$', h): return ''
     return h
@@ -209,8 +229,8 @@ def metric(t):
     return TEMP.sub(c, t2)
 
 
-def gloss(en, es):
-    for cond, pat, rep in GLOSS:
+def gloss(en, es, doc=None):
+    for cond, pat, rep in GLOSS_DOC.get(doc, []) + [g for g in GLOSS if not (doc in GLOSS_DOC and g[0] == r'\bcasing')]:
         if re.search(cond, en, I):
             es = re.sub(pat, rep, es, flags=I)
     es = re.sub(r'\b([Aa]) el as de guía', r'\1l as de guía', es)
@@ -247,6 +267,14 @@ ABOUT = {
     'pc-grano': 'Secar trigo, maíz y legumbre, silos caseros y mantener fuera insectos y ratas.',
     'usda-jabon': 'Jabón con grasa y lejía, en caliente y en frío.',
     'nwss': 'Refugios, ventilación, agua y comida contra la lluvia radiactiva. Del laboratorio de Oak Ridge.',
+    'pc-tierra': 'Elegir la tierra, hacer adobe o tapial, cimientos, paredes, techo y revoco, con pruebas caseras de suelo.',
+    'pc-construir': 'Cimientos, muros, puertas, techo y letrina de una casa sencilla, medido con cuerda y plomada.',
+    'usfs-troncos': 'Elegir y secar troncos, esquinas, paredes, techo y suelo de una cabaña, según el Servicio Forestal.',
+    'beard-refugios': 'De un cobertizo de ramas a una cabaña de troncos, con todo lo de en medio. Clásico de 1914.',
+    'usda-chimeneas': 'Que tire bien y no prenda la casa: medidas, tubo, hogar y arreglos.',
+    'usda-curtir': 'De la piel cruda al cuero con corteza, alumbre o cromo, y pieles con pelo.',
+    'usda-medicinales': 'Sembrar, cosechar y secar manzanilla, valeriana, malvavisco, menta, salvia y otras.',
+    'usda-setas': 'Champiñón en un sótano o cobertizo: estiércol, micelio, riego y plagas.',
     'trampas': 'Trampas de peso y lazos tradicionales, con dibujos.',
 }
 ORDER = list(ABOUT)
@@ -270,13 +298,14 @@ def main(src):
             pdf = x[4] if len(x) > 4 else 0
             if any(a <= page <= b for a, b in PAGES_OUT.get(k, [])): stat['páginas fuera'] += 1; continue
             if any(re.search(q, en, I) for q in DROP): stat['quitado'] += 1; continue
+            if k in DROP_DOC and re.search(DROP_DOC[k], en + ' ' + head, I): stat['plantas fuera'] += 1; continue
             if k in MIL_DOCS and len(MILITARY.findall(en)) >= 2: stat['militar'] += 1; continue
             if len(re.findall(r'\d', en)) > len(en) * 0.16: stat['tablas'] += 1; continue
             if heads[head] > max(12, len(d['pasajes']) * 0.12) : head = ''
             head = heading(head)
             n = note(k, en)
             if n: used[n] += 1
-            if es: es = metric(gloss(en, es))
+            if es: es = metric(gloss(en, es, k))
             keep.append([page, head, es, en, pdf, n])
         heads = sorted({x[1] for x in keep})
         ix = {h: i for i, h in enumerate(heads)}

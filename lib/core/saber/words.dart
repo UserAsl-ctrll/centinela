@@ -69,6 +69,7 @@ abstract final class Words {
   /// Grupos de palabras que valen lo mismo al buscar. La primera de cada
   /// grupo no manda: si preguntas por una, se buscan todas.
   static const _groups = [
+    ['curar', 'curo', 'cura', 'curarme', 'curarse'],
     ['potabilizar', 'purificar', 'desinfectar', 'potable', 'depurar', 'hervir', 'hiervo', 'hierve', 'hiervela', 'hervido', 'clorar'],
     ['mechero', 'encendedor', 'cerilla', 'cerillas', 'fosforo', 'pedernal', 'chispa'],
     ['fuego', 'hoguera', 'fogata', 'lumbre', 'encender', 'enciendo', 'enciende', 'yesca'],

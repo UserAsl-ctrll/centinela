@@ -8,11 +8,14 @@ import glob, gzip, json, os, re, runpy, sys
 H = os.path.dirname(os.path.abspath(__file__)); A = os.path.join(H, '..', '..', '..', 'assets', 'saber')
 TOPICS = [
     ('salud', 'Heridas y enfermedades', 'Hemorragias, infecciones, quemaduras, huesos rotos.'),
+    ('hierbas', 'Preparar plantas', 'Recoger, secar, pesar e infusionar.'),
     ('agua', 'Agua', 'Encontrarla, limpiarla, recogerla y guardarla.'),
     ('fuego', 'Fuego', 'Con lluvia, con nieve y sin mechero.'),
     ('refugio', 'Refugio', 'Dónde y cómo dormir a cubierto.'),
     ('frio', 'Frío y nieve', 'Ropa, hipotermia, hielo y aludes.'),
-    ('comida', 'Conseguir comida', 'Pescar, poner trampas y limpiar la pieza.'),
+    ('construir', 'Construir tu casa', 'Tierra, troncos, paja y tiendas que se desmontan.'),
+    ('comida', 'Conseguir comida', 'Qué buscar primero y cómo limpiar la pieza.'),
+    ('trampas', 'Trampas y pesca', 'En río, en mar y en tierra.'),
     ('conservar', 'Conservar comida', 'Secar, ahumar, salar, fermentar y embotar.'),
     ('huerto', 'Cultivar', 'Del césped a la despensa, con calendario belga.'),
     ('animales', 'Criar animales', 'Gallinas, abejas y peces.'),
