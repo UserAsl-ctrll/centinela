@@ -81,6 +81,7 @@ abstract final class Words {
     ['parto', 'parir', 'embarazo', 'nacimiento'],
     ['esguince', 'torcer', 'torcido', 'torci', 'torcedura', 'tobillo'],
     ['balsa', 'almadia'],
+    ['construir', 'construye', 'construyo', 'construccion', 'fabricar'],
     ['moho', 'podrido', 'estropeado', 'caducado', 'pudrir'],
     ['cuchillo', 'navaja', 'hacha', 'filo', 'afilar'],
     ['babosa', 'caracol', 'caracoles', 'plaga', 'pulgon', 'oruga'],
