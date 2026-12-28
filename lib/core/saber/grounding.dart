@@ -37,11 +37,54 @@ abstract final class Grounding {
   );
   static final _nothing = RegExp(r'(la documentacion|los documentos|los fragmentos|la biblioteca) no (lo )?(dice|menciona|explica|habla)');
 
-  static const _written = {
-    'uno': '1', 'una': '1', 'un': '1', 'dos': '2', 'tres': '3', 'cuatro': '4', 'cinco': '5', 'seis': '6', //
-    'siete': '7', 'ocho': '8', 'nueve': '9', 'diez': '10', 'doce': '12', 'quince': '15', 'veinte': '20',
-    'treinta': '30', 'media': '0,5', 'medio': '0,5',
+  static const _units = {
+    'uno': 1, 'una': 1, 'un': 1, 'dos': 2, 'tres': 3, 'cuatro': 4, 'cinco': 5, 'seis': 6, 'siete': 7, 'ocho': 8, //
+    'nueve': 9, 'diez': 10, 'once': 11, 'doce': 12, 'trece': 13, 'catorce': 14, 'quince': 15, 'dieciseis': 16,
+    'diecisiete': 17, 'dieciocho': 18, 'diecinueve': 19, 'veinte': 20, 'veintiuno': 21, 'veintiun': 21,
+    'veintiuna': 21, 'veintidos': 22, 'veintitres': 23, 'veinticuatro': 24, 'veinticinco': 25, 'veintiseis': 26,
+    'veintisiete': 27, 'veintiocho': 28, 'veintinueve': 29, 'treinta': 30, 'cuarenta': 40, 'cincuenta': 50,
+    'sesenta': 60, 'setenta': 70, 'ochenta': 80, 'noventa': 90, 'cien': 100, 'ciento': 100, 'doscientos': 200,
+    'trescientos': 300, 'cuatrocientos': 400, 'quinientos': 500, 'seiscientos': 600, 'setecientos': 700,
+    'ochocientos': 800, 'novecientos': 900,
   };
+
+  /// Números escritos con letras: «cuarenta y cinco» es 45 y «mil ciento
+  /// veintidós», 1122. Un modelo puede equivocarse al escribirlos.
+  static Set<String> _written(String s) {
+    final out = <String>{};
+    int? now;
+    var y = false;
+    void close() {
+      if (now != null) out.add('$now');
+      now = null;
+      y = false;
+    }
+
+    for (final w in fold(s).split(RegExp(r'[^a-z0-9ñ]+'))) {
+      if (w == 'media' || w == 'medio') {
+        close();
+        out.add('0,5');
+      } else if (w == 'mil') {
+        now = (now ?? 1) * 1000;
+      } else if (_units[w] case final v?) {
+        final n = now;
+        // 45 = 40 «y» 5; 122 = 100 + 22; «dos tres» son dos números.
+        if (n != null && (y ? n % 100 >= 30 && n % 10 == 0 && v < 10 : n % 100 == 0 && v < n)) {
+          now = n + v;
+        } else {
+          close();
+          now = v;
+        }
+        y = false;
+      } else if (w == 'y' && now != null) {
+        y = true;
+      } else {
+        close();
+      }
+    }
+    close();
+    return out;
+  }
 
   static final _not = RegExp(r'\b(no|nunca|jamas|evita|evitar|sin|tampoco|ni)\b');
 
@@ -66,10 +109,11 @@ abstract final class Grounding {
 
   static String _n(String s) => s.replaceAll('.', ',').replaceAll(RegExp(r',0+$'), '');
 
-  static Set<String> _numbers(String s, {bool words = false}) => {
+  /// También los escritos con letras. [answer]: es la respuesta de la IA: «Un», «una» y «uno» no
+  /// cuentan en la respuesta: casi siempre son artículos.
+  static Set<String> _numbers(String s, {bool answer = false}) => {
     for (final m in _num.allMatches(s)) _n(m[0]!),
-    if (words)
-      for (final w in fold(s).split(RegExp(r'[^a-zñ]+'))) ?_written[w],
+    ...answer ? _written(s).difference({'1', '0,5'}) : _written(s),
   };
 
   /// ¿Dice el modelo que los documentos no contestan?
@@ -79,7 +123,7 @@ abstract final class Grounding {
     final lines = <GroundedLine>[];
     final dropped = <({String text, String why})>[];
     final bags = [for (final d in docs) Words.stems(d).toSet()];
-    final nums = [for (final d in docs) _numbers(d, words: true)];
+    final nums = [for (final d in docs) _numbers(d)];
     for (final raw in _sentences(answer)) {
       final refs = <int>{
         for (final m in _ref.allMatches(raw))
@@ -99,7 +143,7 @@ abstract final class Grounding {
         continue;
       }
       final allowed = {for (final r in refs) ...nums[r]};
-      if (_numbers(clean).difference(allowed) case final extra when extra.isNotEmpty) {
+      if (_numbers(clean, answer: true).difference(allowed) case final extra when extra.isNotEmpty) {
         drop('una cifra no está en lo citado: ${extra.join(', ')}');
         continue;
       }
@@ -125,10 +169,18 @@ abstract final class Grounding {
     final t = s
         .replaceAllMapped(RegExp(r'([.!?])\s*((?:\[\s*E?\s*\d+(?:\s*,\s*E?\s*\d+)*\s*\]\s*)+)'), (m) => ' ${m[2]!.trim()}${m[1]} ')
         .replaceAllMapped(RegExp(r'(^|\n)\s*(\d{1,2})[.)]\s+'), (m) => '${m[1]}');
-    return [
-      for (final l in t.split('\n'))
+    final out = <String>[];
+    for (final l in t.split('\n')) {
+      final parts = [
         for (final p in l.split(RegExp(r'(?<=[.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡\d])')))
           if (p.trim().isNotEmpty) p.trim(),
-    ];
+      ];
+      // La cita del final de un paso vale para todas sus frases.
+      final last = parts.isEmpty ? null : _ref.allMatches(parts.last).map((m) => m[0]!).join(' ');
+      for (final p in parts) {
+        out.add(last == null || last.isEmpty || _ref.hasMatch(p) ? p : '$p $last');
+      }
+    }
+    return out;
   }
 }
