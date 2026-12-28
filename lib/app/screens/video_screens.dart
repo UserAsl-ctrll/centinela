@@ -33,7 +33,7 @@ class VideosScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = shelf ?? OfflineShelf.shared;
-    final total = videos.fold(0, (a, v) => a + v.bytes);
+    final total = _bytes(videos);
     return Scaffold(
       backgroundColor: Ui.bg,
       body: SafeArea(
@@ -67,7 +67,7 @@ class VideosScreen extends StatelessWidget {
                       if (have < videos.length) ...[
                         const SizedBox(height: 12),
                         FilledButton.icon(
-                          onPressed: busy ? null : () => unawaited(_all(context, s, total)),
+                          onPressed: busy ? null : () => unawaited(_all(context, s, videos)),
                           icon: const Icon(Icons.download_rounded, size: 18),
                           label: Text(busy ? 'Descargando…' : 'Descargar todos · ${videoSize(total)}'),
                         ),
@@ -80,7 +80,7 @@ class VideosScreen extends StatelessWidget {
             OwnVideosSection(topics: topics),
             for (final t in topics)
               if (videos.any((v) => v.topic == t.id)) ...[
-                BlockTitle(t.title),
+                _TopicTitle(topic: t, videos: _of(t), shelf: s, onAll: () => unawaited(_all(context, s, _of(t)))),
                 for (final v in videos)
                   if (v.topic == t.id) ...[VideoTile(video: v, shelf: s), const SizedBox(height: 8)],
               ],
@@ -90,12 +90,19 @@ class VideosScreen extends StatelessWidget {
     );
   }
 
-  Future<void> _all(BuildContext context, OfflineShelf s, int total) async {
+  List<SkillVideo> _of(GuideTopic t) => [
+    for (final v in videos)
+      if (v.topic == t.id) v,
+  ];
+
+  static int _bytes(List<SkillVideo> l) => l.fold(0, (a, v) => a + v.bytes);
+
+  Future<void> _all(BuildContext context, OfflineShelf s, List<SkillVideo> which) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Descargar todos los vídeos'),
-        content: Text('Son ${videoSize(total)}. Hazlo con wifi y el móvil enchufado. Si se corta, sigue donde estaba.'),
+        title: Text('Descargar ${which.length} vídeos'),
+        content: Text('Son ${videoSize(_bytes(which))}. Hazlo con wifi y el móvil enchufado. Si se corta, sigue donde estaba.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Ahora no')),
           FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Descargar')),
@@ -104,11 +111,37 @@ class VideosScreen extends StatelessWidget {
     );
     if (!(ok ?? false)) return;
     // De uno en uno: el móvil y el servidor lo agradecen.
-    for (final v in videos) {
+    for (final v in which) {
       if (s.file(v.item.name) == null) await s.fetch(v.item);
       if (s.progress(v.item.name)?.error != null) return;
     }
   }
+}
+
+/// Un tema, con lo que pesa bajarlo entero.
+class _TopicTitle extends StatelessWidget {
+  const _TopicTitle({required this.topic, required this.videos, required this.shelf, required this.onAll});
+  final GuideTopic topic;
+  final List<SkillVideo> videos;
+  final OfflineShelf shelf;
+  final VoidCallback onAll;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: shelf,
+    builder: (context, _) {
+      final left = [
+        for (final v in videos)
+          if (shelf.file(v.item.name) == null) v,
+      ];
+      return BlockTitle(
+        topic.title,
+        trailing: left.length < 2
+            ? null
+            : TextButton(onPressed: onAll, child: Text('Bajar ${left.length} · ${videoSize(VideosScreen._bytes(left))}')),
+      );
+    },
+  );
 }
 
 /// Un vídeo: qué enseña, cuánto dura y pesa, y descargar o ver.

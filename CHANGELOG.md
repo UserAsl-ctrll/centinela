@@ -9,7 +9,7 @@ Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 - **89 remedios** de Europa y del mundo (eran 37), con dosis de la Agencia Europea de Medicamentos, de dónde es cada planta y cómo conseguirla.
 - **27 guías nuevas:** trampas de río, mar y tierra; casas de barro, troncos, paja y césped; la tienda de los nómadas; recoger, secar, pesar y preparar hierbas; pomadas, huerto medicinal y botiquín.
 - **8 manuales más** (36 en total).
-- **@VIDEOS@**
+- **77 vídeos** (eran 33), 28 horas. Pesca con nasa y red, trampas de bambú, casas de vigas y de barro, hornos, cal, carbón, cuero, cestos, hacha y sierra, nudos, pan, mantequilla y dos películas de nómadas. Se bajan sueltos o por temas (8 GB en total) y se ven sin conexión. Subtítulos en español hechos por máquina.
 - **Tus vídeos.** Mete los que ya tengas en el móvil y se ven sin conexión, por temas.
 
 ## v0.66.0: supervivencia, sin conexión (28-12-2026)

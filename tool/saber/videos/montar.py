@@ -8,6 +8,9 @@ enseñan algo peligroso hoy (comer lo que coman los pájaros, plantas silvestres
 import glob, gzip, json, os, sys, urllib.parse
 H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, H + '/../manuales')
 from montar import gloss, metric
+from construir import same_numbers
+sys.path.insert(0, H)
+from correcciones import corrige
 A = H + '/../../../assets/saber'
 PD = 'Dominio público'; AK = 'Universidad de Alaska Fairbanks, extensión'; FAA = 'FAA, formación de tripulaciones'
 IA = 'https://archive.org/details/'
@@ -121,7 +124,8 @@ def main(src, small):
         if warn: v['aviso'] = warn
         if k not in SIN_VOZ and d['subs'] and d['lang']:
             v['habla'] = d['lang']
-            L = [[round(x[0], 1), round(x[1], 1), metric(gloss(x[3], x[2] if x[2] and x[4] else x[3]))] for x in d['subs'] if x[3].strip()]
+            if d['lang'] == 'de': L = [[round(a, 1), round(b, 1), t] for a, b, t in corrige(d, same_numbers)]
+            else: L = [[round(x[0], 1), round(x[1], 1), metric(gloss(x[3], x[2] if x[2] and x[4] else x[3]))] for x in d['subs'] if x[3].strip()]
             open(f'{subs}/{k}.json.gz', 'wb').write(gzip.compress(json.dumps(L, ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0))
         out.append(v)
     json.dump(dict(videos=out), open(A + '/videos.json', 'w'), ensure_ascii=False, indent=1)

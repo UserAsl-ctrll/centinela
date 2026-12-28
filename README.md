@@ -28,7 +28,7 @@ las cruza para generar alertas.
 Además de los módulos, la pestaña **Supervivencia** lleva
 dentro, sin conexión, **138 guías paso a paso**, **36 manuales enteros** en español, las **25 dolencias más
 comunes con 89 remedios de plantas**, un **huerto**
-con calendario belga, **33 vídeos** que se descargan y una **conversación que solo contesta con
+con calendario belga, **77 vídeos** que se descargan y una **conversación que solo contesta con
 lo que está escrito** (ver [Supervivencia](#supervivencia)). También **1.355 plantas y setas** de
 España y Bélgica para reconocerlas, con foto (ver [Saber](#saber-plantas-silvestres)), y una
 **biblioteca de libros Kiwix** (medicina, agua, cultivo y supervivencia) con un manual de
@@ -350,6 +350,9 @@ cuántos días alcanza, contando con lo que saca un principiante.
 
 **Vídeos** (`tool/saber/videos/`). De dominio público o con licencia libre. Se descargan con reanudación
 y huella, y llevan subtítulos en español. Si enseñan algo que ha cambiado, se avisa.
+Muchos son películas del LVR-Institut für Landeskunde (Renania) sobre oficios de antes, CC BY 3.0.
+`procesar.py` los oye con Whisper; `traducir.py` traduce por frases (inglés con opus-mt, alemán con
+MADLAD-400). De YouTube no se baja nada: sus condiciones no lo permiten.
 
 ## Saber: plantas silvestres
 
