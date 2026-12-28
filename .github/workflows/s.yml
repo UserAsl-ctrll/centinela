@@ -1,0 +1,24 @@
+name: sonda-fase3
+on: {push: {branches: [sonda-fase3]}}
+permissions: {contents: write}
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy: {fail-fast: false, matrix: {p: [commons, archive, ema, dolencias, pubmed]}}
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -q >/dev/null; sudo apt-get install -y -q poppler-utils >/dev/null; mkdir -p /tmp/o; python3 tool/sonda/s.py ${{ matrix.p }} /tmp/o
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "s-${{ matrix.p }}", path: /tmp/o}
+  junta:
+    needs: [s]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: /tmp/o, merge-multiple: true}
+      - run: |
+          cd /tmp/o; git init -q -b fase3-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" fase3-datos
