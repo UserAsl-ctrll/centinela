@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,6 +20,8 @@ import 'app/vhr/skyfi.dart';
 import 'app/vhr/vhr_service.dart';
 import 'app/library/downloads.dart';
 import 'app/library/library.dart';
+import 'app/library/own_videos.dart';
+import 'app/screens/ailment_screens.dart';
 import 'app/library/plant_photos.dart';
 import 'app/library/saber.dart';
 import 'app/screens/chat_screen.dart';
@@ -193,39 +196,40 @@ Future<void> _walk(ModuleHost host) async {
 
   final t0 = DateTime.now();
   final src = await ChatSources.load();
-  _p('GUIAS ${DateTime.now().difference(t0).inMilliseconds} ms, ${src.plants?.plants.length} plantas');
   final full = await src.full;
   _p('INDICE ${DateTime.now().difference(t0).inMilliseconds} ms, ${full.docs.length} trozos');
-  for (final q in ['¿Cómo hago fuego con lluvia?', '¿cómo se construye una balsa?', 'receta de tiramisú', 'me duelen las muelas']) {
+  for (final q in ['¿Cómo curo una gripe con plantas?', 'me duele la cabeza', 'trampa para peces en el río', '¿cómo hago una casa de barro?', 'receta de tiramisú']) {
     final t1 = DateTime.now();
     final a = SkillAnswer.of(full, q);
     _p('PREGUNTA $q ${DateTime.now().difference(t1).inMilliseconds} ms → ${a.lead?.title} | ${[for (final d in a.rest) d.title]}');
   }
   final lib = BookLibrary();
-  await show('supervivencia', () => Scaffold(body: SurvivalScreen(host: host, library: lib, onSearch: ({section}) {})), scroll: const [700, 1400]);
-  await show('charla', () => ChatScreen(board: b, bus: bus, library: lib, initial: '¿Cómo limpio una herida?'), scroll: const [700]);
-  await show('charla-nada', () => ChatScreen(board: b, bus: bus, library: lib, initial: 'receta de tiramisú'));
-  await show('charla-urgente', () => ChatScreen(board: b, bus: bus, library: lib, initial: 'mi padre no respira'), scroll: const [700]);
   final g = await SaberAssets.guides();
-  await show('guia', () => SkillGuideScreen(guide: g['salud_hemorragia']!, book: g), scroll: const [700, 1500]);
-  await show('manual', () => const ManualScreen(id: 'kephart', page: 212), scroll: const [1500]);
+  final ail = await SaberAssets.ailments();
+  final rem = await SaberAssets.remedies();
+  await show('supervivencia', () => Scaffold(body: SurvivalScreen(host: host, library: lib, onSearch: ({section}) {})), scroll: const [700, 1400]);
+  await show('dolencias', () => AilmentsScreen(ailments: ail, remedies: rem, guides: g), scroll: const [900]);
+  await show('gripe', () => AilmentScreen(ailment: ail['gripe']!, remedies: rem, guides: g), scroll: const [700, 1500, 9000]);
+  await show('charla-gripe', () => ChatScreen(board: b, bus: bus, library: lib, initial: '¿Cómo curo una gripe con plantas?'), scroll: const [700]);
+  await show('charla-trampa', () => ChatScreen(board: b, bus: bus, library: lib, initial: 'trampa para peces en el río'));
   final vids = await SaberAssets.videos();
-  await show('videos', () => VideosScreen(videos: vids, topics: g.topics), scroll: const [900]);
-  await show('huerto', () => FutureBuilder<GardenBook>(future: SaberAssets.garden(), builder: (_, s) => s.data == null ? const SizedBox() : GardenScreen(garden: s.data!, guides: g)), scroll: const [700, 1500]);
-  await show('plantas', () => Scaffold(body: SaberScreen(library: lib)), scroll: const [600, 6000]);
-  for (final n0 in ['Convallaria majalis', 'Heracleum mantegazzianum']) {
-    final p = src.plants!.plants.firstWhere((p) => p.shortScientific == n0);
-    await show('planta-${n0.split(' ').first.toLowerCase()}', () => PlantScreen(plant: p, photos: PlantPhotos.of(lib)), scroll: const [700]);
-  }
-  for (final id in ['torniquete-sof', 'espejo-senales', 'ak-fnh-01285-4']) {
+  await show('videos', () => VideosScreen(videos: vids, topics: g.topics), scroll: const [1200]);
+  File? kept;
+  for (final id in ['corteza-roble', 'inuit-iglu', 'barro-ladrillos']) {
     final v = vids.firstWhere((v) => v.id == id);
     final t2 = DateTime.now();
     final it = OfflineItem(name: '$id.${v.url.path.split('.').last}', url: v.url, sha256: v.sha256, bytes: v.bytes);
     await OfflineShelf.shared.load();
-    await OfflineShelf.shared.fetch(it).timeout(const Duration(minutes: 4), onTimeout: () {});
+    await OfflineShelf.shared.fetch(it).timeout(const Duration(minutes: 5), onTimeout: () {});
     final f = OfflineShelf.shared.file(it.name);
+    kept ??= f;
     _p('VIDEO $id ${f?.lengthSync()} de ${v.bytes} en ${DateTime.now().difference(t2).inSeconds}s error=${OfflineShelf.shared.progress(it.name)?.error}');
-    if (f != null) await show('video-$id'.replaceAll('_', '-'), () => VideoScreen(video: v, file: f), wait: 14);
+    if (f != null) await show('video-$id', () => VideoScreen(video: v, file: f), wait: 20);
+  }
+  if (kept != null) {
+    final own = await OwnVideos.shared.add(kept.path, title: 'Mi vídeo de prueba', topic: g.topics.first.id);
+    _p('PROPIO ${own.name} ${own.bytes} lista=${OwnVideos.shared.all.length}');
+    await show('propios', () => VideosScreen(videos: vids, topics: g.topics), scroll: const [99999]);
   }
   await show('hoy', () => Scaffold(body: TodayScreen(host: host)));
   _p('FIN');
