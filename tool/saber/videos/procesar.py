@@ -24,7 +24,7 @@ import numpy as np
 # ffmpeg y no PyAV: su API cambia de una versión a otra.
 pcm = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', '/tmp/v.mp4', '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout, dtype=np.float32)
 mudo = len(pcm) < 16000 or x_lang not in ('en', 'de', 'fr')
-seg, inf = m.transcribe(pcm if not mudo else np.zeros(16000, dtype=np.float32), vad_filter=True, beam_size=5, language=x_lang if x_lang in ('de', 'fr') else None)
+seg, inf = m.transcribe(pcm if not mudo else np.zeros(16000, dtype=np.float32), vad_filter=True, beam_size=5, language=x_lang if x_lang in ('de', 'fr') else 'en')
 # Lo que no se sabe traducir se queda sin subtítulos.
 S = [(round(x.start, 1), round(x.end, 1), x.text.strip(), round(x.no_speech_prob, 2)) for x in seg] if not mudo else []
 info['lang'] = '' if mudo else inf.language
