@@ -1,0 +1,18 @@
+200 https://apps.dtic.mil/sti/pdfs/ADA614573.pdf -> https://apps.dtic.mil/landingpage/maint.html
+200 https://fdc.nal.usda.gov/ -> 
+ERR HTTP Error 403: Forbidden https://handbook.spherestandards.org/
+ERR HTTP Error 403: Forbidden https://www.cdc.gov/carbon-monoxide/about/index.html
+ERR HTTP Error 403: Forbidden https://www.cdc.gov/chemical-emergencies/response/sheltering-in-place.html
+ERR HTTP Error 403: Forbidden https://www.cdc.gov/clean-hands/about/index.html
+ERR HTTP Error 403: Forbidden https://www.cdc.gov/ticks/after-a-tick-bite/index.html
+ERR HTTP Error 403: Forbidden https://www.cdc.gov/water-emergency/about/how-to-create-and-store-an-emergency-water-supply.html
+ERR HTTP Error 403: Forbidden https://www.cdc.gov/water-emergency/about/how-to-make-water-safe-in-an-emergency.html
+ERR HTTP Error 403: Forbidden https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/emergencies/keep-your-food-safe-during-emergencies
+ERR HTTP Error 403: Forbidden https://www.fsis.usda.gov/food-safety/safe-food-handling-and-preparation/meat-fish/jerky
+ERR HTTP Error 403: Forbidden https://www.mayoclinic.org/first-aid/first-aid-snakebites/basics/art-20056681
+200 https://www.nhs.uk/conditions/burns-and-scalds/treatment/ -> https://www.nhs.uk/conditions/burns-and-scalds/
+200 https://www.ready.gov/nuclear-explosion -> https://www.ready.gov/radiation
+200 https://www.resus.org.uk/library/2025-resuscitation-guidelines/first-aid-guidelines -> https://www.resus.org.uk/professional-library/2025-resuscitation-guidelines/first-aid-guidelines
+200 https://www.who.int/news-room/fact-sheets/detail/burns -> 
+200 https://www.who.int/news-room/fact-sheets/detail/diarrhoeal-disease -> 
+200 https://www.who.int/publications/i/item/9789241550185 -> 
