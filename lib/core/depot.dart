@@ -93,6 +93,9 @@ class DepotJob {
   bool _gone = false;
   HttpClient? _http;
 
+  /// Le dice al hilo que baja que pare.
+  void Function()? _halt;
+
   File get part => File('$path.part');
 
   /// Sigue en ello, aunque ahora mismo esté esperando.
@@ -225,7 +228,6 @@ class Depot extends ChangeNotifier {
 
   /// Archivos en los que alguien está escribiendo ahora mismo.
   final _writing = <String>{};
-  DateTime _told = DateTime.fromMillisecondsSinceEpoch(0);
 
   List<DepotJob> get jobs => List.unmodifiable(_jobs.values);
   DepotJob? job(String id) => _jobs[id];
@@ -339,6 +341,7 @@ class Depot extends ChangeNotifier {
       ..note = null
       ..speed = 0;
     j._http?.close(force: true);
+    j._halt?.call();
     if (!j._busy) _end(id, false);
     _tell(j.kind);
     unawaited(_save());
@@ -382,6 +385,7 @@ class Depot extends ChangeNotifier {
       .._stop = true
       .._gone = true;
     j._http?.close(force: true);
+    j._halt?.call();
     _tell(j.kind);
     unawaited(_save());
     if (!j._busy) {
@@ -601,7 +605,7 @@ class Depot extends ChangeNotifier {
     for (final u in urls) {
       _alive(j);
       try {
-        return await _from(client, u, j);
+        return await _from(u, j);
       } on FileSystemException {
         rethrow;
       } on Object catch (e) {
@@ -613,19 +617,130 @@ class Depot extends ChangeNotifier {
     throw last!;
   }
 
-  Future<void> _from(HttpClient client, Uri url, DepotJob j) async {
-    final part = j.part;
+  /// Baja [url] en su propio hilo. En el de la pantalla compite con todo lo
+  /// que hace la app y no pasaba de 0,3 MB/s (medido el 29-12-2026).
+  Future<void> _from(Uri url, DepotJob j) async {
+    final inbox = ReceivePort();
+    final done = Completer<void>();
+    SendPort? orders;
+    void fail(Object e) {
+      if (!done.isCompleted) done.completeError(e);
+    }
+
+    final clock = Stopwatch()..start();
+    var mark = -1;
+    final sub = inbox.listen((m) {
+      switch (m) {
+        case final SendPort p:
+          orders = p;
+          if (j._stop) p.send(null);
+        case (origin: final String o):
+          if (j._origin != o) {
+            j._origin = o;
+            unawaited(_save());
+          }
+        case (start: final int from, total: final int? total):
+          j
+            ..received = from
+            ..total = total;
+          mark = from;
+          clock.reset();
+          _tell(j.kind);
+          unawaited(_fits(j, total == null ? null : total - from).then((e) {
+            if (e == null) return;
+            fail(e);
+            orders?.send(null);
+          }));
+        case final int received:
+          j.received = received;
+          final ms = clock.elapsedMilliseconds;
+          if (ms >= 1000) {
+            final now = (received - mark) * 1000 / ms;
+            j.speed = j.speed == 0 ? now : j.speed * .7 + now * .3;
+            mark = received;
+            clock.reset();
+            _report();
+          }
+          _tell(j.kind);
+        case (kind: final String k, text: final String text, code: final int code, after: final int? after):
+          fail(switch (k) {
+            'http' => _Http(code, after),
+            'format' => FormatException(text),
+            'disk' => FileSystemException(text, null, OSError(text, code)),
+            _ => HttpException(text),
+          });
+        case true:
+          if (!done.isCompleted) done.complete();
+        case null:
+          fail(const HttpException('El hilo de la descarga se ha cerrado')); // onExit sin haber dicho nada
+      }
+    });
+    j._halt = () => orders?.send(null);
+    try {
+      await Isolate.spawn(_fetch, (
+        port: inbox.sendPort,
+        url: '$url',
+        path: j.part.path,
+        origin: j._origin,
+        exact: j.sha256 != null && j.bytes > 0 ? j.bytes : null,
+        stall: stall,
+      ), onExit: inbox.sendPort, debugName: 'descarga');
+      await done.future;
+    } finally {
+      j._halt = null;
+      await sub.cancel();
+      inbox.close();
+    }
+  }
+
+  /// ¿Cabe lo que falta? Null: sí, o no se sabe.
+  Future<_Wait?> _fits(DepotJob j, int? left) async {
+    if (left == null || left <= 0) return null;
+    final free = await platform.freeBytes?.call();
+    if (free == null || free >= left + spareBytes) return null;
+    return _Wait(WaitFor.space, 'Falta sitio: libera ${sizeLabel(left + spareBytes - free)} y sigue sola.', 300);
+  }
+
+  /// El hilo que baja: habla por su puerto y para si le llega cualquier cosa.
+  static Future<void> _fetch(_Fetch f) async {
+    final orders = ReceivePort();
+    final client = HttpClient()..connectionTimeout = const Duration(seconds: 20);
+    var stop = false;
+    orders.listen((_) {
+      stop = true;
+      client.close(force: true);
+    });
+    f.port.send(orders.sendPort);
+    void bad(String kind, String text, {int code = 0, int? after}) =>
+        f.port.send((kind: kind, text: text, code: code, after: after));
+    try {
+      await _pull(f, client, () => stop);
+      f.port.send(true);
+    } on _Http catch (e) {
+      bad('http', '', code: e.status, after: e.after);
+    } on FormatException catch (e) {
+      bad('format', e.message);
+    } on FileSystemException catch (e) {
+      bad('disk', e.message, code: e.osError?.errorCode ?? 0);
+    } on Object catch (e) {
+      bad('net', '$e');
+    } finally {
+      client.close(force: true);
+      orders.close();
+    }
+  }
+
+  static Future<void> _pull(_Fetch f, HttpClient client, bool Function() stopped) async {
+    final part = File(f.path);
+    final url = Uri.parse(f.url);
     var from = await part.exists() ? await part.length() : 0;
+    // Otra edición, o más largo de lo que debería: no vale.
     final origin = url.pathSegments.lastOrNull ?? '';
-    final other = j._origin != null && j._origin != origin;
-    if (from > 0 && (other || (j.sha256 != null && j.bytes > 0 && from > j.bytes))) {
+    if (from > 0 && ((f.origin != null && f.origin != origin) || (f.exact != null && from > f.exact!))) {
       await _delete(part);
       from = 0;
     }
-    if (j._origin != origin) {
-      j._origin = origin;
-      unawaited(_save());
-    }
+    f.port.send((origin: origin));
     final res = await follow(client, url, from: from);
     final (start, all) = _range(res.headers.value(HttpHeaders.contentRangeHeader));
     switch (res.statusCode) {
@@ -633,7 +748,6 @@ class Depot extends ChangeNotifier {
         await res.drain<void>();
         if (all == null || all == from) return; // ya estaba entero; la comprobación dirá
         await _delete(part);
-        j.received = 0;
         throw const HttpException('El trozo guardado no encaja');
       case HttpStatus.partialContent:
         if (start != null && start != from) {
@@ -654,25 +768,15 @@ class Depot extends ChangeNotifier {
         throw _Http(res.statusCode, after);
     }
     final total = all ?? (res.contentLength >= 0 ? from + res.contentLength : null);
-    if (total != null && j.sha256 != null && j.bytes > 0 && total != j.bytes) {
-      throw const _Http(HttpStatus.gone, null); // ya no es el mismo archivo
-    }
-    j
-      ..received = from
-      ..total = total;
-    if (total != null) {
-      if (await platform.freeBytes?.call() case final free? when free < total - from + spareBytes) {
-        throw _Wait(WaitFor.space, 'Falta sitio: libera ${sizeLabel(total - from + spareBytes - free)} y sigue sola.', 300);
-      }
-    }
-    _tell(j.kind);
+    if (total != null && f.exact != null && total != f.exact) throw const _Http(HttpStatus.gone, null); // ya no es el mismo
+    f.port.send((start: from, total: total));
 
     // Se escribe a trozos y esperando al disco: así un archivo de 2,6 GB no
     // llena la memoria si la red va más deprisa que el almacenamiento.
     final out = await part.open(mode: from == 0 ? FileMode.write : FileMode.append);
     final buf = BytesBuilder(copy: false);
-    var unsynced = 0, mark = from;
     final clock = Stopwatch()..start();
+    var got = from, unsynced = 0;
     Future<void> write() async {
       if (buf.isEmpty) return;
       unsynced += buf.length;
@@ -684,21 +788,14 @@ class Depot extends ChangeNotifier {
     }
 
     try {
-      await for (final chunk in res.timeout(stall)) {
-        _alive(j);
+      await for (final chunk in res.timeout(f.stall)) {
+        if (stopped()) throw const HttpException('Parada');
         buf.add(chunk);
-        j.received += chunk.length;
+        got += chunk.length;
         if (buf.length >= 1 << 20) await write();
-        final ms = clock.elapsedMilliseconds;
-        if (ms >= 1000) {
-          final now = (j.received - mark) * 1000 / ms;
-          j.speed = j.speed == 0 ? now : j.speed * .7 + now * .3;
-          mark = j.received;
+        if (clock.elapsedMilliseconds > 250) {
           clock.reset();
-          _tell(j.kind);
-          _report();
-        } else if (DateTime.now().difference(_told).inMilliseconds > 250) {
-          _tell(j.kind);
+          f.port.send(got);
         }
       }
       await write();
@@ -710,7 +807,8 @@ class Depot extends ChangeNotifier {
     } finally {
       await out.close();
     }
-    if (total != null && j.received != total) throw TimeoutException('incompleto');
+    f.port.send(got);
+    if (total != null && got != total) throw TimeoutException('incompleto');
   }
 
   /// «bytes 10-99/200» → (10, 200). «bytes */200» → (null, 200).
@@ -756,7 +854,6 @@ class Depot extends ChangeNotifier {
 
   void _tell([String? kind]) {
     if (_closed) return;
-    _told = DateTime.now();
     if (kind == null) {
       for (final k in _of.values) {
         k.tell();
@@ -834,10 +931,13 @@ class Depot extends ChangeNotifier {
     for (final j in _jobs.values) {
       j._stop = true;
       j._http?.close(force: true);
+      j._halt?.call();
     }
     super.dispose();
   }
 }
+
+typedef _Fetch = ({SendPort port, String url, String path, String? origin, int? exact, Duration stall});
 
 class _Kind extends ChangeNotifier {
   void tell() => notifyListeners();

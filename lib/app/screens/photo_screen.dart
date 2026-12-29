@@ -2,23 +2,19 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/ai.dart';
 import '../../core/blackboard.dart';
 import '../../core/event_bus.dart';
-import '../../core/saber/chat.dart';
-import '../../core/saber/docs.dart';
+import '../../core/saber/guides.dart';
 import '../../core/saber/label.dart';
 import '../../core/saber/look.dart';
 import '../../core/saber/plant_eye.dart';
-import '../../core/safety.dart';
 import '../eyes/eyes.dart';
 import '../library/library.dart';
 import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
-import 'ailment_screens.dart';
 import 'brain_card.dart';
 import 'chat_screen.dart';
 import 'plant_screen.dart';
@@ -92,7 +88,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
   LabelRead? _label;
   String? _translated;
   PhotoLook? _look;
-  List<Doc> _guides = const [];
+  List<Guide> _guides = const [];
   String? _lookId;
 
   bool get _sees => widget.board.latest<AiState>()?.active[AiTask.vision] != null;
@@ -196,14 +192,8 @@ class _PhotoScreenState extends State<PhotoScreen> {
     // Qué hacer: lo dicen las guías, no la foto.
     try {
       final s = await _sources;
-      final found = <Doc>{};
-      for (final d in [...look.dangers, look.seen]) {
-        // Solo si la guía habla de verdad de eso: mejor ninguna que una que no viene a cuento.
-        for (final h in SkillAnswer.of(s.index, d).hits.take(2)) {
-          if (h.doc.written && h.coverage >= .8) found.add(h.doc);
-        }
-      }
-      if (mounted && _look == look) setState(() => _guides = found.take(3).toList());
+      final ids = {for (final r in LookRule.of(look)) ...r.guides};
+      if (mounted && _look == look) setState(() => _guides = [for (final id in ids.take(3)) ?s.guides[id]]);
     } on Object {
       // Sin guías a mano, queda lo que se ve.
     }
@@ -224,19 +214,15 @@ class _PhotoScreenState extends State<PhotoScreen> {
   void _chat(String q) => unawaited(
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => ChatScreen(board: widget.board, bus: widget.bus, library: widget.library, initial: q, now: widget.now),
+        builder: (_) => ChatScreen(board: widget.board, bus: widget.bus, library: widget.library, initial: q.isEmpty ? null : q, now: widget.now),
       ),
     ),
   );
 
-  Future<void> _openDoc(Doc d) async {
+  Future<void> _openGuide(Guide g) async {
     final s = await _sources;
-    if (!mounted) return;
-    if (d.guide case final g?) SkillGuideScreen.open(context, g, s.guides);
-    if (d.ailment case final a?) AilmentScreen.open(context, a, remedies: s.remedies, guides: s.guides);
+    if (mounted) SkillGuideScreen.open(context, g, s.guides);
   }
-
-  void _dial(String n) => unawaited(launchUrl(Uri(scheme: 'tel', path: n)));
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -587,57 +573,74 @@ class _PhotoScreenState extends State<PhotoScreen> {
 
   // ──────────────────────────────────────────────────────────── Lo que hay ──
 
-  List<Widget> _lookResult(PhotoLook l) => [
-    FutureBuilder<Safety>(
-      future: _sources.then((s) => s.safety),
-      builder: (_, snap) {
-        final c = snap.data?.check('${_question.text} ${l.dangers.join('. ')}');
-        return c == null || c.alarms.isEmpty
-            ? const SizedBox.shrink()
-            : Padding(padding: const EdgeInsets.only(bottom: 10), child: SafetyPanel(check: c, dial: _dial));
-      },
-    ),
-    SurfaceCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (l.answer.isNotEmpty) ...[Text(l.answer, style: Txt.title.copyWith(fontSize: 18, height: 1.35)), const SizedBox(height: 10)],
-          Text(l.seen, style: Txt.body.copyWith(fontSize: 16)),
-          if (l.dangers.isNotEmpty) ...[
-            const SizedBox(height: 12),
-            Text('Puede ser peligroso', style: Txt.label.copyWith(fontSize: 15)),
-            const SizedBox(height: 6),
-            for (final d in l.dangers) PointRow(d, icon: Icons.warning_amber_rounded, iconSize: 17, color: Tone.amber.fg),
-          ],
-          if (l.unknown.isNotEmpty) ...[const SizedBox(height: 8), Text('No se sabe por la foto: ${l.unknown}', style: Txt.bodySoft)],
-          const SizedBox(height: 10),
-          Text('Lo cuenta la IA del móvil y puede equivocarse. Mira tú antes de fiarte.', style: Txt.bodySoft.copyWith(fontSize: 12)),
-        ],
-      ),
-    ),
-    if (_guides.isNotEmpty) ...[
-      const BlockTitle('Qué dicen las guías'),
+  List<Widget> _lookResult(PhotoLook l) {
+    final rules = LookRule.of(l);
+    final notes = [for (final r in rules) ?r.note];
+    return [
+      if (notes.isNotEmpty) ...[
+        SurfaceCard(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+          child: Column(
+            children: [
+              for (final n in notes.take(3))
+                PointRow(n, icon: Icons.warning_amber_rounded, iconSize: 18, color: Tone.red.fg, style: Txt.label.copyWith(fontSize: 15, height: 1.35)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
       SurfaceCard(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            for (final d in _guides)
-              LinkRow(
-                icon: d.guide == null ? Icons.medical_services_outlined : skillIcon(d.guide!.topic),
-                title: d.title,
-                onTap: () => unawaited(_openDoc(d)),
-              ),
+            if (l.answer.isNotEmpty) ...[Text(l.answer, style: Txt.title.copyWith(fontSize: 18, height: 1.35)), const SizedBox(height: 10)],
+            Text(l.seen, style: Txt.body.copyWith(fontSize: 16)),
+            if (l.dangers.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text('Puede ser peligroso', style: Txt.label.copyWith(fontSize: 15)),
+              const SizedBox(height: 6),
+              for (final d in l.dangers) PointRow(d, icon: Icons.warning_amber_rounded, iconSize: 17, color: Tone.amber.fg),
+            ],
+            if (l.unknown.isNotEmpty) ...[const SizedBox(height: 8), Text('No se sabe por la foto: ${l.unknown}', style: Txt.bodySoft)],
+            const SizedBox(height: 10),
+            Text(
+              'Lo cuenta la IA del móvil. Se le escapan cosas, sobre todo las pequeñas o del fondo: mira tú antes de fiarte.',
+              style: Txt.bodySoft.copyWith(fontSize: 12),
+            ),
           ],
         ),
       ),
-    ],
-    const SizedBox(height: 10),
-    OutlinedButton.icon(
-      onPressed: () => _chat(l.dangers.isEmpty ? '¿Qué hago con ${l.seen}' : '¿Qué hago si hay ${l.dangers.first.toLowerCase()}'),
-      icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-      label: const Text('Seguir preguntando'),
-    ),
-  ];
+      if (rules.any((r) => r.plant) || rules.any((r) => r.label)) ...[
+        const SizedBox(height: 10),
+        Wrap(
+          spacing: 8,
+          children: [
+            if (rules.any((r) => r.plant))
+              ActionChip(avatar: Icon(PhotoAsk.plant.icon, size: 16), label: const Text('¿Qué planta es?'), onPressed: () => _change(PhotoAsk.plant)),
+            if (rules.any((r) => r.label))
+              ActionChip(avatar: Icon(PhotoAsk.label.icon, size: 16), label: const Text('Leer la etiqueta'), onPressed: () => _change(PhotoAsk.label)),
+          ],
+        ),
+      ],
+      if (_guides.isNotEmpty) ...[
+        const BlockTitle('Qué dicen las guías'),
+        SurfaceCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
+            children: [
+              for (final g in _guides) LinkRow(icon: skillIcon(g.topic), title: g.title, onTap: () => unawaited(_openGuide(g))),
+            ],
+          ),
+        ),
+      ],
+      const SizedBox(height: 10),
+      OutlinedButton.icon(
+        onPressed: () => _chat(l.dangers.isEmpty ? '' : '¿Qué hago si hay ${l.dangers.first.toLowerCase()}'),
+        icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+        label: const Text('Seguir preguntando'),
+      ),
+    ];
+  }
 }
 
 const _monthNames = [
