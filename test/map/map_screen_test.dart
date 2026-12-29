@@ -82,6 +82,13 @@ void main() {
     return (nav, sent);
   }
 
+  /// Un toque suelto: el mapa espera por si viene otro (doble toque: acercar).
+  Future<void> touch(WidgetTester t, Offset o) async {
+    await t.tapAt(o);
+    await t.pump(const Duration(milliseconds: 400));
+    await t.pumpAndSettle();
+  }
+
   Offset center(WidgetTester t) => t.getCenter(find.byKey(const Key('mapa')));
 
   testWidgets('pulsación larga: marca a un amigo donde se toca, con su nota', (t) async {
@@ -100,8 +107,7 @@ void main() {
     expect(w.point.lat, greaterThan(home.lat));
 
     // Al tocarla: a cuánto está, y se puede borrar y deshacer.
-    await t.tapAt(center(t) + const Offset(0, -80));
-    await t.pumpAndSettle();
+    await touch(t, center(t) + const Offset(0, -80));
     expect(find.text('Casa de Ana'), findsOneWidget);
     expect(find.text('Tercero B'), findsOneWidget);
     expect(find.textContaining('min andando'), findsOneWidget);
@@ -121,8 +127,7 @@ void main() {
     await t.tap(find.text('Una zona'));
     await t.pumpAndSettle();
     for (final o in const [Offset(-90, -200), Offset(90, -200), Offset(0, -40)]) {
-      await t.tapAt(center(t) + o);
-      await t.pump(const Duration(milliseconds: 400)); // que no lo tome por doble toque
+      await touch(t, center(t) + o);
     }
     expect(find.textContaining('Zona de '), findsOneWidget);
     await t.tap(find.text('Siguiente'));
@@ -134,8 +139,7 @@ void main() {
     final z = nav.zones.single;
     expect((z.kind, z.name, z.ring.length), (WaypointKind.danger, 'Fábrica', 3));
     // Tocar dentro la abre.
-    await t.tapAt(center(t) + const Offset(-30, -170));
-    await t.pumpAndSettle();
+    await touch(t, center(t) + const Offset(-30, -170));
     expect(find.text('Fábrica'), findsOneWidget);
   });
 

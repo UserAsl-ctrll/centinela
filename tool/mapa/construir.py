@@ -22,9 +22,20 @@ def country(a3, clip=None):
     g = unary_union([shape(f['geometry']).buffer(0) for f in A0 if f['properties']['ADM0_A3'] == a3])
     return g.intersection(box(*clip)) if clip else g
 
+def coast(g):
+    """Hacia el mar, 1,5 km de más: al simplificar la costa, las ciudades con
+    puerto se quedaban fuera. Hacia tierra, ni un metro: ahí la foto es de otro."""
+    zone = g.buffer(.05)
+    others = [o for o in COUNTRIES if o.intersects(zone)] + [r for r in STATES if r.intersects(zone)]
+    rest = unary_union([o.difference(g.buffer(1e-4)) for o in others])
+    return unary_union([g, g.buffer(.02).difference(rest)]).buffer(0)
+
 def wms(base, layer, extra=''):
     return (f'{base}SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS={layer}&STYLES=&FORMAT=image/jpeg'
             f'&CRS=EPSG:3857&WIDTH=512&HEIGHT=512&BBOX={{bbox}}{extra}')
+
+COUNTRIES = [shape(f['geometry']).buffer(0) for f in A0]
+STATES = [shape(f['geometry']).buffer(0) for f in A1 if f['properties']['iso_a2'] in ('BE', 'DE')]
 
 DE = 'dl-de/by-2-0'
 # id, sitio, cm por píxel, lado de la tesela, zoom máximo, url, crédito, licencia, geometría, tolerancia, visto
@@ -53,7 +64,7 @@ S = [
 ]
 out = []
 for id, place, cm, px, mz, url, credit, lic, g, tol, seen in S:
-    g = g.simplify(tol)
+    g = coast(g).simplify(tol)
     polys = [p for p in (g.geoms if hasattr(g, 'geoms') else [g]) if p.geom_type == 'Polygon' and p.area > (4e-5 if tol < .02 else .02)]
     assert polys, id
     rings = [[round(v, 4) for c in p.exterior.coords[:-1] for v in c] for p in polys]
