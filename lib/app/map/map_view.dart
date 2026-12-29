@@ -386,23 +386,6 @@ class _GroundPainter extends CustomPainter {
 
   // ─────────────────────────────────────────────────── Calles y nombres ──
 
-  Iterable<StreetTile> _streetTiles(StreetTiles s) sync* {
-    if (camera.zoom < 7) return;
-    final z = _streetZoom, n = 1 << z;
-    final (l, t) = camera.mercator(Offset.zero);
-    final (r, b) = camera.mercator(Offset(camera.size.width, camera.size.height));
-    for (var y = max(0, (t * n).floor()); y <= min(n - 1, (b * n).floor()); y++) {
-      for (var x = max(0, (l * n).floor()); x <= min(n - 1, (r * n).floor()); x++) {
-        final tile = s.get(z, x, y);
-        if (tile == null) {
-          s.want(z, x, y);
-        } else {
-          yield tile;
-        }
-      }
-    }
-  }
-
   void _roads(Canvas canvas, Size size, StreetTiles s) {
     final zoom = camera.zoom;
     final tiles = _streetTiles(camera, s).toList();
