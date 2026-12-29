@@ -270,7 +270,10 @@ Desde **Supervivencia → Mapa de tu zona** (`lib/app/map/`, cuentas en `lib/cor
 - **Calles, nombres y sitios** de OpenStreetMap, servidos por OpenFreeMap, dentro de lo que permiten sus
   condiciones (3.000 teselas y 50 MB por descarga, cuatro a la vez).
 - **Descargar un cuadrado** de 1 a 20 km. Cada zona es una carpeta con un archivo de teselas y su índice:
-  si se corta, sigue donde iba.
+  si se corta, sigue sola donde iba.
+- **Servidor de reserva:** si el de Flandes o el de Valonia no contesta, la foto sale del Instituto Geográfico
+  Nacional belga (CC BY 4.0). Valonia no envía su certificado intermedio y Android corta la conexión: la app lo
+  lleva en `lib/core/ca_extra.dart` (vale hasta junio de 2029), sin aflojar la comprobación.
 - **Marcas y zonas** con nota, cifradas en el móvil; van en la copia de seguridad y se envían en GeoJSON.
   Al entrar en una zona de peligro, aviso (`DangerZoneRule`).
 - **Lo más cerca:** agua potable, comida, salud, policía, bomberos, gasolina, refugio, sin internet.
@@ -365,11 +368,37 @@ venenos.
 **Huerto** (`tool/saber/huerto/`). Qué toca cada quincena en Bélgica, distancias, cuánto da y para
 cuántos días alcanza, contando con lo que saca un principiante.
 
-**Vídeos** (`tool/saber/videos/`). De dominio público o con licencia libre. Se descargan con reanudación
-y huella, y llevan subtítulos en español. Si enseñan algo que ha cambiado, se avisa.
+**Vídeos** (`tool/saber/videos/`). De dominio público o con licencia libre. Se descargan con la
+cola común y su huella, y llevan subtítulos en español. Si enseñan algo que ha cambiado, se avisa.
 Muchos son películas del LVR-Institut für Landeskunde (Renania) sobre oficios de antes, CC BY 3.0.
 `procesar.py` los oye con Whisper; `traducir.py` traduce por frases (inglés con opus-mt, alemán con
 MADLAD-400). De YouTube no se baja nada: sus condiciones no lo permiten.
+
+## Descargas
+
+Todo lo grande (IA, libros, vídeos, manuales) baja por una sola cola, `lib/core/depot.dart`; el mapa lleva la
+suya, con las mismas reglas:
+
+- Cada descarga va en su propio hilo, escribe en un archivo a medias y sigue por donde iba (`Range`) tras un
+  corte de red, un cierre de la app o un reinicio. Reintenta sin límite, cada vez más espaciado (de 2 s a 5 min).
+- Comprueba el tamaño y, si se conoce, la huella SHA-256. No da por buena una página de «acepta las condiciones»
+  de un wifi público.
+- Lo de más de 30 MB espera al wifi, salvo que la persona diga que use datos. Deja siempre 300 MB libres.
+- En Android sigue con la app cerrada (`Downloads.kt`), con su progreso en las notificaciones.
+
+**«Deja el móvil listo»** (`lib/app/offline_kit.dart`) pone en cola lo imprescindible: la IA, tres libros, nueve
+vídeos y el mapa de 6 km alrededor.
+
+## Enséñamelo: preguntar con una foto
+
+Desde **Supervivencia** (`lib/app/screens/photo_screen.dart`). Las fotos no salen del móvil.
+
+- **Planta** (`lib/core/saber/plant_eye.dart`): modelo Iris, 9 MB, dentro de la app. En 145 fotos de 25 especies
+  acertó 2 de cada 3 a la primera, y 65 de 71 cuando lo dio por claro. No conoce las setas, la cicuta, el nabo
+  del diablo ni la mandrágora, y lo dice. Nunca dice que algo se pueda comer.
+- **Etiqueta** (`label.dart`): lee fechas y alérgenos de la UE con ML Kit, sin conexión.
+- **Lo que hay** (`look.dart`): Gemma 4 describe la foto. Pide 8 GB de memoria. Los avisos de seguridad son
+  fijos, no los escribe el modelo. Se le escapan cosas: en las pruebas no vio una víbora camuflada.
 
 ## Saber: plantas silvestres
 
@@ -529,8 +558,7 @@ las páginas, las imágenes, los PDF y un índice.
 | Agua y comida | Potabilizar agua (20 MB), Conservar y preparar alimentos (93 MB) |
 | Cultivo | Gardenology (≈44 000 plantas de huerto, 107 MB), Appropedia (hidroponía, cultivo vertical, compost; 555 MB) |
 
-- **Descargas que se reanudan:** lo bajado se guarda en `<libro>.zim.part` y, si se corta (sin
-  cobertura, app cerrada), sigue donde lo dejó (cabecera `Range`). Al terminar se abre el libro
+- **Descargas que no se pierden:** van por la cola común (ver [Descargas](#descargas)). Al terminar se abre el libro
   para comprobarlo antes de darlo por bueno. Los de más de 300 MB piden confirmación (mejor con wifi).
 - **Siempre la última edición:** el catálogo de la app (`assets/saber/biblioteca.json`) solo dice
   qué libro y qué variante; la dirección se pide al catálogo oficial de Kiwix (OPDS) al descargar.

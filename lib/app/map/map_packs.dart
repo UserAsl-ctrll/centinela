@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/atlas.dart';
 import '../../core/depot.dart';
+import '../../core/imagery.dart';
 import '../sat/photo_tiles.dart';
 
 /// Una tesela de calles, comprimida. Las de ciudad pesan casi 1 MB: fuera del
