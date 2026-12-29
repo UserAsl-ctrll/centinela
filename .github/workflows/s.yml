@@ -8,29 +8,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          set +e; mkdir -p /tmp/o; pip install -q huggingface_hub ai-edge-litert pillow numpy requests
-          python3 -c "
-          from huggingface_hub import hf_hub_download as d
-          import shutil
-          shutil.copy(d('brunopaiva15/iris','plants.tflite'),'/tmp/o/modelo.dat')
-          shutil.copy(d('brunopaiva15/iris','model.json'),'/tmp/model.json'); shutil.copy(d('brunopaiva15/iris','labels.txt'),'/tmp/labels.txt')"
-      - env: {GH_TOKEN: "${{ github.token }}"}
-        run: |
-          set +e; mkdir -p ~/m ~/llama; cd ~/m
-          python3 - <<'P'
-          from huggingface_hub import HfApi, hf_hub_download as d
-          f=HfApi().list_repo_files('unsloth/gemma-4-E2B-it-GGUF'); print(f)
-          mm=[x for x in f if 'mmproj' in x]; mm=[x for x in mm if 'F16' in x or 'f16' in x] or mm
-          import shutil
-          shutil.copy(d('unsloth/gemma-4-E2B-it-GGUF','gemma-4-E2B-it-Q4_K_M.gguf'),'m.gguf'); shutil.copy(d('unsloth/gemma-4-E2B-it-GGUF',mm[0]),'mm.gguf')
-          P
-          TAG=$(gh api 'repos/ggml-org/llama.cpp/releases?per_page=30' -q '[.[]|select([.assets[].name|test("ubuntu-x64")]|any)][0].tag_name'); N=$(gh api repos/ggml-org/llama.cpp/releases/tags/$TAG -q '[.assets[].name|select(test("bin-ubuntu-x64\\.(tar.gz|zip)$"))][0]')
-          gh release download "$TAG" -R ggml-org/llama.cpp -p "$N" -D ~/llama; cd ~/llama; case "$N" in *.zip) unzip -q "$N";; *) tar xzf "$N";; esac
-          S=$(find ~/llama -name llama-server -type f | head -1); export LD_LIBRARY_PATH=$(dirname $S)
-          $S -m ~/m/m.gguf --mmproj ~/m/mm.gguf --jinja -c 4096 -np 1 -t 4 --port 8080 --reasoning-budget 0 > /tmp/s1.log 2>&1 &
-          for i in $(seq 90); do curl -sf localhost:8080/health >/dev/null && break; sleep 2; done
-          tail -5 /tmp/s1.log
-          cd $GITHUB_WORKSPACE; python3 sonda/mirar.py > /tmp/o/mirar.txt 2>&1; tail -20 /tmp/s1.log > /tmp/o/srv.txt
+          mkdir -p /tmp/o; pip install -q requests; for i in 1 2 3; do python3 sonda/aerea.py; sleep 60; done > /tmp/o/aerea.txt 2>&1
       - if: always()
         run: |
           cd /tmp/o; git init -q -b ia-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
