@@ -114,6 +114,7 @@ class _MapScreenState extends State<MapScreen> {
     widget.board.removeListener(_onBoard);
     _planning?.cancel();
     _remember?.cancel();
+    _noticeEnd?.cancel();
     if (widget.images == null) _images.dispose();
     if (widget.streets == null) _streets.dispose();
     _camera.dispose();
@@ -184,18 +185,17 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  /// Por encima de los botones de abajo, para no taparlos.
-  void _say(String s, {SnackBarAction? action}) => ScaffoldMessenger.maybeOf(context)
-    ?..clearSnackBars()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(s),
-        action: action,
-        behavior: SnackBarBehavior.floating,
-        margin: const EdgeInsets.fromLTRB(12, 0, 12, 78),
-        persist: false,
-      ),
-    );
+  /// Un aviso corto, arriba: abajo taparía los botones.
+  ({String text, String? label, VoidCallback? action})? _notice;
+  Timer? _noticeEnd;
+
+  void _say(String s, {String? label, VoidCallback? action}) {
+    _noticeEnd?.cancel();
+    _noticeEnd = Timer(const Duration(seconds: 6), () {
+      if (mounted) setState(() => _notice = null);
+    });
+    setState(() => _notice = (text: s, label: label, action: action));
+  }
 
   // ─────────────────────────────────────────────────────────── Marcar ──
 
@@ -270,7 +270,7 @@ class _MapScreenState extends State<MapScreen> {
     };
     widget.bus.publish(gone);
     setState(() => _open = null);
-    _say('«$name» borrado.', action: SnackBarAction(label: 'Deshacer', onPressed: () => widget.bus.publish(back)));
+    _say('«$name» borrado.', label: 'Deshacer', action: () => widget.bus.publish(back));
   }
 
   /// La brújula guía a sitios guardados: uno de OpenStreetMap se guarda antes.
@@ -594,7 +594,11 @@ class _MapScreenState extends State<MapScreen> {
                       children: [
                         _Round(icon: Icons.arrow_back_rounded, tooltip: 'Volver', onTap: _back),
                         const SizedBox(width: 10),
-                        Expanded(child: _top()),
+                        Expanded(
+                        child: Column(
+                          children: [_top(), if (_notice case final n?) _noticeCard(n)],
+                        ),
+                      ),
                         const SizedBox(width: 10),
                         Column(
                           children: [
@@ -657,6 +661,33 @@ class _MapScreenState extends State<MapScreen> {
     if (_open != null) return setState(() => _open = null);
     unawaited(Navigator.of(context).maybePop());
   }
+
+  Widget _noticeCard(({String text, String? label, VoidCallback? action}) n) => Padding(
+    padding: const EdgeInsets.only(top: 2, bottom: 6),
+    child: Semantics(
+      liveRegion: true,
+      child: SurfaceCard(
+        padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(n.text, style: Txt.body),
+            if (n.label case final l?)
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: () {
+                    n.action?.call();
+                    setState(() => _notice = null);
+                  },
+                  child: Text(l),
+                ),
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _top() => ListenableBuilder(
     listenable: _packs,
@@ -778,12 +809,15 @@ class _MapScreenState extends State<MapScreen> {
     ),
   );
 
-  Widget _confirm(String label, VoidCallback? onTap) => Row(
-    children: [
-      TextButton(onPressed: _leave, child: const Text('Cancelar')),
-      const Spacer(),
-      FilledButton(onPressed: onTap, child: Text(label)),
-    ],
+  Widget _confirm(String label, VoidCallback? onTap) => SizedBox(
+    width: double.infinity,
+    child: Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      children: [
+        TextButton(onPressed: _leave, child: const Text('Cancelar')),
+        FilledButton(onPressed: onTap, child: Text(label)),
+      ],
+    ),
   );
 
   Widget _placePanel() => _panel([
