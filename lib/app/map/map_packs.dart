@@ -267,7 +267,9 @@ class MapPacks extends ChangeNotifier {
     await _put(folder, pack);
 
     final before = j.done;
-    var streak = 0; // fallos seguidos: es la red, no una tesela suelta
+    // Fallos seguidos por servidor: es él (o la red), no una tesela suelta.
+    final streak = <String, int>{};
+    final down = <String>{};
     var streetTiles = 0, streetBytes = 0;
     var told = DateTime.now(), kept = DateTime.now();
     Future<void> worker(Queue<TileJob> q) async {
@@ -282,15 +284,14 @@ class MapPacks extends ChangeNotifier {
         final got = await _one(t, street);
         if (got == null) {
           j.failed++;
-          if (++streak >= 24 && !j.stopped) {
-            j
-              ..problem = _depot == null
-                  ? 'Se ha cortado la conexión. Lo bajado está guardado: sigue cuando tengas red.'
-                  : 'Se ha cortado la conexión. Lo bajado está guardado y sigue sola con wifi.'
-              ..stopped = true;
+          if ((streak[t.src.id] = (streak[t.src.id] ?? 0) + 1) >= 24) {
+            // Que un servidor no conteste no deja sin lo de los demás.
+            j.failed += q.length;
+            q.clear();
+            down.add(t.src.label);
           }
         } else {
-          streak = 0;
+          streak[t.src.id] = 0;
           if (street) {
             streetTiles++;
             streetBytes += got.length;
@@ -327,9 +328,13 @@ class MapPacks extends ChangeNotifier {
       await _put(folder, pack.copyWith(done: j.done, bytes: file.bytes, held: j.stopped && j.problem == null));
     } finally {
       if (j.failed > 0 && j.problem == null && !j.stopped) {
-        j.problem = _depot == null
-            ? 'Faltan ${j.failed} trozos: toca «Seguir» para volver a intentarlo.'
-            : 'Faltan ${j.failed} trozos: se vuelve a intentar sola.';
+        final alone = _depot != null;
+        j.problem = down.isEmpty
+            ? 'Faltan ${j.failed} trozos: ${alone ? 'se vuelve a intentar sola.' : 'toca «Seguir» para volver a intentarlo.'}'
+            : j.done == before || down.length == queues.length
+            ? 'Se ha cortado la conexión. Lo bajado está guardado${alone ? ' y sigue sola con wifi.' : ': sigue cuando tengas red.'}'
+            : 'El servidor de «${down.join(', ')}» no contesta ahora. Lo demás está guardado'
+                  '${alone ? ' y lo que falta se pide solo más tarde.' : '.'}';
       }
       _depot?.guest(null);
       if (j.done > before) _cuts = 0;
