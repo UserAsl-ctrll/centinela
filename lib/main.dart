@@ -243,7 +243,7 @@ Future<void> _walk(ModuleHost host) async {
   await show('mapa-bruselas', () => map(bru, 17.2), wait: 18);
   await show('mapa-frontera', () => map(const GeoPoint(50.7270, 4.3990), 14.2), wait: 30);
   await show('mapa-namur', () => map(nam, 17.5), wait: 25);
-  for (final (n, p) in const [('lu', GeoPoint(49.611, 6.131)), ('aquisgran', GeoPoint(50.776, 6.084)), ('madrid', GeoPoint(40.417, -3.703)), ('roma', GeoPoint(41.9, 12.5))]) {
+  for (final (n, p) in const [('ostende', GeoPoint(51.23, 2.915))]) {
     await show('mapa-$n', () => map(p, 16.5), wait: 18);
   }
 
@@ -253,9 +253,9 @@ Future<void> _walk(ModuleHost host) async {
     await w(5);
   }
 
-  unawaited(nw.push(MaterialPageRoute<void>(builder: (_) => map(bru, 17.2))));
+  unawaited(nw.push(MaterialPageRoute<void>(builder: (_) => map(const GeoPoint(50.8377, 4.3645), 17.2))));
   await w(15);
-  await tapAt(const Offset(206, 330));
+  await tapAt(WidgetsBinding.instance.renderViews.first.size.center(Offset.zero));
   await foto('ui-tocado');
   await tap('Cerrar');
   await tap('Sitios');
