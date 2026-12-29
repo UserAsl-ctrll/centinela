@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -20,8 +19,13 @@ import 'app/vhr/skyfi.dart';
 import 'app/vhr/vhr_service.dart';
 import 'app/library/downloads.dart';
 import 'app/library/library.dart';
-import 'app/library/own_videos.dart';
-import 'app/screens/ailment_screens.dart';
+import 'app/map/map_packs.dart';
+import 'app/map/map_screen.dart';
+import 'app/map/map_sheets.dart';
+import 'app/map/map_tiles.dart';
+import 'app/sat/photo_tiles.dart';
+import 'core/atlas.dart';
+import 'package:flutter/gestures.dart';
 import 'app/library/plant_photos.dart';
 import 'app/library/saber.dart';
 import 'app/screens/chat_screen.dart';
@@ -50,6 +54,7 @@ import 'app/screens/threats_screen.dart';
 import 'app/screens/today_screen.dart';
 import 'core/backup.dart';
 import 'core/brain.dart';
+import 'core/events.dart';
 import 'core/forecast.dart';
 import 'core/module_host.dart';
 import 'core/news.dart';
@@ -195,43 +200,112 @@ Future<void> _walk(ModuleHost host) async {
     }
   }
 
+  Offset? find(String what) {
+    Offset? at;
+    void f(Element e) {
+      final w = e.widget;
+      if ((w is Text && w.data == what) || (w is Tooltip && w.message == what)) {
+        final b = e.renderObject;
+        if (b is RenderBox && b.hasSize) at = b.localToGlobal(b.size.center(Offset.zero));
+      }
+      e.visitChildren(f);
+    }
+
+    WidgetsBinding.instance.rootElement!.visitChildren(f);
+    return at;
+  }
+
+  var pointer = 900;
+  Future<void> tapAt(Offset o) async {
+    pointer++;
+    GestureBinding.instance.handlePointerEvent(PointerDownEvent(pointer: pointer, position: o));
+    await Future<void>.delayed(const Duration(milliseconds: 60));
+    GestureBinding.instance.handlePointerEvent(PointerUpEvent(pointer: pointer, position: o));
+    await Future<void>.delayed(const Duration(milliseconds: 700));
+  }
+
+  Future<void> tap(String what) async {
+    final o = find(what);
+    _p('TOCO $what $o');
+    if (o != null) await tapAt(o);
+  }
+
+  const bru = GeoPoint(50.8385, 4.3630), nam = GeoPoint(50.4650, 4.8650);
+  final at0 = DateTime.now();
+  void mark(WaypointKind k, String n, double la, double lo, [String note = '']) =>
+      bus.publish(MarkWaypoint(source: 'ui', at: at0, kind: k, name: n, point: GeoPoint(la, lo), id: n, note: note));
+  mark(WaypointKind.home, 'Casa', 50.8392, 4.3622);
+  mark(WaypointKind.friend, 'Ana', 50.8377, 4.3645, 'Tercero B. Tiene llave.');
+  mark(WaypointKind.meeting, 'La plaza', 50.8399, 4.3642);
+  bus.publish(SaveZone(source: 'ui', at: at0, zone: MapZone(id: 'z1', kind: WaypointKind.danger, name: 'Zona a evitar', at: at0, ring: const [GeoPoint(50.8384, 4.3609), GeoPoint(50.8390, 4.3625), GeoPoint(50.8379, 4.3634), GeoPoint(50.8374, 4.3617)])));
+  final nw = n;
+  Widget map(GeoPoint p, double z) => MapScreen(board: b, bus: bus, start: (p, z));
+  await show('mapa-bruselas', () => map(bru, 17.2), wait: 25);
+  await show('mapa-cerca', () => map(bru, 19.2), wait: 20);
+  await show('mapa-lejos', () => map(bru, 10), wait: 15);
+  await show('mapa-frontera', () => map(const GeoPoint(50.7270, 4.3990), 14.2), wait: 30);
+  await show('mapa-namur', () => map(nam, 17.5), wait: 25);
+  for (final (n, p) in const [('lu', GeoPoint(49.611, 6.131)), ('aquisgran', GeoPoint(50.776, 6.084)), ('madrid', GeoPoint(40.417, -3.703)), ('roma', GeoPoint(41.9, 12.5))]) {
+    await show('mapa-$n', () => map(p, 16.5), wait: 18);
+  }
+
+  Future<void> foto(String n) async {
+    await w(3);
+    _p('FOTO $n');
+    await w(5);
+  }
+
+  unawaited(nw.push(MaterialPageRoute<void>(builder: (_) => map(bru, 17.2))));
+  await w(15);
+  await tapAt(const Offset(206, 330));
+  await foto('ui-tocado');
+  await tap('Cerrar');
+  await tap('Sitios');
+  await foto('ui-sitios');
+  await tap('Lo más cerca');
+  await w(4);
+  await foto('ui-cerca');
+  await tapAt(const Offset(200, 60));
+  await tap('Marcar');
+  await foto('ui-marcar');
+  await tap('Una zona');
+  for (final o in const [Offset(80, 220), Offset(300, 200), Offset(330, 420), Offset(120, 440)]) {
+    await tapAt(o);
+  }
+  await foto('ui-zona');
+  await tap('Siguiente');
+  await w(2);
+  await foto('ui-guardar');
+  await tapAt(const Offset(200, 60));
+  await tap('Cancelar');
+  await tap('Mapas en el móvil');
+  await w(2);
+  await tap('Descargar una zona');
+  await w(10);
+  await foto('ui-descargar');
+  await tap('Cancelar');
+  await tap('Qué se ve');
+  await foto('ui-capas');
+  nw.popUntil((r) => r.isFirst);
+
+  final book = await AerialAsset.load();
+  await StreetTiles.resolve(MapCache.shared);
+  final plan = MapPlan(book, GeoBox.around(nam, 2000), MapDetail.max, streets: StreetTiles.source);
   final t0 = DateTime.now();
-  final src = await ChatSources.load();
-  final full = await src.full;
-  _p('INDICE ${DateTime.now().difference(t0).inMilliseconds} ms, ${full.docs.length} trozos');
-  for (final q in ['¿Cómo curo una gripe con plantas?', 'me duele la cabeza', 'trampa para peces en el río', '¿cómo hago una casa de barro?', 'receta de tiramisú']) {
-    final t1 = DateTime.now();
-    final a = SkillAnswer.of(full, q);
-    _p('PREGUNTA $q ${DateTime.now().difference(t1).inMilliseconds} ms → ${a.lead?.title} | ${[for (final d in a.rest) d.title]}');
-  }
-  final lib = BookLibrary();
-  final g = await SaberAssets.guides();
-  final ail = await SaberAssets.ailments();
-  final rem = await RemedyAsset.load();
-  await show('supervivencia', () => Scaffold(body: SurvivalScreen(host: host, library: lib, onSearch: ({section}) {})), scroll: const [700, 1400]);
-  await show('dolencias', () => AilmentsScreen(ailments: ail, remedies: rem, guides: g), scroll: const [900]);
-  await show('gripe', () => AilmentScreen(ailment: ail['gripe']!, remedies: rem, guides: g), scroll: const [700, 1500, 9000]);
-  await show('charla-gripe', () => ChatScreen(board: b, bus: bus, library: lib, initial: '¿Cómo curo una gripe con plantas?'), scroll: const [700]);
-  await show('charla-trampa', () => ChatScreen(board: b, bus: bus, library: lib, initial: 'trampa para peces en el río'));
-  final vids = await SaberAssets.videos();
-  await show('videos', () => VideosScreen(videos: vids, topics: g.topics), scroll: const [1200]);
-  File? kept;
-  for (final id in ['corteza-roble', 'inuit-iglu', 'barro-ladrillos']) {
-    final v = vids.firstWhere((v) => v.id == id);
-    final t2 = DateTime.now();
-    final it = OfflineItem(name: '$id.${v.url.path.split('.').last}', url: v.url, sha256: v.sha256, bytes: v.bytes);
-    await OfflineShelf.shared.load();
-    await OfflineShelf.shared.fetch(it).timeout(const Duration(minutes: 5), onTimeout: () {});
-    final f = OfflineShelf.shared.file(it.name);
-    kept ??= f;
-    _p('VIDEO $id ${f?.lengthSync()} de ${v.bytes} en ${DateTime.now().difference(t2).inSeconds}s error=${OfflineShelf.shared.progress(it.name)?.error}');
-    if (f != null) await show('video-$id', () => VideoScreen(video: v, file: f), wait: 20);
-  }
-  if (kept != null) {
-    final own = await OwnVideos.shared.add(kept.path, title: 'Mi vídeo de prueba', topic: g.topics.first.id);
-    _p('PROPIO ${own.name} ${own.bytes} lista=${OwnVideos.shared.all.length}');
-    await show('propios', () => VideosScreen(videos: vids, topics: g.topics), scroll: const [99999]);
-  }
-  await show('hoy', () => Scaffold(body: TodayScreen(host: host)));
+  final dl = MapPacks.shared.download(plan, name: 'Namur');
+  await w(6);
+  unawaited(nw.push(MaterialPageRoute<void>(builder: (_) => map(nam, 15.5))));
+  await foto('ui-bajando');
+  nw.popUntil((r) => r.isFirst);
+  await dl.timeout(const Duration(minutes: 8), onTimeout: () => MapPacks.shared.job?.stop());
+  final pk = MapPacks.shared.packs.first;
+  _p('PAQUETE ${pk.done}/${pk.total} ${pk.bytes} estimado=${plan.bytes} en ${DateTime.now().difference(t0).inSeconds}s problema=${MapPacks.shared.last?.problem} fallos=${MapPacks.shared.last?.failed}');
+  // Sin red de verdad: ni caché ni servidor, solo lo descargado.
+  await MapCache.shared.clear();
+  MapCache.shared.fetch = (_) async => throw const TileError('sin red');
+  await show('mapa-sin-red', () => map(nam, 18), wait: 15);
+  final near = await nearestPlaces(StreetTiles(), nam);
+  _p('CERCA ${near.length} ${[for (final p in near.take(8)) '${p.what}:${p.name}']}');
+  await show('supervivencia', () => Scaffold(body: SurvivalScreen(host: host, library: BookLibrary(), onSearch: ({section}) {})), scroll: const [300]);
   _p('FIN');
 }
