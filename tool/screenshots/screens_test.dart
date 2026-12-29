@@ -6,6 +6,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:centinela/app/advice_done.dart';
+import 'package:centinela/app/eyes/eyes.dart';
 import 'package:centinela/app/first_run.dart';
 import 'package:centinela/app/home_page.dart';
 import 'package:centinela/app/home_slots.dart';
@@ -13,16 +14,20 @@ import 'package:centinela/app/keys/user_keys.dart';
 import 'package:centinela/app/library/downloads.dart';
 import 'package:centinela/app/library/library.dart';
 import 'package:centinela/app/library/plant_photos.dart';
+import 'package:centinela/app/map/map_packs.dart';
+import 'package:centinela/app/offline_kit.dart';
 import 'package:centinela/app/sat/photo_tiles.dart';
 import 'package:centinela/app/sat/sat_photo.dart';
 import 'package:centinela/app/sat/sat_service.dart';
 import 'package:centinela/app/screens/ailment_screens.dart';
 import 'package:centinela/app/screens/chat_screen.dart';
+import 'package:centinela/app/screens/downloads_screen.dart';
 import 'package:centinela/app/screens/garden_screen.dart';
 import 'package:centinela/app/screens/imint_reports.dart';
 import 'package:centinela/app/screens/imint_zones.dart';
 import 'package:centinela/app/screens/intel_hub.dart';
 import 'package:centinela/app/screens/manual_screen.dart';
+import 'package:centinela/app/screens/photo_screen.dart';
 import 'package:centinela/app/screens/plant_screen.dart';
 import 'package:centinela/app/screens/remedy_card.dart';
 import 'package:centinela/app/screens/saber_screen.dart';
@@ -34,8 +39,11 @@ import 'package:centinela/app/screens/video_screens.dart';
 import 'package:centinela/app/screens/watch_imint.dart';
 import 'package:centinela/app/ui/appearance.dart';
 import 'package:centinela/app/ui/tokens.dart';
+import 'package:centinela/core/ai.dart';
+import 'package:centinela/core/atlas.dart';
 import 'package:centinela/core/blackboard.dart';
 import 'package:centinela/core/brain.dart';
+import 'package:centinela/core/depot.dart';
 import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/geo.dart';
@@ -48,7 +56,9 @@ import 'package:centinela/core/saber/ailments.dart';
 import 'package:centinela/core/saber/docs.dart';
 import 'package:centinela/core/saber/garden.dart';
 import 'package:centinela/core/saber/guides.dart';
+import 'package:centinela/core/saber/label.dart';
 import 'package:centinela/core/saber/manuals.dart';
+import 'package:centinela/core/saber/plant_eye.dart';
 import 'package:centinela/core/saber/videos.dart';
 import 'package:centinela/core/safety.dart';
 import 'package:centinela/core/situation.dart';
@@ -68,6 +78,21 @@ import '../../test/support/imint_demo.dart';
 import '../../test/support/situation_demo.dart';
 import '../../test/support/vhr_demo.dart';
 import 'intel_fixture.dart';
+
+class _Eyes extends Eyes {
+  const _Eyes({this.sight = const PlantSight(PlantVerdict.none, []), this.text = ''});
+  final PlantSight sight;
+  final String text;
+
+  @override
+  Future<File?> lost() async => null;
+  @override
+  Future<PlantSight> plant(List<File> photos, {PlantBook? book, Safety? safety}) async => sight;
+  @override
+  Future<LabelRead> label(File photo) async => LabelReader.read(text);
+  @override
+  Future<Uint8List> small(File photo) async => Uint8List(4);
+}
 
 class _Demo implements SurvivalModule {
   _Demo(this.id, this.name, this.description, [this.unavailable]);
@@ -1009,6 +1034,128 @@ void main() {
     final r = remedies['jengibre_mareo']!;
     await page(t, '21g_ficha_remedio', Scaffold(body: ListView(padding: const EdgeInsets.all(16), children: [RemedyCard(remedy: r, open: true)])), height: 2000);
   });
+  // Fase 4: descargas, fotos y preguntas sobre aquí y ahora.
+  Future<(EventBus, Blackboard)> bus(WidgetTester t, List<AppEvent> events) async {
+    final b = EventBus();
+    final board = Blackboard(b);
+    events.forEach(b.publish);
+    await t.pump();
+    return (b, board);
+  }
+
+  testWidgets('descargas', (t) async {
+    final when = DateTime(2026, 12, 29, 20);
+    final (b, board) = await bus(t, [
+      BrainState(source: 'brain', at: when, phase: BrainPhase.downloading, line: 'Descargando. Faltan 1,4 GB.', progress: 46, downloadBytes: 2752774144),
+      LocationFix(source: 'gps', at: when, point: const GeoPoint(50.4669, 4.8675), accuracyM: 8),
+    ]);
+    final depot = Depot()
+      ..adopt(
+        DepotJob(id: 'modelo:gemma', kind: 'modelo', title: 'La inteligencia', path: 'x', bytes: 2588147712)..received = 1190000000,
+      )
+      ..adopt(DepotJob(id: 'saber:a', kind: 'saber', title: 'Vídeo: Poner un torniquete', path: 'y', bytes: 4 << 20)..received = 1 << 20)
+      ..adopt(DepotJob(id: 'libro:w', kind: 'libro', title: 'Medicina (Wikipedia)', path: 'z', bytes: 163 << 20));
+    depot.job('modelo:gemma')!
+      ..state = JobState.running
+      ..speed = 6200000;
+    depot.job('libro:w')!
+      ..state = JobState.waiting
+      ..wait = WaitFor.wifi
+      ..note = 'Espera al wifi para no gastar tus datos.';
+    final kit = OfflineKit(
+      board: board,
+      bus: b,
+      library: BookLibrary(directory: () async => throw const FileSystemException('sin carpeta')),
+      shelf: shelf,
+      packs: MapPacks(dir: () async => null),
+      catalog: Future.value(CatalogBook.parse(File('assets/saber/biblioteca.json').readAsStringSync())),
+      videos: Future.value(videos),
+      aerial: Future.value(AerialBook.parse(File('assets/mapa/fuentes.json').readAsStringSync())),
+      now: () => when,
+    );
+    await page(t, '22a_descargas', DownloadsScreen(board: board, bus: b, kit: kit, depot: depot, now: () => when), height: 1500);
+    kit.dispose();
+  });
+
+  Future<void> photo(WidgetTester t, String name, PhotoAsk ask, Eyes eyes, {List<AppEvent> events = const [], double height = 1500}) async {
+    final (b, board) = await bus(t, events);
+    b.on<AiLookRequest>().listen(
+      (e) => b.publish(
+        AiLookAnswer(
+          source: 'ai',
+          at: now,
+          id: e.id,
+          text:
+              'VEO: Un cable eléctrico caído sobre la acera mojada, junto a una farola.\nPELIGROS: cable eléctrico caído; agua alrededor\n'
+              'NO SE SABE: si el cable tiene corriente.',
+        ),
+      ),
+    );
+    await page(
+      t,
+      name,
+      PhotoScreen(
+        ask: ask,
+        board: board,
+        bus: b,
+        eyes: eyes,
+        photo: File('no-hay.jpg'),
+        sources: Future.value(ChatSources(index: index, guides: guides, safety: safety, remedies: remedies, plants: plants)),
+        now: () => DateTime(2026, 12, 29),
+      ),
+      height: height,
+    );
+  }
+
+  testWidgets('foto de una planta', (t) async {
+    final labels = PlantLabels.parse(File('assets/saber/iris/especies.json').readAsStringSync());
+    final sight = PlantEye.read(
+      [
+        [for (final s in labels.species) switch (s) { 'Convallaria majalis' => .63, 'Allium ursinum' => .33, _ => 0.0 }],
+      ],
+      labels,
+      book: plants,
+      safety: safety,
+    );
+    await photo(t, '22b_foto_planta', PhotoAsk.plant, _Eyes(sight: sight), height: 2700);
+  });
+  testWidgets('foto de una etiqueta', (t) async {
+    await photo(
+      t,
+      '22c_foto_etiqueta',
+      PhotoAsk.label,
+      const _Eyes(text: 'Volkoren koekjes\nIngrediënten: tarwebloem, boter (melk), suiker, hazelnoten, ei\nTENMINSTE HOUDBAAR TOT:\n12/08/2026'),
+    );
+  });
+  testWidgets('foto de lo que hay', (t) async {
+    await photo(
+      t,
+      '22d_foto_mirar',
+      PhotoAsk.look,
+      const _Eyes(),
+      events: [AiState(source: 'ai', at: now, supported: true, active: const {AiTask.vision: AiCatalog.visionModel})],
+      height: 1400,
+    );
+  });
+  testWidgets('preguntar qué pasa hoy', (t) async {
+    final b = EventBus();
+    final board = Blackboard(b);
+    b.publish(LocationFix(source: 'gps', at: DateTime(2026, 12, 29, 14), point: const GeoPoint(50.4669, 4.8675), accuracyM: 8));
+    await t.pump();
+    await page(
+      t,
+      '22e_charla_luz',
+      ChatScreen(
+        board: board,
+        bus: b,
+        initial: '¿A qué hora anochece?',
+        now: () => DateTime(2026, 12, 29, 14, 5),
+        sources: Future.value(ChatSources(index: index, guides: guides, safety: safety)),
+      ),
+      height: 800,
+    );
+  });
+
   testWidgets('fase 2: no está escrito', (t) => page(t, '20l_charla_nada', chat('receta de tiramisú'), height: 900));
 
   testWidgets('saber: ficha del cólquico, lista negra y confusión', (t) async {
