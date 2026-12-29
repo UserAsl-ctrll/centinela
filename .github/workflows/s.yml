@@ -10,7 +10,7 @@ jobs:
       - uses: subosito/flutter-action@v2
         with: {channel: stable, cache: true}
       - run: |
-          mkdir -p /tmp/o/pk; flutter pub get
+          set +e; export GIT_TERMINAL_PROMPT=0; mkdir -p /tmp/o/pk; flutter pub get
           for p in $(ls ~/.pub-cache/hosted/pub.dev | grep -E "^(flutter_edge_ai|background_downloader|large_file)"); do mkdir -p /tmp/o/pk/$p; (cd ~/.pub-cache/hosted/pub.dev/$p; cp -r lib README.md CHANGELOG.md pubspec.yaml /tmp/o/pk/$p/ 2>/dev/null; [ -d android/src ] && cp -r android/src android/build.gradle* /tmp/o/pk/$p/); done
           find /tmp/o -size +2M -delete
           ls ~/.pub-cache/hosted/pub.dev > /tmp/o/paquetes.txt
