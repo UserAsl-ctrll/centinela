@@ -240,9 +240,7 @@ Future<void> _walk(ModuleHost host) async {
   bus.publish(SaveZone(source: 'ui', at: at0, zone: MapZone(id: 'z1', kind: WaypointKind.danger, name: 'Zona a evitar', at: at0, ring: const [GeoPoint(50.8384, 4.3609), GeoPoint(50.8390, 4.3625), GeoPoint(50.8379, 4.3634), GeoPoint(50.8374, 4.3617)])));
   final nw = n;
   Widget map(GeoPoint p, double z) => MapScreen(board: b, bus: bus, start: (p, z));
-  await show('mapa-bruselas', () => map(bru, 17.2), wait: 25);
-  await show('mapa-cerca', () => map(bru, 19.2), wait: 20);
-  await show('mapa-lejos', () => map(bru, 10), wait: 15);
+  await show('mapa-bruselas', () => map(bru, 17.2), wait: 18);
   await show('mapa-frontera', () => map(const GeoPoint(50.7270, 4.3990), 14.2), wait: 30);
   await show('mapa-namur', () => map(nam, 17.5), wait: 25);
   for (final (n, p) in const [('lu', GeoPoint(49.611, 6.131)), ('aquisgran', GeoPoint(50.776, 6.084)), ('madrid', GeoPoint(40.417, -3.703)), ('roma', GeoPoint(41.9, 12.5))]) {

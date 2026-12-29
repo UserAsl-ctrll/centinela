@@ -28,7 +28,7 @@ sleep 100
 { echo "== proceso"; adb shell pidof $P; echo "== servicio"; adb shell dumpsys activity services $P | head -60; echo "== alarma"; adb shell dumpsys alarm | grep -A4 -i VIGIL_CHECK | head -20; } > out/reinicio.txt 2>&1
 adb exec-out screencap -p > out/tras-reinicio.png
 adb shell dumpsys notification --noredact > out/notif2.txt 2>&1
-G="I/flutter|E/flutter|AndroidRuntime|F/libc|F/DEBUG|centinela"
+G="Watchdog|WATCHDOG|lowmemorykiller|LowMemory|lmkd|died|I/flutter|E/flutter|AndroidRuntime|F/libc|F/DEBUG|centinela"
 grep -E "$G" out/log.txt | cut -c1-1800 > out/short.txt
 grep -E "$G" out/log2.txt | cut -c1-1200 > out/short2.txt; rm -f out/log2.txt
 exit 0
