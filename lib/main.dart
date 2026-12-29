@@ -200,7 +200,7 @@ Future<void> _walk(ModuleHost host) async {
     }
   }
 
-  Offset? find(String what) {
+  Offset? spot(String what) {
     Offset? at;
     void f(Element e) {
       final w = e.widget;
@@ -225,7 +225,7 @@ Future<void> _walk(ModuleHost host) async {
   }
 
   Future<void> tap(String what) async {
-    final o = find(what);
+    final o = spot(what);
     _p('TOCO $what $o');
     if (o != null) await tapAt(o);
   }
