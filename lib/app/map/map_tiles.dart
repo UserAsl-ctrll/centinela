@@ -195,8 +195,7 @@ class StreetTiles extends ChangeNotifier {
     final hit = await cache.read(key, ttl: source.cacheFor);
     if (hit != null) return hit;
     try {
-      final got = await cache.fetch(source.url(z, x, y));
-      final b = got.length > 1 && got[0] == 0x1F ? got : Uint8List.fromList(gzip.encode(got));
+      final b = await zipTile(await cache.fetch(source.url(z, x, y)));
       unawaited(cache.write(key, b));
       return b;
     } on Object {

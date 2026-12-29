@@ -151,8 +151,11 @@ class StreetTile {
   static String? _text(Map<String, Object?> p) => (p['name:es'] ?? p['name']) as String?;
 
   void _name(Map<String, Object?> p, List<Int32List> lines) {
-    final text = _text(p);
+    var text = _text(p);
     if (text == null || text.isEmpty) return;
+    // En Bruselas van en dos idiomas y no caben: el primero.
+    final two = text.indexOf(' - ');
+    if (two > 3 && text.length > 26) text = text.substring(0, two);
     // El tramo más largo; el nombre, en su mitad y con su inclinación.
     Int32List? best;
     var most = 0.0;

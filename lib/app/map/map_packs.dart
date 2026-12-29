@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -9,6 +10,15 @@ import 'package:path_provider/path_provider.dart';
 
 import '../../core/atlas.dart';
 import '../sat/photo_tiles.dart';
+
+/// Una tesela de calles, comprimida. Las de ciudad pesan casi 1 MB: fuera del
+/// hilo de la pantalla.
+Future<Uint8List> zipTile(Uint8List b) async {
+  if (b.length > 1 && b[0] == 0x1F && b[1] == 0x8B) return b;
+  return b.length < 60000 ? _zip(b) : Isolate.run(() => _zip(b));
+}
+
+Uint8List _zip(Uint8List b) => Uint8List.fromList(gzip.encode(b));
 
 /// Una zona guardada en el móvil para verla sin conexión.
 class MapPack {
@@ -279,7 +289,7 @@ class MapPacks extends ChangeNotifier {
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
         final b = await fetch(t.src.url(t.z, t.x, t.y));
-        if (street) return b.length > 1 && b[0] == 0x1F && b[1] == 0x8B ? b : Uint8List.fromList(gzip.encode(b));
+        if (street) return zipTile(b);
         if (TileCache.looksLikeImage(b)) return b;
       } on TileError catch (e) {
         if (e.status == 404) return Uint8List(0); // ahí no hay foto: apuntado, y no se vuelve a pedir

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -148,12 +149,25 @@ class _MapScreenState extends State<MapScreen> {
   void _onBoard() {
     if (!mounted) return;
     final f = _fix;
-    if (f != null && (!_placed || _follow)) {
+    if (f != null && (!_placed || (_follow && !identical(f, _seen.firstOrNull)))) {
       _camera.moveTo(f.point, zoom: _placed ? null : 16.5);
       _placed = true;
     }
+    // Por la pizarra pasan noticias, batería, tiempo…: aquí solo importa esto.
+    final b = widget.board;
+    final now = <Object?>[
+      f,
+      b.latest<WaypointsChanged>(),
+      b.latest<ZonesChanged>(),
+      b.latest<TrackChanged>(),
+      b.latest<HeadingChanged>()?.deg.round(),
+    ];
+    if (listEquals(now, _seen)) return;
+    _seen = now;
     setState(() {});
   }
+
+  List<Object?> _seen = const [];
 
   Timer? _remember;
   void _moved() {
