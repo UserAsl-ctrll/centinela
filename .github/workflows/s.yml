@@ -6,16 +6,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with: {channel: stable, cache: true}
       - run: |
-          set +e; export GIT_TERMINAL_PROMPT=0; mkdir -p /tmp/o/pk; flutter pub get
-          for p in $(ls ~/.pub-cache/hosted/pub.dev | grep -E "^(flutter_edge_ai|background_downloader|large_file)"); do mkdir -p /tmp/o/pk/$p; (cd ~/.pub-cache/hosted/pub.dev/$p; cp -r lib README.md CHANGELOG.md pubspec.yaml /tmp/o/pk/$p/ 2>/dev/null; [ -d android/src ] && cp -r android/src android/build.gradle* /tmp/o/pk/$p/); done
-          find /tmp/o -size +2M -delete
-          ls ~/.pub-cache/hosted/pub.dev > /tmp/o/paquetes.txt
-          git clone -q --depth 1 https://github.com/brunopaiva15/iris /tmp/iris || true
-          (cd /tmp/iris && find . -type f -not -path './.git/*' -printf '%s %p\n' | sort -k2 | head -400) > /tmp/o/iris.txt; mkdir -p /tmp/o/iris; cp /tmp/iris/README* /tmp/iris/LICENSE* /tmp/o/iris/ || true
-          for v in tflite_flutter image_picker google_mlkit_text_recognition onnxruntime_v2 flutter_onnxruntime camera google_mlkit_image_labeling flutter_litert; do echo "== $v"; curl -s https://pub.dev/api/packages/$v | python3 -c "import json,sys;d=json.load(sys.stdin);l=d['latest'];print(l['version'],l['published'],l['pubspec'].get('environment'),list((l['pubspec'].get('dependencies')or{}).items()))"; done > /tmp/o/pub.txt 2>&1
-          cd /tmp/o; git init -q -b ia-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          set +e; mkdir -p /tmp/o; cd /tmp/o
+          git clone -q --depth 1 https://github.com/brunopaiva15/iris /tmp/iris; cp /tmp/iris/model-card/README.md card.md; cp /tmp/iris/examples/identify.py /tmp/iris/examples/README.md /tmp/iris/docs/data-provenance.md /tmp/iris/MODEL-LICENSE.md .
+          curl -s https://huggingface.co/api/models/brunopaiva15/iris | python3 -m json.tool | head -80 > hf.json
+          pip install -q huggingface_hub; python3 -c "
+          from huggingface_hub import snapshot_download; snapshot_download('brunopaiva15/iris', local_dir='iris')"
+          rm -rf iris/.cache; find iris -type f -size +25M -delete; ls -laR iris > iris-ls.txt; sha256sum iris/* > sums.txt
+          for u in litert-community/gemma-4-E2B-it-litert-lm/resolve/b3ca0d2f076785a8f4b2219ddbd2bdb99954eae1/gemma-4-E2B-it.litertlm litert-community/embeddinggemma-2-text-270m-litert-lm/resolve/9be6e8b90982095dc05c2bd162e4b954ee4dbac7/embeddinggemma-2-text-270m.litertlm; do echo "== $u"; curl -sIL https://huggingface.co/$u; curl -sL -r 1000000-1000100 -o /dev/null -D - https://huggingface.co/$u | grep -iE "^HTTP|content-range|etag"; done > cab.txt 2>&1
+          pip install -q hf_transfer; time curl -sL -o /tmp/g.bin https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/b3ca0d2f076785a8f4b2219ddbd2bdb99954eae1/gemma-4-E2B-it.litertlm; ls -la /tmp/g.bin >> cab.txt; sha256sum /tmp/g.bin >> cab.txt
+          git init -q -b ia-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ia-datos
