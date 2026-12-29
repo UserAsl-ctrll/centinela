@@ -4,7 +4,6 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import '../../core/events.dart';
-import '../../core/geo.dart';
 import '../../core/imagery.dart';
 
 /// Un sitio de OpenStreetMap que puede hacer falta: agua, comida, salud…

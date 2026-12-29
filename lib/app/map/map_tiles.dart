@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:isolate';
@@ -56,7 +55,7 @@ class TileImages extends ChangeNotifier {
   int _bytes = 0;
   final _loading = <(String, int)>{};
   final _failedAt = <(String, int), DateTime>{};
-  final _wanted = LinkedHashMap<(String, int), TileJob>();
+  final _wanted = <(String, int), TileJob>{};
   bool _disposed = false;
 
   /// Fuentes que ahora no contestan (para decirlo en el mapa).

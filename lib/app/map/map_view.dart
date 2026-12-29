@@ -1,11 +1,9 @@
 import 'dart:math';
 
-import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/atlas.dart';
 import '../../core/events.dart';
-import '../../core/geo.dart';
 import '../../core/imagery.dart';
 import '../screens/guide_screen.dart' show WaypointLook;
 import '../ui/tokens.dart';
@@ -14,7 +12,7 @@ import 'street_tile.dart';
 
 /// Cámara: centro en Web Mercator (0–1) y zoom (256·2^zoom píxeles por mundo).
 class MapCamera extends ChangeNotifier {
-  MapCamera({GeoPoint center = const GeoPoint(50.6, 4.6), double zoom = 7.5}) : _zoom = zoom {
+  MapCamera({GeoPoint center = const GeoPoint(50.6, 4.6)}) {
     final (x, y) = WebMercator.norm(center.lat, center.lon);
     _x = x;
     _y = y;
@@ -24,7 +22,7 @@ class MapCamera extends ChangeNotifier {
   static const maxZoom = 20.5;
 
   late double _x, _y;
-  double _zoom;
+  double _zoom = 7.5;
   Size size = Size.zero;
 
   double get x => _x;

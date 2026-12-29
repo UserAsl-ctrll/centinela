@@ -8,7 +8,6 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/atlas.dart';
-import '../../core/imagery.dart';
 import '../sat/photo_tiles.dart';
 
 /// Una zona guardada en el móvil para verla sin conexión.

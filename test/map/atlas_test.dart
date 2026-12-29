@@ -4,7 +4,6 @@ import 'dart:typed_data';
 import 'package:centinela/app/map/street_tile.dart';
 import 'package:centinela/core/atlas.dart';
 import 'package:centinela/core/events.dart';
-import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/geo_files.dart';
 import 'package:centinela/core/imagery.dart';
 import 'package:centinela/modules/navigation/track.dart';
