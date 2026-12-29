@@ -217,6 +217,10 @@ void main() {
       }
     });
 
+    test('si repite las instrucciones, no se enseña', () {
+      expect(LookPrompt.read('Aquí está el análisis.\n* VEO: (qué es lo principal, 1-2 frases)\n* PELIGROS: cosas que se ven').empty, isTrue);
+    });
+
     test('no llama peligro a cualquier cosa', () {
       final r = LookPrompt.read('VEO: Ramas en el suelo.\nPELIGROS: Ramas secas; No se distingue ningún peligro inmediato; vidrios rotos');
       expect(r.dangers, ['Vidrios rotos.']);

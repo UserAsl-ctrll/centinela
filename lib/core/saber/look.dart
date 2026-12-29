@@ -124,6 +124,9 @@ abstract final class LookPrompt {
     return _claims.any((c) => c.hasMatch(f)) && !_denies.hasMatch(f);
   }
 
+  /// Repite las instrucciones en vez de contestar.
+  static final _echo = RegExp(r'^\W*(que (es|hay|cosas|no se)|identificar|describir|enumerar|listar|\(|cosas que)');
+
   static PhotoLook read(String raw) {
     final text = raw.replaceAll('**', '').replaceAll(RegExp(r'<think>[\s\S]*?</think>'), '').trim();
     final parts = <String, String>{};
@@ -136,6 +139,7 @@ abstract final class LookPrompt {
       if (said.isNotEmpty) parts[key.startsWith('PELIGRO') ? 'PELIGROS' : key] = said;
     }
     if (marks.isEmpty) parts['VEO'] = text; // sin formato: al menos lo que cuenta
+    if (_echo.hasMatch(fold(parts['VEO'] ?? ''))) return const PhotoLook(seen: '');
     var dropped = 0;
     String keep(String? s) {
       final out = <String>[];
