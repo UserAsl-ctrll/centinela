@@ -1,0 +1,13 @@
+name: sonda-mapas
+on: {push: {branches: [sonda-mapas]}}
+permissions: {contents: write}
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p /tmp/o; timeout 700 python3 tool/sonda/r.py /tmp/o || true
+          cd /tmp/o; git init -q -b mapas-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" mapas-datos
