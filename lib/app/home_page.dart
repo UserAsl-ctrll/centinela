@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/alert_prefs.dart';
 import '../core/brain.dart';
+import '../core/depot.dart';
 import '../core/events.dart';
 import '../core/family_plan.dart';
 import '../core/module_host.dart';
@@ -82,8 +85,7 @@ enum HomeTab {
 class _HomePageState extends State<HomePage> {
   late HomeTab _tab = widget.initialTab;
 
-  /// Vive aquí y no en su pantalla: una descarga sigue aunque se cambie de pestaña.
-  late final BookLibrary _books = widget.books ?? BookLibrary();
+  late final BookLibrary _books = widget.books ?? BookLibrary.shared;
   late final AppLifecycleListener _life;
   FirstRunState _first = FirstRunState.done;
 
@@ -97,7 +99,12 @@ class _HomePageState extends State<HomePage> {
   @override
   void initState() {
     super.initState();
-    _life = AppLifecycleListener(onResume: _openTapped);
+    _life = AppLifecycleListener(
+      onResume: () {
+        Depot.shared.kick();
+        unawaited(_openTapped());
+      },
+    );
     // Tras el primer frame, para que los diálogos de permisos puedan mostrarse.
     WidgetsBinding.instance.addPostFrameCallback((_) => _begin());
   }
@@ -181,7 +188,6 @@ class _HomePageState extends State<HomePage> {
   @override
   void dispose() {
     _life.dispose();
-    if (widget.books == null) _books.dispose();
     widget.host.dispose();
     super.dispose();
   }

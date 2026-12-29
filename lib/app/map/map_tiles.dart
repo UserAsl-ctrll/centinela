@@ -37,6 +37,15 @@ abstract final class MapCache {
   }
 }
 
+/// El plan de una zona ya empezada, con las fuentes de hoy.
+Future<MapPlan> planOf(MapPack p) async {
+  if (StreetTiles.source.template.isEmpty) await StreetTiles.resolve(MapCache.shared);
+  final s = StreetTiles.source;
+  // Sin las calles faltaría parte y se daría por entera: se espera a la red.
+  if (s.template.isEmpty) throw const TileError('sin red');
+  return MapPlan(await AerialAsset.load(), p.box, p.detail, streets: s);
+}
+
 int tileKey(int z, int x, int y) => (z << 42) | (x << 21) | y;
 
 /// Fotos del mapa ya decodificadas. Se buscan en las zonas descargadas, luego

@@ -89,9 +89,11 @@ class SkillAnswer {
 
   /// Lo que escribió la IA, ya comprobado contra lo que leyó. Null si no
   /// queda nada que enseñar.
-  Grounded? verify(String text) {
+  Grounded? verify(String text) => verifyWith(text, [for (final d in evidence) '${d.title}. ${d.text}']);
+
+  static Grounded? verifyWith(String text, List<String> docs) {
     if (text.trim().isEmpty || Grounding.saysNothing(text)) return null;
-    final g = Grounding.check(text, [for (final d in evidence) '${d.title}. ${d.text}']);
+    final g = Grounding.check(text, docs);
     // Si hubo que tirar la mitad, no es de fiar: mejor el texto original.
     if (g.empty || g.dropped.length > g.lines.length) return null;
     return g;

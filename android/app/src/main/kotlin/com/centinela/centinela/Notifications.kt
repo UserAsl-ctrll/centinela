@@ -18,11 +18,14 @@ object Notifications {
     /** Los avisos van con su etiqueta (el id del hecho): la misma sustituye a la anterior. */
     private const val ALERT_ID = 3
 
+    private const val DOWNLOAD_ID = 4
+
     private const val CH_STATUS = "status"
     private const val CH_ACT = "act"
     private const val CH_IMPORTANT = "important"
     private const val CH_QUIET = "quiet"
     private const val CH_MESSAGES = "messages"
+    private const val CH_DOWNLOAD = "download"
 
     /** Canales de versiones anteriores: el sonido de un canal no se puede cambiar una vez creado. */
     private val OLD_CHANNELS = listOf("alerts", "urgent")
@@ -61,6 +64,7 @@ object Notifications {
                 description = "Sin confirmar, actualizaciones, y lo que ya se acabó."
             },
         )
+        nm.createNotificationChannel(NotificationChannel(CH_DOWNLOAD, "Descargas", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_MESSAGES, "Mensajes del grupo", NotificationManager.IMPORTANCE_DEFAULT))
     }
 
@@ -129,6 +133,20 @@ object Notifications {
             .build()
         ctx.getSystemService(NotificationManager::class.java).notify(ASK_ID, n)
     }
+
+    /** Cómo va lo que se está descargando. Sin sonido. */
+    fun download(ctx: Context, line: String, percent: Int?) {
+        val n = builder(ctx, CH_DOWNLOAD)
+            .setContentTitle(if (percent == null) "Descargando" else "Descargando · $percent %")
+            .setContentText(line)
+            .setProgress(100, percent ?: 0, percent == null)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .build()
+        ctx.getSystemService(NotificationManager::class.java).notify(DOWNLOAD_ID, n)
+    }
+
+    fun clearDownload(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).cancel(DOWNLOAD_ID)
 
     fun clearAskToOpen(ctx: Context) = ctx.getSystemService(NotificationManager::class.java).cancel(ASK_ID)
 }

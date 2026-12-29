@@ -94,6 +94,8 @@ void main() {
       ),
     );
     await tester.scrollUntilVisible(find.text('Biblioteca (1 libro)'), 200, scrollable: find.byType(Scrollable).first);
+    await tester.ensureVisible(find.text('Biblioteca (1 libro)'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Biblioteca (1 libro)'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));

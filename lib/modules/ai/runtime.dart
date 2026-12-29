@@ -59,6 +59,23 @@ abstract interface class ShapedRuntime {
   });
 }
 
+/// Un motor cuyas descargas siguen solas: se cortan, esperan y continúan.
+abstract interface class PatientRuntime {
+  /// Hay una descarga de [modelId] sin terminar.
+  bool pending(String modelId);
+
+  /// Por qué espera ahora, para una persona. Null si está bajando.
+  String? waiting(String modelId);
+
+  /// Sigue ya; con [anyNetwork], también con datos móviles.
+  void hurry(String modelId, {bool anyNetwork = false});
+}
+
+/// La persona quitó la descarga: no es un fallo.
+class AiDropped implements Exception {
+  const AiDropped();
+}
+
 class AiUnsupported implements Exception {
   const AiUnsupported(this.reason);
   final String reason;

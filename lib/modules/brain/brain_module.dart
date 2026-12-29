@@ -199,6 +199,11 @@ class BrainModule implements SurvivalModule {
     _requested = false;
     unawaited(_save());
     await _look();
+    // Si ya estaba bajando y esperando, que siga ya.
+    for (final m in (_on ? _ai?.models : null)?.entries ?? const <MapEntry<String, AiModelState>>[]) {
+      if (m.value.status != AiModelStatus.downloading) continue;
+      _ctx.bus.publish(AiInstallRequest(source: id, at: _ctx.now(), modelId: m.key, anyNetwork: _mobile));
+    }
     _refresh();
   }
 
@@ -278,6 +283,12 @@ class BrainModule implements SurvivalModule {
     if (downloading) {
       _requested = true;
       _retryAt = null;
+      // La cola de descargas espera por algo (wifi, sitio, conexión): se dice.
+      final waits = [
+        for (final m in missing)
+          if (ai.of(m.id).status == AiModelStatus.downloading) ?ai.of(m.id).note,
+      ].firstOrNull;
+      if (waits != null) return _say(BrainPhase.paused, '$waits Faltan ${gb(left)}.', progress: pct, bytes: total);
       return _say(BrainPhase.downloading, 'Descargando. Faltan ${gb(left)}.', progress: pct, bytes: total);
     }
     final now = _ctx.now();
@@ -298,7 +309,7 @@ class BrainModule implements SurvivalModule {
     _requested = true;
     _requestedId = want.id;
     _say(BrainPhase.downloading, 'Descargando. Faltan ${gb(left)}.', progress: pct, bytes: total);
-    _ctx.bus.publish(AiInstallRequest(source: id, at: now, modelId: want.id));
+    _ctx.bus.publish(AiInstallRequest(source: id, at: now, modelId: want.id, anyNetwork: _mobile));
   }
 
   /// El fallo, para una persona.

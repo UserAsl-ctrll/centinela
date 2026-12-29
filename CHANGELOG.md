@@ -3,7 +3,7 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
-## v0.68.0: el mapa de tu zona, sin internet
+## v0.68.0: el mapa de tu zona, sin internet (29-12-2026)
 
 - **Foto aérea oficial descargada en el móvil.** Bélgica entera (Flandes y Bruselas a 15 cm por píxel, Valonia a 25) y otros quince países o regiones; donde no hay foto abierta, satélite de 10 m. Se elige el cuadrado y el detalle, dice lo que pesa antes de bajar y sigue donde iba si se corta.
 - **Marcar sitios y zonas:** casa, amigos y familia, encuentro, comida, agua, refugio, salud, emergencia, reservas, peligro. Con nota, y las zonas dibujadas a mano o en círculo.

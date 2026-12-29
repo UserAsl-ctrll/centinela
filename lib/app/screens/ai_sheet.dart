@@ -91,6 +91,12 @@ class AiSheet extends StatelessWidget {
               const SizedBox(height: 8),
               for (final m in AiCatalog.forTask(t)) _ModelRow(spec: m, state: st, bus: bus, now: now),
             ],
+            _section('VAN DENTRO DE LA APP'),
+            Text(
+              'Reconocer plantas por una foto: Iris 9, de Bruno Paiva (CC BY 4.0), 1.569 especies. Leer etiquetas: ML Kit, de '
+              'Google. Los dos funcionan sin conexión y no hay que descargarlos.',
+              style: Txt.bodySoft.copyWith(fontSize: 12),
+            ),
           ],
         );
       },
@@ -110,23 +116,18 @@ class _ModelRow extends StatelessWidget {
     final s = state?.of(spec.id) ?? const AiModelState(status: AiModelStatus.absent);
     final active = state?.active[spec.task] == spec.id;
     final supported = state?.supported ?? false;
-    Widget action;
-    if (!spec.available) {
-      action = Text('Próximamente', style: Txt.caption);
-    } else {
-      action = switch (s.status) {
-        AiModelStatus.absent || AiModelStatus.error => TextButton(
-          onPressed: supported ? () => bus.publish(AiInstallRequest(source: 'ui', at: now(), modelId: spec.id)) : null,
-          child: Text('Descargar (${spec.sizeLabel})'),
-        ),
-        AiModelStatus.downloading => Text('${s.progress} %', style: Txt.label),
-        AiModelStatus.working => Text('Trabajando', style: Txt.caption),
-        AiModelStatus.ready => TextButton(
-          onPressed: () => bus.publish(AiRemoveRequest(source: 'ui', at: now(), modelId: spec.id)),
-          child: const Text('Quitar'),
-        ),
-      };
-    }
+    final action = switch (s.status) {
+      AiModelStatus.absent || AiModelStatus.error => TextButton(
+        onPressed: supported ? () => bus.publish(AiInstallRequest(source: 'ui', at: now(), modelId: spec.id)) : null,
+        child: Text('Descargar (${spec.sizeLabel})'),
+      ),
+      AiModelStatus.downloading => Text('${s.progress} %', style: Txt.label),
+      AiModelStatus.working => Text('Trabajando', style: Txt.caption),
+      AiModelStatus.ready => TextButton(
+        onPressed: () => bus.publish(AiRemoveRequest(source: 'ui', at: now(), modelId: spec.id)),
+        child: const Text('Quitar'),
+      ),
+    };
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: SurfaceCard(
@@ -144,6 +145,7 @@ class _ModelRow extends StatelessWidget {
             if (s.status == AiModelStatus.downloading) ...[
               const SizedBox(height: 6),
               LinearProgressIndicator(value: s.progress / 100, minHeight: 4),
+              if (s.note case final n?) ...[const SizedBox(height: 4), Text(n, style: Txt.bodySoft.copyWith(fontSize: 12))],
             ],
             const SizedBox(height: 4),
             Text(spec.note, style: Txt.bodySoft.copyWith(fontSize: 12)),

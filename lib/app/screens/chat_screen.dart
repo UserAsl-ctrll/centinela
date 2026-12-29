@@ -6,18 +6,25 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/ai.dart';
 import '../../core/ask.dart';
 import '../../core/blackboard.dart';
+import '../../core/brain.dart';
 import '../../core/event_bus.dart';
 import '../../core/plants.dart';
 import '../../core/remedies.dart';
 import '../../core/saber/ailments.dart';
 import '../../core/saber/chat.dart';
 import '../../core/saber/docs.dart';
+import '../../core/prep.dart';
 import '../../core/saber/grounding.dart';
 import '../../core/saber/guides.dart';
+import '../../core/saber/here.dart';
 import '../../core/safety.dart';
 import '../../core/search.dart';
+import '../../core/today.dart';
 import '../library/library.dart';
 import '../library/saber.dart';
+import '../map/map_screen.dart';
+import '../map/near_answer.dart';
+import '../today_visit.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'ailment_screens.dart';
@@ -28,6 +35,7 @@ import 'remedy_card.dart';
 import 'saber_screen.dart';
 import 'safety_cards.dart';
 import 'situation_widgets.dart';
+import 'situation_screen.dart';
 import 'skill_screens.dart';
 
 /// Lo que lee la conversación. En las pruebas se le da hecho.
@@ -112,6 +120,9 @@ class _Turn {
   List<AskHit> books = const [];
   String? failed;
 
+  /// Si pregunta por aquí y ahora, lo que sabe el móvil.
+  HereAnswer? here;
+
   /// Lo que escribe la IA: pedido, y ya comprobado.
   bool writing = false;
   Grounded? written;
@@ -119,6 +130,9 @@ class _Turn {
 
 class _ChatScreenState extends State<ChatScreen> {
   static const _examples = [
+    '¿Qué pasa hoy?',
+    '¿Dónde hay agua cerca?',
+    '¿Qué me falta por preparar?',
     '¿Cómo hago fuego con lluvia?',
     '¿Cómo limpio una herida?',
     '¿Cómo potabilizo agua?',
@@ -169,6 +183,8 @@ class _ChatScreenState extends State<ChatScreen> {
       final safety = await (widget.safety ?? (widget.sources == null ? SafetyAsset.load() : _sources.then((s) => s.safety)));
       t.safety = safety.check(q);
       if (mounted) setState(() {});
+      final about = t.safety.alarms.isEmpty ? HereAsk.of(q) : null;
+      if (about != null) return await _here(t, about);
       final s = await _sources;
       _guides = s.guides;
       _remedies = s.remedies;
@@ -205,13 +221,54 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  /// Lo de aquí y ahora: se contesta con datos, al momento. La IA, si está,
+  /// contesta además justo a lo preguntado, y se comprueba igual.
+  Future<void> _here(_Turn t, HereAsk ask) async {
+    final now = widget.now();
+    final h = switch (ask.topic) {
+      HereTopic.battery => Here.battery(widget.board),
+      HereTopic.light => Here.light(widget.board, now),
+      HereTopic.place => Here.place(widget.board, now),
+      HereTopic.prepare => Here.prepare(widget.board, now, await PrepStore.load()),
+      HereTopic.day => Here.day(
+        widget.board,
+        Glance.of(todayModel(widget.board, now), digest: widget.board.latest<DayDigest>(), threats: widget.board.latest<ThreatBoard>()),
+      ),
+      HereTopic.near => await nearAnswer(widget.board, ask.kind!),
+    };
+    if (!mounted) return;
+    t.here = h;
+    if (_hasAi && h.docs.isNotEmpty) {
+      t.writing = true;
+      widget.bus.publish(AiAnswerRequest(source: 'ui', at: now, query: t.question, docs: h.docs, strict: true));
+    }
+    setState(() {});
+    _toEnd();
+  }
+
+  void _openHere(HereLine l) {
+    if (l.situationId case final id?) {
+      unawaited(SituationScreen.open(context, id, board: widget.board, bus: widget.bus, now: widget.now));
+    } else if (l.point case final p?) {
+      unawaited(
+        Navigator.of(context).push(
+          MaterialPageRoute<void>(builder: (_) => MapScreen(board: widget.board, bus: widget.bus, now: widget.now, start: (p, 17))),
+        ),
+      );
+    }
+  }
+
   void _onAi(AiAnswer e) {
     final t = _turns.where((t) => t.writing && t.question == e.query).lastOrNull;
     if (t == null || e.working || e.queued || !mounted) return;
     setState(() {
       t
         ..writing = false
-        ..written = e.failed == null ? t.answer?.verify(e.text) : null;
+        ..written = e.failed != null
+            ? null
+            : t.here != null
+            ? SkillAnswer.verifyWith(e.text, [for (final d in t.here!.docs) '${d.title}. ${d.text}'])
+            : t.answer?.verify(e.text);
     });
   }
 
@@ -284,11 +341,11 @@ class _ChatScreenState extends State<ChatScreen> {
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
               children: [
                 if (_turns.isEmpty) ...[
-                  Text('Solo contesta con lo que está escrito.', style: Txt.title.copyWith(fontSize: 18)),
+                  Text('Pregunta lo que necesites.', style: Txt.title.copyWith(fontSize: 18)),
                   const SizedBox(height: 6),
                   Text(
-                    'Busca en las guías, los manuales y las fichas de plantas que van dentro de la app. '
-                    'Si no está ahí, te lo dice.',
+                    'Contesta con las guías, los manuales y las plantas que van en la app, y con lo que sabe de hoy y de '
+                    'tu zona. Si no lo sabe, te lo dice.',
                     style: Txt.body.copyWith(color: Ui.inkSoft),
                   ),
                   const SizedBox(height: 14),
@@ -339,6 +396,23 @@ class _ChatScreenState extends State<ChatScreen> {
     if (!t.safety.isEmpty) SafetyPanel(check: t.safety, dial: _dial),
     if (t.failed case final f?)
       Text(f, style: Txt.body)
+    else if (t.here case final h?) ...[
+      if (t.writing) _waiting('La IA del móvil está contestando.'),
+      if (t.written case final w?) ...[
+        SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (final l in w.lines) Text(l.text, style: Txt.body.copyWith(fontSize: 16, height: 1.45)),
+              const SizedBox(height: 8),
+              Text('Contestado por la IA del móvil con lo de abajo.', style: Txt.bodySoft.copyWith(fontSize: 12)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
+      _HereCard(answer: h, onOpen: _openHere),
+    ]
     else if (t.answer case final a?)
       ..._answer(t, a)
     else
@@ -346,20 +420,21 @@ class _ChatScreenState extends State<ChatScreen> {
     const SizedBox(height: 12),
   ];
 
+  Widget _waiting(String text) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+    child: Row(
+      children: [
+        const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
+        const SizedBox(width: 10),
+        Expanded(child: Text(text, style: Txt.bodySoft)),
+      ],
+    ),
+  );
+
   List<Widget> _answer(_Turn t, SkillAnswer a) {
     final lead = a.lead;
     return [
-      if (t.writing)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
-          child: Row(
-            children: [
-              const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2)),
-              const SizedBox(width: 10),
-              Expanded(child: Text('La IA del móvil lo está resumiendo. Ya puedes leer lo escrito.', style: Txt.bodySoft)),
-            ],
-          ),
-        ),
+      if (t.writing) _waiting('La IA del móvil lo está resumiendo. Ya puedes leer lo escrito.'),
       if (t.written case final w?) ...[_Written(written: w, docs: a.evidence, open: _open), const SizedBox(height: 10)],
       // La guía antes que las hierbas: una herida se lava, no se unta.
       if (lead?.guide case final g?) ...[_GuideAnswer(guide: g, open: () => _open(lead!)), const SizedBox(height: 10)],
@@ -414,6 +489,56 @@ class _ChatScreenState extends State<ChatScreen> {
       ],
     ];
   }
+}
+
+/// Lo de aquí y ahora: datos del móvil, no de un manual.
+class _HereCard extends StatelessWidget {
+  const _HereCard({required this.answer, required this.onOpen});
+  final HereAnswer answer;
+  final void Function(HereLine) onOpen;
+
+  @override
+  Widget build(BuildContext context) => SurfaceCard(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(answer.title, style: Txt.title.copyWith(fontSize: 19)),
+        const SizedBox(height: 6),
+        for (final l in answer.lines)
+          InkWell(
+            onTap: l.point == null && l.situationId == null ? null : () => onOpen(l),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 7),
+              child: Row(
+                children: [
+                  Icon(
+                    l.alert
+                        ? Icons.warning_amber_rounded
+                        : l.point != null
+                        ? Icons.place_outlined
+                        : Icons.arrow_right_rounded,
+                    size: 19,
+                    color: l.alert ? Tone.amber.fg : Ui.inkSoft,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(l.text, style: Txt.body.copyWith(fontSize: 15)),
+                        if (l.detail case final d?) Text(d, style: Txt.bodySoft),
+                      ],
+                    ),
+                  ),
+                  if (l.point != null || l.situationId != null) Icon(Icons.chevron_right_rounded, color: Ui.inkSoft),
+                ],
+              ),
+            ),
+          ),
+        if ((answer.note ?? '').isNotEmpty) ...[const SizedBox(height: 6), Text(answer.note!, style: Txt.bodySoft)],
+      ],
+    ),
+  );
 }
 
 /// El resumen de la IA, con cada frase atada a lo que leyó.

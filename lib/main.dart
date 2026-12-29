@@ -4,10 +4,15 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/backup_buttons.dart';
+import 'app/depot_setup.dart';
 import 'app/first_run.dart';
 import 'app/home_page.dart';
 import 'app/home_slots.dart';
 import 'app/imint/cloud_vision.dart';
+import 'app/library/downloads.dart';
+import 'app/library/library.dart';
+import 'app/map/map_packs.dart';
+import 'app/map/map_tiles.dart';
 import 'app/registry.dart';
 import 'app/screens/sos_screen.dart';
 import 'app/translate/translations.dart';
@@ -17,45 +22,8 @@ import 'app/vhr/detect.dart';
 import 'app/vhr/open/open_vhr.dart';
 import 'app/vhr/skyfi.dart';
 import 'app/vhr/vhr_service.dart';
-import 'app/library/downloads.dart';
-import 'app/library/library.dart';
-import 'app/map/map_packs.dart';
-import 'app/map/map_screen.dart';
-import 'app/map/map_sheets.dart';
-import 'app/map/map_tiles.dart';
-import 'app/sat/photo_tiles.dart';
-import 'core/atlas.dart';
-import 'package:flutter/gestures.dart';
-import 'app/library/plant_photos.dart';
-import 'app/library/saber.dart';
-import 'app/screens/chat_screen.dart';
-import 'app/screens/garden_screen.dart';
-import 'app/screens/manual_screen.dart';
-import 'app/screens/plant_screen.dart';
-import 'app/screens/saber_screen.dart';
-import 'app/screens/skill_screens.dart';
-import 'app/screens/survival_screen.dart';
-import 'app/screens/video_screens.dart';
-import 'core/plants.dart';
-import 'core/saber/chat.dart';
-import 'core/saber/garden.dart';
-import 'app/screens/accuracy_screen.dart';
-import 'app/screens/cbrn_screen.dart';
-import 'app/screens/day_screen.dart';
-import 'app/screens/first_run_screen.dart';
-import 'app/screens/forecasts_screen.dart';
-import 'app/screens/health_screen.dart';
-import 'app/screens/more_screen.dart';
-import 'app/screens/press_screen.dart';
-import 'app/screens/remedy_card.dart';
-import 'app/screens/quick_settings_screen.dart';
-import 'app/screens/situation_screen.dart';
-import 'app/screens/threats_screen.dart';
-import 'app/screens/today_screen.dart';
-import 'core/backup.dart';
-import 'core/brain.dart';
+import 'core/depot.dart';
 import 'core/events.dart';
-import 'core/forecast.dart';
 import 'core/module_host.dart';
 import 'core/news.dart';
 import 'core/situation.dart';
@@ -64,9 +32,17 @@ import 'core/watch.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await FirstRun.finish();
+  // Las descargas, lo primero: lo que quedó a medias sigue aunque la app la
+  // haya abierto Android tras reiniciar el móvil, sin pantalla.
+  final depot = Depot.shared = buildDepot();
+  OfflineShelf.shared.load();
+  BookLibrary.shared.load();
   final host = ModuleHost(modules: buildModules());
   Translations.attach(host.bus);
+  unawaited(depot.start());
+  MapPacks.shared.keepGoing(depot, planOf);
+  // Android despierta la app cada cuarto de hora: buen momento para seguir.
+  host.bus.on<VigilTick>().listen((_) => depot.kick());
   // Segunda opinión del vigía por satélite con la IA en la nube del usuario.
   CloudVisionService().attach(host.bus);
   // Recuadros propuestos en las imágenes de alta resolución, con la misma clave.
