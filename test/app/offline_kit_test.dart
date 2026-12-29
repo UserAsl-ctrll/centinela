@@ -13,7 +13,6 @@ import 'package:centinela/core/brain.dart';
 import 'package:centinela/core/depot.dart';
 import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
-import 'package:centinela/core/geo.dart';
 import 'package:centinela/core/saber/videos.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';

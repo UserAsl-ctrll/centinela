@@ -58,18 +58,19 @@ Descartados: los pesos de Pl@ntNet (no son públicos) y los YOLO de Ultralytics 
 
 ## Por qué los modelos los baja Centinela (v0.69)
 
-El paquete de IA descarga con WorkManager. Android corta ese trabajo a los nueve minutos y el paquete solo lo reanuda
-tres veces antes de empezar de cero: 2,4 GB necesitan más de 11 MB/s sin un solo corte. Ahora el archivo baja por la
-cola común (`core/depot.dart`): `Range` desde donde iba, reintentos sin límite por la red, huella SHA-256 al terminar,
-y sigue tras cerrar la app o reiniciar el móvil. El motor lo abre con `fromFile`.
+El paquete de IA descarga con WorkManager: Android pausa ese trabajo cada nueve minutos y, tras tres cortes de red, el
+paquete vuelve a empezar de cero (`kMaxResumeAttempts` en `smart_downloader.dart`, versión 2.9.4). Con 2,4 GB y una red
+que se corta, puede no llegar nunca. Tampoco comprobaba la huella, solo el tamaño. Ahora el archivo baja por la cola
+común (`core/depot.dart`): `Range` desde donde iba, reintentos sin límite por la red, huella SHA-256 al terminar, y
+sigue tras cerrar la app o reiniciar el móvil. El motor lo abre con `fromFile`.
 
 ## Enseñarle una foto (v0.69)
 
 Pantalla `app/screens/photo_screen.dart`. La foto no sale del móvil.
 
 **Planta.** `core/saber/plant_eye.dart` prepara la foto igual que en el entrenamiento (dos reducciones; hay una prueba
-contra Pillow) y la mira dos veces: entera y el centro. Medido el 29-12-2026 con 145 fotos de iNaturalist (la mayoría
-de Bélgica) de 25 especies que conoce:
+contra Pillow) y la mira dos veces: entera y el centro. Medido el 29-12-2026 con 145 fotos de iNaturalist de 25
+especies de aquí que conoce:
 
 | | A la primera | Entre las tres | Cuando una destaca |
 |---|---|---|---|
