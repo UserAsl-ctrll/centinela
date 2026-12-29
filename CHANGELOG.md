@@ -3,6 +3,15 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## Próxima versión: descargas que no fallan y la IA en la mano
+
+- **Las descargas ya no se quedan a medias.** La inteligencia, los vídeos, los manuales y los libros bajan por una sola cola. Si se corta la red, si cierras la app o si se reinicia el móvil, siguen solas por donde iban. Comprueban que todo llega entero, esperan al wifi y avisan si falta sitio. Los mapas también siguen solos.
+- **«Deja el móvil listo».** Un botón descarga lo imprescindible para estar sin internet: la IA, tres libros de salud y supervivencia, nueve vídeos y el mapa de tu zona. Con su pantalla de descargas: cuánto lleva, a qué velocidad y cuánto falta.
+- **Enséñale una foto.** ¿Qué planta es? ¿Está caducado? ¿Qué ves aquí? Plantas y etiquetas funcionan en cualquier móvil, sin descargar nada; mirar cualquier cosa pide la IA grande (8 GB de memoria). Las fotos no salen del móvil.
+- **Pregunta por aquí y ahora:** dónde hay agua o una farmacia cerca, qué pasa hoy, qué te falta por preparar, a qué hora anochece.
+- **Fuera los «Próximamente»** de los modelos de IA.
+- **Privacidad:** se ha quitado la pieza con la que Google ML Kit mandaba estadísticas de uso.
+
 ## v0.68.0: el mapa de tu zona, sin internet (29-12-2026)
 
 - **Foto aérea oficial descargada en el móvil.** Bélgica entera (Flandes y Bruselas a 15 cm por píxel, Valonia a 25) y otros quince países o regiones; donde no hay foto abierta, satélite de 10 m. Se elige el cuadrado y el detalle, dice lo que pesa antes de bajar y sigue donde iba si se corta.

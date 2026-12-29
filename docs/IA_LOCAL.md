@@ -1,8 +1,8 @@
 # IA local: un modelo pequeño para cada tarea
 
 Centinela lleva **varios modelos pequeños, cada uno especialista en una tarea**, en lugar de un modelo grande para
-todo. Todos funcionan dentro del móvil: no envían nada y van sin conexión. Ninguno va dentro de la APK; se descargan
-como los mapas y los libros, y solo se carga en memoria el que se está usando.
+todo. Todos funcionan dentro del móvil: no envían nada y van sin conexión. Los grandes se descargan como los mapas y
+los libros; los dos pequeños (plantas y etiquetas) van dentro de la APK. Solo se carga en memoria el que se usa.
 
 **Regla de oro: los modelos no son la fuente de verdad.** Los motores de Centinela miden (fuentes, cruces, impacto,
 tensión). Los modelos leen esas medidas, las explican y las cuestionan. Cualquier cifra que digan y no esté en los
@@ -28,6 +28,7 @@ flowchart LR
 | Contrato | Tareas, estado de cada modelo, peticiones y la explicación | `core/ai.dart` |
 | Motor | Interfaz para ejecutar modelos; cambiar de motor (ONNX, llama.cpp) no toca nada más | `modules/ai/runtime.dart` |
 | Adaptador real | LiteRT-LM vía `flutter_edge_ai`, con el fichero, la versión y la suma de comprobación fijados por su catálogo | `modules/ai/edge_runtime.dart` |
+| Archivos | Los baja Centinela por la cola común y el paquete solo los abre | `modules/ai/model_files.dart`, `core/depot.dart` |
 | Inteligencia | Evidencia numerada (E1, E2…), instrucciones, separación en secciones y comprobación de cifras | `modules/ai/intel_prompt.dart` |
 | Orquestador | Descargar, quitar, elegir un modelo por tarea, explicar solo cuando cambia algo, liberar memoria | `modules/ai/ai_module.dart` |
 | Pantalla | Tarjeta en Mundo y hoja con la explicación, su evidencia y los modelos | `app/screens/ai_sheet.dart` |
@@ -45,12 +46,54 @@ flowchart LR
 |---|---|---|---|---|
 | Inteligencia | Qwen3.5 2B (int8), recomendado | 2,0 GB | Apache-2.0 | Disponible |
 | Inteligencia | Qwen3.5 0.8B, ligero | 464 MB | Apache-2.0 | Disponible |
-| Visión general | Qwen3.5 2B con visión | 2,9 GB | Apache-2.0 | Siguiente fase |
-| Plantas | Iris 9, 1.569 especies (top-1 ~69 %, top-3 ~82 %) | 9 MB | CC BY 4.0 | Siguiente fase |
-| Alimentos | Lectura de fechas y etiquetas, con preguntas guiadas | — | — | Siguiente fase |
-| Peligros | Detector de fuego, humo y animales | — | Apache-2.0 (por elegir) | Siguiente fase |
+| Inteligencia y visión | Gemma 4 E2B, el que elige sola la app en móviles de 8 GB | 2,4 GB | Apache-2.0 | Disponible |
+| Búsqueda | EmbeddingGemma 2 (270M) | 157 MB | Apache-2.0 | Disponible |
+| Plantas | Iris 9, 1.569 especies | 9 MB | CC BY 4.0 | En la APK |
+| Etiquetas | Lectura de texto de ML Kit; las fechas y los alérgenos los entiende `core/saber/label.dart` | — | ML Kit | En la APK |
+
+No hay detector de peligros en vídeo: los abiertos que se han mirado son AGPL o fallan demasiado para fiarse. Lo cubre
+«¿Qué ves aquí?», con foto.
 
 Descartados: los pesos de Pl@ntNet (no son públicos) y los YOLO de Ultralytics (AGPL-3.0).
+
+## Por qué los modelos los baja Centinela (v0.69)
+
+El paquete de IA descarga con WorkManager. Android corta ese trabajo a los nueve minutos y el paquete solo lo reanuda
+tres veces antes de empezar de cero: 2,4 GB necesitan más de 11 MB/s sin un solo corte. Ahora el archivo baja por la
+cola común (`core/depot.dart`): `Range` desde donde iba, reintentos sin límite por la red, huella SHA-256 al terminar,
+y sigue tras cerrar la app o reiniciar el móvil. El motor lo abre con `fromFile`.
+
+## Enseñarle una foto (v0.69)
+
+Pantalla `app/screens/photo_screen.dart`. La foto no sale del móvil.
+
+**Planta.** `core/saber/plant_eye.dart` prepara la foto igual que en el entrenamiento (dos reducciones; hay una prueba
+contra Pillow) y la mira dos veces: entera y el centro. Medido el 29-12-2026 con 145 fotos de iNaturalist (la mayoría
+de Bélgica) de 25 especies que conoce:
+
+| | A la primera | Entre las tres | Cuando una destaca |
+|---|---|---|---|
+| Solo entera | 63 % | 73 % | 83 % (83 veces) |
+| Entera y centro | 67 % | 76 % | 92 % (71 veces) |
+
+Lo que no sabe se dice siempre en pantalla: **no conoce la cicuta, el nabo del diablo, la mandrágora ni las setas**, y
+les pone otro nombre. Por eso cualquier candidata de la familia de la cicuta lleva el aviso delante, las dudosas salen
+juntas con sus confusiones, y nunca se dice que algo se coma.
+
+**Etiqueta.** Fechas y marcas en español, francés, neerlandés, alemán e inglés. Separa caducidad («te gebruiken tot»)
+de consumo preferente («ten minste houdbaar tot»), y nombra los alérgenos que lee.
+
+**Lo que hay.** Gemma 4 describe la foto con un formato fijo (`core/saber/look.dart`). Probado con 28 fotos de
+Wikimedia Commons: acierta lo principal en la mayoría, pero se le escapó una víbora entre ramas y el humo de una casa.
+Así que no decide nada: se quitan las frases que dicen que algo se come o es seguro, las dosis y los diagnósticos, y
+lo que hay que hacer lo ponen reglas escritas (`LookRule`) y sus guías. Mandarle además el centro ampliado empeora:
+se pone a pensar en voz alta y no termina.
+
+## Preguntar por aquí y ahora (v0.69)
+
+«¿Dónde hay agua cerca?», «¿qué pasa hoy?», «¿qué me falta por preparar?», «¿a qué hora anochece?». Se reconoce con
+reglas (`core/saber/here.dart`) y contesta con datos del móvil, sin esperar a la IA. En «¿qué pasa hoy?», si está, la IA
+contesta además a lo preguntado, y cada frase se comprueba contra lo que leyó.
 
 ## El buscador (v0.42)
 
