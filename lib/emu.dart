@@ -87,7 +87,7 @@ Future<void> walk(ModuleHost host, Depot depot) async {
     _p(
       'COLA ${DateTime.now().difference(t0).inSeconds}s cerebro=${b?.phase.name}:${b?.progress}:${b?.line} | '
       '${[for (final j in depot.jobs) '${j.id} ${j.state.name}${j.wait == null ? '' : '/${j.wait!.name}'} ${j.received >> 20}/${(j.size ?? 0) >> 20} ${(j.speed / (1 << 20)).toStringAsFixed(1)}MB/s ${j.note ?? ''}'].join(' ; ')} | '
-      'mapa=${MapPacks.shared.job?.done}/${MapPacks.shared.job?.total} ${[for (final p in MapPacks.shared.packs) '${p.name} ${p.done}/${p.total}']}',
+      'fallo-mapa=${MapPacks.shared.last?.problem} mapa=${MapPacks.shared.job?.done}/${MapPacks.shared.job?.total} ${[for (final p in MapPacks.shared.packs) '${p.name} ${p.done}/${p.total}']}',
     );
   });
   var last = DateTime.now();
@@ -105,6 +105,8 @@ Future<void> walk(ModuleHost host, Depot depot) async {
     final kit = OfflineKit(board: host.blackboard, bus: bus, library: BookLibrary.shared);
     await _w(8);
     _p('KIT ${[for (final p in kit.parts) '${p.id}:${p.step.name}:${p.bytes >> 20}']}');
+    bus.publish(AiInstallRequest(source: 'ui', at: DateTime.now(), modelId: AiCatalog.visionModel));
+    await _w(4);
     await kit.prepare();
     unawaited(_show('descargas', DownloadsScreen(board: host.blackboard, bus: bus), wait: 12, scroll: const [600]));
     while ((gemma()?.received ?? 0) < 300 << 20) {

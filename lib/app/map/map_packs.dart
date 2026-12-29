@@ -142,6 +142,7 @@ class MapPacks extends ChangeNotifier {
   Future<MapPlan> Function(MapPack p)? _plan;
   Timer? _again;
   int _cuts = 0;
+  int _seen = 0;
   bool _going = false;
 
   /// Desde ahora, lo que se corta sigue solo: al volver la red, cada poco, o
@@ -356,8 +357,10 @@ class MapPacks extends ChangeNotifier {
         if (street) return await zipTile(b);
         if (TileCache.looksLikeImage(b)) return b;
       } on TileError catch (e) {
+        if (_seen++ < 12) print('DIAG TESELA ${t.src.id} z${t.z} $e ${e.status}'); // ignore: avoid_print
         if (e.status == 404) return Uint8List(0); // ahí no hay foto: apuntado, y no se vuelve a pedir
-      } on Object {
+      } on Object catch (e) {
+        if (_seen++ < 12) print('DIAG TESELA ${t.src.id} z${t.z} $e'); // ignore: avoid_print
         // Red: se reintenta.
       }
       await Future<void>.delayed(Duration(milliseconds: 400 * (attempt + 1)));
