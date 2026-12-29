@@ -5,20 +5,18 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../core/depot.dart';
 import '../../core/saber/guides.dart';
 import '../../core/saber/videos.dart';
 import '../library/downloads.dart';
 import '../library/saber.dart';
+import '../offline_kit.dart' show VideoItem;
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'downloads_screen.dart' show DownloadBar, JobRow;
 import 'own_videos_section.dart';
 import 'situation_widgets.dart';
 import 'skill_screens.dart';
-
-extension on SkillVideo {
-  OfflineItem get item =>
-      OfflineItem(name: '$id.${url.path.split('.').last}', url: url, sha256: sha256, bytes: bytes);
-}
 
 /// «85 MB» o «1,2 GB».
 String videoSize(int b) => b < 1 << 30 ? '${(b / (1 << 20)).round()} MB' : '${fmt1(b / (1 << 30))} GB';
@@ -107,7 +105,7 @@ class VideosScreen extends StatelessWidget {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Descargar ${which.length} vídeos'),
-        content: Text('Son ${videoSize(_bytes(which))}. Hazlo con wifi y el móvil enchufado. Si se corta, sigue donde estaba.'),
+        content: Text('Son ${videoSize(_bytes(which))}. Bajan con wifi. Si se corta o cierras la app, siguen solos.'),
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Ahora no')),
           FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Descargar')),
@@ -115,13 +113,9 @@ class VideosScreen extends StatelessWidget {
       ),
     );
     if (!(ok ?? false)) return;
-    // De uno en uno: el móvil y el servidor lo agradecen.
-    // Uno que falle no frena a los demás; tres seguidos es que no hay red.
-    var bad = 0;
+    // Todos a la cola: ella pone el orden y sigue sola si se corta.
     for (final v in which) {
-      if (s.file(v.item.name) == null) await s.fetch(v.item);
-      bad = s.progress(v.item.name)?.error == null ? 0 : bad + 1;
-      if (bad == 3) return;
+      if (s.file(v.item.name) == null) unawaited(s.fetch(v.item));
     }
   }
 }
@@ -223,10 +217,11 @@ class _VideoTileState extends State<VideoTile> {
             ),
             if (running) ...[
               const SizedBox(height: 10),
-              ClipRRect(
-                borderRadius: BorderRadius.circular(99),
-                child: LinearProgressIndicator(value: p!.checking ? null : p.value, minHeight: 5, backgroundColor: Ui.track, color: Ui.accent),
-              ),
+              DownloadBar(job: p!),
+              const SizedBox(height: 6),
+              Text(JobRow.status(p), style: Txt.bodySoft),
+              if (p.wait == WaitFor.wifi)
+                TextButton(onPressed: () => _shelf.useMobileData(v.item.name), child: const Text('Usar datos móviles')),
             ] else if (p?.error case final e?) ...[
               const SizedBox(height: 8),
               Text(e, style: Txt.bodySoft.copyWith(color: Tone.red.fg)),

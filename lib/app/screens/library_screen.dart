@@ -2,6 +2,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/depot.dart' show WaitFor;
 import '../library/library.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
@@ -238,8 +239,8 @@ Future<void> _start(BuildContext context, BookLibrary library, CatalogBook book)
       builder: (ctx) => AlertDialog(
         title: Text(book.title),
         content: Text(
-          'Ocupa unos ${fmtSize(book.mb << 20)}. Descárgalo con wifi y con la app abierta; '
-          'si se corta, sigue donde lo dejó.',
+          'Ocupa unos ${fmtSize(book.mb << 20)}. Baja con wifi. Si se corta o '
+          'cierras la app, sigue solo.',
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Ahora no')),
@@ -280,6 +281,8 @@ class _Progress extends StatelessWidget {
         Text(
           d.checking
               ? 'Comprobando el libro…'
+              : d.waiting != null
+              ? '${d.waiting} Lleva $got.'
               : d.running
               ? 'Descargando: $got'
               : d.error ?? 'Detenida: $got',
@@ -287,7 +290,14 @@ class _Progress extends StatelessWidget {
         ),
         const SizedBox(height: 6),
         if (d.running && !d.checking)
-          TextButton(onPressed: () => library.cancel(book.id), child: const Text('Detener'))
+          Wrap(
+            spacing: 8,
+            children: [
+              TextButton(onPressed: () => library.cancel(book.id), child: const Text('Detener')),
+              if (d.job.wait == WaitFor.wifi)
+                TextButton(onPressed: () => library.useMobileData(book.id), child: const Text('Usar datos móviles')),
+            ],
+          )
         else if (!d.running)
           Wrap(
             spacing: 8,

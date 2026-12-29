@@ -119,6 +119,10 @@ class _BrainCardState extends State<BrainCard> {
             _title('La inteligencia está en pausa'),
             const SizedBox(height: 6),
             Text(line.isEmpty ? 'Sigue sola cuando haya wifi y batería.' : _end(line), style: Txt.body),
+            if (s!.progress > 0 && s.progress < 100) ...[
+              const SizedBox(height: 10),
+              ToneBar(value: s.progress / 100, tone: Tone.blue, height: 10),
+            ],
             const SizedBox(height: 10),
             Wrap(
               spacing: 8,

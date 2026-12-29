@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:math';
 
+import '../../core/depot.dart';
 import 'library.dart';
 
 /// Pasar libros de un móvil a otro sin internet: uno los comparte por la wifi
@@ -139,16 +140,8 @@ class BookShare {
     await res.addStream(f.openRead(from));
   }
 
-  /// Direcciones privadas (10/8, 172.16/12, 192.168/16, 169.254/16 y la
-  /// propia del móvil): solo con ellas se permite HTTP sin cifrar.
-  static bool isLanHost(String host) {
-    final p = host.split('.');
-    if (p.length != 4) return false;
-    final n = p.map(int.tryParse).toList();
-    if (n.any((x) => x == null || x < 0 || x > 255)) return false;
-    final a = n[0]!, b = n[1]!;
-    return a == 10 || a == 127 || (a == 172 && b >= 16 && b <= 31) || (a == 192 && b == 168) || (a == 169 && b == 254);
-  }
+  /// Direcciones de la red local: solo con ellas se permite HTTP sin cifrar.
+  static bool isLanHost(String host) => Depot.isLanHost(host);
 
   /// "192.168.43.1:8790" (lo que dicta el otro) → dirección base. Null si no
   /// es una dirección de la red local.

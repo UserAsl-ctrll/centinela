@@ -115,13 +115,19 @@ class AiModule implements SurvivalModule {
         _models[m.id] = AiModelState(status: ok ? AiModelStatus.ready : AiModelStatus.absent);
       }
       _pickActive();
+      // Lo que se quedó a medias sigue solo: aquí se vuelve a mirar cómo va.
+      if (_rt case final PatientRuntime p) {
+        for (final m in AiCatalog.all) {
+          if (_models[m.id]?.status == AiModelStatus.absent && p.pending(m.id)) unawaited(_install(m.id));
+        }
+      }
     } catch (e) {
       _supported = false;
       _reason = e is AiUnsupported ? e.reason : 'No se pudo preparar la IA local ($e)';
     }
     _publish();
     _subs
-      ..add(ctx.bus.on<AiInstallRequest>().listen((e) => unawaited(_install(e.modelId))))
+      ..add(ctx.bus.on<AiInstallRequest>().listen((e) => unawaited(_install(e.modelId, anyNetwork: e.anyNetwork))))
       ..add(ctx.bus.on<AiRemoveRequest>().listen((e) => unawaited(_remove(e.modelId))))
       ..add(ctx.bus.on<AiBriefRequest>().listen((_) => unawaited(brief(force: true))))
       ..add(ctx.bus.on<AiSearchRequest>().listen((e) => unawaited(search(e))))
@@ -244,23 +250,40 @@ class AiModule implements SurvivalModule {
     library.kick();
   }
 
-  Future<void> _install(String modelId) async {
+  Future<void> _install(String modelId, {bool anyNetwork = false}) async {
     final spec = AiCatalog.byId(modelId);
     if (!_supported || spec == null || !spec.available) return;
-    if (_models[modelId]?.status == AiModelStatus.downloading) return;
+    final patient = switch (_rt) {
+      final PatientRuntime p => p,
+      _ => null,
+    };
+    if (_models[modelId]?.status == AiModelStatus.downloading) {
+      patient?.hurry(modelId, anyNetwork: anyNetwork); // ya está en ello: que no espere más
+      return;
+    }
     _models[modelId] = const AiModelState(status: AiModelStatus.downloading);
     _publish();
     var last = -1;
+    String? note;
     try {
       await for (final p in _rt.install(modelId)) {
-        if (p - last < 2 && p != 100) continue; // no inundar la interfaz
+        if (anyNetwork) {
+          anyNetwork = false;
+          patient?.hurry(modelId, anyNetwork: true);
+        }
+        final n = patient?.waiting(modelId);
+        if (p == last && n == note) continue; // no inundar la interfaz
         last = p;
-        _models[modelId] = AiModelState(status: AiModelStatus.downloading, progress: p);
+        note = n;
+        _models[modelId] = AiModelState(status: AiModelStatus.downloading, progress: p, note: n);
         _publish();
       }
       _models[modelId] = const AiModelState(status: AiModelStatus.ready);
+    } on AiDropped {
+      _models[modelId] = const AiModelState(status: AiModelStatus.absent);
     } catch (e) {
-      _models[modelId] = AiModelState(status: AiModelStatus.error, error: 'No se pudo descargar: $e');
+      final why = e is FormatException ? e.message : '$e';
+      _models[modelId] = AiModelState(status: AiModelStatus.error, error: 'No se pudo descargar: $why');
     }
     _pickActive();
     _publish();

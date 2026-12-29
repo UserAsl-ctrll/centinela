@@ -165,8 +165,11 @@ abstract final class AiCatalog {
 enum AiModelStatus { absent, downloading, ready, working, error }
 
 class AiModelState {
-  const AiModelState({required this.status, this.progress = 0, this.error});
+  const AiModelState({required this.status, this.progress = 0, this.error, this.note});
   final AiModelStatus status;
+
+  /// Mientras se descarga: a qué espera (wifi, sitio, conexión).
+  final String? note;
 
   /// 0–100 mientras se descarga.
   final int progress;
@@ -199,8 +202,11 @@ class AiState extends AppEvent {
 }
 
 class AiInstallRequest extends AppEvent {
-  const AiInstallRequest({required super.source, required super.at, required this.modelId});
+  const AiInstallRequest({required super.source, required super.at, required this.modelId, this.anyNetwork = false});
   final String modelId;
+
+  /// Vale con datos móviles.
+  final bool anyNetwork;
 }
 
 class AiRemoveRequest extends AppEvent {

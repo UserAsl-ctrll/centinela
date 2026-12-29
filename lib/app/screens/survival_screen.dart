@@ -14,11 +14,13 @@ import '../features.dart';
 import '../library/library.dart';
 import '../library/saber.dart';
 import '../map/map_card.dart';
+import '../offline_kit.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'ailment_screens.dart';
 import 'chat_screen.dart';
 import 'dashboard_screen.dart';
+import 'downloads_screen.dart';
 import 'garden_screen.dart';
 import 'guide_screen.dart';
 import 'library_screen.dart';
@@ -65,7 +67,9 @@ class SurvivalScreen extends StatefulWidget {
     this.radar = Features.radar,
     this.group = Features.group,
     this.shelf,
+    this.kit,
   });
+  final OfflineKit? kit;
 
   /// Para tests; si no, lo que va en la app.
   final Future<SkillShelf>? shelf;
@@ -87,6 +91,8 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
 
   late final Future<SkillShelf> _shelf = widget.shelf ?? loadSkillShelf();
 
+  late final _kit = widget.kit ?? OfflineKit(board: widget.host.blackboard, bus: widget.host.bus, library: widget.library, now: widget.now);
+
   final _question = TextEditingController();
 
   @override
@@ -99,6 +105,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
   @override
   void dispose() {
     _question.dispose();
+    if (widget.kit == null) _kit.dispose();
     super.dispose();
   }
 
@@ -162,6 +169,11 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
               ),
             ],
           ),
+        ),
+        const SizedBox(height: Ui.gap),
+        KitCard(
+          kit: _kit,
+          onOpen: () => DownloadsScreen.open(context, board: widget.host.blackboard, bus: widget.host.bus, now: widget.now),
         ),
         const BlockTitle('Tu mapa'),
         MapCard(board: widget.host.blackboard, bus: widget.host.bus, now: widget.now),

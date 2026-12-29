@@ -4,12 +4,20 @@ import 'dart:typed_data';
 import 'package:flutter_edge_ai/flutter_edge_ai.dart';
 import 'package:flutter_edge_ai_litertlm/flutter_edge_ai_litertlm.dart';
 
+import '../../core/ai.dart';
+import '../../core/depot.dart' show JobState;
+import 'model_files.dart';
 import 'runtime.dart';
 
 /// Motor real: LiteRT-LM en el móvil, a través de flutter_edge_ai. Es el
 /// único archivo de Centinela que conoce el paquete: para cambiar de motor
 /// basta con otra implementación de [AiRuntime].
-class EdgeAiRuntime implements AiRuntime, ShapedRuntime {
+///
+/// Los archivos los baja y comprueba Centinela ([ModelFiles]); el paquete solo
+/// los abre. Un modelo instalado por versiones anteriores sigue valiendo.
+class EdgeAiRuntime implements AiRuntime, ShapedRuntime, PatientRuntime {
+  EdgeAiRuntime({ModelFiles? files}) : _files = files ?? ModelFiles();
+  final ModelFiles _files;
   bool _ready = false;
   InferenceModel? _model;
   String? _loaded;
@@ -40,6 +48,18 @@ class EdgeAiRuntime implements AiRuntime, ShapedRuntime {
 
   LiteRtLmVariant _variant(String id) => _variants[id] ?? (throw AiUnsupported('Modelo desconocido: $id'));
 
+  static ModelFile _file(String id) {
+    final a = _embedders[id]?.model ?? _variants[id]?.file ?? (throw AiUnsupported('Modelo desconocido: $id'));
+    return ModelFile(
+      id: id,
+      title: AiCatalog.byId(id)?.task == AiTask.search ? 'Búsqueda inteligente' : 'La inteligencia',
+      name: a.installFilename,
+      url: Uri.parse(a.url),
+      sha256: a.sha256,
+      bytes: a.sizeBytes,
+    );
+  }
+
   @override
   Future<void> init() async {
     if (_ready) return;
@@ -64,43 +84,49 @@ class EdgeAiRuntime implements AiRuntime, ShapedRuntime {
   }
 
   @override
-  Future<bool> isInstalled(String modelId) async => await _installation(modelId) != null;
+  Future<bool> isInstalled(String modelId) async =>
+      await _files.file(_file(modelId)) != null || await _installation(modelId) != null;
 
   @override
-  Stream<int> install(String modelId) {
-    final out = StreamController<int>();
-    () async {
-      try {
-        if (_embedders[modelId] case final v?) {
-          await FlutterEdgeAi.installEmbedder().fromCatalog(v).withProgress(out.add).install(activate: false);
-        } else {
-          await FlutterEdgeAi.installModelFromCatalog(_variant(modelId))
-              .withProgress(out.add)
-              .install(activate: false);
-        }
-        out.add(100);
-      } catch (e, st) {
-        out.addError(e, st);
-      } finally {
-        await out.close();
-      }
-    }();
-    return out.stream;
+  Stream<int> install(String modelId) => _files.fetch(_file(modelId));
+
+  @override
+  bool pending(String modelId) => _files.job(modelId) != null;
+
+  @override
+  String? waiting(String modelId) {
+    final j = _files.job(modelId);
+    return switch (j?.state) {
+      JobState.waiting => j?.note,
+      JobState.paused => 'La has parado. Toca para seguir.',
+      JobState.checking => 'Comprobando que ha llegado entera.',
+      _ => null,
+    };
   }
+
+  @override
+  void hurry(String modelId, {bool anyNetwork = false}) =>
+      _files.depot.resume(ModelFiles.jobId(modelId), anyNetwork: anyNetwork ? true : null);
 
   @override
   Future<void> remove(String modelId) async {
     if (_loaded == modelId || _embedderId == modelId) await unload();
     final i = await _installation(modelId);
     if (i != null) await FlutterEdgeAi.uninstallModel(i.installationId);
+    await _files.remove(_file(modelId));
   }
 
   Future<InferenceModel> _open(String modelId) async {
     if (_loaded == modelId && _model != null) return _model!;
     await unload(embedder: false);
-    final i = await _installation(modelId);
-    if (i == null) throw AiUnsupported('El modelo no está instalado');
-    await FlutterEdgeAi.activateModel(i.installationId);
+    if (await _files.file(_file(modelId)) case final f?) {
+      final v = _variant(modelId);
+      await FlutterEdgeAi.installModel(modelType: v.modelType, fileType: v.fileType).fromFile(f.path).install();
+    } else {
+      final i = await _installation(modelId);
+      if (i == null) throw const AiUnsupported('El modelo no está instalado');
+      await FlutterEdgeAi.activateModel(i.installationId);
+    }
     final vision = _vision.contains(modelId);
     final m = await FlutterEdgeAi.getActiveModel(
       maxTokens: 4096,
@@ -193,9 +219,13 @@ class EdgeAiRuntime implements AiRuntime, ShapedRuntime {
   Future<EmbeddingModel> _openEmbedder(String modelId) async {
     if (_embedderId == modelId && _embedder != null) return _embedder!;
     await unload(chat: false);
-    final i = await _installation(modelId);
-    if (i == null) throw const AiUnsupported('El modelo de búsqueda no está instalado');
-    await FlutterEdgeAi.activateEmbedder(i.installationId);
+    if (await _files.file(_file(modelId)) case final f?) {
+      await FlutterEdgeAi.installEmbedder().modelFromFile(f.path).install();
+    } else {
+      final i = await _installation(modelId);
+      if (i == null) throw const AiUnsupported('El modelo de búsqueda no está instalado');
+      await FlutterEdgeAi.activateEmbedder(i.installationId);
+    }
     final e = await FlutterEdgeAi.getActiveEmbedder(preferredBackend: PreferredBackend.cpu);
     _embedder = e;
     _embedderId = modelId;

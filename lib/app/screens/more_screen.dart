@@ -8,6 +8,7 @@ import '../features.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'accuracy_screen.dart';
+import 'downloads_screen.dart';
 import 'group_screen.dart';
 import 'health_screen.dart';
 import 'intel_hub.dart';
@@ -57,6 +58,15 @@ class MoreScreen extends StatelessWidget {
               title: 'Ajustes',
               detail: 'Inteligencia, avisos, tu casa, idiomas y tema.',
               onTap: () => QuickSettingsScreen.open(context, host, now: now),
+            ),
+          ]),
+          const SizedBox(height: 8),
+          _links([
+            LinkRow(
+              icon: Icons.download_done_rounded,
+              title: 'Sin internet',
+              detail: 'Descargas: la inteligencia, libros, vídeos y mapas.',
+              onTap: () => DownloadsScreen.open(context, board: _board, bus: _bus, now: now),
             ),
           ]),
           const BlockTitle('Mirar más a fondo'),
