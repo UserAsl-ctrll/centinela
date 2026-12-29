@@ -48,9 +48,9 @@ class EdgeAiRuntime implements AiRuntime, ShapedRuntime, PatientRuntime {
 
   LiteRtLmVariant _variant(String id) => _variants[id] ?? (throw AiUnsupported('Modelo desconocido: $id'));
 
-  static ModelFile _file(String id) {
+  static AiFile _file(String id) {
     final a = _embedders[id]?.model ?? _variants[id]?.file ?? (throw AiUnsupported('Modelo desconocido: $id'));
-    return ModelFile(
+    return AiFile(
       id: id,
       title: AiCatalog.byId(id)?.task == AiTask.search ? 'Búsqueda inteligente' : 'La inteligencia',
       name: a.installFilename,

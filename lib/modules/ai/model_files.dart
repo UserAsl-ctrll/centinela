@@ -8,8 +8,8 @@ import '../../core/depot.dart';
 import 'runtime.dart';
 
 /// Un archivo de modelo, con la versión exacta y su huella.
-class ModelFile {
-  const ModelFile({required this.id, required this.title, required this.name, required this.url, required this.sha256, required this.bytes});
+class AiFile {
+  const AiFile({required this.id, required this.title, required this.name, required this.url, required this.sha256, required this.bytes});
   final String id;
   final String title;
   final String name;
@@ -39,17 +39,17 @@ class ModelFiles {
   static String jobId(String id) => '$kind:$id';
   DepotJob? job(String id) => depot.job(jobId(id));
 
-  Future<String> _path(ModelFile m) async => '${(await _directory()).path}/${m.name}';
+  Future<String> _path(AiFile m) async => '${(await _directory()).path}/${m.name}';
 
   /// El archivo, si está entero. Solo se llama así tras comprobar su huella.
-  Future<File?> file(ModelFile m) async {
+  Future<File?> file(AiFile m) async {
     final f = File(await _path(m));
     return await f.exists() && await f.length() == m.bytes ? f : null;
   }
 
   /// Baja [m]. Emite el progreso (0–100) y también cuando cambia lo que
   /// espera. Termina al llegar; falla solo si de verdad no puede seguir.
-  Stream<int> fetch(ModelFile m) {
+  Stream<int> fetch(AiFile m) {
     late final StreamController<int> out;
     void tell() {
       if (!out.isClosed) out.add(((job(m.id)?.value ?? 0) * 100).floor().clamp(0, 99));
@@ -94,7 +94,7 @@ class ModelFiles {
     return c.future;
   }
 
-  Future<void> remove(ModelFile m) async {
+  Future<void> remove(AiFile m) async {
     await depot.drop(jobId(m.id));
     final f = File(await _path(m));
     if (await f.exists()) await f.delete();
