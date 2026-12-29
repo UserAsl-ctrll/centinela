@@ -1,0 +1,21 @@
+name: sonda-ia
+on: {push: {branches: [sonda-ia]}}
+permissions: {contents: write}
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: {channel: stable, cache: true}
+      - run: |
+          mkdir -p /tmp/o/pk; flutter pub get
+          for p in $(ls ~/.pub-cache/hosted/pub.dev | grep -E "^(flutter_edge_ai|background_downloader|large_file)"); do mkdir -p /tmp/o/pk/$p; (cd ~/.pub-cache/hosted/pub.dev/$p; cp -r lib README.md CHANGELOG.md pubspec.yaml /tmp/o/pk/$p/ 2>/dev/null; [ -d android/src ] && cp -r android/src android/build.gradle* /tmp/o/pk/$p/); done
+          find /tmp/o -size +2M -delete
+          ls ~/.pub-cache/hosted/pub.dev > /tmp/o/paquetes.txt
+          git clone -q --depth 1 https://github.com/brunopaiva15/iris /tmp/iris || true
+          (cd /tmp/iris && find . -type f -not -path './.git/*' -printf '%s %p\n' | sort -k2 | head -400) > /tmp/o/iris.txt; mkdir -p /tmp/o/iris; cp /tmp/iris/README* /tmp/iris/LICENSE* /tmp/o/iris/ || true
+          for v in tflite_flutter image_picker google_mlkit_text_recognition onnxruntime_v2 flutter_onnxruntime camera google_mlkit_image_labeling flutter_litert; do echo "== $v"; curl -s https://pub.dev/api/packages/$v | python3 -c "import json,sys;d=json.load(sys.stdin);l=d['latest'];print(l['version'],l['published'],l['pubspec'].get('environment'),list((l['pubspec'].get('dependencies')or{}).items()))"; done > /tmp/o/pub.txt 2>&1
+          cd /tmp/o; git init -q -b ia-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add . ; git commit -qm out; git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ia-datos
