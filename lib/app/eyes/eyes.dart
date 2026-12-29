@@ -49,9 +49,11 @@ class Eyes {
     final all = <List<double>>[];
     for (final f in photos) {
       final (rgba, w, h) = await _pixels(f);
-      final input = await Isolate.run(() => PlantEye.tensor(rgba, w, h));
-      final out = await _channel.invokeMethod<Float32List>('plant', {'input': input});
-      if (out != null) all.add(out);
+      for (final zoom in PlantEye.zooms) {
+        final input = await Isolate.run(() => PlantEye.tensor(rgba, w, h, zoom: zoom));
+        final out = await _channel.invokeMethod<Float32List>('plant', {'input': input});
+        if (out != null) all.add(out);
+      }
     }
     return PlantEye.read(all, labels, book: book, safety: safety);
   }

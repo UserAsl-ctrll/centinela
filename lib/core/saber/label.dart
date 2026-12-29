@@ -87,8 +87,25 @@ abstract final class LabelReader {
     'Altramuz': ['altramuz', 'altramuces', 'lupins?', 'lupine', 'lupinen?'],
     'Sulfitos': ['sulfitos?', 'sulfites?', 'sulfieten', 'sulfite?', 'e ?22[0-8]'],
   };
+  /// En neerlandés y alemán las palabras se pegan: tarwebloem, Weizenmehl, magermelk.
+  static const _glued = {
+    'Gluten': ['tarwe', 'weizen', 'gerste', 'rogge', 'dinkel', 'spelt'],
+    'Leche': ['melk', 'milch', 'karnemelk'],
+    'Huevo': ['eigeel', 'eiwit', 'eipoeder', 'eigelb'],
+    'Cacahuete': ['pinda', 'erdnuss'],
+    'Frutos de cáscara': ['hazelno', 'haselnuss', 'amandel', 'mandel', 'walnoot', 'walnuss', 'cashewno'],
+    'Soja': ['soja'],
+    'Sésamo': ['sesam'],
+    'Mostaza': ['mosterd', 'senf'],
+    'Apio': ['selderij', 'sellerie'],
+    'Sulfitos': ['sulfiet', 'sulfit'],
+  };
   static final _found = {
-    for (final MapEntry(:key, :value) in _allergens.entries) key: RegExp('(?<![a-z])(${value.map(fold).join('|')})(?![a-z])'),
+    for (final MapEntry(:key, :value) in _allergens.entries)
+      key: RegExp(
+        '(?<![a-z])(${value.map(fold).join('|')})(?![a-z])'
+        '${_glued[key] == null ? '' : '|(?<![a-z])(volkoren|mager|volle|halfvolle|butter)?(${_glued[key]!.join('|')})'}',
+      ),
   };
 
   static LabelRead read(String text) {

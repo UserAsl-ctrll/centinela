@@ -68,7 +68,7 @@ class JobRow extends StatelessWidget {
               ),
             ],
           ),
-          DownloadBar(job: j),
+          Padding(padding: const EdgeInsets.only(right: 8), child: DownloadBar(job: j)),
           const SizedBox(height: 6),
           Text(status(j), style: Txt.bodySoft.copyWith(color: j.state == JobState.failed ? Tone.red.fg : null)),
           if (wifi)
@@ -362,9 +362,12 @@ class _MapRow extends StatelessWidget {
               IconButton(tooltip: 'Parar el mapa', onPressed: job.stop, icon: Icon(Icons.pause_rounded, color: Ui.ink)),
             ],
           ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(99),
-            child: LinearProgressIndicator(value: job.value, minHeight: 6, backgroundColor: Ui.track, color: Ui.accent),
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(value: job.value, minHeight: 6, backgroundColor: Ui.track, color: Ui.accent),
+            ),
           ),
           const SizedBox(height: 6),
           Text('${(job.value * 100).floor()} % · ${Depot.sizeLabel(job.bytes)}', style: Txt.bodySoft),

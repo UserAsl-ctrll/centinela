@@ -88,7 +88,7 @@ class SurvivalScreen extends StatefulWidget {
 }
 
 class _SurvivalScreenState extends State<SurvivalScreen> {
-  static const _examples = ['¿Cómo curo la gripe con plantas?', '¿Cómo potabilizo agua?', '¿Cómo pesco sin caña?'];
+  static const _examples = ['¿Dónde hay agua cerca?', '¿Cómo curo la gripe con plantas?', '¿Qué pasa hoy?'];
 
   late final Future<SkillShelf> _shelf = widget.shelf ?? loadSkillShelf();
 
@@ -149,7 +149,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
             children: [
               Text('Pregunta lo que necesites', style: Txt.title.copyWith(fontSize: 18)),
               const SizedBox(height: 4),
-              Text('Contesta solo con las guías y los manuales del móvil, y dice de dónde lo saca.', style: Txt.body),
+              Text('Contesta con las guías del móvil y con lo que sabe de hoy y de tu zona. Dice de dónde lo saca.', style: Txt.body),
               const SizedBox(height: 12),
               TextField(
                 key: const Key('supervivencia-pregunta'),
@@ -158,7 +158,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _ask(),
                 decoration: InputDecoration(
-                  hintText: '¿Cómo…?',
+                  hintText: '¿Cómo…? ¿Dónde…? ¿Qué pasa…?',
                   filled: true,
                   fillColor: Ui.track,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),

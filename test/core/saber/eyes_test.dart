@@ -153,6 +153,9 @@ void main() {
     test('alérgenos en cinco idiomas, sin confundir trozos de palabra', () {
       expect(LabelReader.read('Ingrédients: farine de blé, beurre, œufs, noisettes').allergens, ['Gluten', 'Leche', 'Huevo', 'Frutos de cáscara']);
       expect(LabelReader.read('Bevat: melk, soja. Kan sporen van pinda bevatten').allergens, ['Leche', 'Cacahuete', 'Soja']);
+      expect(LabelReader.read('Volkoren tarwebloem, magere melkpoeder, eigeel, hazelnootpasta').allergens, [
+        'Gluten', 'Leche', 'Huevo', 'Frutos de cáscara', //
+      ]);
       expect(LabelReader.read('Contiene sulfitos y apio').allergens, ['Apio', 'Sulfitos']);
       expect(LabelReader.read('Tomate, agua, sal, servicio, visita').allergens, isEmpty);
     });

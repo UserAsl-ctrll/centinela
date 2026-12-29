@@ -2,7 +2,7 @@
 /// Paiva, CC BY 4.0): 1.569 especies, 9 MB.
 ///
 /// Un clasificador siempre contesta algo, también delante de un gato, y a la
-/// primera acierta 7 de cada 10. Por eso aquí nunca hay «es esta»: hay
+/// primera acierta 2 de cada 3. Por eso aquí nunca hay «es esta»: hay
 /// candidatas, con lo que las distingue y con sus dobles peligrosos. Y no
 /// conoce ni las setas ni varias de las más venenosas ([PlantEye.unknownDeadly]):
 /// eso se dice siempre, porque una cicuta saldría con el nombre de otra.
@@ -78,7 +78,12 @@ class PlantSight {
 abstract final class PlantEye {
   static const input = 320, load = 366, source = 448;
 
-  /// Del propio modelo: con 0,70 y 0,25 de ventaja acierta el 90 %.
+  /// Se mira la foto entera y otra vez el centro de cerca. Medido con 145
+  /// fotos de iNaturalist de especies de aquí que conoce: a la primera, 67 % en
+  /// vez de 63 %; y cuando una destaca, 92 % en vez de 83 %.
+  static const zooms = [1.0, .62];
+
+  /// Una destaca si pasa de [sure] y le saca [margin] a la segunda.
   static const sure = .70, margin = .25;
 
   /// Por debajo no se enseña.
@@ -96,9 +101,10 @@ abstract final class PlantEye {
 
   /// La foto, como la quiere el modelo: el cuadrado del centro, reducido en
   /// dos pasos iguales a los de su entrenamiento (saltárselos cuesta aciertos),
-  /// en colores de 0 a 255. [rgba] sin comprimir.
-  static Float32List tensor(Uint8List rgba, int width, int height) {
-    final side = min(width, height);
+  /// en colores de 0 a 255. [rgba] sin comprimir. [zoom] se queda con esa parte
+  /// del centro.
+  static Float32List tensor(Uint8List rgba, int width, int height, {double zoom = 1}) {
+    final side = (min(width, height) * zoom).round();
     final left = (width - side) ~/ 2, top = (height - side) ~/ 2;
     var img = Float32List(side * side * 3);
     var o = 0;

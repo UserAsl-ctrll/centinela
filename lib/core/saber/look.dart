@@ -42,8 +42,8 @@ abstract final class LookPrompt {
   static String user([String? question]) => [
     if (question != null && question.trim().isNotEmpty) 'La persona pregunta: «${question.trim()}»',
     'Escribe solo estas líneas y nada más, empezando por «VEO:», sin explicar cómo lo piensas:',
-    'VEO: qué hay en la foto, en una o dos frases.',
-    'PELIGROS: lo que puede hacer daño ahí, separado por punto y coma, como mucho tres. Si no se ve ninguno, escribe «ninguno a la vista».',
+    'VEO: qué es lo principal de la foto y dónde está, en una o dos frases.',
+    'PELIGROS: cosas que se ven en la foto y pueden hacer daño, separadas por punto y coma, como mucho tres. Nada que no se vea. Si no hay, escribe «ninguno a la vista».',
     'NO SE SABE: qué no se puede saber con esta foto, en una frase.',
     if (question != null && question.trim().isNotEmpty) 'RESPUESTA: contesta a la pregunta en una o dos frases, solo con lo que se ve.',
   ].join('\n');

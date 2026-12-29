@@ -196,8 +196,14 @@ class _PhotoScreenState extends State<PhotoScreen> {
     // Qué hacer: lo dicen las guías, no la foto.
     try {
       final s = await _sources;
-      final hits = SkillAnswer.of(s.index, look.search).hits.where((h) => h.doc.written).take(3);
-      if (mounted && _look == look) setState(() => _guides = [for (final h in hits) h.doc]);
+      final found = <Doc>{};
+      for (final d in [...look.dangers, look.seen]) {
+        // Solo si la guía habla de verdad de eso: mejor ninguna que una que no viene a cuento.
+        for (final h in SkillAnswer.of(s.index, d).hits.take(2)) {
+          if (h.doc.written && h.coverage >= .8) found.add(h.doc);
+        }
+      }
+      if (mounted && _look == look) setState(() => _guides = found.take(3).toList());
     } on Object {
       // Sin guías a mano, queda lo que se ve.
     }
@@ -459,7 +465,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
       children: [
         PointRow('No comas nada por lo que diga una foto.', icon: Icons.warning_amber_rounded, iconSize: 18, color: Tone.red.fg, style: Txt.label.copyWith(fontSize: 15)),
         Text(
-          'Se equivoca a menudo: con fotos de aquí acertó 6 de cada 10. Y no conoce las setas, ${PlantEye.unknownDeadly.join(' ni ')}: '
+          'Se equivoca a menudo: en la prueba acertó 2 de cada 3. Y no conoce las setas, ${PlantEye.unknownDeadly.join(' ni ')}: '
           'si es una de ellas, dirá otra cosa.',
           style: Txt.body,
         ),
