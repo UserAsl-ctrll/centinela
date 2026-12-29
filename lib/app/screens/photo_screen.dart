@@ -610,7 +610,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
       ),
     ),
     if (_guides.isNotEmpty) ...[
-      const BlockTitle('Qué hacer'),
+      const BlockTitle('Qué dicen las guías'),
       SurfaceCard(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: Column(

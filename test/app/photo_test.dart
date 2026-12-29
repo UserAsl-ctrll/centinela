@@ -109,7 +109,7 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Una garrapata clavada en la piel.'), findsOneWidget);
     expect(find.text('Es seguro.'), findsNothing);
-    expect(find.text('Qué hacer'), findsOneWidget);
+    expect(find.text('Qué dicen las guías'), findsOneWidget);
     expect(find.textContaining('garrapata'), findsWidgets);
   });
 
