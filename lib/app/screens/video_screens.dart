@@ -33,7 +33,6 @@ class VideosScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = shelf ?? OfflineShelf.shared;
-    final total = _bytes(videos);
     return Scaffold(
       backgroundColor: Ui.bg,
       body: SafeArea(
@@ -47,7 +46,8 @@ class VideosScreen extends StatelessWidget {
             ListenableBuilder(
               listenable: s,
               builder: (context, _) {
-                final have = videos.where((v) => s.file(v.item.name) != null).length;
+                final left = _left(s, videos);
+                final have = videos.length - left.length;
                 final busy = videos.any((v) => s.progress(v.item.name)?.running ?? false);
                 return SurfaceCard(
                   child: Column(
@@ -67,9 +67,9 @@ class VideosScreen extends StatelessWidget {
                       if (have < videos.length) ...[
                         const SizedBox(height: 12),
                         FilledButton.icon(
-                          onPressed: busy ? null : () => unawaited(_all(context, s, videos)),
+                          onPressed: busy ? null : () => unawaited(_all(context, s, left)),
                           icon: const Icon(Icons.download_rounded, size: 18),
-                          label: Text(busy ? 'Descargando…' : 'Descargar todos · ${videoSize(total)}'),
+                          label: Text(busy ? 'Descargando…' : 'Descargar ${have == 0 ? 'todos' : 'el resto'} · ${videoSize(_bytes(left))}'),
                         ),
                       ],
                     ],
@@ -80,7 +80,7 @@ class VideosScreen extends StatelessWidget {
             OwnVideosSection(topics: topics),
             for (final t in topics)
               if (videos.any((v) => v.topic == t.id)) ...[
-                _TopicTitle(topic: t, videos: _of(t), shelf: s, onAll: () => unawaited(_all(context, s, _of(t)))),
+                _TopicTitle(topic: t, videos: _of(t), shelf: s, onAll: () => unawaited(_all(context, s, _left(s, _of(t))))),
                 for (final v in videos)
                   if (v.topic == t.id) ...[VideoTile(video: v, shelf: s), const SizedBox(height: 8)],
               ],
@@ -93,6 +93,11 @@ class VideosScreen extends StatelessWidget {
   List<SkillVideo> _of(GuideTopic t) => [
     for (final v in videos)
       if (v.topic == t.id) v,
+  ];
+
+  static List<SkillVideo> _left(OfflineShelf s, List<SkillVideo> l) => [
+    for (final v in l)
+      if (s.file(v.item.name) == null) v,
   ];
 
   static int _bytes(List<SkillVideo> l) => l.fold(0, (a, v) => a + v.bytes);
@@ -111,9 +116,12 @@ class VideosScreen extends StatelessWidget {
     );
     if (!(ok ?? false)) return;
     // De uno en uno: el móvil y el servidor lo agradecen.
+    // Uno que falle no frena a los demás; tres seguidos es que no hay red.
+    var bad = 0;
     for (final v in which) {
       if (s.file(v.item.name) == null) await s.fetch(v.item);
-      if (s.progress(v.item.name)?.error != null) return;
+      bad = s.progress(v.item.name)?.error == null ? 0 : bad + 1;
+      if (bad == 3) return;
     }
   }
 }
@@ -130,10 +138,7 @@ class _TopicTitle extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: shelf,
     builder: (context, _) {
-      final left = [
-        for (final v in videos)
-          if (shelf.file(v.item.name) == null) v,
-      ];
+      final left = VideosScreen._left(shelf, videos);
       return BlockTitle(
         topic.title,
         trailing: left.length < 2

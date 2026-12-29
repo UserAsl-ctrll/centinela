@@ -22,6 +22,8 @@ abstract class NavStore {
   Future<void> saveTrack(List<GeoPoint> points, double lengthM);
   Future<List<Waypoint>> loadWaypoints();
   Future<void> saveWaypoints(List<Waypoint> w);
+  Future<List<MapZone>> loadZones();
+  Future<void> saveZones(List<MapZone> z);
 }
 
 /// GPS, puntos marcados y camino de vuelta. Todo sin internet.
@@ -36,6 +38,7 @@ class NavigationModule implements SurvivalModule {
 
   late TrackRecorder _track;
   var _waypoints = <Waypoint>[];
+  var _zones = <MapZone>[];
   RawFix? _last;
   StreamSubscription<RawFix>? _gps;
   final _subs = <StreamSubscription<dynamic>>[];
@@ -50,6 +53,13 @@ class NavigationModule implements SurvivalModule {
     WaypointKind.shelter: 'Refugio',
     WaypointKind.danger: 'Peligro',
     WaypointKind.other: 'Punto',
+    WaypointKind.home: 'Casa',
+    WaypointKind.meeting: 'Encuentro',
+    WaypointKind.friend: 'Amigos y familia',
+    WaypointKind.food: 'Comida',
+    WaypointKind.health: 'Salud',
+    WaypointKind.emergency: 'Emergencia',
+    WaypointKind.supplies: 'Reservas',
   };
 
   @override
@@ -70,7 +80,9 @@ class NavigationModule implements SurvivalModule {
     final saved = await _store.loadTrack();
     _track = TrackRecorder(initial: saved?.$1 ?? const [], initialLengthM: saved?.$2 ?? 0);
     _waypoints = await _store.loadWaypoints();
+    _zones = await _store.loadZones();
     _publishWaypoints();
+    _publishZones();
     _publishTrack();
 
     _listenGps();
@@ -83,6 +95,22 @@ class NavigationModule implements SurvivalModule {
           _waypoints = [..._waypoints.where((w) => w.id != c.id)];
           _store.saveWaypoints(_waypoints);
           _publishWaypoints();
+        }),
+      )
+      ..add(
+        ctx.bus.on<SaveZone>().listen((c) {
+          if (c.zone.ring.length < 3) return;
+          final i = _zones.indexWhere((z) => z.id == c.zone.id);
+          _zones = i < 0 ? [..._zones, c.zone] : ([..._zones]..[i] = c.zone);
+          _store.saveZones(_zones);
+          _publishZones();
+        }),
+      )
+      ..add(
+        ctx.bus.on<RemoveZone>().listen((c) {
+          _zones = [..._zones.where((z) => z.id != c.id)];
+          _store.saveZones(_zones);
+          _publishZones();
         }),
       )
       ..add(
@@ -129,15 +157,21 @@ class NavigationModule implements SurvivalModule {
       name: name.length > 32 ? name.substring(0, 32) : name,
       point: point,
       at: ctx.now(),
+      note: c.note.trim(),
     );
     // Un solo campamento: es la "base" a la que volver.
-    _waypoints = [..._waypoints.where((x) => !(c.kind == WaypointKind.camp && x.kind == WaypointKind.camp)), w];
+    _waypoints = [
+      ..._waypoints.where((x) => x.id != w.id && !(c.kind == WaypointKind.camp && x.kind == WaypointKind.camp)),
+      w,
+    ];
     _store.saveWaypoints(_waypoints);
     _publishWaypoints();
   }
 
   void _publishWaypoints() =>
       _ctx!.bus.publish(WaypointsChanged(source: id, at: _ctx!.now(), waypoints: List.unmodifiable(_waypoints)));
+
+  void _publishZones() => _ctx!.bus.publish(ZonesChanged(source: id, at: _ctx!.now(), zones: List.unmodifiable(_zones)));
 
   void _publishTrack() =>
       _ctx!.bus.publish(TrackChanged(source: id, at: _ctx!.now(), points: _track.points, lengthM: _track.lengthM));
@@ -212,6 +246,7 @@ class GeolocatorSource implements LocationSource {
 class _PrefsNavStore implements NavStore {
   static const _trackKey = 'nav.track';
   static const _wpKey = 'nav.waypoints';
+  static const _zonesKey = 'nav.zones';
 
   // Cifrados en el móvil: dicen dónde has estado y dónde duermes.
   static final _s = SealedPrefsStore.device;
@@ -234,4 +269,13 @@ class _PrefsNavStore implements NavStore {
 
   @override
   Future<void> saveWaypoints(List<Waypoint> w) => _s.write(_wpKey, NavCodec.encodeWaypoints(w));
+
+  @override
+  Future<List<MapZone>> loadZones() async {
+    final s = await _s.read(_zonesKey);
+    return s == null ? const [] : NavCodec.decodeZones(s);
+  }
+
+  @override
+  Future<void> saveZones(List<MapZone> z) => _s.write(_zonesKey, NavCodec.encodeZones(z));
 }
