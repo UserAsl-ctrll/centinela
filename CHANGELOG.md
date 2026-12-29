@@ -3,6 +3,14 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## v0.68.0: el mapa de tu zona, sin internet
+
+- **Foto aérea oficial descargada en el móvil.** Bélgica entera (Flandes y Bruselas a 15 cm por píxel, Valonia a 25) y otros quince países o regiones; donde no hay foto abierta, satélite de 10 m. Se elige el cuadrado y el detalle, dice lo que pesa antes de bajar y sigue donde iba si se corta.
+- **Marcar sitios y zonas:** casa, amigos y familia, encuentro, comida, agua, refugio, salud, emergencia, reservas, peligro. Con nota, y las zonas dibujadas a mano o en círculo.
+- **Aviso al entrar en una zona de peligro** que hayas dibujado, con el GPS encendido.
+- **Calles, nombres y «Lo más cerca»:** agua potable, comida, hospitales, farmacias, policía, bomberos, gasolina y refugios de OpenStreetMap, también sin internet.
+- **Enviar tus marcas** a otro Centinela (o a otra app de mapas) y traer las suyas. Van cifradas en el móvil y entran en la copia de seguridad.
+
 ## v0.67.0: curar con plantas, trampas y casa propia (28-12-2026)
 
 - **Curar con plantas.** Las 25 dolencias más comunes, a fondo: cuándo llamar al 112, cómo reconocerla, qué hacer paso a paso, qué plantas ayudan y cuánto, quién no puede tomarlas y hasta dónde llegan.

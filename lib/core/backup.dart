@@ -52,6 +52,7 @@ abstract final class BackupPlan {
     const BackupKey('ui.familyPlan.v1'),
     BackupKey('mesh.contacts', sealed: true, merge: _contacts, count: (label: 'contactos', of: (j) => j is Map ? j.length : 0)),
     const BackupKey('nav.waypoints', sealed: true, merge: _waypoints),
+    const BackupKey('nav.zones', sealed: true, merge: _waypoints),
     const BackupKey('preparar.hecho.v1', merge: _marks),
     const BackupKey('consejos.hechos.v1', merge: _marks),
     const BackupKey('avisos.preferencias.v1'),

@@ -99,6 +99,8 @@ flutter:
     # Fronteras y números de emergencia (tool/emergency/build_emergency.py).
     - assets/emergency/paises.bin
     - assets/emergency/numeros.json
+    # Mapa: qué foto aérea oficial hay en cada sitio (tool/mapa/construir.py).
+    - assets/mapa/fuentes.json
     - assets/saber/plantas.json
     - assets/saber/venenosas.json
     - assets/saber/reconocer.json

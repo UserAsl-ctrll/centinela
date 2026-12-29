@@ -13,6 +13,7 @@ import '../../core/search.dart';
 import '../features.dart';
 import '../library/library.dart';
 import '../library/saber.dart';
+import '../map/map_card.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'ailment_screens.dart';
@@ -162,6 +163,8 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
             ],
           ),
         ),
+        const BlockTitle('Tu mapa'),
+        MapCard(board: widget.host.blackboard, bus: widget.host.bus, now: widget.now),
         FutureBuilder<SkillShelf>(
           future: _shelf,
           builder: (context, snap) => switch (snap.data) {

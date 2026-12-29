@@ -568,10 +568,32 @@ class LocationFix extends AppEvent {
   final double? speedMps;
 }
 
-enum WaypointKind { camp, water, vehicle, shelter, danger, other }
+/// Qué es un sitio o una zona del mapa de la persona.
+enum WaypointKind {
+  camp,
+  water,
+  vehicle,
+  shelter,
+  danger,
+  other,
+  home,
+  meeting,
+  friend,
+  food,
+  health,
+  emergency,
+  supplies,
+}
 
 class Waypoint {
-  const Waypoint({required this.id, required this.kind, required this.name, required this.point, required this.at});
+  const Waypoint({
+    required this.id,
+    required this.kind,
+    required this.name,
+    required this.point,
+    required this.at,
+    this.note = '',
+  });
 
   /// Id corto y único para un punto nuevo.
   static String newId(DateTime now) =>
@@ -581,6 +603,50 @@ class Waypoint {
   final String name;
   final GeoPoint point;
   final DateTime at;
+
+  /// Lo que la persona quiera recordar: quién vive ahí, qué hay, cuándo abre.
+  final String note;
+}
+
+/// Una zona dibujada en el mapa: peligro, encuentro, comida…
+class MapZone {
+  const MapZone({
+    required this.id,
+    required this.kind,
+    required this.name,
+    required this.ring,
+    required this.at,
+    this.note = '',
+  });
+  final String id;
+  final WaypointKind kind;
+  final String name;
+
+  /// Las esquinas, en orden. El último lado cierra solo.
+  final List<GeoPoint> ring;
+  final DateTime at;
+  final String note;
+}
+
+/// Lista completa de zonas (sustituye a la anterior).
+class ZonesChanged extends AppEvent {
+  const ZonesChanged({required super.source, required super.at, required this.zones});
+  final List<MapZone> zones;
+
+  @override
+  bool get keepHistory => false;
+}
+
+/// Orden: guardar una zona (si ya hay una con ese id, la cambia).
+class SaveZone extends AppEvent {
+  const SaveZone({required super.source, required super.at, required this.zone});
+  final MapZone zone;
+}
+
+/// Orden: borrar una zona.
+class RemoveZone extends AppEvent {
+  const RemoveZone({required super.source, required super.at, required this.id});
+  final String id;
 }
 
 /// Lista completa de puntos marcados (sustituye a la anterior).
@@ -603,9 +669,19 @@ class TrackChanged extends AppEvent {
 }
 
 /// Orden: marcar un punto. Sin [point], en la posición actual. Con [id], el
-/// punto se guarda con ese id (para marcarlo y guiar hacia él a la vez).
+/// punto se guarda con ese id (para marcarlo y guiar hacia él a la vez); si ya
+/// había uno con ese id, lo cambia.
 class MarkWaypoint extends AppEvent {
-  const MarkWaypoint({required super.source, required super.at, required this.kind, this.name, this.point, this.id});
+  const MarkWaypoint({
+    required super.source,
+    required super.at,
+    required this.kind,
+    this.name,
+    this.point,
+    this.id,
+    this.note = '',
+  });
+  final String note;
   final WaypointKind kind;
   final String? name;
   final GeoPoint? point;

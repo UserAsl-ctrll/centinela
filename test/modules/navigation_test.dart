@@ -40,6 +40,11 @@ class _MemStore implements NavStore {
   Future<List<Waypoint>> loadWaypoints() async => wps;
   @override
   Future<void> saveWaypoints(List<Waypoint> w) async => wps = w;
+  List<MapZone> zones = [];
+  @override
+  Future<List<MapZone>> loadZones() async => zones;
+  @override
+  Future<void> saveZones(List<MapZone> z) async => zones = z;
 }
 
 void main() {
@@ -130,6 +135,27 @@ void main() {
       expect(store.wps.length, 2);
       // Los estados grandes no acumulan historial en la pizarra.
       expect(host.blackboard.recent<TrackChanged>().length, 1);
+    });
+
+    test('zonas: se guardan, se cambian y se borran; un sitio se cambia sin repetirse', () async {
+      final now = DateTime.now();
+      const ring = [GeoPoint(40, -3), GeoPoint(40.1, -3), GeoPoint(40.1, -3.1)];
+      MapZone zone(String name, {List<GeoPoint> r = ring}) =>
+          MapZone(id: 'z', kind: WaypointKind.danger, name: name, ring: r, at: now);
+      host.bus
+        ..publish(SaveZone(source: 'ui', at: now, zone: zone('Uno')))
+        ..publish(SaveZone(source: 'ui', at: now, zone: zone('Dos')))
+        ..publish(SaveZone(source: 'ui', at: now, zone: zone('Mal', r: const [])))
+        ..publish(MarkWaypoint(source: 'ui', at: now, kind: WaypointKind.friend, name: 'Ana', point: madrid, id: 'a'))
+        ..publish(MarkWaypoint(source: 'ui', at: now, kind: WaypointKind.friend, name: 'Ana B', point: madrid, id: 'a', note: ' 2.º '));
+      await pumpEventQueue();
+      expect(host.blackboard.latest<ZonesChanged>()!.zones.single.name, 'Dos');
+      expect(store.zones.single.name, 'Dos');
+      final w = host.blackboard.latest<WaypointsChanged>()!.waypoints.single;
+      expect((w.name, w.note), ('Ana B', '2.º'));
+      host.bus.publish(RemoveZone(source: 'ui', at: now, id: 'z'));
+      await pumpEventQueue();
+      expect(store.zones, isEmpty);
     });
 
     test('borrar punto y empezar camino nuevo', () async {

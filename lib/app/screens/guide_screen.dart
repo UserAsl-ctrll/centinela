@@ -25,6 +25,13 @@ abstract final class WaypointLook {
     WaypointKind.vehicle: (Icons.directions_car_rounded, Ui.lime, Ui.onAccent, 'Vehículo'),
     WaypointKind.shelter: (Icons.night_shelter_rounded, Color(0xFF22A851), Colors.white, 'Refugio'),
     WaypointKind.danger: (Icons.warning_rounded, Color(0xFFE5484D), Colors.white, 'Peligro'),
+    WaypointKind.home: (Icons.cottage_rounded, const Color(0xFF7A5AF8), Colors.white, 'Casa'),
+    WaypointKind.meeting: (Icons.flag_rounded, const Color(0xFF0E9384), Colors.white, 'Encuentro'),
+    WaypointKind.friend: (Icons.people_alt_rounded, const Color(0xFFDD2590), Colors.white, 'Amigos y familia'),
+    WaypointKind.food: (Icons.restaurant_rounded, const Color(0xFFF79009), Colors.white, 'Comida'),
+    WaypointKind.health: (Icons.medical_services_rounded, const Color(0xFFD92D20), Colors.white, 'Salud'),
+    WaypointKind.emergency: (Icons.emergency_rounded, const Color(0xFFB42318), Colors.white, 'Emergencia'),
+    WaypointKind.supplies: (Icons.inventory_2_rounded, const Color(0xFF93591F), Colors.white, 'Reservas'),
     WaypointKind.other: (Icons.place_rounded, Ui.magenta, Colors.white, 'Punto'),
   };
   static (IconData, Color, Color, String) of(WaypointKind k) => _looks[k]!;
@@ -224,7 +231,7 @@ class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
         return;
       }
     }
-    final List<({String name, GeoPoint point, WaypointKind kind})> found;
+    final List<GeoMark> found;
     try {
       found = GeoFiles.readPoints(utf8.decode(data, allowMalformed: true));
     } on FormatException catch (e) {
@@ -233,7 +240,7 @@ class _GuideScreenState extends State<GuideScreen> with WidgetsBindingObserver {
     }
     const most = 500;
     for (final p in found.take(most)) {
-      widget.bus.publish(MarkWaypoint(source: 'ui', at: widget.now(), kind: p.kind, name: p.name, point: p.point));
+      widget.bus.publish(MarkWaypoint(source: 'ui', at: widget.now(), kind: p.kind, name: p.name, point: p.point, note: p.note));
     }
     if (!mounted) return;
     _say(
