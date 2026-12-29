@@ -289,7 +289,7 @@ class MapPacks extends ChangeNotifier {
     for (var attempt = 0; attempt < 3; attempt++) {
       try {
         final b = await fetch(t.src.url(t.z, t.x, t.y));
-        if (street) return zipTile(b);
+        if (street) return await zipTile(b);
         if (TileCache.looksLikeImage(b)) return b;
       } on TileError catch (e) {
         if (e.status == 404) return Uint8List(0); // ahí no hay foto: apuntado, y no se vuelve a pedir
