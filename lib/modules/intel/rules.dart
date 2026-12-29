@@ -1,3 +1,4 @@
+import '../../core/atlas.dart';
 import '../../core/blackboard.dart';
 import '../../core/daylight.dart';
 import '../../core/events.dart';
@@ -189,6 +190,41 @@ class ReturnRule implements Rule {
   }
 }
 
+/// Entras en una zona que marcaste como peligro. Solo al cruzar el borde, no
+/// mientras sigues dentro.
+class DangerZoneRule implements Rule {
+  final _inside = <String>{};
+
+  @override
+  Duration get cooldown => const Duration(minutes: 10);
+
+  @override
+  Alert? evaluate(AppEvent e, Blackboard board, DateTime now) {
+    if (e is! LocationFix || e.accuracyM > 100) return null;
+    MapZone? entered;
+    for (final z in board.latest<ZonesChanged>()?.zones ?? const <MapZone>[]) {
+      if (z.kind != WaypointKind.danger) continue;
+      if (!Areas.contains(z.ring, e.point)) {
+        _inside.remove(z.id);
+      } else if (_inside.add(z.id)) {
+        entered ??= z;
+      }
+    }
+    if (entered == null) return null;
+    return Alert(
+      source: _src,
+      at: now,
+      ruleId: 'zona:${entered.id}',
+      level: AlertLevel.warning,
+      title: 'Has entrado en «${entered.name}»',
+      body: entered.note.isEmpty ? 'Es una zona que marcaste como peligro en tu mapa.' : entered.note,
+      confidence: e.accuracyM <= 30 ? 0.9 : 0.6,
+      why: const ['Tu posición y la zona de peligro que dibujaste.'],
+      bypass: true,
+    );
+  }
+}
+
 /// Que no te pille la noche: cruza GPS + campamento (o coche) + la hora a la
 /// que deja de verse (calculada en el móvil) y dice **a qué hora salir**.
 ///
@@ -308,6 +344,7 @@ List<Rule> defaultRules() => [
   ReturnRule(),
   DarknessRule(),
   FamilyPlanRule(),
+  DangerZoneRule(),
   DrillDueRule(),
 ];
 

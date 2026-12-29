@@ -258,11 +258,28 @@ defecto de Meshtastic, cualquier nodo puede recibirlos. Con la clave de grupo de
 Centinela, solo ven contenido cifrado. Además, un canal de Meshtastic con clave propia
 evita que nodos ajenos reenvíen o cuenten vuestros paquetes.
 
+## Mapa de tu zona
+
+Desde **Supervivencia → Mapa de tu zona** (`lib/app/map/`, cuentas en `lib/core/atlas.dart`):
+
+- **Foto aérea oficial y abierta**, según dónde se mire: Flandes y Bruselas (15 cm por píxel), Valonia
+  (25 cm), Países Bajos, Luxemburgo, Francia, España, Portugal, Austria, Suiza, Chequia, casi toda
+  Alemania y Estados Unidos. Fuentes, licencias y fronteras en `assets/mapa/fuentes.json`
+  (`tool/mapa/construir.py`). Donde no hay, Sentinel-2 de 2016 (EOX, CC BY 4.0), 10 m por píxel.
+  Google y Esri no se usan: sus condiciones no dejan guardar las fotos.
+- **Calles, nombres y sitios** de OpenStreetMap, servidos por OpenFreeMap, dentro de lo que permiten sus
+  condiciones (3.000 teselas y 50 MB por descarga, cuatro a la vez).
+- **Descargar un cuadrado** de 1 a 20 km. Cada zona es una carpeta con un archivo de teselas y su índice:
+  si se corta, sigue donde iba.
+- **Marcas y zonas** con nota, cifradas en el móvil; van en la copia de seguridad y se envían en GeoJSON.
+  Al entrar en una zona de peligro, aviso (`DangerZoneRule`).
+- **Lo más cerca:** agua potable, comida, salud, policía, bomberos, gasolina, refugio, sin internet.
+
+Luxemburgo y Renania del Norte-Westfalia no contestan a servidores en la nube: están sin comprobar.
+
 ## Brújula y camino de vuelta, sin mapa
 
-La app no lleva mapas: se quitaron por completo (código, datos, descargas y dependencias de
-datos). Las fotos de satélite siguen, como imagen, y las fronteras de `assets/emergency`,
-que solo sirven para saber el número de emergencia del país.
+Una flecha grande y la distancia: gasta menos que el mapa y se lee al sol.
 
 Desde **Supervivencia → Brújula y camino de vuelta** (`lib/app/screens/guide_screen.dart`):
 - **Guardar un sitio:** donde estás o unas coordenadas que te den («36.81, -2.12»,

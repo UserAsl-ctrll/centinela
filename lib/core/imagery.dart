@@ -339,8 +339,19 @@ class TileSource {
   /// Sin red, enseñar lo guardado aunque haya caducado (solo datos abiertos).
   final bool keepStale;
 
-  String url(int z, int x, int y) =>
-      template.replaceAll('{z}', '$z').replaceAll('{x}', '$x').replaceAll('{y}', '$y');
+  /// También entiende {-y} (filas contadas desde el sur) y {bbox} (servidores
+  /// WMS: la caja en metros de Web Mercator).
+  String url(int z, int x, int y) {
+    var u = template.replaceAll('{z}', '$z').replaceAll('{x}', '$x').replaceAll('{y}', '$y');
+    if (u.contains('{-y}')) u = u.replaceAll('{-y}', '${(1 << z) - 1 - y}');
+    if (u.contains('{bbox}')) {
+      const half = 20037508.342789244;
+      final side = 2 * half / (1 << z);
+      final w = -half + x * side, n = half - y * side;
+      u = u.replaceAll('{bbox}', [w, n - side, w + side, n].map((v) => v.toStringAsFixed(4)).join(','));
+    }
+    return u;
+  }
 
   /// Nombre en la caché: sin la URL, para que la clave del usuario no quede
   /// escrita en ningún sitio y cambiarla no tire lo guardado.
@@ -363,6 +374,17 @@ abstract final class EoxCloudless {
     attribution: attribution(year),
     fallback: fallback,
     cacheFor: const Duration(days: 180),
+    keepStale: true,
+  );
+
+  /// El de 2016 es el único con licencia abierta (CC BY 4.0): el fondo del mapa
+  /// de la persona, que se puede guardar en el móvil.
+  static const open = TileSource(
+    id: 'eox2016',
+    label: 'Sentinel-2 sin nubes (EOX)',
+    template: 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',
+    attribution: 'Sentinel-2 cloudless, s2maps.eu, EOX IT Services GmbH (Copernicus Sentinel 2016 y 2017)',
+    cacheFor: Duration(days: 365),
     keepStale: true,
   );
 

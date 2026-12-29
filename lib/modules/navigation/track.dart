@@ -88,7 +88,15 @@ abstract final class NavCodec {
 
   static String encodeWaypoints(List<Waypoint> w) => jsonEncode([
     for (final p in w)
-      {'i': p.id, 'k': p.kind.name, 'n': p.name, 'a': p.point.lat, 'o': p.point.lon, 't': p.at.millisecondsSinceEpoch},
+      {
+        'i': p.id,
+        'k': p.kind.name,
+        'n': p.name,
+        'a': p.point.lat,
+        'o': p.point.lon,
+        't': p.at.millisecondsSinceEpoch,
+        if (p.note.isNotEmpty) 'd': p.note,
+      },
   ]);
 
   static List<Waypoint> decodeWaypoints(String s) {
@@ -102,10 +110,47 @@ abstract final class NavCodec {
             name: m['n'] as String,
             point: GeoPoint((m['a'] as num).toDouble(), (m['o'] as num).toDouble()),
             at: DateTime.fromMillisecondsSinceEpoch(m['t'] as int),
+            note: m['d'] as String? ?? '',
           ),
       ];
     } catch (_) {
       return const [];
     }
   }
+
+  static String encodeZones(List<MapZone> z) => jsonEncode([
+    for (final p in z)
+      {
+        'i': p.id,
+        'k': p.kind.name,
+        'n': p.name,
+        'r': [
+          for (final q in p.ring) ...[(q.lat * 1e6).round(), (q.lon * 1e6).round()],
+        ],
+        't': p.at.millisecondsSinceEpoch,
+        if (p.note.isNotEmpty) 'd': p.note,
+      },
+  ]);
+
+  static List<MapZone> decodeZones(String s) {
+    try {
+      return [
+        for (final m in (jsonDecode(s) as List).cast<Map<String, dynamic>>())
+          MapZone(
+            id: m['i'] as String,
+            kind: WaypointKind.values.where((k) => k.name == m['k']).firstOrNull ?? WaypointKind.other,
+            name: m['n'] as String,
+            ring: _ring((m['r'] as List).cast<num>()),
+            at: DateTime.fromMillisecondsSinceEpoch(m['t'] as int),
+            note: m['d'] as String? ?? '',
+          ),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  static List<GeoPoint> _ring(List<num> r) => [
+    for (var i = 0; i + 1 < r.length; i += 2) GeoPoint(r[i] / 1e6, r[i + 1] / 1e6),
+  ];
 }
