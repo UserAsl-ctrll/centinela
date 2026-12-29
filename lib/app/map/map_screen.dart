@@ -363,12 +363,14 @@ class _MapScreenState extends State<MapScreen> {
   // ──────────────────────────────────────────────────────── Descargar ──
 
   Future<void> _startDownload() async {
+    final center = _camera.center;
     setState(() {
       _mode = _Mode.download;
       _open = null;
       _plan = null;
+      _follow = false;
     });
-    _frame();
+    _camera.fitFrame(_sideKm * 1000, center: center);
     final free = await (widget.freeMb ?? () async => (await PlatformDeviceProbe().read()).freeMb)();
     // Sin saber qué versión de las calles se sirve hoy, no se podrían bajar.
     if (StreetTiles.source.template.isEmpty) await StreetTiles.resolve(_streets.cache);
@@ -377,15 +379,12 @@ class _MapScreenState extends State<MapScreen> {
     _replan(now: true);
   }
 
-  /// Que quepa entero el cuadrado que se va a guardar.
-  void _frame() => _camera.fit(GeoBox.around(_camera.center, _sideKm * 1000));
-
   void _replan({bool now = false}) {
     _planning?.cancel();
     void go() {
       if (!mounted || _mode != _Mode.download) return;
       final streets = StreetTiles.source;
-      final box = GeoBox.around(_camera.center, _sideKm * 1000);
+      final box = _camera.frame(_sideKm * 1000);
       setState(() => _plan = MapPlan(_book, box, _detail, streets: streets.template.isEmpty ? null : streets));
     }
 
@@ -750,7 +749,10 @@ class _MapScreenState extends State<MapScreen> {
     final Waypoint w => MapInfoCard(
       kind: w.kind,
       name: w.name,
-      detail: [WaypointLook.of(w.kind).$4, if (me != null) whereFrom(me, w.point)].join('. '),
+      detail: [
+        if (w.name != WaypointLook.of(w.kind).$4) WaypointLook.of(w.kind).$4,
+        if (me != null) whereFrom(me, w.point),
+      ].join('. '),
       note: w.note,
       point: w.point,
       onClose: () => setState(() => _open = null),
@@ -912,7 +914,7 @@ class _MapScreenState extends State<MapScreen> {
               showCheckmark: false,
               onSelected: (_) {
                 setState(() => _sideKm = km);
-                _frame();
+                _camera.fitFrame(km * 1000);
                 _replan(now: true);
               },
             ),
@@ -997,13 +999,16 @@ class _Credits extends StatelessWidget {
         final m = _steps.lastWhere((s) => s / mpp <= 110, orElse: () => _steps.first);
         const shadow = [Shadow(blurRadius: 3), Shadow(blurRadius: 5)];
         final style = Txt.body.copyWith(fontSize: 10.5, color: Colors.white, shadows: shadow, height: 1.25);
-        return Row(
+        return Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(color: const Color(0x66000000), borderRadius: BorderRadius.circular(8)),
+          child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             Expanded(
               child: Text(
                 [
-                  if (down.isNotEmpty) 'Sin respuesta de ${down.join(' y ')}: se ve lo guardado.\n',
+                  if (down.isNotEmpty) 'La foto de ${down.join(' y ')} no contesta ahora: se ve lo guardado o el satélite.\n',
                   if (near && here.isEmpty && camera.zoom > 14.5) 'Sin foto aérea abierta aquí: satélite, 10 m por píxel.\n',
                   [
                     for (final s in here) '© ${s.credit}, ${s.cm} cm',
@@ -1030,6 +1035,7 @@ class _Credits extends StatelessWidget {
               ],
             ),
           ],
+          ),
         );
       },
     ),

@@ -58,6 +58,20 @@ class MapCamera extends ChangeNotifier {
     set((x0 + x1) / 2, (y0 + y1) / 2, min(z, 18));
   }
 
+  /// Al descargar, el cuadrado va en la mitad de arriba: abajo está el panel.
+  Offset get _frameAt => Offset(size.width / 2, size.height * .36);
+  GeoBox frame(double sideM) => GeoBox.around(geo(_frameAt), sideM);
+
+  /// Que el cuadrado quepa entero, sin moverlo de sitio.
+  void fitFrame(double sideM, {GeoPoint? center}) {
+    final c = center ?? geo(_frameAt);
+    final (x, y) = WebMercator.norm(c.lat, c.lon);
+    final px = min(size.width * .82, size.height * .46);
+    final z = log(sideM / px / WebMercator.metersPerPixel(c.lat, 0)) / -ln2;
+    final w = 256 * pow(2, z).toDouble();
+    set(x, y + (size.height / 2 - _frameAt.dy) / w, z);
+  }
+
   Offset screen(double mx, double my) => Offset((mx - _x) * worldPx + size.width / 2, (my - _y) * worldPx + size.height / 2);
 
   Offset at(GeoPoint p) {
@@ -498,9 +512,11 @@ class _MarksPainter extends CustomPainter {
       for (final w in t.names) {
         final o = o0 + Offset(w.x * side, w.y * side);
         if (!screen.contains(o)) continue;
+        if (said[w.text] case final before? when (before - o).distance < 220) continue;
+        // Si no cabe ni por asomo, ni medirlo: en una ciudad hay miles.
+        if (w.text.length * 4.5 > w.length * side * 1.15) continue;
         final tp = text.get(w.text, w.big ? 12.5 : 11.5, FontWeight.w500);
         if (tp.width > w.length * side * 1.15) continue;
-        if (said[w.text] case final before? when (before - o).distance < 220) continue;
         final c = cos(w.angle).abs(), sn = sin(w.angle).abs();
         final r = Rect.fromCenter(center: o, width: tp.width * c + tp.height * sn, height: tp.width * sn + tp.height * c);
         if (taken.any(r.overlaps)) continue;
@@ -681,7 +697,7 @@ class _MarksPainter extends CustomPainter {
   }
 
   void _frame(Canvas canvas, Size size, double sideM) {
-    final b = GeoBox.around(camera.center, sideM);
+    final b = camera.frame(sideM);
     final r = Rect.fromPoints(camera.at(GeoPoint(b.north, b.west)), camera.at(GeoPoint(b.south, b.east)));
     canvas
       ..drawPath(
@@ -751,7 +767,7 @@ class _RoadPaths {
 
 /// Textos ya medidos: medir es lo caro al mover el mapa.
 class _TextCache {
-  static const _most = 500;
+  static const _most = 1500;
   final _items = <Object, TextPainter>{};
 
   TextPainter get(String s, double size, FontWeight weight) => _get(

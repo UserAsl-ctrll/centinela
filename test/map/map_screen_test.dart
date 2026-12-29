@@ -235,6 +235,18 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  test('el cuadrado de la descarga: donde estabas mirando y del tamaño pedido', () {
+    final c = MapCamera()..size = const Size(400, 900);
+    for (final km in [1.0, 5.0, 20.0]) {
+      c.fitFrame(km * 1000, center: home);
+      final b = c.frame(km * 1000);
+      expect(Geo.distanceM(b.center, home), lessThan(20));
+      final px = c.at(GeoPoint(b.north, b.east)) - c.at(GeoPoint(b.south, b.west));
+      expect(px.dx, closeTo(328, 3)); // el 82 % del ancho
+      expect(c.at(GeoPoint(b.south, b.west)).dy, lessThan(900 * .56), reason: 'el panel no lo tapa');
+    }
+  });
+
   test('un borde de país, recortado a la pantalla', () {
     const screen = Rect.fromLTWH(0, 0, 400, 800);
     const far = [Offset(-1e7, -1e7), Offset(200, -1e7), Offset(200, 1e7), Offset(-1e7, 1e7)];
