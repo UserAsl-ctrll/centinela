@@ -14,7 +14,6 @@ jobs:
           import shutil
           shutil.copy(d('brunopaiva15/iris','plants.tflite'),'/tmp/o/modelo.dat')
           shutil.copy(d('brunopaiva15/iris','model.json'),'/tmp/model.json'); shutil.copy(d('brunopaiva15/iris','labels.txt'),'/tmp/labels.txt')"
-          python3 sonda/plantas.py > /tmp/o/plantas.txt 2>&1
       - env: {GH_TOKEN: "${{ github.token }}"}
         run: |
           set +e; mkdir -p ~/m ~/llama; cd ~/m
