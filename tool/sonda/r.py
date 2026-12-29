@@ -24,7 +24,7 @@ def one(k):
     return out
 with cf.ThreadPoolExecutor(8) as ex: res=[r for l in ex.map(one,S) for r in l]
 open(O+'/res.txt','w').write('\n'.join(map(str,res)))
-for n,u in {'vl.xml':'https://geo.api.vlaanderen.be/OMWRGBMRVL/wmts?SERVICE=WMTS&REQUEST=GetCapabilities','wa.json':'https://geoservices.wallonie.be/arcgis/rest/services/IMAGERIE/ORTHO_LAST/MapServer?f=json','nl.xml':'https://service.pdok.nl/hwh/luchtfotorgb/wmts/v1_0?request=GetCapabilities&service=wmts','ofm.json':'https://tiles.openfreemap.org/planet','ofmtos.html':'https://openfreemap.org/tos/','vlic.html':'https://www.vlaanderen.be/digitaal-vlaanderen/onze-diensten-en-platformen/open-data/voorwaarden-voor-het-hergebruik-van-overheidsinformatie/modellicentie-gratis-hergebruik'}.items():
+for n,u in {'vlw.xml':'https://geo.api.vlaanderen.be/OMWRGBMRVL/wms?SERVICE=WMS&REQUEST=GetCapabilities','naip.json':'https://imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPPlus/ImageServer?f=json','lgl.xml':'https://owsproxy.lgl-bw.de/owsproxy/ows/WMS_LGL-BW_ATKIS_DOP_20_C?SERVICE=WMS&REQUEST=GetCapabilities'}.items():
     try: open(f'{O}/{n}','wb').write(get(u)[2])
     except Exception as e: open(f'{O}/{n}','w').write('ERR '+str(e))
 try:
