@@ -219,39 +219,70 @@ class _MapViewState extends State<MapView> {
         onDoubleTapDown: (d) => _tapAt = d.localPosition,
         onDoubleTap: () => c.zoomAround(_tapAt, c.zoom + 1),
         onLongPressStart: widget.onLongPress == null ? null : (d) => widget.onLongPress!(c.geo(d.localPosition)),
-        child: RepaintBoundary(
-          child: CustomPaint(
-            size: box.biggest,
-            painter: _MapPainter(
-              camera: c,
-              book: widget.book,
-              images: widget.images,
-              streets: widget.streets,
-              content: widget.content,
-              photo: widget.photo,
-              hits: _hits,
-              paths: _paths,
-              text: _text,
-              dpr: MediaQuery.devicePixelRatioOf(context),
+        // Dos capas: la brújula mueve la flecha varias veces por segundo y no hay
+        // por qué volver a pintar la foto y las calles cada vez.
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: _GroundPainter(
+                  camera: c,
+                  book: widget.book,
+                  images: widget.images,
+                  streets: widget.streets,
+                  photo: widget.photo,
+                  paths: _paths,
+                  dpr: MediaQuery.devicePixelRatioOf(context),
+                ),
+              ),
             ),
-          ),
+            RepaintBoundary(
+              child: CustomPaint(
+                painter: _MarksPainter(
+                  camera: c,
+                  streets: widget.streets,
+                  content: widget.content,
+                  hits: _hits,
+                  text: _text,
+                ),
+              ),
+            ),
+          ],
         ),
       );
     },
   );
 }
 
-class _MapPainter extends CustomPainter {
-  _MapPainter({
+/// Las teselas de calles a la vista; las que faltan se piden.
+Iterable<StreetTile> _streetTiles(MapCamera camera, StreetTiles s) sync* {
+  if (camera.zoom < 7) return;
+  final z = camera.zoom >= 12.5 ? Streets.zoom : (camera.zoom >= 9.5 ? Streets.farZooms[1] : Streets.farZooms[0]);
+  final n = 1 << z;
+  final (l, t) = camera.mercator(Offset.zero);
+  final (r, b) = camera.mercator(Offset(camera.size.width, camera.size.height));
+  for (var y = max(0, (t * n).floor()); y <= min(n - 1, (b * n).floor()); y++) {
+    for (var x = max(0, (l * n).floor()); x <= min(n - 1, (r * n).floor()); x++) {
+      final tile = s.get(z, x, y);
+      if (tile == null) {
+        s.want(z, x, y);
+      } else {
+        yield tile;
+      }
+    }
+  }
+}
+
+/// El suelo: la foto y las calles.
+class _GroundPainter extends CustomPainter {
+  _GroundPainter({
     required this.camera,
     required this.book,
     required this.images,
     required this.streets,
-    required this.content,
     required this.photo,
-    required this.hits,
     required this.paths,
-    required this.text,
     required this.dpr,
   }) : super(repaint: Listenable.merge([camera, images, streets]));
 
@@ -259,34 +290,25 @@ class _MapPainter extends CustomPainter {
   final AerialBook book;
   final TileImages images;
   final StreetTiles? streets;
-  final MapContent content;
   final bool photo;
-  final List<(Rect, Object)> hits;
   final _RoadPaths paths;
-  final _TextCache text;
   final double dpr;
 
   static const _ground = Color(0xFF10161D);
 
   @override
   void paint(Canvas canvas, Size size) {
-    hits.clear();
     images.begin();
     canvas
       ..clipRect(Offset.zero & size)
       ..drawRect(Offset.zero & size, Paint()..color = _ground);
     if (photo) _photo(canvas, size);
     if (streets case final s?) _roads(canvas, size, s);
-    _packs(canvas);
-    _zones(canvas);
-    _track(canvas);
-    _draft(canvas);
-    final taken = <Rect>[];
-    _points(canvas, size, taken);
-    if (streets case final s?) _labels(canvas, size, s, taken);
-    _me(canvas);
-    if (content.frameM case final m?) _frame(canvas, size, m);
   }
+
+  @override
+  bool shouldRepaint(_GroundPainter old) =>
+      old.photo != photo || old.streets != streets || old.images != images || old.book != book || old.dpr != dpr;
 
   // ───────────────────────────────────────────────────────────── Foto ──
 
@@ -312,14 +334,14 @@ class _MapPainter extends CustomPainter {
     }
   }
 
+  /// El borde, recortado a la pantalla: de cerca, el de un país entero mide
+  /// millones de píxeles y pintarlo así atasca el móvil.
   Path _border(AerialSource s) {
     final path = Path()..fillType = PathFillType.evenOdd;
+    final area = (Offset.zero & camera.size).inflate(50);
     for (final r in s.rings) {
-      for (var i = 0; i < r.length; i += 2) {
-        final o = camera.at(GeoPoint(r[i + 1], r[i]));
-        i == 0 ? path.moveTo(o.dx, o.dy) : path.lineTo(o.dx, o.dy);
-      }
-      path.close();
+      final ring = cropRing([for (var i = 0; i < r.length; i += 2) camera.at(GeoPoint(r[i + 1], r[i]))], area);
+      if (ring.length > 2) path.addPolygon(ring, true);
     }
     return path;
   }
@@ -364,8 +386,6 @@ class _MapPainter extends CustomPainter {
 
   // ─────────────────────────────────────────────────── Calles y nombres ──
 
-  int get _streetZoom => camera.zoom >= 12.5 ? Streets.zoom : (camera.zoom >= 9.5 ? Streets.farZooms[1] : Streets.farZooms[0]);
-
   Iterable<StreetTile> _streetTiles(StreetTiles s) sync* {
     if (camera.zoom < 7) return;
     final z = _streetZoom, n = 1 << z;
@@ -385,7 +405,7 @@ class _MapPainter extends CustomPainter {
 
   void _roads(Canvas canvas, Size size, StreetTiles s) {
     final zoom = camera.zoom;
-    final tiles = _streetTiles(s).toList();
+    final tiles = _streetTiles(camera, s).toList();
     final grow = ((zoom - 11) / 6).clamp(.4, 1.6);
     void draw(RoadClass c, Color color, double width) {
       final paint = Paint()
@@ -416,11 +436,42 @@ class _MapPainter extends CustomPainter {
     draw(RoadClass.main, Color.fromRGBO(255, 224, 130, soft), 3);
   }
 
+}
+
+/// Lo que va encima: nombres, sitios, zonas, marcas y dónde está la persona.
+class _MarksPainter extends CustomPainter {
+  _MarksPainter({required this.camera, required this.streets, required this.content, required this.hits, required this.text})
+    : super(repaint: Listenable.merge([camera, streets]));
+
+  final MapCamera camera;
+  final StreetTiles? streets;
+  final MapContent content;
+  final List<(Rect, Object)> hits;
+  final _TextCache text;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    hits.clear();
+    canvas.clipRect(Offset.zero & size);
+    _packs(canvas);
+    _zones(canvas);
+    _track(canvas);
+    _draft(canvas);
+    final taken = <Rect>[];
+    _points(canvas, size, taken);
+    if (streets case final s?) _labels(canvas, size, s, taken);
+    _me(canvas);
+    if (content.frameM case final m?) _frame(canvas, size, m);
+  }
+
+  @override
+  bool shouldRepaint(_MarksPainter old) => old.content != content || old.streets != streets;
+
   void _labels(Canvas canvas, Size size, StreetTiles s, List<Rect> taken) {
     final zoom = camera.zoom;
-    final tiles = _streetTiles(s).toList();
+    final tiles = _streetTiles(camera, s).toList();
     final screen = (Offset.zero & size).inflate(20);
-    if (zoom >= 14 && content.places.isNotEmpty) {
+    if (zoom >= 14.5 && content.places.isNotEmpty) {
       var shown = 0;
       for (final t in tiles) {
         for (final p in t.places) {
@@ -665,10 +716,33 @@ class _MapPainter extends CustomPainter {
           ..color = Ui.lime,
       );
   }
+}
 
-  @override
-  bool shouldRepaint(_MapPainter old) =>
-      old.content != content || old.photo != photo || old.streets != streets || old.images != images || old.book != book;
+/// La parte de un polígono que cae en [area] (Sutherland y Hodgman).
+@visibleForTesting
+List<Offset> cropRing(List<Offset> ring, Rect area) {
+  var out = ring;
+  List<Offset> cut(List<Offset> p, double Function(Offset) d) {
+    final r = <Offset>[];
+    for (var i = 0; i < p.length; i++) {
+      final a = p[i], b = p[(i + 1) % p.length];
+      final da = d(a), db = d(b);
+      if (da >= 0) r.add(a);
+      if ((da >= 0) != (db >= 0)) r.add(Offset.lerp(a, b, da / (da - db))!);
+    }
+    return r;
+  }
+
+  for (final d in <double Function(Offset)>[
+    (o) => o.dx - area.left,
+    (o) => area.right - o.dx,
+    (o) => o.dy - area.top,
+    (o) => area.bottom - o.dy,
+  ]) {
+    out = cut(out, d);
+    if (out.isEmpty) break;
+  }
+  return out;
 }
 
 /// Las líneas de cada tesela, construidas una vez.

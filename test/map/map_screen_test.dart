@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:centinela/app/map/map_packs.dart';
 import 'package:centinela/app/map/map_screen.dart';
 import 'package:centinela/app/map/map_tiles.dart';
+import 'package:centinela/app/map/map_view.dart';
 import 'package:centinela/app/sat/photo_tiles.dart';
 import 'package:centinela/app/ui/tokens.dart';
 import 'package:centinela/core/atlas.dart';
@@ -232,6 +233,15 @@ void main() {
     await t.tap(find.text('Una zona'));
     await t.pumpAndSettle();
     expect(t.takeException(), isNull);
+  });
+
+  test('un borde de país, recortado a la pantalla', () {
+    const screen = Rect.fromLTWH(0, 0, 400, 800);
+    const far = [Offset(-1e7, -1e7), Offset(200, -1e7), Offset(200, 1e7), Offset(-1e7, 1e7)];
+    final r = cropRing(far, screen);
+    expect(r, hasLength(4));
+    expect(r.every((o) => o.dx >= 0 && o.dx <= 200.001 && o.dy >= 0 && o.dy <= 800), isTrue);
+    expect(cropRing(const [Offset(900, 0), Offset(1000, 0), Offset(1000, 90)], screen), isEmpty);
   });
 
   test('avisa al entrar en una zona de peligro, una vez', () async {
