@@ -118,6 +118,7 @@ flutter:
     - assets/saber/huerto.json
     # Reconocer plantas por una foto: Iris 9, de Bruno Paiva (CC BY 4.0).
     - assets/saber/iris/
+    - assets/emu/
     - assets/saber/manuales.json
     - assets/saber/manuales/
     - assets/saber/videos.json

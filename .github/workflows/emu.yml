@@ -7,7 +7,7 @@ permissions:
 jobs:
   emu:
     runs-on: ubuntu-latest
-    timeout-minutes: 70
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,7 +26,8 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_6
-          ram-size: 4096M
+          ram-size: 8192M
+          disk-size: 14000M
           disable-animations: true
           script: bash tool/emu/run.sh
       - if: always()
