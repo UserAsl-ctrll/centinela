@@ -4,11 +4,11 @@ permissions: {contents: write}
 jobs:
   s:
     runs-on: ubuntu-latest
-    timeout-minutes: 80
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - run: |
-          mkdir -p /tmp/o; pip install -q requests; for i in 1 2 3; do python3 sonda/aerea.py; sleep 60; done > /tmp/o/aerea.txt 2>&1
+          mkdir -p /tmp/o; bash sonda/cert.sh > /tmp/o/cert.txt 2>&1 || true
       - if: always()
         run: |
           cd /tmp/o; git init -q -b ia-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
