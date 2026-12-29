@@ -72,6 +72,10 @@ flutter {
 }
 
 dependencies {
+    // Reconocer plantas en el móvil (Apache-2.0).
+    implementation("com.google.ai.edge.litert:litert:1.4.0")
+    // Leer etiquetas sin conexión: el modelo va dentro de la app.
+    implementation("com.google.mlkit:text-recognition:16.0.1")
     // Pruebas en la JVM de la lógica del botón de emergencia (src/test).
     testImplementation("junit:junit:4.13.2")
 }

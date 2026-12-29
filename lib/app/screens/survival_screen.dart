@@ -25,6 +25,7 @@ import 'garden_screen.dart';
 import 'guide_screen.dart';
 import 'library_screen.dart';
 import 'manual_screen.dart';
+import 'photo_screen.dart';
 import 'prepare_screen.dart';
 import 'remedy_card.dart';
 import 'saber_screen.dart';
@@ -126,6 +127,10 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
     );
   }
 
+  void _photo(PhotoAsk a) => unawaited(
+    PhotoScreen.open(context, a, board: widget.host.blackboard, bus: widget.host.bus, library: widget.library, now: widget.now),
+  );
+
   @override
   Widget build(BuildContext context) => SafeArea(
     bottom: false,
@@ -166,6 +171,17 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                 spacing: 8,
                 runSpacing: 4,
                 children: [for (final e in _examples) ActionChip(label: Text(e), onPressed: () => _ask(e))],
+              ),
+              const SizedBox(height: 12),
+              Text('O enséñamelo', style: Txt.label.copyWith(fontSize: 15)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (final (i, a) in PhotoAsk.values.indexed) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(child: _PhotoButton(ask: a, onTap: () => _photo(a))),
+                  ],
+                ],
               ),
             ],
           ),
@@ -228,6 +244,33 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
   static Widget _links(List<Widget> rows) => SurfaceCard(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
     child: Column(children: rows),
+  );
+}
+
+/// Enseñar una foto: qué planta es, si está caducado, qué hay ahí.
+class _PhotoButton extends StatelessWidget {
+  const _PhotoButton({required this.ask, required this.onTap});
+  final PhotoAsk ask;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Ui.track,
+    borderRadius: BorderRadius.circular(Ui.rInner),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Ui.rInner),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+        child: Column(
+          children: [
+            Icon(ask.icon, size: 22, color: Ui.ink),
+            const SizedBox(height: 6),
+            Text(ask.label, style: Txt.label.copyWith(fontSize: 13), textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    ),
   );
 }
 

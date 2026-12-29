@@ -169,7 +169,8 @@ void main() {
     depot.add(job('libre', bytes: 100 << 20, hash: false));
     await until(() => depot.job('x:libre')!.state == JobState.waiting);
     depot.pause('x:libre');
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    final queue = File('${dir.path}/cola.json');
+    await until(() => queue.existsSync() && queue.readAsStringSync().contains('paused'));
     depot.dispose();
     net = (online: true, free: true);
     depot = make();

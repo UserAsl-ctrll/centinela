@@ -72,6 +72,8 @@ dependencies:
   share_plus: ^13.3.1
   # Vídeos de Supervivencia, guardados en el móvil (BSD-3).
   video_player: ^2.10.0
+  # Enseñar una foto a la IA: hacerla o elegirla (BSD-3).
+  image_picker: ^1.2.0
 
 dev_dependencies:
   flutter_test:
@@ -114,6 +116,8 @@ flutter:
     - assets/saber/belgica.json.gz
     - assets/saber/belgica_fotos.bin
     - assets/saber/huerto.json
+    # Reconocer plantas por una foto: Iris 9, de Bruno Paiva (CC BY 4.0).
+    - assets/saber/iris/
     - assets/saber/manuales.json
     - assets/saber/manuales/
     - assets/saber/videos.json

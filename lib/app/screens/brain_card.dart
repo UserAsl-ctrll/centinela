@@ -28,7 +28,7 @@ abstract final class BrainText {
       // Aún no se sabe qué elegirá para este móvil: lo de los recomendados.
       final guess = [
         for (final m in AiCatalog.all)
-          if (m.available && m.recommended && (m.task == AiTask.intel || m.task == AiTask.search)) m.sizeBytes,
+          if (m.recommended && (m.task == AiTask.intel || m.task == AiTask.search)) m.sizeBytes,
       ].fold<int>(0, (a, b) => a + b);
       return 'Puede ocupar unos ${fmt1(guess / (1 << 30))} GB, según tu móvil: mejor con wifi.';
     }

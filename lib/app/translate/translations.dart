@@ -12,6 +12,9 @@ abstract final class Translations {
   static final book = ValueNotifier<TranslationBook>(TranslationBook.empty);
   static StreamSubscription<TranslationBook>? _sub;
 
+  /// El traductor del móvil, para lo que la persona pide traducir.
+  static Translator? translator;
+
   static void attach(EventBus bus) {
     _sub?.cancel();
     _sub = bus.on<TranslationBook>().listen((b) => book.value = b);

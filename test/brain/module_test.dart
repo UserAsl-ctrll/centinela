@@ -127,9 +127,6 @@ void main() {
       expect(p(7300, 500).problem, contains('Libera'.toLowerCase()));
       expect(p(1900, 60000).problem, contains('poca memoria'));
       expect(p(7300, 60000, arm: false).problem, contains('procesador'));
-      for (final m in p(7300, 60000).models) {
-        expect(m.available, isTrue);
-      }
     });
   });
 

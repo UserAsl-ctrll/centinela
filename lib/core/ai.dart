@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'events.dart';
 
 /// IA local de Centinela: un modelo pequeño para cada tarea, dentro del móvil.
@@ -14,12 +16,9 @@ enum AiTask {
   search('Búsqueda por significado', 'Encuentra en Saber y en el vigía lo que dice lo mismo con otras palabras. Sin él se busca por palabras.'),
   vision(
     'Visión',
-    'Mira imágenes: en el vigía por satélite compara el antes y el después de un sitio y explica qué cambió, '
-        'atado a lo medido. Sin veredictos de «comestible».',
-  ),
-  plants('Plantas', 'Propone especies candidatas de una foto y las cruza con las fichas y sus parecidos peligrosos.'),
-  food('Alimentos', 'Lee fechas y etiquetas y guía las comprobaciones. Nunca dice que algo es seguro.'),
-  hazards('Peligros', 'Fuego, humo, animales y daños visibles en vídeo, con un detector de licencia abierta.');
+    'Mira tus fotos y dice qué se ve y qué puede ser peligroso. En el vigía por satélite compara el antes y el '
+        'después de un sitio, atado a lo medido. Nunca dice que algo sea comestible o seguro.',
+  );
 
   const AiTask(this.label, this.description);
   final String label;
@@ -37,7 +36,6 @@ class AiModelSpec {
     required this.licenseUrl,
     required this.ramMb,
     required this.note,
-    this.available = true,
     this.recommended = false,
   });
   final String id;
@@ -51,8 +49,6 @@ class AiModelSpec {
   final int ramMb;
   final String note;
 
-  /// False: está planificado pero aún no se puede instalar desde la app.
-  final bool available;
   final bool recommended;
 
   String get sizeLabel => sizeBytes >= 1 << 30
@@ -108,53 +104,9 @@ abstract final class AiCatalog {
       license: 'Apache-2.0',
       licenseUrl: 'https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm',
       ramMb: 2500,
-      note: 'Mira el antes y el después de cada cambio del vigía por satélite y explica qué se ve, qué puede ser '
-          'y qué no se puede saber. Descárgalo con wifi; sin él, la explicación sale de las reglas.',
+      note: 'El que contesta, resume y mira fotos: las tuyas y las del vigía por satélite. Sin él, las respuestas '
+          'salen de las guías tal cual y los análisis, de reglas.',
       recommended: true,
-    ),
-    AiModelSpec(
-      id: 'qwen3.5-2b-vl',
-      task: AiTask.vision,
-      name: 'Qwen3.5 2B con visión',
-      sizeBytes: 3152429056,
-      license: 'Apache-2.0',
-      licenseUrl: 'https://huggingface.co/Qwen/Qwen3.5-2B/blob/main/LICENSE',
-      ramMb: 4000,
-      note: 'Siguiente fase: describir fotos sin conexión.',
-      available: false,
-    ),
-    AiModelSpec(
-      id: 'iris-9',
-      task: AiTask.plants,
-      name: 'Iris 9 (1.569 especies)',
-      sizeBytes: 9005584,
-      license: 'CC BY 4.0',
-      licenseUrl: 'https://github.com/brunopaiva15/iris',
-      ramMb: 100,
-      note: 'Siguiente fase. Acierta a la primera ~69 % y entre sus tres primeras ~82 %: solo propone candidatas.',
-      available: false,
-    ),
-    AiModelSpec(
-      id: 'ocr-local',
-      task: AiTask.food,
-      name: 'Lectura de etiquetas',
-      sizeBytes: 0,
-      license: '—',
-      licenseUrl: '',
-      ramMb: 100,
-      note: 'Siguiente fase: fechas de caducidad y lotes, con preguntas guiadas.',
-      available: false,
-    ),
-    AiModelSpec(
-      id: 'hazard-detector',
-      task: AiTask.hazards,
-      name: 'Detector de peligros',
-      sizeBytes: 0,
-      license: 'Apache-2.0 (por elegir)',
-      licenseUrl: '',
-      ramMb: 300,
-      note: 'Siguiente fase. Sin YOLO de Ultralytics: su licencia AGPL no encaja.',
-      available: false,
     ),
   ];
 
@@ -217,6 +169,32 @@ class AiRemoveRequest extends AppEvent {
 /// Pide al modelo de inteligencia que explique la situación ahora.
 class AiBriefRequest extends AppEvent {
   const AiBriefRequest({required super.source, required super.at});
+}
+
+/// Pide que la IA mire una foto (una que la persona acaba de hacer o elegir).
+class AiLookRequest extends AppEvent {
+  const AiLookRequest({required super.source, required super.at, required this.id, required this.image, this.question});
+  final String id;
+
+  /// JPEG o PNG.
+  final Uint8List image;
+  final String? question;
+
+  @override
+  bool get keepHistory => false;
+}
+
+/// Lo que ha visto, tal cual lo escribe; quien lo enseña lo filtra
+/// (`core/saber/look.dart`).
+class AiLookAnswer extends AppEvent {
+  const AiLookAnswer({required super.source, required super.at, required this.id, this.text = '', this.working = false, this.failed});
+  final String id;
+  final String text;
+  final bool working;
+  final String? failed;
+
+  @override
+  bool get keepHistory => false;
 }
 
 /// Una línea de evidencia que el modelo recibe, con su número para citarla.
