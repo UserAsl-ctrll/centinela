@@ -171,7 +171,18 @@ class _MapScreenState extends State<MapScreen> {
     });
   }
 
-  void _say(String s) => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(s)));
+  /// Por encima de los botones de abajo, para no taparlos.
+  void _say(String s, {SnackBarAction? action}) => ScaffoldMessenger.maybeOf(context)
+    ?..clearSnackBars()
+    ..showSnackBar(
+      SnackBar(
+        content: Text(s),
+        action: action,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 78),
+        persist: false,
+      ),
+    );
 
   // ─────────────────────────────────────────────────────────── Marcar ──
 
@@ -246,12 +257,7 @@ class _MapScreenState extends State<MapScreen> {
     };
     widget.bus.publish(gone);
     setState(() => _open = null);
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      SnackBar(
-        content: Text('«$name» borrado.'),
-        action: SnackBarAction(label: 'Deshacer', onPressed: () => widget.bus.publish(back)),
-      ),
-    );
+    _say('«$name» borrado.', action: SnackBarAction(label: 'Deshacer', onPressed: () => widget.bus.publish(back)));
   }
 
   /// La brújula guía a sitios guardados: uno de OpenStreetMap se guarda antes.
@@ -746,8 +752,8 @@ class _MapScreenState extends State<MapScreen> {
     child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: children),
   );
 
-  Widget _toggle() => DecoratedBox(
-    decoration: BoxDecoration(color: Ui.track, borderRadius: BorderRadius.circular(99)),
+  Widget _toggle() => FittedBox(
+    fit: BoxFit.scaleDown, // con la letra muy grande
     child: PillToggle<_Mode>(
       options: const [(_Mode.place, 'Un sitio'), (_Mode.area, 'Una zona')],
       value: _mode,

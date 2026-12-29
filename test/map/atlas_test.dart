@@ -15,12 +15,12 @@ void main() {
 
   test('cada ciudad, con la foto de su sitio', () {
     const where = {
-      'be-vl': [GeoPoint(50.8467, 4.3525), GeoPoint(51.0536, 3.725), GeoPoint(51.2194, 4.4025)],
+      'be-vl': [GeoPoint(50.8467, 4.3525), GeoPoint(51.0536, 3.725), GeoPoint(51.2194, 4.4025), GeoPoint(51.2300, 2.9150)],
       'be-wa': [GeoPoint(50.465, 4.865), GeoPoint(50.6326, 5.5797), GeoPoint(50.4108, 4.4446)],
       'nl': [GeoPoint(52.373, 4.893)],
       'lu': [GeoPoint(49.611, 6.131)],
-      'fr': [GeoPoint(50.637, 3.063), GeoPoint(41.92, 8.738)],
-      'es': [GeoPoint(40.417, -3.703), GeoPoint(28.12, -15.43), GeoPoint(39.57, 2.65)],
+      'fr': [GeoPoint(50.637, 3.063), GeoPoint(41.92, 8.738), GeoPoint(43.296, 5.37)],
+      'es': [GeoPoint(40.417, -3.703), GeoPoint(28.12, -15.43), GeoPoint(39.57, 2.65), GeoPoint(36.53, -6.29), GeoPoint(43.37, -8.4)],
       'de-nw': [GeoPoint(50.776, 6.084)],
       'ch': [GeoPoint(46.948, 7.447)],
     };
@@ -124,7 +124,8 @@ void main() {
     );
     final w = Waypoint(id: 'b', kind: WaypointKind.friend, name: 'Ana', point: const GeoPoint(50.3, 4.3), at: DateTime(2026), note: '3.º B');
     final back = NavCodec.decodeZones(NavCodec.encodeZones([z])).single;
-    expect((back.id, back.kind, back.name, back.note, back.ring), ('a', WaypointKind.food, 'Huerto', 'Llave bajo la maceta', z.ring));
+    expect((back.id, back.kind, back.name, back.note), ('a', WaypointKind.food, 'Huerto', 'Llave bajo la maceta'));
+    expect(back.ring, z.ring);
     final wb = NavCodec.decodeWaypoints(NavCodec.encodeWaypoints([w])).single;
     expect((wb.kind, wb.note), (WaypointKind.friend, '3.º B'));
     expect(NavCodec.decodeZones('roto'), isEmpty);

@@ -508,7 +508,8 @@ class _PlacesSheetState extends State<PlacesSheet> {
       controller: scroll,
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
       children: [
-        Align(
+        FittedBox(
+          fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: PillToggle<bool>(
             options: const [(false, 'Mis marcas'), (true, 'Lo más cerca')],
