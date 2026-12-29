@@ -212,8 +212,8 @@ class MapPlan {
   final List<TileJob> jobs;
   final List<AerialSource> aerial;
 
-  /// Lo que pesará, más o menos. Medido el 29-12-2026: de noche a la mañana no
-  /// cambia, pero una ciudad pesa más que un campo.
+  /// Lo que pesará, más o menos, con pesos medidos en el centro de Namur (el
+  /// 29-12-2026): el campo pesa algo menos.
   final int bytes;
 
   /// Más no se baja de una vez: son servicios públicos y gratuitos.
@@ -251,7 +251,7 @@ class MapPlan {
         final z = s.zoomFor(level);
         if (level > AerialSource.minZoom + 1 && z == s.zoomFor(level - 1)) continue; // ya no hay más detalle
         // Una fuente que cubre toda la caja no necesita mirar tesela a tesela.
-        add(s.tiles, z, s.px == 512 ? 58000 : 17000, aerial.length == 1 ? null : s.touches);
+        add(s.tiles, z, s.px == 512 ? 80000 : 23000, aerial.length == 1 ? null : s.touches);
       }
     }
     return MapPlan._(box, detail, jobs, aerial, bytes);

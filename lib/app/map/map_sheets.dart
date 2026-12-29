@@ -423,7 +423,7 @@ class _PlacesSheetState extends State<PlacesSheet> {
           padding: const EdgeInsets.symmetric(vertical: 16),
           child: Text('Aún no has marcado nada. Deja el dedo pulsado en el mapa para marcar un sitio.', style: Txt.body),
         ),
-      for (final (k, name, what, p, o) in all) _row(k, name, '$what, a ${_far(p)}', o),
+      for (final (k, name, what, p, o) in all) _row(k, name, name == what ? 'A ${_far(p)}' : '$what, a ${_far(p)}', o),
       const SizedBox(height: 10),
       Wrap(
         spacing: 8,

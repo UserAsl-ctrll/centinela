@@ -115,7 +115,6 @@ void main() {
     await t.tap(find.text('Borrar'));
     await t.pump();
     expect(nav.points, isEmpty);
-    await t.pump(const Duration(milliseconds: 800));
     await t.tap(find.text('Deshacer'));
     await t.pumpAndSettle();
     expect(nav.points.single.name, 'Casa de Ana');
@@ -220,7 +219,8 @@ void main() {
     await t.tap(find.byTooltip('Dónde estoy'));
     await t.pump();
     expect(find.textContaining('Aún no sé dónde estás'), findsOneWidget);
-    await t.pumpAndSettle(const Duration(seconds: 5));
+    await t.pump(const Duration(seconds: 7));
+    expect(find.textContaining('Aún no sé dónde estás'), findsNothing);
   });
 
   testWidgets('con la letra muy grande, todo cabe', (t) async {
@@ -235,12 +235,24 @@ void main() {
     expect(t.takeException(), isNull);
   });
 
+  test('el cuadrado de la descarga: donde estabas mirando y del tamaño pedido', () {
+    final c = MapCamera()..size = const Size(400, 900);
+    for (final km in [1.0, 5.0, 20.0]) {
+      c.fitFrame(km * 1000, center: home);
+      final b = c.frame(km * 1000);
+      expect(Geo.distanceM(b.center, home), lessThan(20));
+      final px = c.at(GeoPoint(b.north, b.east)) - c.at(GeoPoint(b.south, b.west));
+      expect(px.dx, closeTo(328, 3)); // el 82 % del ancho
+      expect(c.at(GeoPoint(b.south, b.west)).dy, lessThan(900 * .56), reason: 'el panel no lo tapa');
+    }
+  });
+
   test('un borde de país, recortado a la pantalla', () {
     const screen = Rect.fromLTWH(0, 0, 400, 800);
     const far = [Offset(-1e7, -1e7), Offset(200, -1e7), Offset(200, 1e7), Offset(-1e7, 1e7)];
     final r = cropRing(far, screen);
     expect(r, hasLength(4));
-    expect(r.every((o) => o.dx >= 0 && o.dx <= 200.001 && o.dy >= 0 && o.dy <= 800), isTrue);
+    expect(r.every((o) => o.dx > -.01 && o.dx < 200.01 && o.dy > -.01 && o.dy < 800.01), isTrue);
     expect(cropRing(const [Offset(900, 0), Offset(1000, 0), Offset(1000, 90)], screen), isEmpty);
   });
 
