@@ -1011,7 +1011,7 @@ class _Credits extends StatelessWidget {
                   if (down.isNotEmpty) 'La foto de ${down.join(' y ')} no contesta ahora: se ve lo guardado o el satélite.\n',
                   if (near && here.isEmpty && camera.zoom > 14.5) 'Sin foto aérea abierta aquí: satélite, 10 m por píxel.\n',
                   [
-                    for (final s in here) '© ${s.credit}, ${s.cm} cm',
+                    for (final s in here) '© ${s.credits}, ${s.cm} cm',
                     if (photo && here.isEmpty) '© EOX, Copernicus Sentinel',
                     if (streets) '© OpenStreetMap',
                   ].join(' · '),

@@ -6,6 +6,7 @@ Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 ## Próxima versión: descargas que no fallan y la IA en la mano
 
 - **Las descargas ya no se quedan a medias.** La inteligencia, los vídeos, los manuales y los libros bajan por una sola cola. Si se corta la red, si cierras la app o si se reinicia el móvil, siguen solas por donde iban. Comprueban que todo llega entero, esperan al wifi y avisan si falta sitio. Los mapas también siguen solos.
+- **Arreglada la foto aérea de Valonia.** Su servidor cambió de certificado el 28 de diciembre y lo dejó incompleto: Android cortaba la conexión y el mapa no bajaba. Ahora la app lleva el que falta y, si un servidor belga no contesta, la foto sale del Instituto Geográfico Nacional.
 - **«Deja el móvil listo».** Un botón descarga lo imprescindible para estar sin internet: la IA, tres libros de salud y supervivencia, nueve vídeos y el mapa de tu zona. Con su pantalla de descargas: cuánto lleva, a qué velocidad y cuánto falta.
 - **Enséñale una foto.** ¿Qué planta es? ¿Está caducado? ¿Qué ves aquí? Plantas y etiquetas funcionan en cualquier móvil, sin descargar nada; mirar cualquier cosa pide la IA grande (8 GB de memoria). Las fotos no salen del móvil.
 - **Pregunta por aquí y ahora:** dónde hay agua o una farmacia cerca, qué pasa hoy, qué te falta por preparar, a qué hora anochece.

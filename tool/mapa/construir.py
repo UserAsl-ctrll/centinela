@@ -62,13 +62,16 @@ S = [
  ('de-mv', 'Mecklemburgo-Pomerania', 20, 512, 18, wms('https://www.geodaten-mv.de/dienste/adv_dop?', 'mv_dop'), 'GeoBasis-DE/M-V', 'CC BY 4.0', regions('DE-MV'), .004, True),
  ('us', 'Estados Unidos', 120, 256, 16, 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}', 'USGS', 'Dominio público', country('USA', (-179.9, 18, -66, 72)), .08, True),
 ]
+# Si el servidor no contesta. El Instituto Geográfico Nacional cubre toda Bélgica.
+IGN = {'url': wms('https://wms.ngi.be/inspire/ortho/service?', 'orthoimage_coverage'), 'credito': 'IGN/NGI', 'licencia': 'CC BY 4.0'}
+RESERVA = {'be-vl': IGN, 'be-wa': IGN}
 out = []
 for id, place, cm, px, mz, url, credit, lic, g, tol, seen in S:
     g = coast(g).simplify(tol)
     polys = [p for p in (g.geoms if hasattr(g, 'geoms') else [g]) if p.geom_type == 'Polygon' and p.area > (4e-5 if tol < .02 else .02)]
     assert polys, id
     rings = [[round(v, 4) for c in p.exterior.coords[:-1] for v in c] for p in polys]
-    out.append({'id': id, 'sitio': place, 'cm': cm, 'px': px, 'zoom': mz, 'url': url, 'credito': credit, 'licencia': lic, **({} if seen else {'visto': False}), 'bordes': rings})
+    out.append({'id': id, 'sitio': place, 'cm': cm, 'px': px, 'zoom': mz, 'url': url, 'credito': credit, 'licencia': lic, **({} if seen else {'visto': False}), **({'reserva': RESERVA[id]} if id in RESERVA else {}), 'bordes': rings})
     print(id, len(rings), sum(len(r) // 2 for r in rings))
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 json.dump({'fuentes': out}, open(OUT, 'w'), ensure_ascii=False, separators=(',', ':'))

@@ -371,7 +371,7 @@ class AiModule implements SurvivalModule {
           seconds: DateTime.now().difference(started).inSeconds,
         );
       } catch (e) {
-        return _failed(modelId, e is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $e');
+        return _failed(modelId, modelFault(e));
       } finally {
         _briefQueued = false;
         _working(modelId, false);
@@ -459,7 +459,7 @@ class AiModule implements SurvivalModule {
         }
       });
     } catch (e) {
-      return auto ? null : fail(e is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $e');
+      return auto ? null : fail(modelFault(e));
     }
   }
 
@@ -606,7 +606,7 @@ class AiModule implements SurvivalModule {
     } on AiSuperseded {
       return AiAnswer(source: id, at: _ctx.now(), query: e.query, failed: 'Sustituida por otra pregunta.');
     } catch (err) {
-      return fail(err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err');
+      return fail(modelFault(err));
     }
   }
 
@@ -671,7 +671,7 @@ class AiModule implements SurvivalModule {
         answers.add(await _queuedExtract(modelId, it, legend, AiPriority.background));
       } catch (err) {
         answers.add(
-          AiExtractAnswer(key: it.key, failed: err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err'),
+          AiExtractAnswer(key: it.key, failed: modelFault(err)),
         );
       }
     }
@@ -774,7 +774,7 @@ class AiModule implements SurvivalModule {
           source: id,
           at: _ctx.now(),
           id: e.id,
-          failed: err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err',
+          failed: modelFault(err),
         ),
       );
     }
@@ -1025,7 +1025,7 @@ class AiModule implements SurvivalModule {
     } on AiSuperseded {
       return fail('Sustituido por un informe más reciente.');
     } catch (err) {
-      return fail(err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err');
+      return fail(modelFault(err));
     }
   }
 
