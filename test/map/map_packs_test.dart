@@ -66,6 +66,25 @@ void main() {
     expect(asked.length, plan.jobs.length - half.done);
   }, timeout: const Timeout(Duration(minutes: 2)));
 
+  test('si un servidor no contesta, la foto sale del de reserva', () async {
+    final book = AerialBook.parse(File('assets/mapa/fuentes.json').readAsStringSync());
+    final zone = MapPlan(book, GeoBox.around(const GeoPoint(50.465, 4.865), 1500), MapDetail.high, streets: streets);
+    var refused = 0;
+    final a = packs((u) async {
+      if (u.contains('wallonie')) {
+        refused++;
+        throw const HandshakeException('certificado incompleto');
+      }
+      return _jpeg(u);
+    });
+    await a.download(zone, name: 'Casa');
+    expect(a.last!.problem, isNull);
+    expect(a.packs.single.complete, isTrue);
+    expect(refused, lessThan(40), reason: 'a la cuarta seguida deja de insistir');
+    final j = zone.jobs.firstWhere((j) => j.src.id == 'be-wa');
+    expect(String.fromCharCodes((await a.read('be-wa', j.z, j.x, j.y))!), contains('wms.ngi.be'));
+  });
+
   test('un índice a medio escribir no estropea lo demás', () async {
     final a = packs((u) async => _jpeg(u));
     await a.download(plan, name: 'Casa');

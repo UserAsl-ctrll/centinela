@@ -136,7 +136,7 @@ class KitCard extends StatelessWidget {
           ),
         );
       }
-      final waiting = parts.any((p) => p.step == KitStep.waiting);
+      final waiting = parts.any((p) => p.wantsWifi);
       final todo = parts.any((p) => p.step == KitStep.todo);
       return SurfaceCard(
         onTap: onOpen,

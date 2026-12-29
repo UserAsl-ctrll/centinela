@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show debugPrint;
 
 /// El motor que ejecuta los modelos. El módulo de IA solo habla con esta
 /// interfaz: el adaptador real ([EdgeAiRuntime]) usa LiteRT-LM en el móvil,
@@ -81,4 +84,15 @@ class AiUnsupported implements Exception {
   final String reason;
   @override
   String toString() => reason;
+}
+
+/// Por qué no ha contestado, dicho para quien lo lee. El detalle, al registro.
+String modelFault(Object e) {
+  debugPrint('IA: $e');
+  return switch (e) {
+    TimeoutException() => 'El modelo tardó demasiado.',
+    AiUnsupported() => e.reason,
+    UnsupportedError() => 'Este móvil no puede ejecutar este modelo.',
+    _ => 'El modelo ha fallado. Prueba otra vez.',
+  };
 }

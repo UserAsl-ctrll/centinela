@@ -88,7 +88,7 @@ class SurvivalScreen extends StatefulWidget {
 }
 
 class _SurvivalScreenState extends State<SurvivalScreen> {
-  static const _examples = ['¿Dónde hay agua cerca?', '¿Cómo curo la gripe con plantas?', '¿Qué pasa hoy?'];
+  static const _examples = ['¿Dónde hay agua cerca?', '¿Qué planta alivia la tos?', '¿Qué pasa hoy?'];
 
   late final Future<SkillShelf> _shelf = widget.shelf ?? loadSkillShelf();
 

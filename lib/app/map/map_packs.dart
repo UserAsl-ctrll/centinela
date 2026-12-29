@@ -144,6 +144,9 @@ class MapPacks extends ChangeNotifier {
   int _cuts = 0;
   bool _going = false;
 
+  /// Por qué no sigue ahora la que está a medias.
+  String? waits;
+
   /// Desde ahora, lo que se corta sigue solo: al volver la red, cada poco, o
   /// al abrir la app. [plan] rehace la lista de trozos de una zona a medias.
   void keepGoing(Depot depot, Future<MapPlan> Function(MapPack p) plan) {
@@ -164,7 +167,16 @@ class MapPacks extends ChangeNotifier {
     try {
       // Sin preguntar, solo con wifi.
       final net = await depot.platform.net?.call();
-      if (net != null && !(net.online && net.free)) return;
+      final why = net == null || (net.online && net.free)
+          ? null
+          : net.online
+          ? 'Espera al wifi para no gastar tus datos.'
+          : 'Sin conexión. Sigue sola cuando vuelva.';
+      if (why != waits) {
+        waits = why;
+        notifyListeners();
+      }
+      if (why != null) return;
       await download(await plan(p), name: p.name, resume: p);
     } on Object {
       _later();
@@ -281,7 +293,14 @@ class MapPacks extends ChangeNotifier {
           j.done++;
           continue;
         }
-        final got = await _one(t, street);
+        final other = t.src.fallback;
+        // Cuatro seguidas sin contestar: a la reserva sin perder más tiempo.
+        final tired = other != null && (streak['${t.src.id}!'] ?? 0) >= 4;
+        var got = tired ? null : await _one(t.src, t, street, tries: other == null ? 3 : 2);
+        if (other != null) {
+          streak['${t.src.id}!'] = got == null ? (streak['${t.src.id}!'] ?? 0) + 1 : 0;
+          got ??= await _one(other, t, street);
+        }
         if (got == null) {
           j.failed++;
           if ((streak[t.src.id] = (streak[t.src.id] ?? 0) + 1) >= 24) {
@@ -349,10 +368,10 @@ class MapPacks extends ChangeNotifier {
   /// La última descarga terminada, para contar cómo acabó.
   MapDownload? last;
 
-  Future<Uint8List?> _one(TileJob t, bool street) async {
-    for (var attempt = 0; attempt < 3; attempt++) {
+  Future<Uint8List?> _one(TileSource src, TileJob t, bool street, {int tries = 3}) async {
+    for (var attempt = 0; attempt < tries; attempt++) {
       try {
-        final b = await fetch(t.src.url(t.z, t.x, t.y));
+        final b = await fetch(src.url(t.z, t.x, t.y));
         if (street) return await zipTile(b);
         if (TileCache.looksLikeImage(b)) return b;
       } on TileError catch (e) {

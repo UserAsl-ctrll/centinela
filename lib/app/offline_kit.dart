@@ -33,6 +33,9 @@ class KitPart {
   /// De 0 a 1.
   final double? value;
   final String? note;
+
+  /// Parada solo por no gastar datos: se puede decir que siga.
+  bool get wantsWifi => step == KitStep.waiting && (note?.contains('wifi') ?? false);
 }
 
 extension VideoItem on SkillVideo {
@@ -202,7 +205,7 @@ class OfflineKit extends ChangeNotifier {
         about: about,
         step: on ? KitStep.going : (half.held ? KitStep.todo : KitStep.waiting),
         value: on ? packs.job!.value : half.done / half.total,
-        note: on ? null : (half.held ? 'Lo paraste a medias.' : 'Sigue sola con wifi.'),
+        note: on ? null : (half.held ? 'Lo paraste a medias.' : packs.waits ?? 'Faltan trozos: se piden solos en un rato.'),
       );
     }
     if (c == null) {

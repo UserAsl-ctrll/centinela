@@ -129,6 +129,7 @@ const questions = {
   'tengo fiebre': 'fiebre',
   'me duele la garganta': 'garganta',
   'tengo tos con flemas': 'tos',
+  'qué planta alivia la tos': 'tos',
   'estoy resfriado': 'resfriado',
   'sinusitis': 'sinusitis',
   'estoy estreñido': 'estrenimiento',

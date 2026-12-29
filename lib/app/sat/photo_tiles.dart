@@ -9,6 +9,7 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/ca_extra.dart';
 import '../../core/imagery.dart';
 
 /// Descarga un trozo de foto (inyectable: las pruebas y las capturas usan
@@ -205,7 +206,7 @@ class TileCache {
   static HttpClient get _client {
     final c = _http;
     if (c != null) return c;
-    final n = HttpClient();
+    final n = HttpClient(context: ExtraCa.context);
     try {
       n
         ..connectionTimeout = const Duration(seconds: 15)
