@@ -86,7 +86,7 @@ void main() {
       fetch: (u) async {
         asked++;
         if (!online && asked > 5) throw const SocketException('sin red');
-        return Uint8List.fromList([0xFF, 0xD8, 1]);
+        return Uint8List.fromList([0xFF, 0xD8, ...List.filled(10, 1)]);
       },
     );
     await packs.download(plan, name: 'Casa');
@@ -114,7 +114,7 @@ void main() {
       dir: () async => dir,
       fetch: (u) async {
         packs.job?.stop();
-        return Uint8List.fromList([0xFF, 0xD8, 1]);
+        return Uint8List.fromList([0xFF, 0xD8, ...List.filled(10, 1)]);
       },
     );
     await packs.download(plan, name: 'Casa');
