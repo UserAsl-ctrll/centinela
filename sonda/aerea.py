@@ -1,5 +1,5 @@
 import json,math,requests,time
-L=json.load(open('sonda/fuentes.json'))
+L=json.load(open('sonda/fuentes.json')); L=L if isinstance(L,list) else next(v for v in L.values() if isinstance(v,list))
 P={'be-vl':(50.85,4.35),'be-wal':(50.465,4.865),'lu':(49.61,6.13)}
 print([ (x['id'],x['sitio'],x['zoom']) for x in L])
 def bbox(lat,lon,z):
