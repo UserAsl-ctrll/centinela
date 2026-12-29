@@ -71,8 +71,8 @@ class PlantSight {
   final PlantVerdict verdict;
   final List<PlantGuess> guesses;
 
-  /// Alguna de las candidatas (o un doble suyo) puede matar.
-  bool get danger => guesses.any((g) => g.dangerous || g.confusions.isNotEmpty);
+  /// Alguna es de la familia de la cicuta: el aviso va delante.
+  bool get hemlockKin => guesses.any((g) => PlantEye._hemlockKin.contains(g.scientific.split(' ').first));
 }
 
 abstract final class PlantEye {
@@ -85,7 +85,14 @@ abstract final class PlantEye {
   static const least = .08;
 
   /// Mortales que el modelo no conoce. Comprobado con su lista de especies.
-  static const unknownDeadly = ['la cicuta', 'la belladona', 'la mandrágora', 'el nabo del diablo', 'ninguna seta'];
+  static const unknownDeadly = ['la cicuta', 'el nabo del diablo', 'la mandrágora'];
+
+  /// La familia de la cicuta: hojas de perejil y flores en paraguas. Las hay
+  /// de cocina y las hay que matan, y en una foto son iguales.
+  static const _hemlockKin = {
+    'Aegopodium', 'Anethum', 'Anthriscus', 'Apium', 'Bunium', 'Carum', 'Coriandrum', 'Crithmum', 'Daucus', 'Ferula', 'Foeniculum', //
+    'Heracleum', 'Levisticum', 'Myrrhis', 'Oenanthe', 'Petroselinum', 'Scandix', 'Tordylium',
+  };
 
   /// La foto, como la quiere el modelo: el cuadrado del centro, reducido en
   /// dos pasos iguales a los de su entrenamiento (saltárselos cuesta aciertos),
@@ -172,6 +179,9 @@ abstract final class PlantEye {
     return out;
   }
 
+  /// «Atropa bella-donna» y «Atropa belladonna» son la misma.
+  static String _key(String scientific) => scientific.toLowerCase().replaceAll(RegExp('[^a-z ]'), '');
+
   /// Junta lo que dice el modelo de una o varias fotos de la misma planta
   /// (dos fotos aciertan bastante más que una) y lo cruza con las fichas.
   static PlantSight read(List<List<double>> photos, PlantLabels labels, {PlantBook? book, Safety? safety, int limit = 4}) {
@@ -188,14 +198,14 @@ abstract final class PlantEye {
     final order = [for (var i = 0; i < n; i++) i]..sort((a, b) => p[b].compareTo(p[a]));
     final first = p[order[0]] / sum, second = p[order[1]] / sum;
     if (first < .2) return const PlantSight(PlantVerdict.none, []);
-    final cards = {for (final c in book?.plants ?? const <Plant>[]) c.shortScientific: c};
+    final cards = {for (final c in book?.plants ?? const <Plant>[]) _key(c.shortScientific): c};
     final guesses = [
       for (final i in order.take(limit))
         if (p[i] / sum >= least)
           PlantGuess(
             scientific: labels.species[i],
             score: p[i] / sum,
-            plant: cards[labels.species[i]],
+            plant: cards[_key(labels.species[i])],
             banned: safety?.bannedFor(labels.species[i]),
             confusions: safety?.confusionsFor(labels.species[i]) ?? const [],
           ),

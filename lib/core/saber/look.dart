@@ -41,7 +41,7 @@ abstract final class LookPrompt {
 
   static String user([String? question]) => [
     if (question != null && question.trim().isNotEmpty) 'La persona pregunta: «${question.trim()}»',
-    'Contesta con este formato exacto, una línea por apartado:',
+    'Escribe solo estas líneas y nada más, empezando por «VEO:», sin explicar cómo lo piensas:',
     'VEO: qué hay en la foto, en una o dos frases.',
     'PELIGROS: lo que puede hacer daño ahí, separado por punto y coma, como mucho tres. Si no se ve ninguno, escribe «ninguno a la vista».',
     'NO SE SABE: qué no se puede saber con esta foto, en una frase.',
@@ -50,7 +50,7 @@ abstract final class LookPrompt {
 
   static const maxOutputTokens = 260;
 
-  static final _label = RegExp(r'^\W*(VEO|PELIGROS?|NO SE SABE|RESPUESTA)\W*:', multiLine: true, caseSensitive: false);
+  static final _label = RegExp(r'^[\W\d]*(VEO|PELIGROS?|NO SE SABE|RESPUESTA)\W*:', multiLine: true, caseSensitive: false);
 
   /// Afirmaciones que una foto no sostiene.
   static final _claims = [
@@ -78,7 +78,9 @@ abstract final class LookPrompt {
     for (final (i, m) in marks.indexed) {
       final end = i + 1 < marks.length ? marks[i + 1].start : text.length;
       final key = m[1]!.toUpperCase();
-      parts.putIfAbsent(key.startsWith('PELIGRO') ? 'PELIGROS' : key, () => text.substring(m.end, end).trim());
+      final said = text.substring(m.end, end).trim();
+      // Si antes piensa en voz alta y repite el formato, vale lo último.
+      if (said.isNotEmpty) parts[key.startsWith('PELIGRO') ? 'PELIGROS' : key] = said;
     }
     if (marks.isEmpty) parts['VEO'] = text; // sin formato: al menos lo que cuenta
     var dropped = 0;

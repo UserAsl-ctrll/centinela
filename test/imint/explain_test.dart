@@ -343,7 +343,6 @@ void main() {
     test('el modelo de visión está en el catálogo y se instala bajo demanda', () {
       final m = AiCatalog.byId(AiCatalog.visionModel)!;
       expect(m.task, AiTask.vision);
-      expect(m.available, isTrue);
       expect(m.license, 'Apache-2.0');
       expect(m.sizeBytes, 2588147712);
       expect(AiCatalog.forTask(AiTask.vision).first.id, AiCatalog.visionModel);

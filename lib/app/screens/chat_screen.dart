@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/ai.dart';
 import '../../core/ask.dart';
 import '../../core/blackboard.dart';
+import '../../core/brain.dart';
 import '../../core/event_bus.dart';
 import '../../core/plants.dart';
 import '../../core/remedies.dart';
@@ -18,10 +19,12 @@ import '../../core/saber/guides.dart';
 import '../../core/saber/here.dart';
 import '../../core/safety.dart';
 import '../../core/search.dart';
+import '../../core/today.dart';
 import '../library/library.dart';
 import '../library/saber.dart';
 import '../map/map_screen.dart';
 import '../map/near_answer.dart';
+import '../today_visit.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'ailment_screens.dart';
@@ -227,7 +230,10 @@ class _ChatScreenState extends State<ChatScreen> {
       HereTopic.light => Here.light(widget.board, now),
       HereTopic.place => Here.place(widget.board, now),
       HereTopic.prepare => Here.prepare(widget.board, now, await PrepStore.load()),
-      HereTopic.day => Here.day(widget.board, now),
+      HereTopic.day => Here.day(
+        widget.board,
+        Glance.of(todayModel(widget.board, now), digest: widget.board.latest<DayDigest>(), threats: widget.board.latest<ThreatBoard>()),
+      ),
       HereTopic.near => await nearAnswer(widget.board, ask.kind!),
     };
     if (!mounted) return;

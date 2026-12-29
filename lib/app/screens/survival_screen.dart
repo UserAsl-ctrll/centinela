@@ -266,7 +266,7 @@ class _PhotoButton extends StatelessWidget {
           children: [
             Icon(ask.icon, size: 22, color: Ui.ink),
             const SizedBox(height: 6),
-            Text(ask.label, style: Txt.label.copyWith(fontSize: 13), textAlign: TextAlign.center),
+            Text(ask.short, style: Txt.label.copyWith(fontSize: 13), textAlign: TextAlign.center),
           ],
         ),
       ),

@@ -32,8 +32,8 @@ enum PhotoAsk {
   label('Etiqueta', '¿Está caducado?', Icons.event_available_outlined),
   look('Lo que hay', '¿Qué ves aquí?', Icons.visibility_outlined);
 
-  const PhotoAsk(this.label, this.question, this.icon);
-  final String label;
+  const PhotoAsk(this.short, this.question, this.icon);
+  final String short;
   final String question;
   final IconData icon;
 }
@@ -244,7 +244,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
             spacing: 8,
             children: [
               for (final a in PhotoAsk.values)
-                ChoiceChip(avatar: Icon(a.icon, size: 16), label: Text(a.label), selected: a == _ask, onSelected: (_) => _change(a)),
+                ChoiceChip(avatar: Icon(a.icon, size: 16), label: Text(a.short), selected: a == _ask, onSelected: (_) => _change(a)),
             ],
           ),
           const SizedBox(height: 10),
@@ -401,6 +401,28 @@ class _PhotoScreenState extends State<PhotoScreen> {
     return [
       _limits(),
       const SizedBox(height: 10),
+      if (s.hemlockKin) ...[
+        SurfaceCard(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              PointRow(
+                'Es de la familia de la cicuta, o se le parece.',
+                icon: Icons.dangerous_outlined,
+                iconSize: 18,
+                color: Tone.red.fg,
+                style: Txt.label.copyWith(fontSize: 16),
+              ),
+              Text(
+                'Hojas de perejil y flores en paraguas: unas son de cocina y otras matan con un bocado, y en una foto son iguales. '
+                'No la cojas ni la pruebes, y lávate las manos si la has tocado.',
+                style: Txt.body,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
       if (!clear) ...[
         SurfaceCard(
           child: Column(
@@ -437,7 +459,8 @@ class _PhotoScreenState extends State<PhotoScreen> {
       children: [
         PointRow('No comas nada por lo que diga una foto.', icon: Icons.warning_amber_rounded, iconSize: 18, color: Tone.red.fg, style: Txt.label.copyWith(fontSize: 15)),
         Text(
-          'Falla 3 de cada 10 veces y no conoce ${PlantEye.unknownDeadly.take(4).join(', ')} ni las setas: si es una de ellas, te dirá otra.',
+          'Se equivoca a menudo: con fotos de aquí acertó 6 de cada 10. Y no conoce las setas, ${PlantEye.unknownDeadly.join(' ni ')}: '
+          'si es una de ellas, dirá otra cosa.',
           style: Txt.body,
         ),
       ],

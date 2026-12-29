@@ -9,7 +9,6 @@ import '../brain.dart';
 import '../daylight.dart';
 import '../events.dart';
 import '../family_plan.dart';
-import '../geo.dart';
 import '../personal.dart';
 import '../plants.dart' show fold;
 import '../prep.dart';
@@ -165,9 +164,7 @@ abstract final class Here {
     );
   }
 
-  static HereAnswer day(Blackboard b, DateTime now) {
-    final m = todayModel(b, now);
-    final g = Glance.of(m, digest: b.latest<DayDigest>(), threats: b.latest<ThreatBoard>());
+  static HereAnswer day(Blackboard b, Glance g) {
     final board = b.latest<SituationBoard>();
     final analyses = {for (final a in b.recent<SituationAnalysis>()) a.situationId: a};
     SearchDoc doc(String id, String title, String text) =>
