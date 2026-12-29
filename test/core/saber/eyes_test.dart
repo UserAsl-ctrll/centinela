@@ -196,9 +196,31 @@ void main() {
     });
 
     test('si piensa en voz alta, vale lo último', () {
-      final r = LookPrompt.read('Voy a analizar.\n1. VEO: algo\n2. PELIGROS: x\n\nVEO: Una víbora en un tronco.\nPELIGROS: mordedura\nNO SE SABE: nada');
+      final r = LookPrompt.read('Voy a analizar.\n1. VEO: algo\n2. PELIGROS: fuego\n\nVEO: Una víbora en un tronco.\nPELIGROS: mordedura\nNO SE SABE: nada');
       expect(r.seen, 'Una víbora en un tronco.');
       expect(r.dangers, ['Mordedura.']);
+    });
+
+    test('lo que siempre hay que decir sale aunque la IA no vea peligro', () {
+      List<LookRule> of(String seen) => LookRule.of(PhotoLook(seen: seen));
+      expect(of('Un racimo de bayas negras está colgando de una rama.').first.note, contains('No las comas'));
+      expect(of('Dos setas grandes y blancas en el suelo.').first.note, contains('Ninguna foto sirve'));
+      expect(of('Una serpiente de color marrón entre hojas secas.').first.guides, ['salud_vibora']);
+      expect(of('Un edificio de dos pisos, con humo denso.').first.guides, contains('casa_incendio'));
+      expect(of('Un vehículo todoterreno está atravesando agua con fuerza.').first.note, contains('No lo cruces'));
+      expect(of('Una pared blanca con dos cuadros.'), isEmpty);
+      final guides = File('assets/saber/guias.json').readAsStringSync();
+      for (final r in LookRule.all) {
+        for (final g in r.guides) {
+          expect(guides, contains('"id":"$g"'));
+        }
+      }
+    });
+
+    test('no llama peligro a cualquier cosa', () {
+      final r = LookPrompt.read('VEO: Ramas en el suelo.\nPELIGROS: Ramas secas; No se distingue ningún peligro inmediato; vidrios rotos');
+      expect(r.dangers, ['Vidrios rotos.']);
+      expect(LookPrompt.read('VEO: x\nPELIGROS: Botella de líquido; caja de producto').dangers, isEmpty);
     });
 
     test('no deja decir que se come, que es seguro, dosis ni diagnósticos', () {
