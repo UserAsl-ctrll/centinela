@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:centinela/app/map/street_tile.dart';
 import 'package:centinela/core/atlas.dart';
+import 'package:centinela/core/ca_extra.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/geo_files.dart';
 import 'package:centinela/core/imagery.dart';
@@ -49,6 +50,20 @@ void main() {
       expect(s.credit, isNotEmpty);
       expect(s.licence, isNotEmpty);
     }
+  });
+
+  test('en Bélgica hay foto de reserva, con su autor', () {
+    for (final id in ['be-vl', 'be-wa']) {
+      final s = book.byId(id)!;
+      expect(s.tiles.fallback!.url(16, 1, 1), allOf(startsWith('https://wms.ngi.be/'), isNot(contains('{'))));
+      expect(s.credits, contains('IGN/NGI'));
+      expect(s.tiles.fallback!.id, isNot(id));
+    }
+    expect(book.byId('fr')!.tiles.fallback, isNull);
+  });
+
+  test('el certificado que Valonia no envía se puede leer', () {
+    expect(ExtraCa.context, isNotNull);
   });
 
   test('una zona de 5 km: lo que hay que bajar y lo que pesa', () {

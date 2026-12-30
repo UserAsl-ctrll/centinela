@@ -9,6 +9,7 @@ import '../core/translate.dart';
 import 'imint/network_kind.dart';
 import 'keys/user_keys.dart';
 import 'translate/mlkit_engine.dart';
+import 'translate/translations.dart';
 import 'features.dart';
 import 'night_probe.dart';
 import '../modules/background/background_module.dart';
@@ -54,7 +55,7 @@ List<SurvivalModule> buildModules() {
   // Un solo escáner compartido; solo si algún módulo de Bluetooth está activo.
   final bleHub = Features.radar || Features.group ? UniversalBleScanHub() : null;
   // Un traductor para el vigía y los canales: comparten modelos y caché.
-  final translator = Translator(engine: MlKitEngine.maybe());
+  final translator = Translations.translator = Translator(engine: MlKitEngine.maybe());
   final sos = SosModule();
   // Los contactos de emergencia viven en Android: entran en la copia por aquí.
   BackupHooks.list

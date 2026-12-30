@@ -37,6 +37,15 @@ abstract final class MapCache {
   }
 }
 
+/// El plan de una zona ya empezada, con las fuentes de hoy.
+Future<MapPlan> planOf(MapPack p) async {
+  if (StreetTiles.source.template.isEmpty) await StreetTiles.resolve(MapCache.shared);
+  final s = StreetTiles.source;
+  // Sin las calles faltaría parte y se daría por entera: se espera a la red.
+  if (s.template.isEmpty) throw const TileError('sin red');
+  return MapPlan(await AerialAsset.load(), p.box, p.detail, streets: s);
+}
+
 int tileKey(int z, int x, int y) => (z << 42) | (x << 21) | y;
 
 /// Fotos del mapa ya decodificadas. Se buscan en las zonas descargadas, luego
@@ -91,7 +100,7 @@ class TileImages extends ChangeNotifier {
 
   Future<void> _load((String, int) k, TileJob t) async {
     try {
-      final b = await packs.read(t.src.id, t.z, t.x, t.y) ?? await cache.tile(t.src, t.z, t.x, t.y);
+      final b = await packs.read(t.src.id, t.z, t.x, t.y) ?? await _seen(t);
       if (b == null || b.isEmpty) throw const TileError('sin tesela');
       final codec = await ui.instantiateImageCodec(b);
       final frame = await codec.getNextFrame();
@@ -115,6 +124,17 @@ class TileImages extends ChangeNotifier {
         notifyListeners();
         _pump();
       }
+    }
+  }
+
+  /// De la caché o del servidor; si no contesta, del de reserva.
+  Future<Uint8List?> _seen(TileJob t) async {
+    final other = t.src.fallback;
+    try {
+      return await cache.tile(t.src, t.z, t.x, t.y);
+    } on Object catch (e) {
+      if (other == null || (e is TileError && e.status == 404)) rethrow;
+      return cache.tile(other, t.z, t.x, t.y);
     }
   }
 

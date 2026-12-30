@@ -5,8 +5,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/depot.dart';
 import '../../core/zim.dart';
-import 'share.dart';
 import 'zim_server.dart';
 
 /// Un libro del catálogo de Saber (`assets/saber/biblioteca.json`).
@@ -83,42 +83,75 @@ class InstalledBook {
 
 /// Una descarga en marcha o detenida (lo bajado sigue en `<id>.zim.part`).
 class BookDownload {
-  BookDownload(this.book);
+  const BookDownload(this.book, this.job);
   final CatalogBook book;
-  int received = 0;
-  int? total;
-  String? error;
-  bool running = true;
-  bool checking = false;
-  bool _cancel = false;
+  final DepotJob job;
 
-  double? get progress => total == null || total == 0 ? null : (received / total!).clamp(0, 1);
+  int get received => job.received;
+  int? get total => job.size;
+  bool get running => job.running;
+  bool get checking => job.checking;
+  String? get error => job.error;
+
+  /// Por qué espera, si espera.
+  String? get waiting => job.state == JobState.waiting ? job.note : null;
+  double? get progress => job.value;
 }
 
 /// Los libros ZIM de Saber: los que hay en el móvil, las descargas y el servidor local
 /// con el que el lector los abre. Todo vive en la carpeta de la app, en `biblioteca/`.
 class BookLibrary extends ChangeNotifier {
-  BookLibrary({Future<Directory> Function()? directory, HttpClient Function()? client, Uri? kiwix})
+  BookLibrary({Future<Directory> Function()? directory, Uri? kiwix, Depot? depot})
     : _directory = directory ?? _defaultDirectory,
-      _client = client ?? HttpClient.new,
-      _kiwix = kiwix ?? kiwixCatalog;
+      _own = depot == null && directory != null,
+      _depot = depot ?? (directory == null ? Depot.shared : Depot()),
+      _kiwix = kiwix ?? kiwixCatalog {
+    _depot
+      ..register(kind, DepotKind(resolve: _resolve, check: _check, finish: _finish))
+      ..of(kind).addListener(notifyListeners);
+  }
+
+  /// La de la app. Vive aunque se cierre la pantalla: las descargas siguen.
+  static final shared = BookLibrary();
+  static const kind = 'libro';
 
   /// Catálogo OPDS oficial de Kiwix.
   static final kiwixCatalog = Uri.parse('https://library.kiwix.org/catalog/v2/entries');
 
   final Future<Directory> Function() _directory;
-  final HttpClient Function() _client;
+  final Depot _depot;
+  final bool _own;
   final Uri _kiwix;
 
   var _books = <InstalledBook>[];
-  final _downloads = <String, BookDownload>{};
   final _indexes = <String, Future<ZimTitleIndex>>{};
   Future<void>? _loading;
   Future<ZimServer>? _server;
 
   List<InstalledBook> get books => List.unmodifiable(_books);
-  BookDownload? download(String id) => _downloads[id];
-  Iterable<BookDownload> get downloads => _downloads.values;
+  BookDownload? download(String id) => switch (_depot.job('$kind:$id')) {
+    final j? => _of(j),
+    null => null,
+  };
+  Iterable<BookDownload> get downloads => [for (final j in _depot.jobs) if (j.kind == kind) _of(j)];
+
+  static BookDownload _of(DepotJob j) {
+    final x = j.extra;
+    String s(String k) => x[k] as String? ?? '';
+    return BookDownload(
+      CatalogBook(
+        id: j.id.substring(kind.length + 1),
+        title: j.title,
+        about: s('about'),
+        topic: s('topic'),
+        lang: s('lang'),
+        mb: x['mb'] as int? ?? 0,
+        flavour: x['flavour'] as String?,
+        url: j.urls.firstOrNull,
+      ),
+      j,
+    );
+  }
   InstalledBook? installed(String id) => _books.where((b) => b.id == id).firstOrNull;
 
   static Future<Directory> _defaultDirectory() async =>
@@ -138,7 +171,10 @@ class BookLibrary extends ChangeNotifier {
       final parts = dir.listSync().whereType<File>().where((f) => f.path.endsWith('.zim.part'));
       for (final p in parts) {
         final id = _idOf(p.path.substring(0, p.path.length - 5));
-        _downloads.putIfAbsent(id, () => _stopped(id, p.lengthSync()));
+        // A medias y sin apuntar en la cola: se ofrece «Reanudar».
+        _depot.adopt(
+          DepotJob(id: '$kind:$id', kind: kind, title: id, path: p.path.substring(0, p.path.length - 5))..received = p.lengthSync(),
+        );
       }
       _books = found..sort(_byTitle);
       notifyListeners();
@@ -146,12 +182,6 @@ class BookLibrary extends ChangeNotifier {
       // Sin carpeta disponible (p. ej. en tests): sin libros.
     }
   }
-
-  /// Descarga a medias de una sesión anterior: se ofrece "Reanudar".
-  BookDownload _stopped(String id, int received) =>
-      BookDownload(CatalogBook(id: id, title: id, about: '', topic: '', lang: '', mb: 0))
-        ..received = received
-        ..running = false;
 
   static int _byTitle(InstalledBook a, InstalledBook b) => a.title.toLowerCase().compareTo(b.title.toLowerCase());
   static String _idOf(String path) => path.split(Platform.pathSeparator).last.replaceAll(RegExp(r'\.zim$'), '');
@@ -194,103 +224,78 @@ class BookLibrary extends ChangeNotifier {
 
   @override
   void dispose() {
-    for (final d in _downloads.values) {
-      d._cancel = true;
-    }
+    _depot.of(kind).removeListener(notifyListeners);
+    if (_own) _depot.dispose();
     _server?.then((s) => s.close());
     super.dispose();
   }
 
   // -------------------------------------------------------------- descargas
-  /// Descarga (o reanuda) un libro. No lanza: el error queda en [BookDownload.error].
-  Future<void> fetch(CatalogBook book) async {
-    if (_downloads[book.id]?.running ?? false) return;
-    final d = _downloads[book.id] = BookDownload(book);
-    notifyListeners();
-    final client = _client()..connectionTimeout = const Duration(seconds: 20);
-    try {
-      final dir = await _directory();
-      final part = File('${dir.path}/${book.id}.zim.part');
-      d.received = await part.exists() ? await part.length() : 0;
-      final urls = book.url != null ? [book.url!] : await _resolveKiwix(client, book);
-      Object? last;
-      for (final url in urls) {
-        try {
-          await _fetchTo(client, url, part, d);
-          last = null;
-          break;
-        } on _Cancelled {
-          rethrow;
-        } on Object catch (e) {
-          last = e;
-        }
-      }
-      if (last != null) throw last;
-      d.checking = true;
-      notifyListeners();
-      if (await _describe(part) == null) {
-        await part.delete();
-        throw const FormatException('El archivo descargado no es un libro válido. Vuelve a intentarlo.');
-      }
-      // La suma MD5 del propio ZIM: si algo llegó cambiado (un corte, poca
-      // memoria, alguien en medio de la wifi), se descarta.
-      if (!await ZimArchive.verifyFile(part.path)) {
-        await part.delete();
-        throw const FormatException('El libro llegó dañado y se ha descartado. Vuelve a descargarlo.');
-      }
-      final file = File('${dir.path}/${book.id}.zim');
-      await forgetFile(book.id);
-      await part.rename(file.path);
-      final installed = await _describe(file);
-      if (installed == null) {
-        await file.delete();
-        throw const FormatException('El archivo descargado no es un libro válido. Vuelve a intentarlo.');
-      }
-      _books = [..._books.where((b) => b.id != book.id), installed]..sort(_byTitle);
-      _downloads.remove(book.id);
-    } on _Cancelled {
-      d.running = false;
-    } on Object catch (e) {
-      d
-        ..running = false
-        ..checking = false
-        ..error = _message(e);
-    } finally {
-      client.close(force: true);
+  /// Descarga (o reanuda) un libro por la cola común. No lanza: si no puede,
+  /// el motivo queda en [BookDownload.error].
+  Future<void> fetch(CatalogBook book, {bool anyNetwork = false}) async {
+    final dir = await _directory();
+    _depot.add(
+      DepotJob(
+        id: '$kind:${book.id}',
+        kind: kind,
+        title: book.title,
+        path: '${dir.path}/${book.id}.zim',
+        urls: [?book.url],
+        // Orientativo: para saber si espera al wifi y si cabe.
+        bytes: book.mb << 20,
+        anyNetwork: anyNetwork || Depot.isLanHost(book.url?.host ?? ''),
+        extra: {
+          'about': book.about,
+          'topic': book.topic,
+          'lang': book.lang,
+          'mb': book.mb,
+          'flavour': ?book.flavour,
+        },
+      ),
+    );
+    await _depot.done('$kind:${book.id}');
+  }
+
+  Future<String?> _check(DepotJob j, File part) async {
+    if (await _describe(part) == null) return 'El archivo descargado no es un libro válido. Vuelve a intentarlo.';
+    // La suma MD5 del propio ZIM: si algo llegó cambiado (un corte, poca
+    // memoria, alguien en medio de la wifi), se descarta.
+    if (!await ZimArchive.verifyFile(part.path)) return 'El libro llegó dañado y se ha descartado. Vuelve a descargarlo.';
+    return null;
+  }
+
+  Future<void> _finish(DepotJob j, File part) async {
+    final id = _idOf(j.path);
+    await forgetFile(id);
+    final file = await part.rename(j.path);
+    final installed = await _describe(file);
+    if (installed == null) {
+      await file.delete();
+      throw const FormatException('El archivo descargado no es un libro válido. Vuelve a intentarlo.');
     }
-    notifyListeners();
+    _books = [..._books.where((b) => b.id != id), installed]..sort(_byTitle);
   }
 
   /// Detiene la descarga; lo bajado se queda para reanudar.
-  void cancel(String id) => _downloads[id]?._cancel = true;
+  void cancel(String id) => _depot.pause('$kind:$id');
+
+  /// Deja de esperar al wifi.
+  void useMobileData(String id) => _depot.resume('$kind:$id', anyNetwork: true);
 
   /// Borra lo descargado a medias.
-  Future<void> discard(String id) async {
-    final d = _downloads.remove(id);
-    if (d != null) d._cancel = true;
-    notifyListeners();
-    final part = File('${(await _directory()).path}/$id.zim.part');
-    if (await part.exists()) await part.delete();
-  }
-
-  static String _message(Object e) => switch (e) {
-    FormatException(:final message) => message,
-    SocketException() || HandshakeException() => 'Sin conexión. Lo bajado se guarda: reanúdalo cuando tengas internet.',
-    TimeoutException() => 'La descarga se ha cortado. Lo bajado se guarda: reanúdalo.',
-    FileSystemException() => 'No queda espacio en el móvil o no se pudo escribir.',
-    _ => 'No se pudo descargar: $e',
-  };
+  Future<void> discard(String id) => _depot.drop('$kind:$id');
 
   /// Dirección de la edición más reciente en el catálogo de Kiwix (y su réplica principal).
-  Future<List<Uri>> _resolveKiwix(HttpClient client, CatalogBook book) async {
-    final query = _kiwix.replace(queryParameters: {'name': book.id, 'count': '20'});
-    final res = await follow(client, query);
+  Future<List<Uri>> _resolve(DepotJob j, HttpClient client) async {
+    final query = _kiwix.replace(queryParameters: {'name': _idOf(j.path), 'count': '20'});
+    final res = await Depot.follow(client, query);
     if (res.statusCode != 200) {
       await res.drain<void>();
-      throw FormatException('El catálogo de Kiwix respondió ${res.statusCode}.');
+      throw HttpException('El catálogo de Kiwix respondió ${res.statusCode}.'); // se vuelve a intentar
     }
     final xml = await utf8.decodeStream(res.timeout(const Duration(seconds: 30)));
-    final url = kiwixDownloadUrl(xml, book.flavour);
+    final url = kiwixDownloadUrl(xml, j.extra['flavour'] as String?);
     if (url == null) throw const FormatException('Este libro ya no está en el catálogo de Kiwix.');
     return [url, if (url.host == 'lb.download.kiwix.org') url.replace(host: 'mirror.download.kiwix.org')];
   }
@@ -309,63 +314,6 @@ class BookLibrary extends ChangeNotifier {
       if (url.scheme == 'https') return url;
     }
     return null;
-  }
-
-  /// GET siguiendo las redirecciones a mano, para que el "Range" llegue a la réplica final.
-  static Future<HttpClientResponse> follow(HttpClient client, Uri url, {int from = 0}) async {
-    for (var i = 0; i < 6; i++) {
-      // Sin cifrar solo dentro de la red local (libros de otro móvil del grupo).
-      if (url.scheme != 'https' && !(url.scheme == 'http' && BookShare.isLanHost(url.host))) {
-        throw const FormatException('El servidor no ofrece una conexión segura.');
-      }
-      final req = await client.getUrl(url)
-        ..followRedirects = false;
-      if (from > 0) req.headers.set(HttpHeaders.rangeHeader, 'bytes=$from-');
-      final res = await req.close().timeout(const Duration(seconds: 30));
-      if (!res.isRedirect) return res;
-      final to = res.headers.value(HttpHeaders.locationHeader);
-      await res.drain<void>();
-      if (to == null) break;
-      url = url.resolve(to);
-    }
-    throw const FormatException('El servidor redirige demasiadas veces.');
-  }
-
-  Future<void> _fetchTo(HttpClient client, Uri url, File part, BookDownload d) async {
-    var from = await part.exists() ? await part.length() : 0;
-    final res = await follow(client, url, from: from);
-    if (res.statusCode == HttpStatus.requestedRangeNotSatisfiable && from > 0) {
-      await res.drain<void>(); // ya estaba entero
-      return;
-    }
-    if (res.statusCode == HttpStatus.ok) {
-      from = 0; // el servidor no sabe reanudar: se empieza de cero
-    } else if (res.statusCode != HttpStatus.partialContent) {
-      await res.drain<void>();
-      throw FormatException('El servidor respondió ${res.statusCode}.');
-    }
-    d
-      ..received = from
-      ..total = res.contentLength >= 0 ? from + res.contentLength : null;
-    notifyListeners();
-    final sink = part.openWrite(mode: from == 0 ? FileMode.write : FileMode.append);
-    var shown = DateTime.now();
-    try {
-      await for (final chunk in res.timeout(const Duration(seconds: 60))) {
-        if (d._cancel) throw _Cancelled();
-        sink.add(chunk);
-        d.received += chunk.length;
-        if (DateTime.now().difference(shown).inMilliseconds > 250) {
-          shown = DateTime.now();
-          notifyListeners();
-        }
-      }
-    } finally {
-      await sink.close();
-    }
-    if (d.total != null && d.received != d.total) {
-      throw TimeoutException('incompleto');
-    }
   }
 
   // --------------------------------------------------- importar y borrar
@@ -404,9 +352,5 @@ class BookLibrary extends ChangeNotifier {
   }
 }
 
-class _Cancelled implements Exception {}
-
 /// Para la interfaz: "1,2 GB", "640 MB".
-String fmtSize(int bytes) => bytes >= 1000 << 20
-    ? '${(bytes / (1 << 30)).toStringAsFixed(1).replaceAll('.', ',')} GB'
-    : '${(bytes / (1 << 20)).ceil()} MB';
+String fmtSize(int bytes) => Depot.sizeLabel(bytes);

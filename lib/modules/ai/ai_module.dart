@@ -14,6 +14,7 @@ import '../../core/imint_explain.dart';
 import '../../core/module.dart';
 import '../../core/news.dart';
 import '../../core/personal.dart';
+import '../../core/saber/look.dart';
 import '../../core/search.dart';
 import '../../core/tension.dart';
 import '../../core/translate.dart';
@@ -110,18 +111,24 @@ class AiModule implements SurvivalModule {
     _ctx = ctx;
     try {
       await _rt.init();
-      for (final m in AiCatalog.all.where((m) => m.available)) {
+      for (final m in AiCatalog.all) {
         final ok = await _rt.isInstalled(m.id);
         _models[m.id] = AiModelState(status: ok ? AiModelStatus.ready : AiModelStatus.absent);
       }
       _pickActive();
+      // Lo que se quedó a medias sigue solo: aquí se vuelve a mirar cómo va.
+      if (_rt case final PatientRuntime p) {
+        for (final m in AiCatalog.all) {
+          if (_models[m.id]?.status == AiModelStatus.absent && p.pending(m.id)) unawaited(_install(m.id));
+        }
+      }
     } catch (e) {
       _supported = false;
       _reason = e is AiUnsupported ? e.reason : 'No se pudo preparar la IA local ($e)';
     }
     _publish();
     _subs
-      ..add(ctx.bus.on<AiInstallRequest>().listen((e) => unawaited(_install(e.modelId))))
+      ..add(ctx.bus.on<AiInstallRequest>().listen((e) => unawaited(_install(e.modelId, anyNetwork: e.anyNetwork))))
       ..add(ctx.bus.on<AiRemoveRequest>().listen((e) => unawaited(_remove(e.modelId))))
       ..add(ctx.bus.on<AiBriefRequest>().listen((_) => unawaited(brief(force: true))))
       ..add(ctx.bus.on<AiSearchRequest>().listen((e) => unawaited(search(e))))
@@ -134,6 +141,7 @@ class AiModule implements SurvivalModule {
       ..add(ctx.bus.on<AiCenterEvalRequest>().listen((e) => unawaited(evaluate(e))))
       // La segunda opinión en la nube (cloud) la atiende la app, no la IA local.
       ..add(ctx.bus.on<ImintExplainRequest>().where((e) => !e.cloud).listen((e) => unawaited(explainImint(e))))
+      ..add(ctx.bus.on<AiLookRequest>().listen((e) => unawaited(look(e))))
       ..add(ctx.bus.on<ImintReportTextRequest>().listen((e) => unawaited(reportText(e))))
       ..add(ctx.bus.on<SearchCorpus>().listen((c) => library.setDocs(c.name, c.docs)))
       ..add(ctx.bus.on<TensionReport>().listen((t) => library.setDocs('tension', Search.tension(t))))
@@ -244,23 +252,40 @@ class AiModule implements SurvivalModule {
     library.kick();
   }
 
-  Future<void> _install(String modelId) async {
+  Future<void> _install(String modelId, {bool anyNetwork = false}) async {
     final spec = AiCatalog.byId(modelId);
-    if (!_supported || spec == null || !spec.available) return;
-    if (_models[modelId]?.status == AiModelStatus.downloading) return;
+    if (!_supported || spec == null) return;
+    final patient = switch (_rt) {
+      final PatientRuntime p => p,
+      _ => null,
+    };
+    if (_models[modelId]?.status == AiModelStatus.downloading) {
+      patient?.hurry(modelId, anyNetwork: anyNetwork); // ya está en ello: que no espere más
+      return;
+    }
     _models[modelId] = const AiModelState(status: AiModelStatus.downloading);
     _publish();
     var last = -1;
+    String? note;
     try {
       await for (final p in _rt.install(modelId)) {
-        if (p - last < 2 && p != 100) continue; // no inundar la interfaz
+        if (anyNetwork) {
+          anyNetwork = false;
+          patient?.hurry(modelId, anyNetwork: true);
+        }
+        final n = patient?.waiting(modelId);
+        if (p == last && n == note) continue; // no inundar la interfaz
         last = p;
-        _models[modelId] = AiModelState(status: AiModelStatus.downloading, progress: p);
+        note = n;
+        _models[modelId] = AiModelState(status: AiModelStatus.downloading, progress: p, note: n);
         _publish();
       }
       _models[modelId] = const AiModelState(status: AiModelStatus.ready);
+    } on AiDropped {
+      _models[modelId] = const AiModelState(status: AiModelStatus.absent);
     } catch (e) {
-      _models[modelId] = AiModelState(status: AiModelStatus.error, error: 'No se pudo descargar: $e');
+      final why = e is FormatException ? e.message : '$e';
+      _models[modelId] = AiModelState(status: AiModelStatus.error, error: 'No se pudo descargar: $why');
     }
     _pickActive();
     _publish();
@@ -346,7 +371,7 @@ class AiModule implements SurvivalModule {
           seconds: DateTime.now().difference(started).inSeconds,
         );
       } catch (e) {
-        return _failed(modelId, e is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $e');
+        return _failed(modelId, modelFault(e));
       } finally {
         _briefQueued = false;
         _working(modelId, false);
@@ -434,7 +459,7 @@ class AiModule implements SurvivalModule {
         }
       });
     } catch (e) {
-      return auto ? null : fail(e is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $e');
+      return auto ? null : fail(modelFault(e));
     }
   }
 
@@ -581,7 +606,7 @@ class AiModule implements SurvivalModule {
     } on AiSuperseded {
       return AiAnswer(source: id, at: _ctx.now(), query: e.query, failed: 'Sustituida por otra pregunta.');
     } catch (err) {
-      return fail(err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err');
+      return fail(modelFault(err));
     }
   }
 
@@ -646,7 +671,7 @@ class AiModule implements SurvivalModule {
         answers.add(await _queuedExtract(modelId, it, legend, AiPriority.background));
       } catch (err) {
         answers.add(
-          AiExtractAnswer(key: it.key, failed: err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err'),
+          AiExtractAnswer(key: it.key, failed: modelFault(err)),
         );
       }
     }
@@ -749,7 +774,7 @@ class AiModule implements SurvivalModule {
           source: id,
           at: _ctx.now(),
           id: e.id,
-          failed: err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err',
+          failed: modelFault(err),
         ),
       );
     }
@@ -833,6 +858,48 @@ class AiModule implements SurvivalModule {
       );
     } finally {
       _evaluating = false;
+    }
+  }
+
+  // ── Tus fotos ───────────────────────────────────────────────────────────
+
+  /// Mira una foto de la persona y la cuenta. Va delante de casi todo: hay
+  /// alguien esperando con el móvil en la mano.
+  Future<AiLookAnswer> look(AiLookRequest e) async {
+    final modelId = _active[AiTask.vision];
+    AiLookAnswer pub(AiLookAnswer a) {
+      _ctx.bus.publish(a);
+      return a;
+    }
+
+    AiLookAnswer fail(String why) => pub(AiLookAnswer(source: id, at: _ctx.now(), id: e.id, failed: why));
+    if (!_supported || modelId == null) return fail('Para que mire fotos hace falta activar la inteligencia.');
+    pub(AiLookAnswer(source: id, at: _ctx.now(), id: e.id, working: true));
+    try {
+      return await scheduler.run(AiPriority.answer, () async {
+        _working(modelId, true);
+        final buf = StringBuffer();
+        try {
+          await _rt
+              .generateVision(
+                modelId,
+                system: LookPrompt.system,
+                prompt: LookPrompt.user(e.question),
+                images: [e.image],
+                maxOutputTokens: LookPrompt.maxOutputTokens,
+              )
+              .timeout(timeout)
+              .forEach(buf.write);
+          return pub(AiLookAnswer(source: id, at: _ctx.now(), id: e.id, text: buf.toString()));
+        } finally {
+          _working(modelId, false);
+          _chatUsed();
+        }
+      }, key: 'look');
+    } on AiSuperseded {
+      return AiLookAnswer(source: id, at: _ctx.now(), id: e.id, failed: 'Sustituida por otra foto.');
+    } catch (err) {
+      return fail(err is TimeoutException ? 'Ha tardado demasiado. Prueba otra vez.' : 'No ha podido mirarla ahora.');
     }
   }
 
@@ -958,7 +1025,7 @@ class AiModule implements SurvivalModule {
     } on AiSuperseded {
       return fail('Sustituido por un informe más reciente.');
     } catch (err) {
-      return fail(err is TimeoutException ? 'El modelo tardó demasiado.' : 'El modelo falló: $err');
+      return fail(modelFault(err));
     }
   }
 

@@ -297,7 +297,11 @@ class _PageLine extends StatelessWidget {
   final OfflineShelf shelf;
 
   OfflineItem get _item =>
-      OfflineItem(name: '${manual.id}-${passage.pdf}.pdf', url: manual.pdfUrl(passage.pdf));
+      OfflineItem(
+    name: '${manual.id}-${passage.pdf}.pdf',
+    title: 'Dibujos: ${manual.title}',
+    url: manual.pdfUrl(passage.pdf),
+  );
 
   Future<void> _tap(BuildContext context) async {
     final f = shelf.file(_item.name);
@@ -318,7 +322,7 @@ class _PageLine extends StatelessWidget {
         ],
       ),
     );
-    if (ok ?? false) unawaited(shelf.fetch(_item));
+    if (ok ?? false) unawaited(shelf.fetch(_item, anyNetwork: true));
   }
 
   @override

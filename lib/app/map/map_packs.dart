@@ -9,6 +9,8 @@ import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/atlas.dart';
+import '../../core/depot.dart';
+import '../../core/imagery.dart';
 import '../sat/photo_tiles.dart';
 
 /// Una tesela de calles, comprimida. Las de ciudad pesan casi 1 MB: fuera del
@@ -31,6 +33,7 @@ class MapPack {
     required this.done,
     required this.bytes,
     required this.at,
+    this.held = false,
   });
 
   final String id;
@@ -42,9 +45,13 @@ class MapPack {
   final int bytes;
   final DateTime at;
 
+  /// La paró la persona: no sigue sola.
+  final bool held;
+
   bool get complete => done >= total;
 
-  MapPack copyWith({String? name, int? total, int? done, int? bytes, DateTime? at}) => MapPack(
+  MapPack copyWith({String? name, int? total, int? done, int? bytes, DateTime? at, bool? held}) => MapPack(
+    held: held ?? this.held,
     id: id,
     name: name ?? this.name,
     box: box,
@@ -64,6 +71,7 @@ class MapPack {
     'hechas': done,
     'bytes': bytes,
     'fecha': at.millisecondsSinceEpoch,
+    if (held) 'parada': true,
   };
 
   static MapPack fromJson(Map<String, dynamic> j) => MapPack(
@@ -75,6 +83,7 @@ class MapPack {
     done: j['hechas'] as int,
     bytes: j['bytes'] as int,
     at: DateTime.fromMillisecondsSinceEpoch(j['fecha'] as int),
+    held: j['parada'] == true,
   );
 }
 
@@ -129,6 +138,60 @@ class MapPacks extends ChangeNotifier {
 
   /// La descarga en curso, si la hay.
   MapDownload? job;
+
+  Depot? _depot;
+  Future<MapPlan> Function(MapPack p)? _plan;
+  Timer? _again;
+  int _cuts = 0;
+  bool _going = false;
+
+  /// Por qué no sigue ahora la que está a medias.
+  String? waits;
+
+  /// Desde ahora, lo que se corta sigue solo: al volver la red, cada poco, o
+  /// al abrir la app. [plan] rehace la lista de trozos de una zona a medias.
+  void keepGoing(Depot depot, Future<MapPlan> Function(MapPack p) plan) {
+    _depot = depot;
+    _plan = plan;
+    depot.onKick.add(() {
+      _cuts = 0;
+      unawaited(_next());
+    });
+    unawaited(load().then((_) => _next()));
+  }
+
+  Future<void> _next() async {
+    final depot = _depot, plan = _plan;
+    final p = _packs.where((p) => !p.complete && !p.held).firstOrNull;
+    if (depot == null || plan == null || job != null || p == null || _going) return;
+    _going = true;
+    try {
+      // Sin preguntar, solo con wifi.
+      final net = await depot.platform.net?.call();
+      final why = net == null || (net.online && net.free)
+          ? null
+          : net.online
+          ? 'Espera al wifi para no gastar tus datos.'
+          : 'Sin conexión. Sigue sola cuando vuelva.';
+      if (why != waits) {
+        waits = why;
+        notifyListeners();
+      }
+      if (why != null) return;
+      await download(await plan(p), name: p.name, resume: p);
+    } on Object {
+      _later();
+    } finally {
+      _going = false;
+    }
+  }
+
+  /// Se ha cortado: otra vez en un rato, cada vez más espaciado.
+  void _later() {
+    if (_depot == null || _cuts > 12) return;
+    _again?.cancel();
+    _again = Timer(Duration(seconds: const [15, 30, 60, 120, 300][min(_cuts++, 4)]), () => unawaited(_next()));
+  }
 
   List<MapPack> get packs => List.unmodifiable(_packs);
   int get bytes => _packs.fold(0, (a, p) => a + p.bytes);
@@ -216,7 +279,10 @@ class MapPacks extends ChangeNotifier {
     pack = pack.copyWith(done: j.done);
     await _put(folder, pack);
 
-    var streak = 0; // fallos seguidos: es la red, no una tesela suelta
+    final before = j.done;
+    // Fallos seguidos por servidor: es él (o la red), no una tesela suelta.
+    final streak = <String, int>{};
+    final down = <String>{};
     var streetTiles = 0, streetBytes = 0;
     var told = DateTime.now(), kept = DateTime.now();
     Future<void> worker(Queue<TileJob> q) async {
@@ -228,16 +294,24 @@ class MapPacks extends ChangeNotifier {
           j.done++;
           continue;
         }
-        final got = await _one(t, street);
+        final other = t.src.fallback;
+        // Cuatro seguidas sin contestar: a la reserva sin perder más tiempo.
+        final tired = other != null && (streak['${t.src.id}!'] ?? 0) >= 4;
+        var got = tired ? null : await _one(t.src, t, street, tries: other == null ? 3 : 2);
+        if (other != null) {
+          streak['${t.src.id}!'] = got == null ? (streak['${t.src.id}!'] ?? 0) + 1 : 0;
+          got ??= await _one(other, t, street);
+        }
         if (got == null) {
           j.failed++;
-          if (++streak >= 24 && !j.stopped) {
-            j
-              ..problem = 'Se ha cortado la conexión. Lo bajado está guardado: sigue cuando tengas red.'
-              ..stopped = true;
+          if ((streak[t.src.id] = (streak[t.src.id] ?? 0) + 1) >= 24) {
+            // Que un servidor no conteste no deja sin lo de los demás.
+            j.failed += q.length;
+            q.clear();
+            down.add(t.src.label);
           }
         } else {
-          streak = 0;
+          streak[t.src.id] = 0;
           if (street) {
             streetTiles++;
             streetBytes += got.length;
@@ -257,6 +331,7 @@ class MapPacks extends ChangeNotifier {
         if (t0.difference(told).inMilliseconds > 200) {
           told = t0;
           j._tick();
+          _depot?.guest('Mapa «$name»', (j.value * 100).floor());
         }
         if (t0.difference(kept).inSeconds > 10) {
           kept = t0;
@@ -270,11 +345,20 @@ class MapPacks extends ChangeNotifier {
         for (final MapEntry(key: id, value: q) in queues.entries)
           for (var i = 0; i < (id == Streets.id ? Streets.parallel : 6); i++) worker(q),
       ]);
-      await _put(folder, pack.copyWith(done: j.done, bytes: file.bytes));
+      await _put(folder, pack.copyWith(done: j.done, bytes: file.bytes, held: j.stopped && j.problem == null));
     } finally {
       if (j.failed > 0 && j.problem == null && !j.stopped) {
-        j.problem = 'Faltan ${j.failed} trozos: toca «Seguir» para volver a intentarlo.';
+        final alone = _depot != null;
+        j.problem = down.isEmpty
+            ? 'Faltan ${j.failed} trozos: ${alone ? 'se vuelve a intentar sola.' : 'toca «Seguir» para volver a intentarlo.'}'
+            : j.done == before || down.length == queues.length
+            ? 'Se ha cortado la conexión. Lo bajado está guardado${alone ? ' y sigue sola con wifi.' : ': sigue cuando tengas red.'}'
+            : 'El servidor de «${down.join(', ')}» no contesta ahora. Lo demás está guardado'
+                  '${alone ? ' y lo que falta se pide solo más tarde.' : '.'}';
       }
+      _depot?.guest(null);
+      if (j.done > before) _cuts = 0;
+      if (j.done < j.total && (j.problem != null || !j.stopped)) _later();
       job = null;
       last = j;
       j._tick();
@@ -285,10 +369,10 @@ class MapPacks extends ChangeNotifier {
   /// La última descarga terminada, para contar cómo acabó.
   MapDownload? last;
 
-  Future<Uint8List?> _one(TileJob t, bool street) async {
-    for (var attempt = 0; attempt < 3; attempt++) {
+  Future<Uint8List?> _one(TileSource src, TileJob t, bool street, {int tries = 3}) async {
+    for (var attempt = 0; attempt < tries; attempt++) {
       try {
-        final b = await fetch(t.src.url(t.z, t.x, t.y));
+        final b = await fetch(src.url(t.z, t.x, t.y));
         if (street) return await zipTile(b);
         if (TileCache.looksLikeImage(b)) return b;
       } on TileError catch (e) {
@@ -320,6 +404,7 @@ class MapPacks extends ChangeNotifier {
 
   Future<void> remove(String id) async {
     if (job?.packId == id) return;
+    if (_packs.every((p) => p.id == id || p.complete)) _again?.cancel();
     _packs = [..._packs.where((p) => p.id != id)];
     notifyListeners();
     await _open.remove(id)?.close();

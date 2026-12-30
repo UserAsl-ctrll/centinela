@@ -45,6 +45,7 @@ class AerialSource {
     required this.credit,
     required this.licence,
     required this.rings,
+    this.backup,
   }) : box = _boxOf(rings);
 
   final String id;
@@ -60,6 +61,9 @@ class AerialSource {
   final String credit;
   final String licence;
 
+  /// La foto de otro organismo, por si este servidor no contesta.
+  final TileSource? backup;
+
   /// Bordes: longitud y latitud alternadas.
   final List<List<double>> rings;
   final GeoBox box;
@@ -70,9 +74,13 @@ class AerialSource {
     template: template,
     attribution: '$credit, $licence',
     maxZoom: maxZoom,
+    fallback: backup,
     cacheFor: const Duration(days: 365),
     keepStale: true,
   );
+
+  /// De quién es la foto, contando la de reserva.
+  String get credits => backup == null ? credit : '$credit o ${backup!.label}';
 
   /// Con menos zoom que este basta el fondo de satélite, y no se cargan los
   /// servidores oficiales con vistas de medio país.
@@ -143,6 +151,18 @@ class AerialBook {
         rings: [
           for (final r in j['bordes'] as List) [for (final v in r as List) (v as num).toDouble()],
         ],
+        backup: switch (j['reserva']) {
+          final Map<String, dynamic> r => TileSource(
+            id: '${j['id']}-r',
+            label: r['credito'] as String,
+            template: r['url'] as String,
+            attribution: '${r['credito']}, ${r['licencia']}',
+            maxZoom: j['zoom'] as int,
+            cacheFor: const Duration(days: 365),
+            keepStale: true,
+          ),
+          _ => null,
+        },
       ),
   ]);
 

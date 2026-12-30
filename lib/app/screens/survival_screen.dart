@@ -14,15 +14,18 @@ import '../features.dart';
 import '../library/library.dart';
 import '../library/saber.dart';
 import '../map/map_card.dart';
+import '../offline_kit.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'ailment_screens.dart';
 import 'chat_screen.dart';
 import 'dashboard_screen.dart';
+import 'downloads_screen.dart';
 import 'garden_screen.dart';
 import 'guide_screen.dart';
 import 'library_screen.dart';
 import 'manual_screen.dart';
+import 'photo_screen.dart';
 import 'prepare_screen.dart';
 import 'remedy_card.dart';
 import 'saber_screen.dart';
@@ -65,7 +68,9 @@ class SurvivalScreen extends StatefulWidget {
     this.radar = Features.radar,
     this.group = Features.group,
     this.shelf,
+    this.kit,
   });
+  final OfflineKit? kit;
 
   /// Para tests; si no, lo que va en la app.
   final Future<SkillShelf>? shelf;
@@ -83,9 +88,11 @@ class SurvivalScreen extends StatefulWidget {
 }
 
 class _SurvivalScreenState extends State<SurvivalScreen> {
-  static const _examples = ['¿Cómo curo la gripe con plantas?', '¿Cómo potabilizo agua?', '¿Cómo pesco sin caña?'];
+  static const _examples = ['¿Dónde hay agua cerca?', '¿Qué planta alivia la tos?', '¿Qué pasa hoy?'];
 
   late final Future<SkillShelf> _shelf = widget.shelf ?? loadSkillShelf();
+
+  late final _kit = widget.kit ?? OfflineKit(board: widget.host.blackboard, bus: widget.host.bus, library: widget.library, now: widget.now);
 
   final _question = TextEditingController();
 
@@ -99,6 +106,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
   @override
   void dispose() {
     _question.dispose();
+    if (widget.kit == null) _kit.dispose();
     super.dispose();
   }
 
@@ -119,6 +127,10 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
     );
   }
 
+  void _photo(PhotoAsk a) => unawaited(
+    PhotoScreen.open(context, a, board: widget.host.blackboard, bus: widget.host.bus, library: widget.library, now: widget.now),
+  );
+
   @override
   Widget build(BuildContext context) => SafeArea(
     bottom: false,
@@ -137,7 +149,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
             children: [
               Text('Pregunta lo que necesites', style: Txt.title.copyWith(fontSize: 18)),
               const SizedBox(height: 4),
-              Text('Contesta solo con las guías y los manuales del móvil, y dice de dónde lo saca.', style: Txt.body),
+              Text('Contesta con las guías del móvil y con lo que sabe de hoy y de tu zona. Dice de dónde lo saca.', style: Txt.body),
               const SizedBox(height: 12),
               TextField(
                 key: const Key('supervivencia-pregunta'),
@@ -146,7 +158,7 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                 textInputAction: TextInputAction.search,
                 onSubmitted: (_) => _ask(),
                 decoration: InputDecoration(
-                  hintText: '¿Cómo…?',
+                  hintText: '¿Cómo…? ¿Dónde…? ¿Qué pasa…?',
                   filled: true,
                   fillColor: Ui.track,
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
@@ -160,8 +172,24 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
                 runSpacing: 4,
                 children: [for (final e in _examples) ActionChip(label: Text(e), onPressed: () => _ask(e))],
               ),
+              const SizedBox(height: 12),
+              Text('O enséñamelo', style: Txt.label.copyWith(fontSize: 15)),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  for (final (i, a) in PhotoAsk.values.indexed) ...[
+                    if (i > 0) const SizedBox(width: 8),
+                    Expanded(child: _PhotoButton(ask: a, onTap: () => _photo(a))),
+                  ],
+                ],
+              ),
             ],
           ),
+        ),
+        const SizedBox(height: Ui.gap),
+        KitCard(
+          kit: _kit,
+          onOpen: () => DownloadsScreen.open(context, board: widget.host.blackboard, bus: widget.host.bus, now: widget.now),
         ),
         const BlockTitle('Tu mapa'),
         MapCard(board: widget.host.blackboard, bus: widget.host.bus, now: widget.now),
@@ -216,6 +244,33 @@ class _SurvivalScreenState extends State<SurvivalScreen> {
   static Widget _links(List<Widget> rows) => SurfaceCard(
     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
     child: Column(children: rows),
+  );
+}
+
+/// Enseñar una foto: qué planta es, si está caducado, qué hay ahí.
+class _PhotoButton extends StatelessWidget {
+  const _PhotoButton({required this.ask, required this.onTap});
+  final PhotoAsk ask;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Ui.track,
+    borderRadius: BorderRadius.circular(Ui.rInner),
+    child: InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(Ui.rInner),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 12),
+        child: Column(
+          children: [
+            Icon(ask.icon, size: 22, color: Ui.ink),
+            const SizedBox(height: 6),
+            Text(ask.short, style: Txt.label.copyWith(fontSize: 13), textAlign: TextAlign.center),
+          ],
+        ),
+      ),
+    ),
   );
 }
 

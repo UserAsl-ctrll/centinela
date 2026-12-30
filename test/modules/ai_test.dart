@@ -512,7 +512,7 @@ void main() {
   });
 
   test('el catálogo solo ofrece modelos con licencia abierta y tamaño conocido', () {
-    for (final m in AiCatalog.all.where((m) => m.available)) {
+    for (final m in AiCatalog.all) {
       expect(m.license, 'Apache-2.0');
       expect(m.sizeBytes, greaterThan(0));
     }
