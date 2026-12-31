@@ -3,8 +3,10 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
-## Próxima versión: Centinela trabaja sola
+## v0.70.0: Centinela trabaja sola
 
+- **«Ahora mismo»: la app abre con las noticias reales.** Sabotajes, ataques, ciberataques, ejércitos, energía, emergencias, economía y política, con cuántas hay de cada clase.
+- **Cada noticia lleva su estudio:** qué ha pasado, cómo de seguro es, qué dice cada parte, cómo te toca, qué probabilidad tiene y quién lo cuenta, con enlace a cada fuente.
 - **Una central lee, traduce y analiza las 24 horas.** Es el mismo motor de la app en un servidor: 479 fuentes cada 20 minutos, sin claves ni cuentas y sin que nadie mande nada. El móvil recoge el resultado al abrir y en segundo plano.
 - **Al abrir, las noticias ya están en español** y con el análisis de la IA hecho, sin descargar ningún modelo.
 - **Si la central falla, el móvil sigue solo.** Con más de 50 minutos sin novedades vuelve a leer las fuentes por su cuenta.

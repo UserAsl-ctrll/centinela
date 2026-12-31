@@ -761,7 +761,7 @@ void main() {
 
   void news(ModuleHost h) {
     smartCentral(h);
-    h.bus.publish(NowDemo.board(_now, situation: h.blackboard.latest<SituationBoard>()?.situations.firstOrNull?.id));
+    h.bus.publish(NowDemo.board(_now, situation: 'sit:cables'));
   }
 
   testWidgets('hoy con la central al día', (t) => shot(t, '10g_hoy_central', HomeTab.today, feed: news, height: 1500));

@@ -282,6 +282,10 @@ class _NowItemScreenState extends State<NowItemScreen> {
             child: const Text('Ver el análisis completo'),
           ),
         ],
+        if (s == null) ...[
+          const SizedBox(height: Ui.gap),
+          SheetCard('Análisis', [Text('Es un suceso suelto: no forma parte de ningún asunto de los que seguimos, así que aún no hay análisis.', style: body)]),
+        ],
         BlockTitle('Quién lo cuenta (${i.sources.length})'),
         for (final e in i.sources) ...[EvidenceCard(evidence: e, now: now), const SizedBox(height: 8)],
       ],
