@@ -589,11 +589,13 @@ class SituationEngine {
     return [
       for (final f in list.take(maxEvents))
         () {
+          final clear = [for (final p in f.pieces) if (!p.aside) p];
+          final from = clear.isEmpty ? f.pieces : clear;
           final said =
-              f.pieces.where((p) => p.evidence.lang == 'es').firstOrNull ??
-              f.pieces.where((p) => p.headline != null).firstOrNull ??
-              f.pieces.where((p) => p.evidence.lang == 'en').firstOrNull ??
-              f.pieces.first;
+              from.where((p) => p.evidence.lang == 'es').firstOrNull ??
+              from.where((p) => p.headline != null).firstOrNull ??
+              from.where((p) => p.evidence.lang == 'en').firstOrNull ??
+              from.first;
           final es = said.evidence.lang == 'es' || said.headline != null;
           return SituationEvent(
             title: said.evidence.lang == 'es' ? said.evidence.title : said.headline ?? said.evidence.title,

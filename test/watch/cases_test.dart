@@ -268,6 +268,21 @@ void main() {
       expect(v.data.eventIds, containsAll(['o1', 'o2']));
     });
 
+    test('sin país, lo dice el titular; sucesos de sitios distintos no comparten caso', () async {
+      final h = Harness();
+      await h.run(
+        fresh: [
+          obs('d1', 'Trump accuses Cuba of preparing drone attack on the United States', countries: const {}),
+          obs('d2', 'Russia accuses Ukraine of drone attack during truce', countries: const {}),
+          obs('d3', 'Company blamed for drone show accident', countries: const {}),
+        ],
+      );
+      final auto = h.last<CasesBoard>().cases.where((c) => c.auto).toList();
+      expect(auto, hasLength(2));
+      expect({for (final c in auto) c.data.countries.contains('CU')}, {true, false});
+      expect(auto.expand((c) => c.data.eventIds), isNot(contains('d3')));
+    });
+
     test('el origen real cuenta para la independencia', () {
       final o = Observation(
         id: 'x',

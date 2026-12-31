@@ -274,6 +274,13 @@ void main() {
       say('IA: ${ai.written} respuestas, ${ai.failed} fallos, ${ai.tokens} fichas a ${(ai.tokens / (ai.seconds < 1 ? 1 : ai.seconds)).toStringAsFixed(1)}/s');
       final a = host.blackboard.recent<SituationAnalysis>().where((x) => x.byAi).length;
       say('análisis: $a; resumen de la IA: ${host.blackboard.latest<DayDigest>()?.byAi}');
+      // Lo que ha llegado a la portada al reagrupar, también en español.
+      if (await tongue.open()) {
+        final r = await watch.translate!.bulk(tongue.run, budget: const Duration(seconds: 40));
+        say('repaso: traducidas ${r.done}');
+        if (r.done > 0) situation.evaluate();
+        await Future<void>.delayed(const Duration(seconds: 1));
+      }
       await publish('con IA');
     } else if (minutes > 0) {
       say('sin IA: el modelo no contesta');

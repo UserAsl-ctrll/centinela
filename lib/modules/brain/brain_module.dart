@@ -458,7 +458,8 @@ class BrainModule implements SurvivalModule, CentralShare {
       happened: [
         for (final h in d.happened)
           switch (_centralDay[h.situationId]) {
-            final c? => DigestItem(text: c.text, effect: h.effect, situationId: h.situationId, at: h.at, origins: h.origins),
+            // Si aquí se sabe algo más nuevo, manda lo de aquí.
+            final c? when !c.at.isBefore(h.at) => DigestItem(text: c.text, effect: h.effect, situationId: h.situationId, at: h.at, origins: h.origins),
             _ => h,
           },
       ],

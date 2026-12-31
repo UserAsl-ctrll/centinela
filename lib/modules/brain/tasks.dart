@@ -53,7 +53,10 @@ abstract final class BrainTasks {
       happened: [
         for (final (i, h) in plain.happened.indexed)
           DigestItem(
+            // Un suceso concreto se queda como se contó: la IA tiende a
+            // cambiarlo por una generalidad. Solo escribe donde no lo hay.
             text: switch (got.items[i + 1]) {
+              _ when i < list.length && list[i].events.any((e) => e.title == h.text) => h.text,
               (final t, _) when ok(t) && _same(t, h.text) => BrainText.dot(t),
               _ => h.text,
             },

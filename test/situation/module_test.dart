@@ -68,6 +68,26 @@ void main() {
     expect(host.blackboard.recent<Alert>(), isEmpty, reason: 'avisar es cosa del mostrador');
   });
 
+  test('un titular de otros países colado en una noticia va por su cuenta y no la encabeza', () async {
+    await boot();
+    bus().publish(
+      board([
+        story([
+          ('BBC', 'US strikes on Cuba: Trump formally notifies Congress'),
+          ('NPR', 'Cuba vows to respond to US air strikes'),
+          ('Euronews', 'Ukraine and Russia trade missile strikes despite truce'),
+          ('El País', 'Cuba denuncia ante la ONU los ataques de Estados Unidos'),
+        ]),
+      ]),
+    );
+    await pumpEventQueue();
+    final all = m.evaluate()!;
+    final cuba = all.situations.firstWhere((s) => s.places.contains('CU'));
+    expect(cuba.places, isNot(contains('UA')));
+    expect(cuba.evidence.where((e) => e.title.contains('Ukraine')), isEmpty);
+    expect([...all.situations, ...all.weak].expand((s) => s.evidence).where((e) => e.title.contains('Ukraine')), hasLength(1));
+  });
+
   test('un día entero de titulares se queda en unas pocas situaciones estratégicas', () async {
     await boot();
     final gold = jsonDecode(File('test/fixtures/strategic_gold.json').readAsStringSync()) as Map<String, dynamic>;
