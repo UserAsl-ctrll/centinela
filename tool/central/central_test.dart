@@ -312,7 +312,7 @@ void main() {
       final l = news?.of(k) ?? const <NowItem>[];
       say('AHORA ${k.plural}: ${l.length}');
       for (final i in l.take(5)) {
-        say('  ${i.origins}/${i.trust.name} ${i.title} · ${i.sources.first.outlet} · ${i.situationId ?? '-'}${i.summary.isEmpty ? '' : ' [+]'}');
+        say('  ${i.outlets}/${i.trust.name} ${i.title} · ${i.sources.first.outlet} · ${i.situationId ?? '-'}${i.summary.isEmpty ? '' : ' [+]'}');
       }
     }
     say('PORTADA');

@@ -27,8 +27,8 @@ IconData nowLook(NowKind k) => switch (k) {
 
 abstract final class NowText {
   static String sources(NowItem i) => switch (i.trust) {
-    NowTrust.official => i.origins > 1 ? 'oficial y ${i.origins - 1} más' : 'fuente oficial',
-    NowTrust.several => '${i.origins} fuentes',
+    NowTrust.official => i.outlets > 1 ? 'oficial y ${i.outlets - 1} más' : 'fuente oficial',
+    NowTrust.several || NowTrust.same => '${i.outlets} medios',
     NowTrust.single => 'una sola fuente',
   };
 
@@ -221,7 +221,6 @@ class _NowItemScreenState extends State<NowItemScreen> {
     final a = s == null ? null : analysisOf(widget.board, s.id);
     final where = NowText.places(i);
     final body = Txt.body.copyWith(fontSize: 15);
-    final outlets = {for (final x in i.sources) x.outlet.isEmpty ? x.origin : x.outlet}.length;
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
       children: [
@@ -251,10 +250,8 @@ class _NowItemScreenState extends State<NowItemScreen> {
           const SizedBox(height: 6),
           Text(switch (i.trust) {
             NowTrust.official => 'Una fuente oficial puede equivocarse o callarse algo, pero responde de lo que dice.',
-            NowTrust.several =>
-              outlets > i.origins
-                  ? 'Lo publican $outlets medios, pero solo ${i.origins} lo cuentan por su cuenta. El resto copia.'
-                  : 'Son ${i.origins} orígenes distintos, que no se copian entre sí.',
+            NowTrust.several => 'Lo publican ${i.outlets} medios de ${i.origins} entornos distintos: países, idiomas o agencias que no se copian entre sí.',
+            NowTrust.same => 'Son ${i.outlets} medios, pero del mismo entorno: pueden estar repitiendo la misma información.',
             NowTrust.single => 'Nadie más lo ha contado por su cuenta. Espera a que lo confirme otra fuente.',
           }, style: body),
         ]),

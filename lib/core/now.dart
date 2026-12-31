@@ -64,6 +64,7 @@ enum NowKind {
 enum NowTrust {
   official('Lo dice una fuente oficial'),
   several('Lo cuentan varias fuentes independientes'),
+  same('Lo cuentan varios medios parecidos'),
   single('Una sola fuente, sin confirmar');
 
   const NowTrust(this.label);
@@ -80,6 +81,7 @@ class NowItem {
     this.lang = 'es',
     this.summary = '',
     this.origins = 1,
+    this.outlets = 1,
     this.trust = NowTrust.single,
     this.places = const {},
     this.situationId,
@@ -101,6 +103,9 @@ class NowItem {
 
   /// Orígenes independientes (diez medios copiando a una agencia son uno).
   final int origins;
+
+  /// Medios distintos que lo publican, copien o no.
+  final int outlets;
   final NowTrust trust;
   final Set<String> places;
 
@@ -183,10 +188,12 @@ abstract final class NowNews {
     final kind = own.words && (about == NowKind.attack || about == NowKind.military) ? NowKind.politics : about;
     if (kind != NowKind.sabotage && kind != NowKind.cyber && now.difference(list.first.at) > window) return null;
     final places = own.states.isEmpty ? said.states : own.states;
-    final trust = official ? NowTrust.official : (origins >= 2 ? NowTrust.several : NowTrust.single);
+    final outlets = _outlets([for (final p in fair) p.evidence]);
+    final trust = _trust(official, origins, outlets);
     final hours = now.difference(list.first.at).inMinutes / 60;
     final score =
         (origins > 5 ? 5 : origins) * 1.5 +
+        (outlets > 6 ? 6 : outlets) * 0.3 +
         (official ? 1.5 : 0) +
         (places.contains(home) ? 3 : 0) +
         switch (kind) {
@@ -207,6 +214,7 @@ abstract final class NowNews {
       at: list.first.at,
       sources: [for (final p in list.take(12)) p.evidence],
       origins: origins,
+      outlets: outlets,
       trust: trust,
       places: places,
       situationId: _home(list, places, homes),
@@ -236,6 +244,17 @@ abstract final class NowNews {
     }
     return '';
   }
+
+  static int _outlets(Iterable<SituationEvidence> list) =>
+      {for (final e in list) if (!e.interested) e.outlet.isEmpty ? e.origin : e.outlet}.length;
+
+  static NowTrust _trust(bool official, int origins, int outlets) => official
+      ? NowTrust.official
+      : origins >= 2
+      ? NowTrust.several
+      : outlets >= 2
+      ? NowTrust.same
+      : NowTrust.single;
 
   static Set<String> _words(String s) => {
     for (final w in NewsDesk.fold(s).split(RegExp(r'[^\p{L}\p{N}]+', unicode: true)))
@@ -274,6 +293,7 @@ abstract final class NowNews {
     final seen = {for (final s in a.sources) s.url ?? s.id};
     final sources = [...a.sources, for (final s in b.sources) if (seen.add(s.url ?? s.id)) s]..sort((x, y) => y.at.compareTo(x.at));
     final origins = {for (final s in sources) if (!s.interested) s.origin}.length;
+    final outlets = _outlets(sources);
     final official = a.trust == NowTrust.official || b.trust == NowTrust.official;
     return NowItem(
       id: a.id,
@@ -284,7 +304,8 @@ abstract final class NowNews {
       at: a.at.isAfter(b.at) ? a.at : b.at,
       sources: sources.take(12).toList(),
       origins: origins,
-      trust: official ? NowTrust.official : (origins >= 2 ? NowTrust.several : NowTrust.single),
+      outlets: outlets,
+      trust: _trust(official, origins, outlets),
       places: a.places,
       situationId: a.situationId ?? b.situationId,
       score: a.score,

@@ -21,6 +21,7 @@ abstract final class NowDemo {
     summary: summary,
     at: now.subtract(Duration(hours: hours)),
     origins: origins,
+    outlets: origins,
     trust: trust ?? (origins > 1 ? NowTrust.several : NowTrust.single),
     situationId: situation,
     places: places,

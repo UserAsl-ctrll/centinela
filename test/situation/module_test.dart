@@ -85,7 +85,7 @@ void main() {
     final news = host.blackboard.latest<NowBoard>()!;
     expect({for (final i in news.items) i.kind}, {NowKind.sabotage, NowKind.cyber, NowKind.attack});
     final cable = news.of(NowKind.sabotage).single;
-    expect((cable.origins, cable.trust), (2, NowTrust.several));
+    expect((cable.outlets, cable.trust), (2, NowTrust.same), reason: 'dos medios del mismo entorno no son dos orígenes');
     expect(b.of(cable.situationId!)?.title, 'Presión sobre el flanco este de Europa');
     expect(cable.sources, hasLength(2));
     expect(news.of(NowKind.cyber).single.trust, NowTrust.single);
@@ -107,7 +107,7 @@ void main() {
     await pumpEventQueue();
     final news = host.blackboard.latest<NowBoard>()!;
     expect(news.items, hasLength(1));
-    expect(news.items.single.origins, 2);
+    expect((news.items.single.outlets, news.items.single.sources.length), (2, 2));
   });
 
   test('un titular de otros países colado en una noticia va por su cuenta y no la encabeza', () async {
