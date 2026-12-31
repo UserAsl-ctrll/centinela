@@ -226,6 +226,8 @@ abstract final class NowNews {
   /// una noticia de Turquía es peor que ninguno.
   static String? _home(List<SignalPiece> list, Set<String> places, Map<String, String> homes) {
     bool fits(String id) {
+      // Un suceso suelto no tiene análisis de su asunto: sería el suyo mismo.
+      if (Theatres.ofSituation(id) == null && !Theatres.themes.keys.any((k) => id.startsWith('sit:$k:'))) return false;
       final t = Theatres.ofSituation(id);
       return t == null || t.core.isEmpty || places.any(t.core.contains) || list.first.chokepoints.any(t.chokepoints.contains);
     }

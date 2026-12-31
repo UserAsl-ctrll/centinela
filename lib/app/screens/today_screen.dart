@@ -127,6 +127,8 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     final act = m.ask == TodayAsk.act;
     final central = _board.latest<CentralState>();
     final served = central?.alive(widget.now()) ?? false;
+    // Recién abierta, la central está llegando: aún no se ofrece otra cosa.
+    final coming = central != null && central.on && central.problem == null && !served;
     final board = _board.latest<NowBoard>();
     // Si de la clase elegida ya no queda nada, se vuelve a todo.
     if (_kind != null && (board?.of(_kind).isEmpty ?? true)) _kind = null;
@@ -150,13 +152,6 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
               _head(m, g),
             _status(m, brainOn ? brain : null, served ? central : null),
             if (m.blind.isNotEmpty) _blind(m),
-            // Con algo que hacer ya, nada que distraiga.
-            // Con la central al día el análisis ya viene hecho: no hace falta
-            // descargar nada para empezar.
-            if (!brainOn && !act && !served) ...[
-              const SizedBox(height: 8),
-              BrainCard(board: _board, bus: _bus, now: widget.now),
-            ],
             if (news.isNotEmpty)
               ..._now(board!, news)
             else ...[
@@ -164,6 +159,13 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
               if (g.happened.isEmpty) _Nothing(g.noNews),
               for (final d in g.happened.take(TodayScreen.rows))
                 _HappenedRow(item: d, onTap: d.situationId == null ? _more : () => _open(d.situationId!)),
+            ],
+            // Con algo que hacer ya, nada que distraiga.
+            // Con la central al día el análisis ya viene hecho: no hace falta
+            // descargar nada para empezar.
+            if (!brainOn && !act && !served && !coming) ...[
+              const SizedBox(height: 8),
+              BrainCard(board: _board, bus: _bus, now: widget.now),
             ],
             const _Section('Amenazas'),
             if (g.threats.isEmpty) _Nothing(g.noThreats),

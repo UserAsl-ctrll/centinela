@@ -92,6 +92,27 @@ void main() {
     expect(news.of(null), hasLength(3));
   });
 
+  test('noticias distintas agrupadas solo por el país se separan', () async {
+    await boot();
+    bus().publish(
+      board([
+        story([
+          ('El País', 'Bélgica entrega a Italia la defensa aérea del Báltico'),
+          ('Ansa', 'Italia informa de un aumento de los ciberataques contra bancos'),
+          ('RTBF', 'Italia releva a Bélgica en la defensa aérea del Báltico'),
+          ('Il Post', '82 mujeres asesinadas en Italia en 2026'),
+        ]),
+      ]),
+    );
+    await pumpEventQueue();
+    m.evaluate();
+    await pumpEventQueue();
+    final news = host.blackboard.latest<NowBoard>()!;
+    final air = news.items.firstWhere((i) => i.title.contains('defensa aérea'));
+    expect(air.outlets, 2);
+    expect(air.sources.where((s) => s.title.contains('bancos') || s.title.contains('mujeres')), isEmpty);
+  });
+
   test('«Ahora mismo»: lo viejo no sale y la misma noticia por dos caminos es una', () async {
     await boot();
     bus().publish(

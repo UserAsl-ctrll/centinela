@@ -148,6 +148,24 @@ class SituationEngine {
     return null;
   }
 
+  /// Presión encubierta: un sabotaje, un ciberataque, un corte o una
+  /// incursión. Una visita a las tropas o una compra de cazas, no.
+  static bool _presses(SignalPiece p) =>
+      !p.weak && _pressure.contains(p.domain) && (p.domain != SituationDomain.military || p.ideas.any(_incursion.contains));
+  static const _incursion = {'violation', 'airspace', 'gnss', 'sabotage', 'borderclose', 'mobilize'};
+
+  /// Los países de los que va el grupo: los de al menos la mitad de sus piezas.
+  /// Así no se encadenan noticias por el país de una sola.
+  static Set<String> _core(_Group g) {
+    final n = <String, int>{};
+    for (final p in g.pieces.values) {
+      for (final s in p.states) {
+        n[s] = (n[s] ?? 0) + 1;
+      }
+    }
+    return {for (final x in n.entries) if (x.value * 2 >= g.pieces.length) x.key};
+  }
+
   _Group? _match(SignalPiece p) {
     final words = Origins.bag(p.headline ?? p.evidence.title);
     _Group? best;
@@ -167,9 +185,9 @@ class SituationEngine {
         if (s < 0.4 &&
             near &&
             p.states.isNotEmpty &&
-            !p.weak &&
-            _pressure.contains(p.domain) &&
-            g.pieces.values.any((x) => _pressure.contains(x.domain) && !x.weak && x.states.any((s) => p.states.contains(s) && !_everywhere.contains(s)))) {
+            _presses(p) &&
+            g.pieces.values.any((x) => _presses(x) && x.domain != p.domain) &&
+            _core(g).any((s) => p.states.contains(s) && !_everywhere.contains(s))) {
           s = 0.41;
         }
         if (s >= 0.4 && s > top) {
@@ -727,11 +745,14 @@ class SituationEngine {
   static const _maxStored = 60;
   static const _maxStoredPieces = 14;
 
+  /// 2: los sucesos sueltos ya no se encadenan por país.
+  static const _format = 2;
+
   Map<String, Object?> toJson() {
     final list = [..._groups]
       ..sort((a, b) => b.pieces.values.map((p) => p.at).reduce(_later).compareTo(a.pieces.values.map((p) => p.at).reduce(_later)));
     return {
-      'v': 1,
+      'v': _format,
       'g': [
         for (final g in list.take(_maxStored))
           {
@@ -774,7 +795,7 @@ class SituationEngine {
       known.addAll(pieces(g));
     }
     return {
-      'v': 1,
+      'v': _format,
       'g': [
         for (final g in groups(mine['g']))
           if (!keys.contains(g['k']) && !pieces(g).any(known.contains)) g,
@@ -786,6 +807,9 @@ class SituationEngine {
 
   void load(Object? j) {
     if (j is! Map) return;
+    // Lo guardado antes juntaba sucesos que no tenían que ver: se queda solo
+    // lo que está en su sitio.
+    final old = j['v'] is! int || (j['v'] as int) < _format;
     DateTime? t(Object? v) => v is int ? DateTime.fromMillisecondsSinceEpoch(v, isUtc: true) : null;
     for (final x in (j['g'] is List ? j['g'] as List : const [])) {
       if (x is! Map || x['id'] is! String || x['k'] is! String) continue;
@@ -796,7 +820,10 @@ class SituationEngine {
         ..digest = '${x['d'] ?? ''}'
         ..closedAt = t(x['c'])
         ..changedAt = t(x['ch']);
-      final pieces = [for (final p in (x['p'] is List ? x['p'] as List : const [])) ?SignalPiece.fromJson(p)];
+      final pieces = [
+        for (final p in (x['p'] is List ? x['p'] as List : const []))
+          if (SignalPiece.fromJson(p) case final s? when !old || s.authority || keyOf(s) == g.key) s,
+      ];
       if (pieces.isEmpty) continue;
       _groups.add(g);
       if (g.closedAt == null || !_byKey.containsKey(g.key)) _byKey[g.key] = g;
