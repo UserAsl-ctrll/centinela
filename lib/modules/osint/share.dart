@@ -165,14 +165,13 @@ class WorldShare {
       },
       warnPress: {
         for (final e in _map(json['warn']))
-          if (WarningDim.values.asNameMap()[e.key] case final d?)
-            d: {
-              for (final c in _map(e.value))
-                c.key: [
-                  for (final a in _list(c.value))
-                    if (a case [final String t, final String u]) (title: t, url: u),
-                ],
-            },
+          ?WarningDim.values.asNameMap()[e.key]: {
+            for (final c in _map(e.value))
+              c.key: [
+                for (final a in _list(c.value))
+                  if (a case [final String t, final String u]) (title: t, url: u),
+              ],
+          },
       },
       views: {
         for (final e in _map(json['views']))
