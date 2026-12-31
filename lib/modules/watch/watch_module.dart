@@ -492,6 +492,21 @@ class WatchModule implements SurvivalModule, CentralShare {
     }
   }
 
+  /// Rehace los tableros con lo que hay (p. ej. recién traducido).
+  Future<void> reanalyze() async {
+    if (_running) return;
+    _running = true;
+    final gen = ++_gen;
+    try {
+      for (final p in parts.whereType<WatchReload>()) {
+        p.reload();
+      }
+      await _analyze(const [], full: false, gen: gen);
+    } finally {
+      _running = false;
+    }
+  }
+
   /// Escrituras en fila: la última marca es la que queda.
   Future<void> _marking = Future.value();
 

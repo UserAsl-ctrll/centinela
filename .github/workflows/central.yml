@@ -22,6 +22,7 @@ permissions:
 env:
   TZ: Europe/Brussels
   MODELO: gemma-4-E2B-it-Q4_K_M.gguf
+  TRADUCTOR: Nextcloud-AI/madlad400-3b-mt-ct2-int8_float32
   RAMA: ${{ github.ref_name == 'master' && 'datos' || 'datos-prueba' }}
 
 jobs:
@@ -48,7 +49,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/ia
-          key: ia-gemma-4-e2b-q4-v1
+          key: ia-gemma-4-e2b-q4-v1-madlad-3b
       - name: Poner la IA en marcha
         continue-on-error: true
         env: { GH_TOKEN: '${{ github.token }}' }

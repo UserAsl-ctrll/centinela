@@ -169,6 +169,7 @@ void main() {
 
     // 1) Leer.
     final had = watch.store.length;
+    final began = DateTime.now().toUtc().subtract(const Duration(seconds: 1));
     await Future.wait([
       watch.cycle(),
       osint.sweep().timeout(const Duration(minutes: 7), onTimeout: () => say('el Mundo tardó demasiado')),
@@ -180,7 +181,8 @@ void main() {
     final health = h?.health.values.toList() ?? const <SourceHealth>[];
     final now = DateTime.now().toUtc();
     final ok = health.where((x) => x.alive(now)).length;
-    say('leído: ${watch.store.length - had} nuevas, ${watch.store.length} en total; $ok de ${health.length} fuentes');
+    final asked = health.where((x) => x.lastTry != null && x.lastTry!.isAfter(began)).length;
+    say('leído: $asked fuentes, ${watch.store.length - had} nuevas, ${watch.store.length} en total; $ok de ${health.length} fuentes');
 
     final sent = await SentLog.load(File('${state.path}/enviado.json'));
 
@@ -240,19 +242,26 @@ void main() {
     // 2) Publicar ya: las noticias no esperan a la IA.
     await publish('sin IA');
 
-    // 3) Traducir y pensar, con lo que quede de tiempo.
+    // 3) Traducir por tandas y publicar otra vez.
+    final tongue = TongueServer(Uri.parse(_env('CENTRAL_TRADUCTOR', 'http://127.0.0.1:8081')));
+    if (minutes > 0 && await tongue.open()) {
+      final r = await watch.translate!.bulk(tongue.run, budget: Duration(minutes: minutes));
+      say('traducidas ${r.done}, quedan ${r.left}');
+      // Ya en español se agrupa mejor: se rehace el tablero.
+      await watch.reanalyze();
+      situation.evaluate();
+      await Future<void>.delayed(const Duration(seconds: 1));
+      await threats.evaluate();
+      if (r.done > 0) await publish('traducido');
+    } else {
+      say('sin traductor');
+    }
+
+    // 4) Pensar, con el tiempo que quede.
     if (minutes > 0 && await ai.open()) {
       final until = DateTime.now().add(Duration(minutes: minutes));
       Duration left() => until.difference(DateTime.now());
       say('la IA contesta');
-      final step = watch.translate!;
-      for (var i = 0; i < 12 && left() > const Duration(minutes: 1); i++) {
-        final done = ai.translated;
-        await step.backlog().timeout(left() * 0.6, onTimeout: () {});
-        if (step.pending == 0 || ai.translated == done) break;
-      }
-      say('traducidas ${ai.translated} (faltan ${step.pending})');
-      situation.evaluate();
       host.bus.publish(BrainActivate(source: 'central', at: DateTime.now()));
       await Future<void>.delayed(const Duration(seconds: 2));
       var quiet = 0;
@@ -270,7 +279,7 @@ void main() {
       say('sin IA: el modelo no contesta');
     }
 
-    // 4) Arreglar fuentes caídas para la próxima vuelta.
+    // 5) Arreglar fuentes caídas para la próxima vuelta.
     await repair.run(watch.store).timeout(const Duration(minutes: 2), onTimeout: () {});
 
     final board = host.blackboard.latest<SituationBoard>();

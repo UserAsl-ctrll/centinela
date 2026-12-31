@@ -320,6 +320,26 @@ void main() {
     await host.stopAll();
   });
 
+  test('traducir por tandas: lo que cuadra entra, lo raro no, y no se repite', () async {
+    final (host, m, _) = await _watch([_Reader('a')]);
+    await m.cycle();
+    final sent = <List<String>>[];
+    final r = await m.translate!.bulk((t) async {
+      sent.add(t);
+      return [for (final x in t) x.startsWith('Росія') ? 'Rusia lanzó un ataque' : ''];
+    }, budget: const Duration(seconds: 5));
+    expect((r.done, r.left), (1, 0));
+    expect(sent, [
+      ['Росія завдала удару'],
+    ]);
+    expect(m.store.observation('a:1')!.titleEs, 'Rusia lanzó un ataque');
+    // Si el traductor falla, no se queda dando vueltas.
+    final t = Translator(engine: null);
+    expect(t.accept('Загинуло 23 людини', 'uk', 'Murieron 32 personas')!.doubtful, isTrue, reason: 'las cifras no cuadran');
+    expect(t.accept('Загинуло 23 людини', 'uk', ''), isNull);
+    await host.stopAll();
+  });
+
   test('las situaciones: mandan las de la central y no se pierden las del móvil', () {
     SignalPiece p(String id, String title, {Set<String> states = const {}}) => SignalPiece(
       evidence: SituationEvidence(id: id, kind: EvidenceKind.press, origin: id, outlet: id, title: title, at: now, url: 'https://$id.org/1'),

@@ -18,6 +18,42 @@ class ServerFacts implements DeviceProbe {
   Future<DeviceFacts> read() async => const DeviceFacts(ramMb: 16000, freeMb: 20000, cores: 8);
 }
 
+/// El traductor (traductor.py).
+class TongueServer {
+  TongueServer(this.url);
+  final Uri url;
+  final _http = HttpClient();
+
+  Future<bool> open({Duration patience = const Duration(minutes: 2)}) async {
+    final sw = Stopwatch()..start();
+    while (sw.elapsed < patience) {
+      try {
+        final res = await (await _http.getUrl(url).timeout(const Duration(seconds: 3))).close().timeout(const Duration(seconds: 3));
+        await res.drain<void>();
+        if (res.statusCode == 200) return true;
+      } catch (_) {}
+      await Future<void>.delayed(const Duration(seconds: 2));
+    }
+    return false;
+  }
+
+  Future<List<String>> run(List<String> texts) async {
+    try {
+      final req = await _http.postUrl(url);
+      final body = utf8.encode(jsonEncode({'textos': texts}));
+      req.headers.contentType = ContentType.json;
+      req.contentLength = body.length;
+      req.add(body);
+      final res = await req.close().timeout(const Duration(minutes: 3));
+      final j = jsonDecode(await res.transform(utf8.decoder).join()) as Map;
+      return [for (final x in j['es'] as List) '$x'];
+    } catch (e) {
+      stdout.writeln('CENTRAL traductor: $e');
+      return const [];
+    }
+  }
+}
+
 class ServerAi implements SurvivalModule {
   ServerAi(this.url);
   final Uri url;

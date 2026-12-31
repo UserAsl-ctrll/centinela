@@ -28,7 +28,7 @@ abstract final class BrainTasks {
       maxTokens: 520,
       check: (j) {
         final line = BrainText.neutral(BrainText.field(j['line'], max: 220));
-        if (!ok(line) || j['items'] is! List) return null;
+        if (j['items'] is! List) return null;
         return (
           line: line,
           items: {
@@ -45,7 +45,11 @@ abstract final class BrainTasks {
     return DayDigest(
       source: plain.source,
       at: now,
-      line: urgent || plain.line.contains('ciegas') ? plain.line : BrainText.dot(got.line),
+      // La frase del día la leen todos: solo vale si habla de lo primero de la
+      // lista y no manda a nadie hacer nada (los consejos van aparte, con su porqué).
+      line: urgent || plain.line.contains('ciegas') || !ok(got.line) || !_same(got.line, notes.first) || _orders.hasMatch(NewsDesk.fold(got.line))
+          ? plain.line
+          : BrainText.dot(got.line),
       happened: [
         for (final (i, h) in plain.happened.indexed)
           DigestItem(
@@ -66,6 +70,8 @@ abstract final class BrainTasks {
       byAi: true,
     );
   }
+
+  static final _orders = RegExp(r'\b(?:actualice|prepare|evite|mantenga|revise|verifique|asegurese|compruebe|siga|este atent|debe|deben|deberia|actualiza|prepara|evita|revisa)\w*');
 
   /// Habla de lo mismo que la nota (que no haya cambiado de número).
   static bool _same(String a, String b) {

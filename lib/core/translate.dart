@@ -581,7 +581,7 @@ enum TranslationVia {
   sibling('en el móvil, vía croata'),
 
   /// La IA local (idioma que el móvil no tiene).
-  ai('por la IA local');
+  ai('por IA');
 
   const TranslationVia(this.label);
   final String label;
@@ -614,7 +614,7 @@ class TranslationEntry {
     return switch (via) {
       TranslationVia.device => base,
       TranslationVia.sibling => '$base (vía croata)',
-      TranslationVia.ai => '$base por la IA local',
+      TranslationVia.ai => '$base por IA',
     };
   }
 
@@ -1020,6 +1020,26 @@ class Translator {
     }
     if (doubt) doubtful++;
     final e = TranslationEntry(original: text, es: out, lang: from, via: via, at: now, doubtful: doubt);
+    cache.put(e);
+    return e;
+  }
+
+  /// Lo que ha traducido otro (la central, por tandas), con las mismas
+  /// comprobaciones que lo propio. Null: no vale.
+  TranslationEntry? accept(String raw, String lang, String translated) {
+    final text = TextPrep.norm(raw);
+    final body = TextPrep.clip(TextPrep.stripLead(text), maxSummary);
+    final script = Scripts.of(body);
+    final out = Glossary.tidy(Glossary.postFix(TextPrep.norm(translated), source: script));
+    if (out.isEmpty || out.toLowerCase() == body.toLowerCase() || !Glossary.sensibleLength(body, out, script)) return null;
+    final e = TranslationEntry(
+      original: text,
+      es: out,
+      lang: lang,
+      via: TranslationVia.ai,
+      at: _now(),
+      doubtful: !Glossary.sameNumbers(body, out),
+    );
     cache.put(e);
     return e;
   }

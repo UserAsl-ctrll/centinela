@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Baja una vez el motor (llama.cpp, MIT) y el modelo (Gemma 4 E2B, Apache-2.0) y
-# lo deja contestando en el puerto 8080. Sin él, la central publica igual, con
-# los análisis de reglas.
+# Baja una vez lo que piensa (llama.cpp, MIT, con Gemma 4 E2B, Apache-2.0) y lo
+# que traduce (MADLAD-400 3B, Apache-2.0) y los deja contestando en los puertos
+# 8080 y 8081. Sin ellos la central publica igual: sin traducir y con los
+# análisis de reglas.
 set -euo pipefail
 dir=/tmp/ia
 mkdir -p "$dir/bin"
@@ -18,6 +19,16 @@ if [ ! -s "$dir/$MODELO" ]; then
   mv "$dir/$MODELO.part" "$dir/$MODELO"
 fi
 ls -la "$dir" | head
+(
+  python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -q ctranslate2 sentencepiece
+  mkdir -p "$dir/traductor"
+  for f in config.json shared_vocabulary.json spiece.model model.bin; do
+    [ -s "$dir/traductor/$f" ] && continue
+    curl -fsSL --retry 5 -C - -o "$dir/traductor/$f.part" "https://huggingface.co/$TRADUCTOR/resolve/main/$f"
+    mv "$dir/traductor/$f.part" "$dir/traductor/$f"
+  done
+  nohup /tmp/venv/bin/python -I tool/central/traductor.py "$dir/traductor" 8081 > /tmp/traductor.log 2>&1 &
+) || echo 'sin traductor'
 LD_LIBRARY_PATH="$dir/bin" nohup "$dir/bin/llama-server" -m "$dir/$MODELO" --host 127.0.0.1 --port 8080 \
   -c 8192 -np 1 -t "$(nproc)" --jinja --no-webui > /tmp/ia.log 2>&1 &
 echo "IA arrancando"
