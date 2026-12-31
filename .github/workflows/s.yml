@@ -4,11 +4,11 @@ permissions: {contents: write}
 jobs:
   s:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: |
-          mkdir -p /tmp/o; bash sonda/cert.sh > /tmp/o/cert.txt 2>&1 || true
+          mkdir -p /tmp/o; pip install -q ctranslate2 sentencepiece huggingface_hub 2>&1 | tail -1; python3 sonda/trad.py > /tmp/o/trad.txt 2>&1 || true
       - if: always()
         run: |
           cd /tmp/o; git init -q -b ia-datos; git config user.name bot; git config user.email 41898282+github-actions[bot]@users.noreply.github.com
