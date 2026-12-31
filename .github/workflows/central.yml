@@ -4,7 +4,7 @@
 name: central
 on:
   schedule:
-    # A minutos raros: a las horas en punto GitHub va lleno y retrasa.
+    # Respaldo: cada vuelta lanza la siguiente (relevo.sh). A minutos raros: a las horas en punto GitHub va lleno y retrasa.
     - cron: '7,27,47 * * * *'
   workflow_dispatch:
   push:
@@ -28,7 +28,7 @@ env:
 jobs:
   vuelta:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
@@ -74,3 +74,8 @@ jobs:
         if: always() && github.ref_name == 'master'
         env: { GH_TOKEN: '${{ github.token }}', BIEN: "${{ job.status == 'success' }}" }
         run: bash tool/central/vigilar.sh
+      # Lo último: la siguiente vuelta, a los 20 minutos de empezar esta.
+      - name: Relevo
+        if: always() && github.ref_name == 'master'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash tool/central/relevo.sh
