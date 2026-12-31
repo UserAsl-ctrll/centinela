@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app/screens/central_card.dart';
 import 'app/screens/more_screen.dart';
+import 'app/screens/now_screen.dart';
 import 'app/screens/press_screen.dart';
 import 'app/screens/situation_screen.dart';
 import 'core/brain.dart';
@@ -14,6 +15,7 @@ import 'core/depot.dart';
 import 'core/events.dart';
 import 'core/module_host.dart';
 import 'core/news.dart';
+import 'core/now.dart';
 import 'core/situation.dart';
 import 'core/translate.dart';
 import 'modules/central/net.dart';
@@ -119,6 +121,14 @@ Future<void> walk(ModuleHost host, Depot depot) async {
   await _show('$name-central', CentralScreen(board: b, bus: host.bus));
   await _show('$name-prensa', PressScreen(board: b, bus: host.bus));
   if (stage.isEmpty) {
+    final news = b.latest<NowBoard>();
+    for (final k in NowKind.values) {
+      _p('AHORA ${k.name} ${news?.of(k).length}: ${news?.of(k).take(3).map((i) => i.title).join(' | ')}');
+    }
+    await _show('$name-ahora', NowScreen(board: b, bus: host.bus));
+    for (final (i, x) in (news?.items ?? const <NowItem>[]).where((x) => x.situationId != null).take(2).indexed) {
+      await _show('$name-noticia$i', NowItemScreen(id: x.id, board: b, bus: host.bus));
+    }
     await _show('$name-mas', MoreScreen(host: host, onSearch: () {}));
     for (final (i, s) in (b.latest<SituationBoard>()?.situations ?? const <Situation>[]).take(2).indexed) {
       await _show('$name-situacion$i', SituationScreen(id: s.id, board: b, bus: host.bus));
