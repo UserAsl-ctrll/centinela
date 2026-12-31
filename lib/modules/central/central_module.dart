@@ -83,8 +83,17 @@ class CentralModule implements SurvivalModule {
   String? _problem;
 
   /// Para los módulos que leen fuentes: esperan a la primera respuesta, pero
-  /// nunca más de [gatePatience].
-  Future<void> first() => _first.future.timeout(gatePatience, onTimeout: () {});
+  /// nunca más de [gatePatience]. Si ha contestado y se está bajando el
+  /// paquete, hasta [packPatience]: leerlo todo por su cuenta tarda más.
+  Future<void> first() async {
+    await _first.future.timeout(gatePatience, onTimeout: () {});
+    if (!_first.isCompleted && _loading) {
+      await _first.future.timeout(packPatience - gatePatience, onTimeout: () {});
+    }
+  }
+
+  static const packPatience = Duration(seconds: 45);
+  bool _loading = false;
 
   @override
   Future<void> start(ModuleContext ctx) async {
@@ -173,13 +182,7 @@ class CentralModule implements SurvivalModule {
       _say(busy: true);
       final wantsMemory =
           _memoryMade == null || (index.memory.made.difference(_memoryMade!) >= memoryEvery && await _free());
-      if (wantsMemory) {
-        final b = await _net.get(index.memory.name, maxBytes: 20 << 20);
-        await _give(b, index.memory, memory: true);
-        await _disk.write('memoria', b);
-        _memoryMade = index.memory.made;
-        _memoryFile = index.memory;
-      }
+      _loading = true;
       final file = index.pick(_made);
       final b = await _net.get(file.name, maxBytes: 20 << 20);
       await _give(b, file, memory: false);
@@ -187,7 +190,21 @@ class CentralModule implements SurvivalModule {
       _made = index.now.made;
       _index = index;
       // Lo que se guarda es lo que se bajó: al abrir se lee con su huella.
-      await _disk.write(CentralIndex.fileName, utf8.encode(jsonEncode({...index.toJson(), 'ahora': file.toJson(), 'memoria': ?_memoryFile?.toJson()})));
+      Future<void> note() => _disk.write(
+        CentralIndex.fileName,
+        utf8.encode(jsonEncode({...index.toJson(), 'ahora': file.toJson(), 'memoria': ?_memoryFile?.toJson()})),
+      );
+      await note();
+      // Ya hay qué leer: los históricos, que no corren prisa, después.
+      if (!_first.isCompleted) _first.complete();
+      if (wantsMemory) {
+        final m = await _net.get(index.memory.name, maxBytes: 20 << 20);
+        await _give(m, index.memory, memory: true);
+        await _disk.write('memoria', m);
+        _memoryMade = index.memory.made;
+        _memoryFile = index.memory;
+        await note();
+      }
     } on FormatException catch (e) {
       _problem = e.message;
     } on HttpException catch (e) {
@@ -195,6 +212,7 @@ class CentralModule implements SurvivalModule {
     } catch (e) {
       _problem = '$e';
     } finally {
+      _loading = false;
       _ctx.bus.publish(VigilWork(source: id, at: _ctx.now(), busy: false));
       _say();
     }
