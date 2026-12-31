@@ -14,7 +14,7 @@ abstract class CentralNet {
 class HttpCentralNet implements CentralNet {
   HttpCentralNet({Uri? base, this.timeout = const Duration(seconds: 15)}) : base = base ?? home;
 
-  static final home = Uri.parse('https://raw.githubusercontent.com/UserAsl-ctrll/centinela/datos/');
+  static Uri home = Uri.parse('https://raw.githubusercontent.com/UserAsl-ctrll/centinela/datos/');
   final Uri base;
   final Duration timeout;
 

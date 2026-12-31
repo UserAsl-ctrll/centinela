@@ -24,11 +24,12 @@ import 'app/vhr/vhr_service.dart';
 import 'core/depot.dart';
 import 'core/events.dart';
 import 'core/module_host.dart';
-import 'emu.dart';
+import 'emu.dart' as emu;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await FirstRun.finish();
+  await emu.prepare();
   // Las descargas, lo primero: lo que quedó a medias sigue aunque la app la
   // haya abierto Android tras reiniciar el móvil, sin pantalla.
   final depot = Depot.shared = buildDepot();
@@ -49,7 +50,7 @@ Future<void> main() async {
   VhrService(sources: [OpenVhr(), SkyfiSource()]).attach(host.bus);
   final appearance = Appearance()..load();
   runApp(CentinelaApp(host: host, appearance: appearance));
-  unawaited(walk(host, depot));
+  unawaited(emu.walk(host, depot));
   // Tras reiniciar el móvil no hay pantalla que ponga en marcha los módulos: se
   // hace aquí. Con la app abierta ya lo hizo la pantalla y esto no hace nada.
   // Recién instalada, espera a los primeros pasos (los permisos, con su motivo).

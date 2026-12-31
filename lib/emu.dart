@@ -2,30 +2,21 @@
 import 'dart:async';
 import 'dart:io';
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
-import 'app/eyes/eyes.dart';
-import 'app/library/library.dart';
-import 'app/library/saber.dart';
-import 'app/map/map_packs.dart';
-import 'app/map/map_screen.dart';
-import 'app/map/map_tiles.dart';
-import 'app/sat/photo_tiles.dart';
-import 'app/offline_kit.dart';
-import 'app/screens/chat_screen.dart';
-import 'app/screens/downloads_screen.dart';
-import 'app/screens/photo_screen.dart';
-import 'app/screens/survival_screen.dart';
-import 'core/ai.dart';
+import 'app/screens/central_card.dart';
+import 'app/screens/more_screen.dart';
+import 'app/screens/press_screen.dart';
+import 'app/screens/situation_screen.dart';
 import 'core/brain.dart';
+import 'core/central.dart';
 import 'core/depot.dart';
 import 'core/events.dart';
-import 'core/geo.dart';
 import 'core/module_host.dart';
-import 'core/search.dart';
+import 'core/news.dart';
+import 'core/situation.dart';
+import 'core/translate.dart';
+import 'modules/central/net.dart';
 
 void _p(String s) => print('DIAG $s'.replaceAll('\n', ' ¶ '));
 Future<void> _w(int s) => Future<void>.delayed(Duration(seconds: s));
@@ -45,94 +36,100 @@ NavigatorState _nav() {
   return nav!;
 }
 
-Future<void> _show(String name, Widget page, {int wait = 8, List<double> scroll = const []}) async {
+Future<void> _show(String name, Widget page, {int wait = 6}) async {
   final n = _nav();
   unawaited(n.push(MaterialPageRoute<void>(builder: (_) => page)));
   await _w(wait);
   _p('FOTO $name');
   await _w(5);
-  var k = 0;
-  for (final y in scroll) {
-    ScrollableState? sc;
-    void f(Element e) {
-      if (e is StatefulElement && e.state is ScrollableState && (e.state as ScrollableState).position.axis == Axis.vertical) sc = e.state as ScrollableState;
-      e.visitChildren(f);
-    }
-
-    WidgetsBinding.instance.rootElement!.visitChildren(f);
-    final pos = sc?.position;
-    if (pos == null) break;
-    pos.jumpTo(y > pos.maxScrollExtent ? pos.maxScrollExtent : y);
-    await _w(4);
-    _p('FOTO $name-${++k}');
-    await _w(5);
-  }
   n.pop();
   await _w(1);
 }
 
-Future<File> _photo(String name) async {
-  final b = await rootBundle.load('assets/emu/$name.jpg');
-  final f = File('${(await getTemporaryDirectory()).path}/$name.jpg');
-  await f.writeAsBytes(b.buffer.asUint8List());
-  return f;
+Future<void> _foto(String name) async {
+  _p('FOTO $name');
+  await _w(5);
+}
+
+Future<String> stageOf() async {
+  try {
+    return '${(await Process.run('getprop', ['debug.centinela'])).stdout}'.trim();
+  } catch (_) {
+    return '';
+  }
+}
+
+/// Antes de montar los módulos: de dónde lee la central en esta prueba.
+Future<void> prepare() async {
+  final s = await stageOf();
+  HttpCentralNet.home = Uri.parse(
+    s == 'muerta' ? 'https://raw.githubusercontent.com/UserAsl-ctrll/centinela/no-existe/' : 'https://raw.githubusercontent.com/UserAsl-ctrll/centinela/datos-prueba/',
+  );
 }
 
 Future<void> walk(ModuleHost host, Depot depot) async {
   FlutterError.onError = (e) => _p('ERRORUI ${e.exceptionAsString()} ${e.context}');
-  final sp = await SharedPreferences.getInstance();
-  final stage = sp.getInt('emu') ?? 0;
+  final stage = await stageOf();
   final t0 = DateTime.now();
-  _p('ETAPA $stage en cola=${depot.jobs.length}');
-  final bus = host.bus;
-  Timer.periodic(const Duration(seconds: 5), (_) {
-    final b = host.blackboard.latest<BrainState>();
-    _p(
-      'COLA ${DateTime.now().difference(t0).inSeconds}s cerebro=${b?.phase.name}:${b?.progress}:${b?.line} | '
-      '${[for (final j in depot.jobs) '${j.id} ${j.state.name}${j.wait == null ? '' : '/${j.wait!.name}'} ${j.received >> 20}/${(j.size ?? 0) >> 20} ${(j.speed / (1 << 20)).toStringAsFixed(1)}MB/s ${j.note ?? ''}'].join(' ; ')} | '
-      'fallo-mapa=${MapPacks.shared.last?.problem} mapa=${MapPacks.shared.job?.done}/${MapPacks.shared.job?.total} ${[for (final p in MapPacks.shared.packs) '${p.name} ${p.done}/${p.total}']}',
-    );
-  });
+  int secs() => DateTime.now().difference(t0).inSeconds;
+  final b = host.blackboard;
+  _p('ETAPA "$stage"');
+  String how() {
+    final c = b.latest<CentralState>();
+    final n = b.latest<NewsBoard>();
+    final book = b.latest<TranslationBook>();
+    final refs = [for (final s in n?.stories.take(40) ?? const <NewsStory>[]) s.refs.first];
+    final es = refs.where((r) => r.lang == 'es' || r.titleEs != null || book?.of(r.title) != null).length;
+    final sit = b.latest<SituationBoard>();
+    return 'central=${c?.made?.toIso8601String().substring(11, 19)}/${c?.busy}/${c?.problem} ${c?.sourcesOk} | noticias=${n?.stories.length} es=$es/${refs.length} | '
+        'situaciones=${sit?.situations.length} leido=${sit?.read} | analisis=${b.recent<SituationAnalysis>().where((x) => x.byAi).length} | HOY ${b.latest<DayDigest>()?.line} | amenazas=${b.latest<ThreatBoard>()?.threats.length} | cerebro=${b.latest<BrainState>()?.phase.name}';
+  }
+
   var last = DateTime.now();
   Timer.periodic(const Duration(seconds: 1), (_) {
     final n = DateTime.now();
-    if (n.difference(last).inMilliseconds > 1700) _p('bloqueo ${n.difference(last).inMilliseconds - 1000}ms');
+    if (n.difference(last).inMilliseconds > 1700) _p('bloqueo ${n.difference(last).inMilliseconds - 1000}ms a los ${secs()}s');
     last = n;
   });
-  for (final src in (await AerialAsset.load()).sources) {
-    final (z, x, y) = switch (src.id) { 'be-wa' => (16, 33653, 22093), _ => (0, 0, 0) };
-    if (z == 0) continue;
-    for (final t in [src.tiles, ?src.tiles.fallback]) {
-      try {
-        final b = await TileCache.httpFetch(t.url(z, x, y));
-        _p('TESELA-OK ${t.id} ${b.length}');
-      } catch (e) {
-        _p('TESELA-MAL ${t.id} $e');
-      }
+  host.bus.on<VigilTick>().listen((_) => _p('LATIDO a los ${secs()}s'));
+  DateTime? made;
+  host.bus.on<CentralState>().listen((c) {
+    if (c.made != made) _p('CENTRAL a los ${secs()}s made=${made = c.made}');
+  });
+  var first = false;
+  Timer.periodic(const Duration(seconds: 2), (_) {
+    if (!first && (b.latest<NewsBoard>()?.stories.isNotEmpty ?? false) && (b.latest<SituationBoard>()?.situations.isNotEmpty ?? false)) {
+      first = true;
+      _p('PRIMERAS-NOTICIAS a los ${secs()}s ${how()}');
     }
-  }
-  await _w(25);
-  bus.publish(MarkWaypoint(source: 'ui', at: DateTime.now(), kind: WaypointKind.home, name: 'Casa', point: const GeoPoint(50.4650, 4.8650), id: 'casa'));
-  await _w(3);
-  final kit = OfflineKit(board: host.blackboard, bus: bus, library: BookLibrary.shared);
-  await _w(8);
-  unawaited(kit.prepare(only: 'mapa'));
-  unawaited(_show('descargas', DownloadsScreen(board: host.blackboard, bus: bus), wait: 12));
+  });
+  Timer.periodic(const Duration(seconds: 15), (_) => _p('ESTADO ${secs()}s $stage ${how()}'));
+
+  // Solo con pantalla: despertada por Android no la hay.
+  if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) await _w(8);
+  if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) return _p('SIN PANTALLA');
+  final name = stage.isEmpty ? 'primera' : stage;
   await _w(12);
-  for (var i = 0; i < 900 && !MapPacks.shared.packs.any((p) => p.complete); i++) {
+  await _foto('$name-12s');
+  for (var i = 0; i < (stage == 'muerta' ? 420 : 90) && !first; i++) {
     await _w(1);
   }
-  _p('MAPA ${[for (final p in MapPacks.shared.packs) '${p.name} ${p.done}/${p.total} ${p.bytes >> 20}MB']} a los ${DateTime.now().difference(t0).inSeconds}s');
-  await _show('listo', DownloadsScreen(board: host.blackboard, bus: bus));
-  await _show('mapa', MapScreen(board: host.blackboard, bus: bus, start: (const GeoPoint(50.4650, 4.8650), 17)), wait: 25);
-  _p('FIN');
-}
-
-DepotJob? Function() depotJob(Depot d) => () => d.job('modelo:${AiCatalog.visionModel}');
-
-abstract final class BrainOn {
-  static bool on(ModuleHost h) {
-    final s = h.blackboard.latest<AiState>();
-    return s?.active[AiTask.vision] != null && s?.active[AiTask.search] != null;
+  await _w(20);
+  await _foto('$name-hoy');
+  await _show('$name-central', CentralScreen(board: b, bus: host.bus));
+  await _show('$name-prensa', PressScreen(board: b, bus: host.bus));
+  if (stage.isEmpty) {
+    await _show('$name-mas', MoreScreen(host: host, onSearch: () {}));
+    for (final (i, s) in (b.latest<SituationBoard>()?.situations ?? const <Situation>[]).take(2).indexed) {
+      await _show('$name-situacion$i', SituationScreen(id: s.id, board: b, bus: host.bus));
+    }
+    await _w(120);
+    await _foto('$name-hoy-luego');
   }
+  if (stage == 'muerta') {
+    await _w(180);
+    await _foto('$name-hoy-luego');
+  }
+  _p('ESTADO final ${secs()}s ${how()}');
+  _p('FIN-$name');
 }
