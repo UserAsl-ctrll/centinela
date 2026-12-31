@@ -8,7 +8,6 @@ import '../../core/now.dart';
 import '../../core/situation.dart';
 import '../../core/today.dart';
 import '../translate/translations.dart';
-import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'analysis_cards.dart';
 import 'situation_screen.dart';
