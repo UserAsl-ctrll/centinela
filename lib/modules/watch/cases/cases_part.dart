@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../../../core/rule_quality.dart';
+import '../../../core/strategic_filter.dart';
 import '../../../core/watch.dart';
 import '../../../core/watch_cases.dart';
 import '../part.dart';
@@ -16,7 +17,7 @@ typedef AssetLoader = Future<String> Function(String path);
 /// quién afirma qué, hipótesis competidoras, matriz ACH, probabilidad ICD
 /// 203 con confianza, abogado del diablo y lo que falta. Además, las
 /// fichas de actor y la calidad de los pronósticos.
-class CasesPart implements WatchPart {
+class CasesPart implements WatchPart, WatchReload {
   CasesPart({
     AssetLoader? load,
     this.extractor = const RuleClaimExtractor(),
@@ -70,7 +71,11 @@ class CasesPart implements WatchPart {
   }
 
   Future<void> _ensureLoaded(WatchRun run) async {
-    if (_loaded) return;
+    if (_loaded) {
+      if (_stale) _restore(run.store.part(id));
+      _stale = false;
+      return;
+    }
     _loaded = true;
     try {
       final j = jsonDecode(await _load(casesAsset));
@@ -105,12 +110,19 @@ class CasesPart implements WatchPart {
       ai.loadGold(await _load(goldAsset));
     } catch (_) {}
     _restore(run.store.part(id));
+    _stale = false;
   }
+
+  /// Lo de la central se suma a lo que ya se tenía.
+  @override
+  void reload() => _stale = true;
+  bool _stale = false;
 
   void _restore(Object? s) {
     if (s is! Map) return;
     for (final c in (s['auto'] as List? ?? const [])) {
-      if (CaseCodec.caseFromJson(c) case final x?) _auto[x.id] = x;
+      // Los que se abrieron sin saber dónde mezclaban sucesos: fuera.
+      if (CaseCodec.caseFromJson(c) case final x? when x.countries.isNotEmpty) _auto[x.id] = x;
     }
     for (final e in ((s['extra'] as Map?) ?? const {}).entries) {
       for (final c in (e.value as List? ?? const [])) {
@@ -163,14 +175,24 @@ class CasesPart implements WatchPart {
     return null;
   }
 
+  /// Dónde pasa: lo que trae la fuente o, si no lo dice, los países que nombra
+  /// el titular.
+  static Set<String> _where(Observation o) => o.countries.isNotEmpty
+      ? o.countries
+      : {...StrategicFilter.places(o.title).states, if (o.titleEs case final es?) ...StrategicFilter.places(es).states};
+
+  static int _week(DateTime at) => at.difference(DateTime.utc(2020)).inDays ~/ 7;
+
+  static String _idFor(Observation o, Set<String> where) =>
+      stableId('case', '${(where.toList()..sort()).join(',')}|${_kind('${o.title} ${o.summary}')}|${_week(o.at)}');
+
   /// Caso nuevo detectado: hipótesis por cada actor señalado y, si es una
   /// explosión, un incendio o un cable, la del accidente.
   IntelCase _autoCase(Observation o) {
     final kind = _kind('${o.title} ${o.summary}');
-    final week = o.at.difference(DateTime.utc(2020)).inDays ~/ 7;
-    final countries = o.countries.toList()..sort();
-    final id = stableId('case', '${countries.join(',')}|$kind|$week');
-    final existing = _auto[id];
+    final where = _where(o);
+    final existing = _autoFor(o);
+    final id = existing?.id ?? _idFor(o, where);
     final actors = CaseRules.actorsIn('${o.title} ${o.summary}').map((a) => a.actor).where((a) => !o.countries.contains(a.code));
     final hyps = [
       ...?existing?.hypotheses,
@@ -187,7 +209,7 @@ class CasesPart implements WatchPart {
       title: existing?.title ?? (o.title.length > 140 ? '${o.title.substring(0, 140)}…' : o.title),
       at: existing?.at ?? o.at,
       summary: existing?.summary ?? 'Detectado por el vigía: $kind con atribución en disputa.',
-      countries: {...?existing?.countries, ...o.countries},
+      countries: {...?existing?.countries, if (existing == null) ...where},
       hypotheses: hyps,
       eventIds: {...?existing?.eventIds, o.id}.toList(),
     );
@@ -195,11 +217,18 @@ class CasesPart implements WatchPart {
     return c;
   }
 
+  /// El caso abierto al que pertenece: el mismo tipo de suceso, la misma
+  /// semana y el mismo sitio (o al menos dos países en común). Sin sitio no
+  /// hay caso: juntaría sucesos que no tienen nada que ver.
   IntelCase? _autoFor(Observation o) {
-    final kind = _kind('${o.title} ${o.summary}');
-    final week = o.at.difference(DateTime.utc(2020)).inDays ~/ 7;
-    final countries = o.countries.toList()..sort();
-    return _auto[stableId('case', '${countries.join(',')}|$kind|$week')];
+    final where = _where(o);
+    if (where.isEmpty) return null;
+    final exact = _auto[_idFor(o, where)];
+    if (exact != null || where.length < 2) return exact;
+    final kind = _kind('${o.title} ${o.summary}'), week = _week(o.at);
+    return _auto.values
+        .where((c) => c.countries.intersection(where).length >= 2 && _week(c.at) == week && _kind('${c.title} ${c.summary}') == kind)
+        .firstOrNull;
   }
 
   // ─────────────────────────────────────────────────────── Análisis ──
@@ -244,7 +273,7 @@ class CasesPart implements WatchPart {
     // 1. Lo nuevo: a qué caso va y qué afirma.
     for (final o in run.fresh) {
       if (!CaseRules.isIncident(o)) continue;
-      final target = _packFor(o) ?? _autoFor(o) ?? (CaseRules.isDisputed(o) ? _autoCase(o) : null);
+      final target = _packFor(o) ?? _autoFor(o) ?? (CaseRules.isDisputed(o) && _where(o).isNotEmpty ? _autoCase(o) : null);
       if (target == null) continue;
       final c = _auto.containsKey(target.id) ? _autoCase(o) : target;
       var byRules = const <IntelClaim>[];

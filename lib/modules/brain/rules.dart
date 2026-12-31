@@ -1,11 +1,12 @@
 import '../../core/brain.dart';
+import '../../core/countries.dart';
 import '../../core/news.dart';
 import '../../core/origins.dart';
 import '../../core/personal.dart';
 import '../../core/situation.dart';
 import '../../core/situation_theatres.dart';
 import '../../core/strategic_filter.dart';
-import '../../core/translate.dart' show Script, Scripts;
+import '../../core/translate.dart' show Langs, Script, Scripts;
 import 'chain.dart';
 import 'seal.dart';
 import 'sides.dart';
@@ -15,8 +16,14 @@ import 'text.dart';
 /// reglas. Es lo que se enseña hasta que la IA termina, y siempre si no hay.
 abstract final class BrainRules {
   /// Las pruebas de una situación, listas para leer. Con [board] se añade el
-  /// resumen que traía cada titular.
-  static List<SourceNote> notes(Situation s, {NewsBoard? board, Map<String, String> pages = const {}}) {
+  /// resumen que traía cada titular. [spanish]: la traducción de un texto, si
+  /// la hay y es buena; una IA pequeña lee mucho mejor en español que en checo.
+  static List<SourceNote> notes(
+    Situation s, {
+    NewsBoard? board,
+    Map<String, String> pages = const {},
+    String? Function(String text)? spanish,
+  }) {
     final sums = <String, String>{
       for (final st in board?.stories ?? const <NewsStory>[])
         for (final r in st.refs)
@@ -24,21 +31,48 @@ abstract final class BrainRules {
     };
     return [
       for (final e in s.evidence)
-        SourceNote(
-          id: e.id,
-          title: e.title,
-          body: pages[e.id] ?? sums[e.id] ?? sums[e.url] ?? '',
-          kind: e.kind,
-          origin: e.origin,
-          outlet: e.outlet,
-          at: e.at,
-          url: e.url,
-          lang: e.lang,
-          side: Sides.ofCode(Origins.stateOf(e.outlet, e.url)),
-          interested: e.interested,
-          against: e.against,
-        ),
+        if (Langs.canon(e.lang) == 'es' ? null : spanish?.call(e.title) case final es)
+          SourceNote(
+            id: e.id,
+            title: es ?? e.title,
+            body: switch (pages[e.id] ?? sums[e.id] ?? sums[e.url] ?? '') {
+              final b when es != null && b.isNotEmpty => spanish?.call(b) ?? b,
+              final b => b,
+            },
+            kind: e.kind,
+            origin: e.origin,
+            outlet: e.outlet,
+            at: e.at,
+            url: e.url,
+            lang: es == null ? e.lang : 'es',
+            side: Sides.ofCode(Origins.stateOf(e.outlet, e.url)),
+            interested: e.interested,
+            against: e.against,
+          ),
     ];
+  }
+
+  /// Un titular de prensa que ni pasa el filtro ni nombra un país se juntó por
+  /// una palabra suelta («tregua de Año Nuevo» y «fuegos de Año Nuevo»).
+  static bool belongs(SourceNote n) =>
+      n.kind == EvidenceKind.measurement ||
+      n.kind == EvidenceKind.costly ||
+      !StrategicFilter.languages.contains(n.lang) ||
+      StrategicFilter.judge(n.title).kept ||
+      StrategicFilter.places(n.title).states.isNotEmpty ||
+      Countries.mentionedIn(n.title).isNotEmpty;
+
+  /// Que un medio estatal cuente algo de un tercero tampoco entra en el asunto.
+  /// Ni un titular que solo nombra países que no se la juegan ahí.
+  static bool fits(SourceNote n, Situation s) {
+    if (!belongs(n)) return false;
+    final board = Theatres.ofSituation(s.id);
+    if (board == null) return true;
+    final v = StrategicFilter.judge(n.title);
+    if (board.core.isNotEmpty && v.states.isNotEmpty && !v.states.any(board.core.contains) && !v.chokepoints.any(board.chokepoints.contains)) {
+      return false;
+    }
+    return n.side == null || _onTopic(n, s);
   }
 
   /// Negarlo también es una versión, aunque no diga más.
@@ -168,15 +202,26 @@ abstract final class BrainRules {
         if (!s.closed && (now.difference(s.updatedAt).inHours < 24 || s.tier.index >= ActionTier.prepare.index)) s,
     ];
     final rank = {for (final (i, s) in b.situations.indexed) s.id: i};
+    // Actualizar un programa conviene, pero no va por delante de una guerra.
+    int weight(Situation s) => _chore(s) ? ActionTier.watch.index : s.tier.index;
     list.sort((a, c) {
-      final t = c.tier.index.compareTo(a.tier.index);
+      final t = weight(c).compareTo(weight(a));
       if (t != 0) return t;
       // De lo que ha pasado algo concreto se habla antes.
       final e = (a.events.isEmpty ? 1 : 0) - (c.events.isEmpty ? 1 : 0);
-      return e != 0 ? e : rank[a.id]!.compareTo(rank[c.id]!);
+      if (e != 0) return e;
+      final chore = (_chore(a) ? 1 : 0) - (_chore(c) ? 1 : 0);
+      return chore != 0 ? chore : rank[a.id]!.compareTo(rank[c.id]!);
     });
-    return list.take(max).toList();
+    final chore = list.where(_chore).firstOrNull;
+    final out = list.take(max).toList();
+    // Lo que pide algo nunca se cae de la lista: cierra el día.
+    if (chore != null && !out.contains(chore)) out.last = chore;
+    return out;
   }
+
+  /// Pide algo sencillo en casa, pero lo que pasa queda lejos.
+  static bool _chore(Situation s) => s.tier == ActionTier.prepare && s.reach < 2;
 
   static DayDigest digest(SituationBoard b, PersonalProfile p, DateTime now, {CoverageBoard? coverage, String source = 'brain'}) {
     final list = today(b, now);
@@ -190,9 +235,11 @@ abstract final class BrainRules {
       final base = switch (top?.tier) {
         ActionTier.official => 'Hay un aviso oficial: ${_short(top!.title)}.',
         ActionTier.act => 'Hay algo confirmado que pide actuar: ${_short(top!.title)}.',
-        ActionTier.prepare => 'Nada urgente, pero conviene prepararse: ${_short(top!.title)}.',
+        ActionTier.prepare when !_chore(top!) => 'Nada urgente, pero conviene prepararse: ${_short(top.title)}.',
+        ActionTier.prepare => 'Nada urgente. Conviene tener al día móvil y ordenador: ${_short(top!.title)}.',
         _ when list.isEmpty => 'Nada nuevo que te pida hacer algo en lo que se ha podido leer.',
         _ when near > 0 => 'Hoy no tienes que hacer nada; ${near == 1 ? 'un asunto toca' : '$near asuntos tocan'} a tu país y lo seguimos.',
+        _ when list.any(_chore) => 'Nada urgente en tu país. Lo más movido: ${_short(top!.title)}.',
         _ => 'Hoy no tienes que hacer nada. Lo más movido: ${_short(top!.title)}.',
       };
       line = blind == null ? base : '$base $blind.';

@@ -160,16 +160,21 @@ class BrainChain {
   static String _sideOf(String who, SourceNote n) {
     final w = NewsDesk.fold(who).trim();
     // Lo que cuenta un organismo es cosa suya, no un hecho sin dueño.
-    final own = n.side ?? (n.kind == EvidenceKind.official || n.kind == EvidenceKind.measurement ? Sides.of(n.outlet) : '');
+    final own = (n.interested ? n.side : null) ?? (n.kind == EvidenceKind.official || n.kind == EvidenceKind.measurement ? Sides.of(n.outlet) : '');
     final mine = own.isEmpty ? fact : own;
-    if (w.isEmpty || w == 'hecho' || w == 'el medio' || w == 'medio' || w == 'null' || w == NewsDesk.fold(n.outlet)) return mine;
+    if (w.isEmpty || w == 'hecho' || w == 'el medio' || w == 'medio' || w == 'null' || w == NewsDesk.fold(n.outlet) || _nobody.hasMatch(w)) return mine;
     final s = Sides.of(who);
     // «El Ministerio de Defensa» de una nota de Rusia es Rusia.
     if (n.side != null && n.interested && !Sides.known(s)) return mine;
-    if (_things.hasMatch(NewsDesk.fold(s))) return mine;
+    if (_things.hasMatch(NewsDesk.fold(s)) || Sides.person(s)) return mine;
     if (!Sides.mentioned(s, '${n.text} ${n.outlet}')) return mine;
     return n.side == null && Sides.known(s) && s != own && !Sides.spoke(s, n.text) ? mine : s;
   }
+
+  /// «Reportes», «fuentes», «analistas»: nadie en concreto.
+  static final _nobody = RegExp(
+    r'^un (?:medio|informe|reporte)\b|^el medio\b|^(?:(?:los|las|unos|varios|some|the) )?(?:reports?|reportes|informes|informaciones|noticias|news|medios|media|prensa|press|fuentes|sources|officials|autoridades|funcionarios|analistas|analysts|expertos|experts|criticos)$',
+  );
 
   /// Datos y papeles no «sostienen»: es de quien los publica.
   static final _things = RegExp(r'\b(?:data|datos|record|recorder|registros?|images?|imagenes|documents?|documentos|study|estudio)\b');
@@ -306,8 +311,14 @@ class BrainChain {
       }
     }
     final sides = bySide.keys.toList()..sort((a, b) => bySide[b]!.length.compareTo(bySide[a]!.length));
+    // Quien no es un Estado ni una institución y solo sale una vez no es una
+    // parte: es alguien citado de pasada. Tampoco lo es el medio que lo publica.
+    bool party(String s) =>
+        Sides.known(s) ||
+        Sides.institution(s) ||
+        (bySide[s]!.length >= 2 && !Sides.person(s) && !bySide[s]!.any((x) => NewsDesk.fold(x.$2.note.outlet).contains(NewsDesk.fold(s))));
     return [
-      for (final s in sides.take(5))
+      for (final s in sides.where(party).take(5))
         SideVersion(
           side: s,
           says: [

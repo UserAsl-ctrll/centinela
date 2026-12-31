@@ -16,6 +16,7 @@ import 'family_plan.dart';
 import 'origins.dart';
 import 'personal.dart';
 import 'rings.dart';
+import 'sanctions.dart';
 import 'situation.dart';
 import 'situation_playbook.dart';
 import 'situation_signals.dart';
@@ -100,6 +101,15 @@ class SituationEngine {
 
   int get length => _groups.where((g) => g.closedAt == null).length;
 
+  /// Todo lo que se guarda de las abiertas (también lo que la prensa ya no trae).
+  Iterable<SignalPiece> get pieces => [for (final g in _groups) if (g.closedAt == null) ...g.pieces.values];
+
+  /// A qué situación abierta va cada pieza.
+  Map<String, String> get homes => {
+    for (final e in _byPiece.entries)
+      if (e.value.closedAt == null) e.key: e.value.id,
+  };
+
   // ── Juntar ───────────────────────────────────────────────────────────
 
   static Duration _window(SignalPiece p) {
@@ -138,6 +148,24 @@ class SituationEngine {
     return null;
   }
 
+  /// Presión encubierta: un sabotaje, un ciberataque, un corte o una
+  /// incursión. Una visita a las tropas o una compra de cazas, no.
+  static bool _presses(SignalPiece p) =>
+      !p.weak && _pressure.contains(p.domain) && (p.domain != SituationDomain.military || p.ideas.any(_incursion.contains));
+  static const _incursion = {'violation', 'airspace', 'gnss', 'sabotage', 'borderclose', 'mobilize'};
+
+  /// Los países de los que va el grupo: los de al menos la mitad de sus piezas.
+  /// Así no se encadenan noticias por el país de una sola.
+  static Set<String> _core(_Group g) {
+    final n = <String, int>{};
+    for (final p in g.pieces.values) {
+      for (final s in p.states) {
+        n[s] = (n[s] ?? 0) + 1;
+      }
+    }
+    return {for (final x in n.entries) if (x.value * 2 >= g.pieces.length) x.key};
+  }
+
   _Group? _match(SignalPiece p) {
     final words = Origins.bag(p.headline ?? p.evidence.title);
     _Group? best;
@@ -157,9 +185,9 @@ class SituationEngine {
         if (s < 0.4 &&
             near &&
             p.states.isNotEmpty &&
-            !p.weak &&
-            _pressure.contains(p.domain) &&
-            g.pieces.values.any((x) => _pressure.contains(x.domain) && !x.weak && x.states.any((s) => p.states.contains(s) && !_everywhere.contains(s)))) {
+            _presses(p) &&
+            g.pieces.values.any((x) => _presses(x) && x.domain != p.domain) &&
+            _core(g).any((s) => p.states.contains(s) && !_everywhere.contains(s))) {
           s = 0.41;
         }
         if (s >= 0.4 && s > top) {
@@ -486,7 +514,7 @@ class SituationEngine {
         if (p.authority && p.evidence.kind == EvidenceKind.official) p,
     ];
     if (authority.any((p) => p.urgent)) return ActionTier.official;
-    final global = support.any((p) => p.ideas.contains('vuln'));
+    final global = support.any((p) => p.ideas.contains('vuln') && _common.hasMatch(p.headline ?? p.evidence.title));
     if ((reach < 2 && !global) || actions.isEmpty) return ActionTier.watch;
     if (reach < 2) {
       // Un fallo en un programa que usa todo el mundo: actualizar, sin prisa.
@@ -505,6 +533,15 @@ class SituationEngine {
     if (urgent && two && Situation.corroborated([for (final p in recent) p.evidence])) return ActionTier.act;
     return ActionTier.prepare;
   }
+
+  /// Lo que llevan los móviles y ordenadores de cualquiera. Un fallo en otra
+  /// cosa se sigue, pero no pide nada en casa.
+  static final _common = RegExp(
+    r'windows|microsoft|office|outlook|\bedge\b|android|pixel|samsung|xiaomi|\bios\b|iphone|ipad|macos|\bapple\b|safari|chrome|'
+    r'firefox|google|whatsapp|telegram|signal|instagram|facebook|\bzoom\b|adobe|acrobat|winrar|7-zip|\bvlc\b|router|wi-?fi|bluetooth|'
+    r'fritz|tp-link|asus|netgear|d-link|qualcomm|mediatek|smart ?tv|navegador|browser|m[oó]viles',
+    caseSensitive: false,
+  );
 
   static bool _twoKinds(List<SignalPiece> list) {
     for (final a in list) {
@@ -579,11 +616,13 @@ class SituationEngine {
     return [
       for (final f in list.take(maxEvents))
         () {
+          final clear = [for (final p in f.pieces) if (!p.aside) p];
+          final from = clear.isEmpty ? f.pieces : clear;
           final said =
-              f.pieces.where((p) => p.evidence.lang == 'es').firstOrNull ??
-              f.pieces.where((p) => p.headline != null).firstOrNull ??
-              f.pieces.where((p) => p.evidence.lang == 'en').firstOrNull ??
-              f.pieces.first;
+              from.where((p) => p.evidence.lang == 'es').firstOrNull ??
+              from.where((p) => p.headline != null).firstOrNull ??
+              from.where((p) => p.evidence.lang == 'en').firstOrNull ??
+              from.first;
           final es = said.evidence.lang == 'es' || said.headline != null;
           return SituationEvent(
             title: said.evidence.lang == 'es' ? said.evidence.title : said.headline ?? said.evidence.title,
@@ -706,11 +745,14 @@ class SituationEngine {
   static const _maxStored = 60;
   static const _maxStoredPieces = 14;
 
+  /// 2: los sucesos sueltos ya no se encadenan por país.
+  static const _format = 2;
+
   Map<String, Object?> toJson() {
     final list = [..._groups]
       ..sort((a, b) => b.pieces.values.map((p) => p.at).reduce(_later).compareTo(a.pieces.values.map((p) => p.at).reduce(_later)));
     return {
-      'v': 1,
+      'v': _format,
       'g': [
         for (final g in list.take(_maxStored))
           {
@@ -729,10 +771,45 @@ class SituationEngine {
     };
   }
 
+  /// Lo que se puede repartir: sin las pruebas de medios que no toca difundir.
+  Map<String, Object?> toShare() {
+    final j = toJson();
+    return {
+      'v': j['v'],
+      'g': [
+        for (final g in (j['g']! as List).cast<Map<String, Object?>>())
+          if ([for (final p in (g['p']! as List)) if (EuSanctions.mayShare((p as Map)['u'] as String?)) p] case final p when p.isNotEmpty)
+            {...g, 'p': p},
+      ],
+    };
+  }
+
+  /// Lo de [mine] que no está ya en [theirs]: ni el mismo asunto ni las mismas
+  /// pruebas.
+  static Map<String, Object?> without(Map<String, Object?> mine, Map<Object?, Object?> theirs) {
+    Iterable<Map<Object?, Object?>> groups(Object? g) => [if (g is List) for (final x in g) if (x is Map) x];
+    Iterable<Object?> pieces(Map<Object?, Object?> g) => [if (g['p'] is List) for (final p in g['p'] as List) if (p is Map) p['i']];
+    final keys = <Object?>{}, known = <Object?>{};
+    for (final g in groups(theirs['g'])) {
+      keys.add(g['k']);
+      known.addAll(pieces(g));
+    }
+    return {
+      'v': _format,
+      'g': [
+        for (final g in groups(mine['g']))
+          if (!keys.contains(g['k']) && !pieces(g).any(known.contains)) g,
+      ],
+    };
+  }
+
   static DateTime _later(DateTime a, DateTime b) => a.isAfter(b) ? a : b;
 
   void load(Object? j) {
     if (j is! Map) return;
+    // Lo guardado antes juntaba sucesos que no tenían que ver: se queda solo
+    // lo que está en su sitio.
+    final old = j['v'] is! int || (j['v'] as int) < _format;
     DateTime? t(Object? v) => v is int ? DateTime.fromMillisecondsSinceEpoch(v, isUtc: true) : null;
     for (final x in (j['g'] is List ? j['g'] as List : const [])) {
       if (x is! Map || x['id'] is! String || x['k'] is! String) continue;
@@ -743,7 +820,10 @@ class SituationEngine {
         ..digest = '${x['d'] ?? ''}'
         ..closedAt = t(x['c'])
         ..changedAt = t(x['ch']);
-      final pieces = [for (final p in (x['p'] is List ? x['p'] as List : const [])) ?SignalPiece.fromJson(p)];
+      final pieces = [
+        for (final p in (x['p'] is List ? x['p'] as List : const []))
+          if (SignalPiece.fromJson(p) case final s? when !old || s.authority || keyOf(s) == g.key) s,
+      ];
       if (pieces.isEmpty) continue;
       _groups.add(g);
       if (g.closedAt == null || !_byKey.containsKey(g.key)) _byKey[g.key] = g;

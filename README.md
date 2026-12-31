@@ -4,6 +4,13 @@ App de supervivencia modular para Android e iOS (Flutter). El móvil hace de
 centro de cooperación: cada módulo aporta señales y el módulo de inteligencia
 las cruza para generar alertas.
 
+## Trabaja sola
+
+Un servidor lleva el mismo motor de la app y, cada 20 minutos, lee 479 fuentes, las traduce y
+las analiza con IA abierta. El móvil recoge el resultado al abrir y en segundo plano; si el
+servidor falla, lee las fuentes él solo. No hacen falta cuentas ni claves, y nada tuyo sale del
+móvil. Cómo funciona, sus límites y cómo moverlo: [docs/CENTRAL.md](docs/CENTRAL.md).
+
 ## Módulos incluidos
 
 > **En pausa hasta la siguiente fase:** `radar_ble` (radar Bluetooth) y `mesh` (Grupo:
@@ -14,6 +21,7 @@ las cruza para generar alertas.
 | Módulo | Qué hace | Hardware |
 |---|---|---|
 | `channels` | **Canales en directo** (en «Más»): lee canales OSINT públicos de Telegram de todas las partes, dice de qué sitio habla cada mensaje por sus coordenadas o los lugares que nombra, lo traduce en el móvil y señala los sitios de los que de pronto se habla mucho | Conexión a internet (sin ella, lo guardado de las últimas 72 h) |
+| `central` | Recoge lo que la central ha leído, traducido y analizado, y lo reparte a los demás módulos | Conexión a internet (sin ella, lo último guardado) |
 | `intel` | Reglas que convierten eventos en alertas (tormenta, batería, acercamientos, **que no te pille la noche**) | — |
 | `energy` | Previsión de batería; el núcleo pasa a modo ahorro con < 20 % | Batería |
 | `environment` | Tendencia de presión a 3 h → aviso de tormenta (≥3 hPa/3 h) | Barómetro (si lo hay) |

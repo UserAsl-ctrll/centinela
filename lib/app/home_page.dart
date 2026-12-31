@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/alert_prefs.dart';
 import '../core/brain.dart';
+import '../core/central.dart';
 import '../core/depot.dart';
 import '../core/events.dart';
 import '../core/family_plan.dart';
@@ -102,6 +103,7 @@ class _HomePageState extends State<HomePage> {
     _life = AppLifecycleListener(
       onResume: () {
         Depot.shared.kick();
+        widget.host.bus.publish(CentralRefresh(source: 'ui', at: DateTime.now()));
         unawaited(_openTapped());
       },
     );

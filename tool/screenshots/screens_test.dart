@@ -43,6 +43,7 @@ import 'package:centinela/core/ai.dart';
 import 'package:centinela/core/atlas.dart';
 import 'package:centinela/core/blackboard.dart';
 import 'package:centinela/core/brain.dart';
+import 'package:centinela/core/central.dart';
 import 'package:centinela/core/depot.dart';
 import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
@@ -73,6 +74,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../test/support/brain_demo.dart';
+import '../../test/support/now_demo.dart';
 import '../../test/support/fake_tiles.dart';
 import '../../test/support/imint_demo.dart';
 import '../../test/support/situation_demo.dart';
@@ -746,6 +748,44 @@ void main() {
         await row(t, 'Brújula y camino de vuelta');
         await row(t, 'Volver por donde vine');
       },
+    ),
+  );
+  // La central: al día, y caída (el móvil sigue solo).
+  void central(ModuleHost h, {Duration old = const Duration(minutes: 9), String? problem}) => h.bus.publish(
+    CentralState(source: 'central', at: _now, made: _now.subtract(old), checkedAt: _now, sourcesOk: 458, sourcesTotal: 479, headlines: 4917, byAi: true, problem: problem),
+  );
+  void smartCentral(ModuleHost h) {
+    smart(h);
+    central(h);
+  }
+
+  void news(ModuleHost h) {
+    smartCentral(h);
+    h.bus.publish(NowDemo.board(_now, situation: 'sit:cables'));
+  }
+
+  testWidgets('hoy con la central al día', (t) => shot(t, '10g_hoy_central', HomeTab.today, feed: news, height: 1500));
+  testWidgets('hoy con noticias, oscuro', (t) => shot(t, '10h_hoy_oscuro', HomeTab.today, feed: news, dark: true, width: 360, height: 800));
+  testWidgets(
+    'una noticia',
+    (t) => shot(
+      t, '10i_noticia', HomeTab.today, //
+      feed: news,
+      height: 3200,
+      before: (t) => tapText(t, 'Finlandia retiene un petrolero tras cortarse un segundo cable en el Báltico'),
+    ),
+  );
+  testWidgets('la central', (t) => shot(t, '15i_central', HomeTab.more, feed: smartCentral, before: (t) => row(t, 'Central')));
+  testWidgets(
+    'la central, caída',
+    (t) => shot(
+      t, '15j_central_caida', HomeTab.more, //
+      feed: (h) {
+        smart(h);
+        central(h, old: const Duration(hours: 3), problem: 'La central tarda en contestar.');
+      },
+      dark: true,
+      before: (t) => row(t, 'Central'),
     ),
   );
   testWidgets('más', (t) => shot(t, '15_mas', HomeTab.more, feed: smart));

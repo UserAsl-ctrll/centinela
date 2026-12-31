@@ -70,12 +70,30 @@ abstract final class BrainCodec {
     'ai': a.byAi,
   };
 
-  static SituationAnalysis? asAnalysis(Object? j, {List<Advice> advice = const []}) {
+  static SituationAnalysis withAdvice(SituationAnalysis a, List<Advice> advice) => SituationAnalysis(
+    source: a.source,
+    at: a.at,
+    situationId: a.situationId,
+    situationVersion: a.situationVersion,
+    what: a.what,
+    agreed: a.agreed,
+    disputed: a.disputed,
+    versions: a.versions,
+    matters: a.matters,
+    next: a.next,
+    advice: advice,
+    gaps: a.gaps,
+    evidence: a.evidence,
+    unverified: a.unverified,
+    byAi: a.byAi,
+  );
+
+  static SituationAnalysis? asAnalysis(Object? j, {List<Advice> advice = const [], String source = 'brain'}) {
     if (j is! Map || j['id'] is! String) return null;
     final at = DateTime.tryParse('${j['at']}');
     if (at == null) return null;
     return SituationAnalysis(
-      source: 'brain',
+      source: source,
       at: at,
       situationId: j['id'] as String,
       situationVersion: (j['v'] as num?)?.toInt() ?? 0,

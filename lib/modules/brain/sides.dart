@@ -1,15 +1,17 @@
+import '../../core/countries.dart';
 import '../../core/news.dart';
+import '../../core/strategic_filter.dart';
 
 /// Quién habla: junta «el Kremlin», «Moscú» y «TASS» en «Rusia». Los
 /// tribunales, fiscalías y organismos se quedan aparte: no son la voz de su
 /// gobierno.
 abstract final class Sides {
   static const _names = <String, List<String>>{
-    'Rusia': ['rusia', 'ruso', 'rusa', 'russia', 'russian', 'kremlin', 'moscu', 'moscow', 'putin', 'lavrov', 'peskov', 'zajarova', 'tass', 'росси', 'росі', 'кремл', 'москв', 'росатом'],
+    'Rusia': ['rusia', 'ruso', 'rusa', 'russia', 'russian', 'kremlin', 'moscu', 'moscow', 'moskou', 'moskau', 'moscou', 'mosca', 'putin', 'lavrov', 'peskov', 'zajarova', 'tass', 'росси', 'росі', 'кремл', 'москв', 'росатом'],
     'Ucrania': ['ucrania', 'ucraniano', 'ucraniana', 'ukraine', 'ukrainian', 'kiev', 'kyiv', 'zelenski', 'zelensky', 'zelenskyy', 'украин', 'україн', 'киев', 'київ'],
     'Estados Unidos': [
       'estados unidos', 'ee. uu.', 'ee.uu.', 'eeuu', 'united states', 'u.s.', 'us', 'usa', 'washington', 'casa blanca', //
-      'white house', 'pentagono', 'pentagon', 'estadounidense', 'estadounidenses',
+      'white house', 'pentagono', 'pentagon', 'estadounidense', 'estadounidenses', 'trump', 'rubio', 'hegseth',
     ],
     'China': ['china', 'chino', 'pekin', 'beijing', 'chinese', 'xinhua'],
     'Unión Europea': ['union europea', 'ue', 'eu', 'european union', 'comision europea', 'european commission', 'bruselas', 'consejo europeo'],
@@ -50,6 +52,7 @@ abstract final class Sides {
     'Hungría': ['hungria', 'budapest', 'hungary'],
     'Serbia': ['serbia', 'belgrado', 'belgrade'],
     'Irak': ['irak', 'bagdad', 'iraq'],
+    'Cuba': ['cuba', 'cubano', 'cubana', 'la habana', 'havana', 'diaz-canel'],
     'Malasia': ['malasia', 'malaysia'],
   };
 
@@ -91,7 +94,13 @@ abstract final class Sides {
         }
       }
     }
-    return best ?? _cap(t);
+    if (best != null) return best;
+    // Los demás países, por el léxico («Le Caire», «Addis Abeba»).
+    final v = StrategicFilter.places(t);
+    if (v.states.length == 1 && v.organizations.isEmpty) {
+      if (ofCode(v.states.single) ?? Countries.byCode(v.states.single)?.name case final name?) return name;
+    }
+    return _cap(t);
   }
 
   static final _words = <String, RegExp>{};
@@ -106,6 +115,7 @@ abstract final class Sides {
   static bool mentioned(String side, String text) {
     final f = NewsDesk.fold(text);
     if (_names[side] case final names?) return names.any((n) => _find(n, f) >= 0);
+    if (_states[side] case final code?) return StrategicFilter.places(text).states.contains(code);
     final s = NewsDesk.fold(side);
     for (final (a, b) in _pairs) {
       if (a.hasMatch(s)) return b.hasMatch(f);
@@ -191,7 +201,14 @@ abstract final class Sides {
   }
 
   /// ¿Se reconoce como Estado, alianza o autoridad?
-  static bool known(String side) => _names.containsKey(side);
+  static bool known(String side) => _names.containsKey(side) || _states.containsKey(side);
+  static final _states = {for (final c in Countries.all) c.name: c.code};
+
+  static final _person = RegExp(r'^\p{Lu}\p{Ll}+(?:[ -]\p{Lu}[\p{L}.-]*){1,3}$', unicode: true);
+
+  /// Un nombre de persona suelto no es una parte: lo son los Estados, los
+  /// organismos y las empresas.
+  static bool person(String side) => !known(side) && !institution(side) && _person.hasMatch(side);
 
   static final _en = <RegExp, String>{
     RegExp(r'^european officials$', caseSensitive: false): 'Autoridades europeas',

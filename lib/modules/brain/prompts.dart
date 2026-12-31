@@ -120,7 +120,6 @@ abstract final class BrainPrompts {
       'Solo usas las notas. Respondes solo con JSON.';
 
   static final digestSchema = _obj({
-    'line': _str,
     'items': {
       'type': 'array',
       'minItems': 1,
@@ -128,17 +127,14 @@ abstract final class BrainPrompts {
       'items': _obj({
         'n': {'type': 'integer', 'minimum': 1, 'maximum': 9},
         'text': _str,
-        'effect': _str,
       }),
     },
   });
 
   static String digest(List<String> notes, String home) =>
       'Vive en $home. Lo de hoy, de más a menos importante:\n${notes.join('\n')}\n\n'
-      'Escribe:\n- line: una sola frase, de 25 palabras como mucho, con lo más importante de hoy para esa persona, dicho en concreto (qué y cuándo). Nada de generalidades.\n'
-      '- items: una por nota, con su número n; text: qué ha pasado, en una frase; '
-      'effect: qué supone para esa persona, en menos de 12 palabras. Si la nota no dice que le afecte, pon "Nada por ahora".\n'
-      'Ejemplo de forma: {"line":"…","items":[{"n":1,"text":"…","effect":"…"}]}';
+      'Escribe items: uno por nota, con su número n; text: qué ha pasado, en una frase y en concreto. Nada de generalidades.\n'
+      'Ejemplo de forma: {"items":[{"n":1,"text":"…"}]}';
 
   // ── Señales débiles ──────────────────────────────────────────────────
 

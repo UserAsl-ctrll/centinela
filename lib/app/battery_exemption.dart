@@ -37,4 +37,21 @@ abstract final class BatteryExemption {
       return false;
     }
   }
+
+  /// ¿Tiene este móvil una lista de «inicio automático» (Xiaomi, Oppo, Vivo,
+  /// Huawei)? Sin ese permiso cierran la app y nada la vuelve a abrir. Android
+  /// no deja mirar si está dado: solo se puede llevar a la persona hasta allí.
+  static Future<bool> hasAutostart() => _flag('autostart');
+  static Future<bool> openAutostart() => _flag('openAutostart');
+
+  static Future<bool> _flag(String method) async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _ch.invokeMethod<bool>(method) ?? false;
+    } on PlatformException {
+      return false;
+    } on MissingPluginException {
+      return false;
+    }
+  }
 }

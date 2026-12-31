@@ -7,6 +7,7 @@ import 'package:centinela/core/events.dart';
 import 'package:centinela/core/key_value_store.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/news.dart';
+import 'package:centinela/core/now.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/situations.dart';
 import 'package:centinela/core/warning.dart';
@@ -66,6 +67,88 @@ void main() {
     final brief = host.blackboard.latest<BriefContribution>()!;
     expect(brief.items.single.text, startsWith('Presión sobre el flanco este'));
     expect(host.blackboard.recent<Alert>(), isEmpty, reason: 'avisar es cosa del mostrador');
+  });
+
+  test('«Ahora mismo»: una fila por suceso, con su clase, sus fuentes y su situación', () async {
+    await boot();
+    bus().publish(
+      board([
+        story([('BBC', 'Undersea cable cut between Finland and Germany'), ('NPR', 'Finland probes damaged undersea cable in Baltic Sea')]),
+        story([('El País', 'Un ciberataque paraliza varios hospitales en Alemania')]),
+        story([('BBC', 'Russia launches missile strikes on Kyiv'), ('CNN', 'Missile strikes hit Kyiv, killing three')]),
+        story([('BBC', 'Late goal wins the football cup')]),
+      ]),
+    );
+    await pumpEventQueue();
+    final b = m.evaluate()!;
+    await pumpEventQueue();
+    final news = host.blackboard.latest<NowBoard>()!;
+    expect({for (final i in news.items) i.kind}, {NowKind.sabotage, NowKind.cyber, NowKind.attack});
+    final cable = news.of(NowKind.sabotage).single;
+    expect((cable.outlets, cable.trust), (2, NowTrust.same), reason: 'dos medios del mismo entorno no son dos orígenes');
+    expect(b.of(cable.situationId!)?.title, 'Presión sobre el flanco este de Europa');
+    expect(cable.sources, hasLength(2));
+    expect(news.of(NowKind.cyber).single.trust, NowTrust.single);
+    expect(news.of(null), hasLength(3));
+  });
+
+  test('noticias distintas agrupadas solo por el país se separan', () async {
+    await boot();
+    bus().publish(
+      board([
+        story([
+          ('El País', 'Bélgica entrega a Italia la defensa aérea del Báltico'),
+          ('Ansa', 'Italia informa de un aumento de los ciberataques contra bancos'),
+          ('RTBF', 'Italia releva a Bélgica en la defensa aérea del Báltico'),
+          ('Il Post', '82 mujeres asesinadas en Italia en 2026'),
+        ]),
+      ]),
+    );
+    await pumpEventQueue();
+    m.evaluate();
+    await pumpEventQueue();
+    final news = host.blackboard.latest<NowBoard>()!;
+    final air = news.items.firstWhere((i) => i.title.contains('defensa aérea'));
+    expect(air.outlets, 2);
+    expect(air.sources.where((s) => s.title.contains('bancos') || s.title.contains('mujeres')), isEmpty);
+  });
+
+  test('«Ahora mismo»: lo viejo no sale y la misma noticia por dos caminos es una', () async {
+    await boot();
+    bus().publish(
+      board([
+        story([('BBC', 'Undersea cable cut between Finland and Germany')], minutes: 60 * 100),
+        story([('Infobae', 'Al Jazeera rinde homenaje a un periodista muerto en un ataque con drones en Sudán')]),
+        story([('BBC', 'Russia launches missile strikes on Kyiv overnight')]),
+        story([('CNN', 'Russia launches missile strikes on Kyiv overnight again')]),
+      ]),
+    );
+    await pumpEventQueue();
+    m.evaluate();
+    await pumpEventQueue();
+    final news = host.blackboard.latest<NowBoard>()!;
+    expect(news.items, hasLength(1));
+    expect((news.items.single.outlets, news.items.single.sources.length), (2, 2));
+  });
+
+  test('un titular de otros países colado en una noticia va por su cuenta y no la encabeza', () async {
+    await boot();
+    bus().publish(
+      board([
+        story([
+          ('BBC', 'US strikes on Cuba: Trump formally notifies Congress'),
+          ('NPR', 'Cuba vows to respond to US air strikes'),
+          ('Euronews', 'Ukraine and Russia trade missile strikes despite truce'),
+          ('El País', 'Cuba denuncia ante la ONU los ataques de Estados Unidos'),
+        ]),
+      ]),
+    );
+    await pumpEventQueue();
+    final all = m.evaluate()!;
+    final cuba = all.situations.firstWhere((s) => s.places.contains('CU'));
+    expect(cuba.places, isNot(contains('UA')));
+    expect(cuba.evidence.where((e) => e.title.contains('Ukraine')), isEmpty);
+    expect([...all.situations, ...all.weak].expand((s) => s.evidence).where((e) => e.title.contains('Ukraine')), hasLength(1));
   });
 
   test('un día entero de titulares se queda en unas pocas situaciones estratégicas', () async {

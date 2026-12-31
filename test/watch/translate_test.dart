@@ -224,7 +224,7 @@ void main() {
       final f = FakeFallback('Explosión en una fábrica de pólvora');
       final r = (await tr(e, fallback: f).toSpanish('Зауытта жарылыс болды', lang: 'kk'))!;
       expect(r.via, TranslationVia.ai);
-      expect(r.hint, 'Traducido del kazajo por la IA local');
+      expect(r.hint, 'Traducido del kazajo por IA');
       expect(f.asked.single, startsWith('kk:'));
       expect(await tr(FakeEngine()).toSpanish('Зауытта жарылыс болды', lang: 'kk'), isNull, reason: 'sin IA, original');
     });

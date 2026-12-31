@@ -8,6 +8,7 @@ import '../features.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'accuracy_screen.dart';
+import 'central_card.dart';
 import 'downloads_screen.dart';
 import 'group_screen.dart';
 import 'health_screen.dart';
@@ -51,6 +52,7 @@ class MoreScreen extends StatelessWidget {
             child: Semantics(header: true, child: Text('Más', style: Txt.headline)),
           ),
           const SizedBox(height: 14),
+          CentralCard(board: _board, bus: _bus, now: now),
           _links([
             LinkRow(icon: Icons.search_rounded, title: 'Buscar en Centinela', onTap: onSearch),
             LinkRow(

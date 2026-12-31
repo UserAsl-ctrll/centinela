@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import '../../core/central.dart';
 import '../../core/events.dart';
 import '../../core/key_value_store.dart';
 import '../../core/module.dart';
@@ -27,8 +28,9 @@ class NoWatchKeys implements WatchKeys {
 }
 
 /// El centro de inteligencia: recoge a tres velocidades, guarda, analiza
-/// por partes y propone alertas. Funciona solo, sin servidor.
-class WatchModule implements SurvivalModule {
+/// por partes y propone alertas. Con la central al día, parte de lo que ella
+/// ya leyó; sin ella, lo lee todo él.
+class WatchModule implements SurvivalModule, CentralShare {
   WatchModule({
     required this.parts,
     WatchNet? net,
@@ -43,12 +45,16 @@ class WatchModule implements SurvivalModule {
     this.cycleCap = maxCycle,
     KeyValueStore? marks,
     Translator? translator,
+    this.gate,
   }) : _net = net ?? HttpWatchNet(),
        disk = disk ?? MemoryWatchDisk(),
        marks = marks ?? MemoryStore(),
        translate = translator == null ? null : TranslateStep(translator);
 
   final List<WatchPart> parts;
+
+  /// Lo que se espera antes de la primera vuelta: a que conteste la central.
+  final Future<void> Function()? gate;
   final WatchNet _net;
 
   /// La red, compartiendo lo que ya bajó el sondeo.
@@ -125,7 +131,7 @@ class WatchModule implements SurvivalModule {
     translate?.start(ctx, () => store);
     translate?.onIdle = save;
     _subs
-      ..add(ctx.bus.on<VigilTick>().where((_) => autoStart).listen((_) => unawaited(cycle())))
+      ..add(ctx.bus.on<VigilTick>().where((_) => autoStart && _open).listen((_) => unawaited(cycle())))
       ..add(ctx.bus.on<WatchRefresh>().listen((e) => unawaited(cycle(force: true, full: e.full))))
       ..add(
         ctx.bus.on<WatchVigilance>().listen((e) {
@@ -140,6 +146,7 @@ class WatchModule implements SurvivalModule {
           (e) => store.feedback.add((key: e.key, value: e.feedback, at: ctx.now())),
         ),
       );
+    _subs.add(ctx.bus.on<IntelAlert>().where((a) => a.source == id).listen(_remember));
     vigilant = store.part('vigil') == true;
     if (vigilant) ctx.bus.publish(WatchVigilance(source: id, at: ctx.now(), on: true));
     // Las partes que atienden el bus (pantallas, IA).
@@ -150,10 +157,22 @@ class WatchModule implements SurvivalModule {
     await _analyze(const [], full: false, gen: _gen);
     _publishHealth();
     if (autoStart) {
+      _open = gate == null;
       _timer = Timer.periodic(tick, (_) => unawaited(cycle()));
-      unawaited(Future<void>.delayed(const Duration(seconds: 2), cycle));
+      unawaited(
+        Future<void>.delayed(const Duration(seconds: 2), () async {
+          // Android despierta la app nada más abrirla: tampoco ese latido se
+          // adelanta a la central.
+          await gate?.call();
+          _open = true;
+          await cycle();
+        }),
+      );
     }
   }
+
+  /// Ya se puede leer por cuenta propia: la central ha contestado o tarda.
+  bool _open = true;
 
   bool get _saving => _ctx.energyMode.value == EnergyMode.saver;
 
@@ -214,6 +233,15 @@ class WatchModule implements SurvivalModule {
       // La vieja, si sigue viva, deja de contar desde ya.
       if (_gen == gen) _gen++;
       _running = false;
+      // Lo de la central que llegó con la vuelta ya acabando.
+      if (_arrived.isNotEmpty) {
+        _running = true;
+        try {
+          await _takeArrived(++_gen);
+        } finally {
+          _running = false;
+        }
+      }
       if (worked) _ctx.bus.publish(VigilWork(source: id, at: _ctx.now(), busy: false));
     }
   }
@@ -228,7 +256,9 @@ class WatchModule implements SurvivalModule {
     final due = [
       for (final c in collectors)
         if (c is SelfTimed ? force || c.isDue(store, now, saving: _saving) : (force && (full || !c.heavy)) || !_due(c).isAfter(now))
-          if (c is SelfTimed || !_saving || c.speed == Speed.fast || force) c,
+          if (c is SelfTimed || !_saving || c.speed == Speed.fast || force)
+            // Lo que la central acaba de leer bien no se vuelve a pedir.
+            if (force || !(store.covered[c.id]?.isAfter(now) ?? false)) c,
     ];
     // Primero lo que da noticias; lo lento o pesado, al final.
     final order = {for (final (i, c) in due.indexed) c: i};
@@ -257,6 +287,21 @@ class WatchModule implements SurvivalModule {
       if (gen != _gen) return;
       for (final g in got) {
         fresh.addAll(store.add(g));
+      }
+      // Entre tanda y tanda entra lo de la central, y lo que ella acaba de
+      // leer ya no se pide.
+      if (_arrived.isNotEmpty) {
+        await _takeArrived(gen);
+        if (gen != _gen) return;
+        if (!force) {
+          final left = [
+            for (final c in due.sublist(i))
+              if ((c is! SelfTimed || c.isDue(store, now, saving: _saving)) && !(store.covered[c.id]?.isAfter(now) ?? false)) c,
+          ];
+          due
+            ..removeRange(i, due.length)
+            ..addAll(left);
+        }
       }
       // Cómo van las fuentes, a medida que responden (no al final de todo).
       _publishHealth();
@@ -413,6 +458,104 @@ class WatchModule implements SurvivalModule {
       _broken.remove('guardar');
     } catch (e) {
       _trouble('guardar', e);
+    }
+  }
+
+  // ── La central ───────────────────────────────────────────────────────
+
+  static const _recentPart = 'recientes';
+  static const _recentFor = Duration(hours: 30);
+
+  /// Lo que se ha avisado hace poco, para repartirlo.
+  void _remember(IntelAlert a) {
+    final cut = _ctx.now().subtract(_recentFor);
+    store.setPart(_recentPart, [
+      for (final x in (store.part(_recentPart) as List? ?? const []))
+        if (x is Map && x['k'] != a.key && (DateTime.tryParse('${x['at']}')?.isAfter(cut) ?? false)) x,
+      AlertDesk.toJson(a),
+    ]);
+  }
+
+  @override
+  String get centralKey => id;
+
+  @override
+  Object? centralExport(DateTime now, {required bool memory}) => {
+    ...store.toCentral(now, memory: memory),
+    if (!memory) ...{
+      'alertas': store.part(_recentPart) ?? const [],
+      'es': translate?.share(now) ?? const [],
+    },
+  };
+
+  /// Lo que ha llegado de la central con una vuelta en marcha.
+  final _arrived = <({Map<Object?, Object?> json, DateTime made, bool memory, Completer<void> done})>[];
+
+  /// Con una vuelta en marcha espera su turno: entra entre tanda y tanda (el
+  /// almacén no se toca a medias), sin esperar a que acabe.
+  @override
+  Future<void> centralImport(Object? json, DateTime made, {required bool memory}) async {
+    if (json is! Map) return;
+    if (_running) {
+      final done = Completer<void>();
+      _arrived.add((json: json, made: made, memory: memory, done: done));
+      return done.future;
+    }
+    _running = true;
+    try {
+      await _adopt(json, made, memory: memory, gen: ++_gen);
+    } finally {
+      _running = false;
+    }
+  }
+
+  Future<void> _takeArrived(int gen) async {
+    while (_arrived.isNotEmpty) {
+      final x = _arrived.removeAt(0);
+      try {
+        await _adopt(x.json, x.made, memory: x.memory, gen: gen);
+      } catch (e) {
+        _trouble('central', e);
+      } finally {
+        x.done.complete();
+      }
+    }
+  }
+
+  Future<void> _adopt(Map<Object?, Object?> json, DateTime made, {required bool memory, required int gen}) async {
+    final virgin = store.alerted.isEmpty;
+    store.addCentral(json, made);
+    if (memory) return;
+    translate?.adopt(json['es']);
+    translate?.fill(store);
+    for (final p in parts.whereType<WatchReload>()) {
+      p.reload();
+    }
+    await _analyze(const [], full: false, gen: gen);
+    _publishHealth();
+    // Lo que avisó la central pasa por el mostrador de este móvil, que es
+    // quien decide si suena. Recién instalada, lo de ayer no se repite.
+    final now = _ctx.now();
+    final old = virgin ? const Duration(hours: 2) : const Duration(hours: 24);
+    for (final x in (json['alertas'] as List? ?? const [])) {
+      final a = AlertDesk.fromJson(x);
+      if (a != null && now.difference(a.at) < old) desk.propose(a);
+    }
+    await save();
+  }
+
+  /// Rehace los tableros con lo que hay (p. ej. recién traducido).
+  Future<void> reanalyze() async {
+    if (_running) return;
+    _running = true;
+    final gen = ++_gen;
+    try {
+      for (final p in parts.whereType<WatchReload>()) {
+        p.reload();
+      }
+      await _analyze(const [], full: false, gen: gen);
+    } finally {
+      _running = false;
     }
   }
 

@@ -249,6 +249,51 @@ void main() {
       expect(d.happened.single.situationId, 's1');
     });
 
+    test('actualizar un programa no va por delante de una guerra', () {
+      Situation s(String id, String title, ActionTier tier) => Situation(
+        id: id, title: title, domain: SituationDomain.military, tier: tier, firstAt: now, updatedAt: now, evidence: const [], //
+        events: [SituationEvent(title: 'Suceso de $id', at: now, evidence: const [])],
+      );
+      final d = BrainRules.digest(
+        SituationBoard(source: 't', at: now, read: 50, situations: [s('fallos', 'Fallos en programas', ActionTier.prepare), for (var i = 0; i < 6; i++) s('g$i', 'Guerra $i', ActionTier.watch)]),
+        const PersonalProfile(),
+        now,
+      );
+      expect(d.line, contains('Guerra 0'));
+      expect(d.happened.first.situationId, 'g0');
+      expect(d.happened.last.situationId, 'fallos', reason: 'lo que pide algo no se cae de la lista');
+    });
+
+    test('un suceso concreto no lo cambia la IA por una generalidad', () async {
+      final s = Situation(
+        id: 'g', title: 'Guerra de Rusia contra Ucrania', domain: SituationDomain.military, tier: ActionTier.watch, firstAt: now, updatedAt: now, evidence: const [], //
+        events: [SituationEvent(title: 'Rusia y Ucrania canjean 350 prisioneros', at: now, evidence: const [])],
+      );
+      final plain = BrainRules.digest(SituationBoard(source: 't', at: now, situations: [s], read: 5), const PersonalProfile(), now);
+      final d = await BrainTasks.digest(
+        BrainChain(FakeModel((_, _) => '{"line":"La guerra en Ucrania sigue","items":[{"n":1,"text":"La guerra en Ucrania afecta a la seguridad europea","effect":""}]}')), //
+        plain, [s], 'Bélgica', now,
+      );
+      expect(d.happened.single.text, 'Rusia y Ucrania canjean 350 prisioneros');
+    });
+
+    test('la IA lee la traducción si la hay; un medio estatal que habla de otro no entra', () {
+      SituationEvidence e(String id, String title, String lang, {String outlet = 'Medio'}) =>
+          SituationEvidence(id: id, title: title, lang: lang, kind: EvidenceKind.press, origin: id, outlet: outlet, at: now);
+      final s = Situation(
+        id: 'sit:flanco-este:1', title: 'Presión sobre el flanco este de Europa', domain: SituationDomain.military, tier: ActionTier.watch, firstAt: now, updatedAt: now, //
+        evidence: [e('a', 'Polsko uzavře hranici s Běloruskem', 'cs'), e('b', 'Merz faces election battles in 2027', 'en', outlet: 'Anadolu Agency')],
+      );
+      final n = BrainRules.notes(s, spanish: (t) => t.startsWith('Polsko') ? 'Polonia cerrará la frontera con Bielorrusia' : null);
+      expect((n.first.title, n.first.lang), ('Polonia cerrará la frontera con Bielorrusia', 'es'));
+      expect([for (final x in n) BrainRules.fits(x, s)], [true, false]);
+      final cuba = Situation(
+        id: 'sit:caribe:1', title: 'Estados Unidos en el Caribe', domain: SituationDomain.military, tier: ActionTier.watch, firstAt: now, updatedAt: now, //
+        evidence: [e('a', 'Cuba rechaza los ataques de Estados Unidos', 'es'), e('b', 'Rusia y Ucrania intercambian prisioneros', 'es')],
+      );
+      expect([for (final x in BrainRules.notes(cuba)) BrainRules.fits(x, cuba)], [true, false]);
+    });
+
     test('sin datos no se dice que haya calma', () {
       final d = BrainRules.digest(SituationBoard(source: 't', at: now, situations: const []), const PersonalProfile(), now);
       expect(d.line, contains('a ciegas'));

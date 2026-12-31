@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math';
 
 import 'package:archive/archive.dart';
 import 'package:path_provider/path_provider.dart';
 
+import '../../core/sanctions.dart';
 import '../../core/watch.dart';
 
 /// Lo que el centro de inteligencia recuerda entre arranques: observaciones
@@ -184,6 +186,97 @@ class WatchStore {
       if (v != null && at != null) s.feedback.add((key: '${f['k']}', value: v, at: at));
     }
     return s;
+  }
+
+  // ── La central ───────────────────────────────────────────────────────
+
+  /// Lo de cada parte que sale de fuentes públicas y vale para cualquiera. Lo
+  /// de la persona (vigilancia, sitios propios, el resumen ya avisado) no.
+  static bool _public(String part) =>
+      const {'feeds', 'sweep', 'sweep.slices', 'dims', 'east', 'cases', 'routes', 'route-titles', 'gdelt-domains'}.contains(part) ||
+      part.startsWith('cbrn:');
+
+  /// Lo normal de cada estación de radiación: pesa y cambia poco.
+  static bool _long(String part) => part.startsWith('cbrn:rad:') && part != 'cbrn:rad:locked';
+
+  /// Lo que la central reparte. [memory]: los recuentos largos (lo normal).
+  Map<String, Object?> toCentral(DateTime now, {required bool memory}) {
+    final kept = {for (final o in _obs.values) if (!EuSanctions.mayShare(o.url)) o.sourceId};
+    return memory
+      ? {
+          'counts': {
+            for (final e in _counts.entries) e.key: {for (final d in e.value.entries) '${d.key}': d.value},
+          },
+          'parts': {
+            for (final e in _parts.entries)
+              if (_long(e.key)) e.key: e.value,
+          },
+        }
+      : {
+          'obs': [
+            for (final o in _obs.values)
+              if (EuSanctions.mayShare(o.url)) o.toJson(),
+          ],
+          'parts': {
+            for (final e in _parts.entries)
+              if (_public(e.key) && !_long(e.key)) e.key: e.value,
+          },
+          // Los recuentos de hoy y ayer: lo demás va en la memoria.
+          'counts': {
+            for (final e in _counts.entries)
+              if ({for (final d in e.value.entries) if (d.key >= dayOf(now) - 1) '${d.key}': d.value} case final m when m.isNotEmpty) e.key: m,
+          },
+          // Lo que no se reparte no cuenta como leído: lo lee cada móvil.
+          'health': {...(toJson()['health']! as Map)}..removeWhere((k, _) => kept.contains('$k'.split(':').last) || kept.contains(k)),
+        };
+  }
+
+  /// Suma lo de la central. De cada fuente se queda con quien la leyó bien más
+  /// tarde: la que falla allí se sigue leyendo desde aquí.
+  void addCentral(Object? j, DateTime made, {Duration rest = const Duration(minutes: 45)}) {
+    if (j is! Map) return;
+    final got = fromJson({'obs': j['obs'], 'counts': j['counts'], 'health': j['health']});
+    for (final o in got._obs.values) {
+      final had = _obs[o.id];
+      _obs[o.id] = had != null && had.titleEs != null && o.titleEs == null ? had : o;
+    }
+    for (final e in got._counts.entries) {
+      final mine = _counts[e.key] ??= {};
+      for (final d in e.value.entries) {
+        mine[d.key] = max(mine[d.key] ?? 0, d.value);
+      }
+    }
+    for (final h in got.health.values) {
+      final ok = h.lastOk, had = health[h.sourceId]?.lastOk;
+      if (ok == null || h.failures > 0 || (had != null && !ok.isAfter(had))) continue;
+      health[h.sourceId] = h;
+      covered[h.sourceId] = made.add(rest);
+    }
+    final parts = j['parts'];
+    if (parts is! Map) return;
+    for (final e in parts.entries) {
+      final id = '${e.key}';
+      if (!_public(id)) continue;
+      _parts[id] = id == 'feeds' ? _feeds(e.value, made.add(rest)) : e.value;
+    }
+  }
+
+  /// Hasta cuándo se fía cada recolector de lo que trajo la central.
+  final covered = <String, DateTime>{};
+
+  /// La agenda del sondeo: lo que leyó bien la central descansa hasta [until].
+  /// Lo que allí falla conserva la agenda del móvil.
+  Object? _feeds(Object? theirs, DateTime until) {
+    final mine = _parts['feeds'];
+    if (theirs is! Map || theirs['f'] is! Map) return mine;
+    final f = {if (mine is Map && mine['f'] is Map) ...(mine['f'] as Map)};
+    for (final e in (theirs['f'] as Map).entries) {
+      final m = e.value;
+      if (m is! Map || m['f'] is num || m['l'] is! int) continue;
+      final next = max((m['n'] as num?)?.toInt() ?? 0, until.millisecondsSinceEpoch);
+      f['${e.key}'] = {'l': m['l'], 'n': next, 'w': ?m['w'], 's': ?m['s']};
+    }
+    return {'day': mine is Map ? mine['day'] ?? 0 : 0, 'spent': mine is Map ? mine['spent'] ?? 0 : 0, 'f': f};
   }
 
   /// Comprimido (gzip): las observaciones son texto muy repetitivo.

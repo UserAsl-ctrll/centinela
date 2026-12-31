@@ -100,6 +100,12 @@ abstract class WatchPart {
   Future<void> analyze(WatchRun run);
 }
 
+/// Opcional para una parte que guarda cosas en memoria: el almacén ha cambiado
+/// por fuera (llegó lo de la central) y hay que volver a leerlo.
+abstract interface class WatchReload {
+  void reload();
+}
+
 /// Lo que recibe una parte que escucha el bus.
 class WatchListenContext {
   WatchListenContext({required this.bus, required this.readStore, required this.net, required this.now});

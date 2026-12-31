@@ -6,6 +6,7 @@ import 'package:flutter/services.dart' show rootBundle;
 import '../../core/advice.dart';
 import '../../core/ai.dart';
 import '../../core/brain.dart';
+import '../../core/central.dart';
 import '../../core/countries.dart';
 import '../../core/events.dart';
 import '../../core/key_value_store.dart';
@@ -14,6 +15,7 @@ import '../../core/news.dart';
 import '../../core/personal.dart';
 import '../../core/situation.dart';
 import '../../core/strategic_filter.dart';
+import '../../core/translate.dart' show TranslationBook, TranslationVia;
 import 'bus_model.dart';
 import 'chain.dart';
 import 'codec.dart';
@@ -30,7 +32,7 @@ import 'text.dart';
 /// trabaja sola por orden de importancia. Lo que enseña sale primero de las
 /// reglas (al momento) y luego, si puede, de la IA. Nunca avisa ni pone
 /// probabilidades.
-class BrainModule implements SurvivalModule {
+class BrainModule implements SurvivalModule, CentralShare {
   BrainModule({
     KeyValueStore? store,
     DeviceProbe? device,
@@ -378,12 +380,113 @@ class BrainModule implements SurvivalModule {
   static String sig(Situation s) =>
       '${s.tier.index}|${s.closed}|${(s.origins.toList()..sort()).join(',')}|${s.evidence.where((e) => e.against).length}|${s.evidence.where((e) => e.interested).length}';
 
+  // ── La central ───────────────────────────────────────────────────────
+
+  /// Lo que ha escrito la IA de la central, por situación.
+  final _central = <String, SituationAnalysis>{};
+  Map<String, DigestItem> _centralDay = const {};
+  String _centralLine = '';
+  DateTime? _centralAt;
+  bool get _dayFromCentral => _centralDay.isNotEmpty && _centralAt != null && _ctx.now().difference(_centralAt!) < _centralFor;
+  static const _centralFor = Duration(hours: 14);
+
+  @override
+  String get centralKey => id;
+
+  @override
+  Object? centralExport(DateTime now, {required bool memory}) {
+    if (memory) return null;
+    final d = _digest;
+    return {
+      'done': [
+        for (final d in _done.values)
+          if (d.a.byAi) BrainCodec.analysis(d.a),
+      ],
+      if (d != null && d.byAi) ...{
+        'line': d.line,
+        'day': [
+          for (final h in d.happened)
+            {'t': h.text, 'e': h.effect, 's': ?h.situationId, 'at': h.at.toIso8601String(), 'n': h.origins},
+        ],
+      },
+    };
+  }
+
+  @override
+  Future<void> centralImport(Object? json, DateTime made, {required bool memory}) async {
+    if (memory || json is! Map || _stopped) return;
+    _central.clear();
+    for (final x in (json['done'] as List? ?? const [])) {
+      final a = BrainCodec.asAnalysis(x, source: 'central');
+      if (a != null) _central[a.situationId] = a;
+    }
+    _centralAt = made;
+    _centralLine = '${json['line'] ?? ''}';
+    _centralDay = {
+      for (final h in (json['day'] as List? ?? const []))
+        if (h is Map && h['s'] is String && DateTime.tryParse('${h['at']}') != null)
+          h['s'] as String: DigestItem(
+            text: '${h['t']}',
+            effect: '${h['e'] ?? ''}',
+            situationId: h['s'] as String,
+            at: DateTime.parse('${h['at']}'),
+            origins: (h['n'] as num?)?.toInt() ?? 0,
+          ),
+    };
+    _digestKey = '';
+    if (_board case final b?) _onBoard(b);
+  }
+
+  /// ¿Vale lo de la central para esta situación? Mientras sea de hoy y más
+  /// nuevo que lo que haya pensado este móvil.
+  SituationAnalysis? _fromCentral(String id) {
+    final a = _central[id];
+    if (a == null || _ctx.now().difference(a.at) > _centralFor) return null;
+    final mine = _done[id];
+    return mine != null && mine.a.byAi && mine.a.source == this.id && mine.a.at.isAfter(a.at) ? null : a;
+  }
+
+  /// El día con las palabras de la central, si habla de lo mismo.
+  DayDigest _withCentral(DayDigest d) {
+    if (!_dayFromCentral) return d;
+    final same = d.happened.isNotEmpty && d.happened.every((h) => _centralDay.containsKey(h.situationId));
+    final first = _board?.situations.firstOrNull;
+    final urgent = first != null && _urgent(first);
+    return DayDigest(
+      source: d.source,
+      at: d.at,
+      line: same && !urgent && _centralLine.isNotEmpty && !d.line.contains('ciegas') ? _centralLine : d.line,
+      happened: [
+        for (final h in d.happened)
+          switch (_centralDay[h.situationId]) {
+            // Si aquí se sabe algo más nuevo, manda lo de aquí.
+            final c? when !c.at.isBefore(h.at) => DigestItem(text: c.text, effect: h.effect, situationId: h.situationId, at: h.at, origins: h.origins),
+            _ => h,
+          },
+      ],
+      advice: d.advice,
+    );
+  }
+
   void _onBoard(SituationBoard b) {
     final live = {for (final s in [...b.situations, ...b.weak, ...b.closed]) s.id};
     _done.removeWhere((k, _) => !live.contains(k));
     for (final s in b.situations) {
+      if (_fromCentral(s.id) case final c?) {
+        final had = _done[s.id];
+        if (had == null || had.a.source != 'central' || had.a.at != c.at) {
+          final a = BrainCodec.withAdvice(c, BrainRules.advice([s], _profile, _ctx.now()));
+          _done[s.id] = (a: a, sig: sig(s), at: c.at, tier: s.tier.index);
+          _ctx.bus.publish(a);
+        } else {
+          _freshAdvice(s, had);
+        }
+        continue;
+      }
       final d = _done[s.id];
-      final keep = d != null && d.a.byAi && d.tier == s.tier.index && _ready;
+      // Lo pensado hace poco se queda aunque la IA esté apagada o arrancando
+      // (la ficha dice que ha habido novedades).
+      final keep = d != null && d.a.byAi && d.tier == s.tier.index && (_ready || _ctx.now().difference(d.at) < again);
       if (d != null && (keep || (d.a.byAi && d.tier == s.tier.index && d.sig == sig(s)))) {
         _freshAdvice(s, d);
         continue;
@@ -401,23 +504,7 @@ class BrainModule implements SurvivalModule {
   void _freshAdvice(Situation s, ({SituationAnalysis a, String sig, DateTime at, int tier}) d) {
     final advice = BrainRules.advice([s], _profile, _ctx.now());
     if ([for (final x in advice) x.id].join('|') == [for (final x in d.a.advice) x.id].join('|')) return;
-    final a = SituationAnalysis(
-      source: d.a.source,
-      at: d.a.at,
-      situationId: d.a.situationId,
-      situationVersion: d.a.situationVersion,
-      what: d.a.what,
-      agreed: d.a.agreed,
-      disputed: d.a.disputed,
-      versions: d.a.versions,
-      matters: d.a.matters,
-      next: d.a.next,
-      advice: advice,
-      gaps: d.a.gaps,
-      evidence: d.a.evidence,
-      unverified: d.a.unverified,
-      byAi: d.a.byAi,
-    );
+    final a = BrainCodec.withAdvice(d.a, advice);
     _done[s.id] = (a: a, sig: d.sig, at: d.at, tier: d.tier);
     _ctx.bus.publish(a);
   }
@@ -436,7 +523,7 @@ class BrainModule implements SurvivalModule {
     if (b == null || _stopped) return;
     final key = _keyOf(b);
     if (_digest != null && _digest!.byAi && key == _digestKey) return;
-    final d = BrainRules.digest(b, _profile, _ctx.now(), coverage: _ctx.blackboard.latest<CoverageBoard>());
+    final d = _withCentral(BrainRules.digest(b, _profile, _ctx.now(), coverage: _ctx.blackboard.latest<CoverageBoard>()));
     final o = _digest;
     final same = o != null &&
         !o.byAi &&
@@ -501,6 +588,7 @@ class BrainModule implements SurvivalModule {
     for (final s in _board?.situations ?? const <Situation>[]) {
       if (_urgent(s) != urgent) continue;
       if (_failedAt[s.id] case final t? when now.difference(t) < const Duration(minutes: 30)) continue;
+      if (_fromCentral(s.id) != null) continue; // ya está pensada
       final d = _done[s.id];
       if (d == null || !d.a.byAi) return s;
       if (d.sig != sig(s) && (d.tier < s.tier.index || now.difference(d.at) >= again)) return s;
@@ -534,7 +622,7 @@ class BrainModule implements SurvivalModule {
         final b = _board;
         final urgentDay = b != null && BrainRules.today(b, _ctx.now()).any(_urgent);
         if (_hold(urgent: false, asked: false) != null && !urgentDay) break;
-        if (b != null && _digestKey != _aiDigestKey && (_digest?.happened.isNotEmpty ?? false)) {
+        if (b != null && !_dayFromCentral && _digestKey != _aiDigestKey && (_digest?.happened.isNotEmpty ?? false)) {
           await _writeDigest(b, urgent: urgentDay);
           did = true;
           continue;
@@ -571,6 +659,13 @@ class BrainModule implements SurvivalModule {
     }
   }
 
+  /// Solo vale lo que ha traducido una IA: el traductor pequeño del móvil se
+  /// equivoca más que la IA leyendo el original.
+  String? _spanish(String text) => switch (_ctx.blackboard.latest<TranslationBook>()?.of(text)) {
+    final e? when e.via == TranslationVia.ai && !e.doubtful => e.es,
+    _ => null,
+  };
+
   Future<void> _analyse(Situation s, {bool urgent = false}) async {
     _working('Comparando versiones: ${_cut(s.title)}');
     final now = _ctx.now();
@@ -578,7 +673,8 @@ class BrainModule implements SurvivalModule {
     final plain = BrainRules.analysis(s, _profile, now, interests: _interest);
     try {
       final chain = _chain(urgent: urgent);
-      final notes = BrainRules.notes(s, board: _ctx.blackboard.latest<NewsBoard>(), pages: _pages);
+      List<SourceNote> read() => BrainRules.notes(s, board: _ctx.blackboard.latest<NewsBoard>(), pages: _pages, spanish: _spanish);
+      final notes = read().where((n) => BrainRules.fits(n, s)).toList();
       // Con wifi: se abren hasta tres páginas de las que solo hay titular.
       if (_wifi) {
         for (final n in BrainChain.pick(notes, 8).where((n) => n.body.length < 120 && n.url != null).take(3)) {
@@ -586,7 +682,9 @@ class BrainModule implements SurvivalModule {
         }
         if (_pages.length > 200) _pages.clear();
       }
-      final full = BrainRules.notes(s, board: _ctx.blackboard.latest<NewsBoard>(), pages: _pages);
+      final all = read();
+      final mine = all.where((n) => BrainRules.fits(n, s)).toList();
+      final full = mine.isEmpty ? all : mine;
       // Lo serio, además, se busca fuera.
       var found = const <SourceNote>[];
       if (_wifi && s.tier.index >= ActionTier.prepare.index && _budget.queries < _budget.maxQueries ~/ 2) {
@@ -609,6 +707,8 @@ class BrainModule implements SurvivalModule {
       }
       _done[s.id] = (a: a, sig: before, at: now, tier: s.tier.index);
       _failedAt.remove(s.id);
+      // Cada uno cuesta minutos: a disco ya, no al acabar la cola.
+      unawaited(_save());
       _ctx.bus.publish(a);
     } catch (e) {
       _failedAt[s.id] = now;

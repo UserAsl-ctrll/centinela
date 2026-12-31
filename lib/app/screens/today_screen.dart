@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/backup.dart';
 import '../../core/blackboard.dart';
 import '../../core/brain.dart';
+import '../../core/central.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/module_host.dart';
+import '../../core/now.dart';
 import '../../core/situation.dart';
 import '../../core/today.dart';
 import '../../core/watch.dart';
@@ -16,9 +18,11 @@ import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'brain_card.dart';
+import 'central_card.dart';
 import 'day_screen.dart';
 import 'emergency_card.dart';
 import 'family_message_sheet.dart';
+import 'now_screen.dart';
 import 'situation_screen.dart';
 import 'situation_widgets.dart';
 import 'threat_widgets.dart';
@@ -49,6 +53,9 @@ class TodayScreen extends StatefulWidget {
   /// Filas de cada parte: tres caben sin desplazar.
   static const rows = 3;
 
+  /// Noticias de ahora en la portada; el resto, en «Ver las N».
+  static const news = 7;
+
   @override
   State<TodayScreen> createState() => _TodayScreenState();
 }
@@ -59,6 +66,9 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
 
   /// Marcados en esta visita: siguen a la vista, por si hay que deshacer.
   final _justDone = <String>{};
+
+  /// Qué clase de noticias se está mirando (null: todas).
+  NowKind? _kind;
 
   @override
   void initState() {
@@ -115,6 +125,14 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     final brain = _board.latest<BrainState>();
     final brainOn = BrainText.on(brain?.phase);
     final act = m.ask == TodayAsk.act;
+    final central = _board.latest<CentralState>();
+    final served = central?.alive(widget.now()) ?? false;
+    // Recién abierta, la central está llegando: aún no se ofrece otra cosa.
+    final coming = central != null && central.on && central.problem == null && !served;
+    final board = _board.latest<NowBoard>();
+    // Si de la clase elegida ya no queda nada, se vuelve a todo.
+    if (_kind != null && (board?.of(_kind).isEmpty ?? true)) _kind = null;
+    final news = board?.of(_kind) ?? const <NowItem>[];
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
@@ -132,17 +150,23 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
               _urgentButtons(m),
             ] else
               _head(m, g),
-            _status(m, brainOn ? brain : null),
+            _status(m, brainOn ? brain : null, served ? central : null),
             if (m.blind.isNotEmpty) _blind(m),
+            if (news.isNotEmpty)
+              ..._now(board!, news)
+            else ...[
+              const _Section('Qué ha pasado'),
+              if (g.happened.isEmpty) _Nothing(g.noNews),
+              for (final d in g.happened.take(TodayScreen.rows))
+                _HappenedRow(item: d, onTap: d.situationId == null ? _more : () => _open(d.situationId!)),
+            ],
             // Con algo que hacer ya, nada que distraiga.
-            if (!brainOn && !act) ...[
+            // Con la central al día el análisis ya viene hecho: no hace falta
+            // descargar nada para empezar.
+            if (!brainOn && !act && !served && !coming) ...[
               const SizedBox(height: 8),
               BrainCard(board: _board, bus: _bus, now: widget.now),
             ],
-            const _Section('Qué ha pasado'),
-            if (g.happened.isEmpty) _Nothing(g.noNews),
-            for (final d in g.happened.take(TodayScreen.rows))
-              _HappenedRow(item: d, onTap: d.situationId == null ? _more : () => _open(d.situationId!)),
             const _Section('Amenazas'),
             if (g.threats.isEmpty) _Nothing(g.noThreats),
             for (final t in g.threats.take(TodayScreen.rows))
@@ -170,6 +194,31 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     );
   }
 
+  /// Las noticias de ahora: por clase, y cada una con su estudio detrás.
+  List<Widget> _now(NowBoard b, List<NowItem> news) => [
+    const _Section('Ahora mismo'),
+    const SizedBox(height: 4),
+    NowFilter(board: b, value: _kind, onChanged: (k) => setState(() => _kind = k)),
+    const SizedBox(height: 4),
+    for (final i in news.take(TodayScreen.news))
+      NowRow(
+        key: ValueKey('noticia:${i.id}'),
+        item: i,
+        now: widget.now(),
+        onTap: () => NowItemScreen.open(context, i.id, board: _board, bus: _bus, now: widget.now),
+      ),
+    if (news.length > TodayScreen.news)
+      Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton(
+          key: const Key('hoy-todas'),
+          style: TextButton.styleFrom(minimumSize: const Size(48, 48), padding: const EdgeInsets.symmetric(horizontal: 4)),
+          onPressed: () => NowScreen.open(context, board: _board, bus: _bus, kind: _kind, now: widget.now),
+          child: Text('Ver las ${news.length}'),
+        ),
+      ),
+  ];
+
   Widget _head(TodayModel m, Glance g) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
@@ -196,13 +245,15 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
   );
 
   /// Cuándo se miró y, con la inteligencia activa, qué está haciendo.
-  Widget _status(TodayModel m, BrainState? brain) {
+  Widget _status(TodayModel m, BrainState? brain, CentralState? central) {
     final b = m.board;
     final text = [
       if (b == null)
         m.watching
       else if (m.stale)
         m.watching
+      else if (central != null)
+        CentralText.line(central, m.now)
       else
         'Visto ${SituationText.ago(b.at, m.now)}.',
       if (brain != null) '${BrainText.line(brain).replaceAll(RegExp(r'[.…]+$'), '')}.',

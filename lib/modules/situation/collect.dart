@@ -9,6 +9,7 @@ import '../../core/situation.dart';
 import '../../core/situation_signals.dart';
 import '../../core/situations.dart';
 import '../../core/strategic_filter.dart';
+import '../../core/translate.dart' show Script, Scripts, TranslationBook;
 import '../../core/warning.dart';
 import '../../core/watch.dart' show Bloc, EventType, WatchSourceKind, stableId;
 import '../../core/watch_cases.dart';
@@ -20,6 +21,9 @@ import '../../core/watch_voices.dart';
 /// Lo leído en una vuelta: las piezas y cuántos titulares pasaron el filtro.
 class Collected {
   final pieces = <SignalPiece>[];
+
+  /// Lo que decía cada fuente debajo del titular, en español si lo hay.
+  final summaries = <String, String>{};
   int read = 0;
   int kept = 0;
 
@@ -41,6 +45,8 @@ typedef _Line = ({
   OriginHint? hint,
   Set<SituationDomain> layers,
 });
+
+typedef _Judged = (_Line, String?, StrategicVerdict);
 
 /// Traduce lo que publican los demás módulos (por la pizarra) a piezas. Si una
 /// parte falla, las demás siguen.
@@ -126,10 +132,109 @@ class Collector {
     }
   }
 
-  /// Un suceso contado por uno o varios medios.
+  /// Las traducciones que ya hay: lo que llega sin la suya la coge de aquí.
+  late final TranslationBook? _book = board.latest<TranslationBook>();
+
+  /// Un suceso contado por uno o varios medios. Si al agrupar se coló un
+  /// titular que habla de otros países, va por su cuenta: un canje de presos
+  /// entre Rusia y Ucrania no es una noticia sobre Cuba.
   void _story(String fact, List<_Line> lines) {
     if (lines.isEmpty) return;
-    final judged = [for (final l in lines) (l, StrategicFilter.judgeBoth(l.title, l.titleEs))];
+    final all = [
+      for (final l in lines)
+        if (l.titleEs ?? (l.lang == 'es' ? null : _book?.of(l.title)?.es) case final es) (l, es, StrategicFilter.judgeBoth(l.title, es)),
+    ];
+    for (final (i, part) in _apart(all).indexed) {
+      final name = i == 0 ? fact : '$fact:${part.map((j) => j.$1.id).reduce((a, b) => a.compareTo(b) < 0 ? a : b)}';
+      final who = _about([for (final (_, _, v) in part) v.states]);
+      final odd = [for (final j in part) if (_foreign(j.$3.states, who)) j];
+      if (odd.isEmpty) {
+        _tell(name, part);
+        continue;
+      }
+      _tell(name, [for (final j in part) if (!odd.contains(j)) j]);
+      for (final j in odd) {
+        _tell('$name:${j.$1.id}', [j]);
+      }
+    }
+  }
+
+  /// Un grupo de titulares, separado en noticias de verdad: se quedan juntos
+  /// los que comparten alguna palabra que no sea un país ni una muletilla.
+  /// «82 mujeres asesinadas en Italia» y «Bélgica entrega a Italia la defensa
+  /// aérea del Báltico» solo comparten Italia. La más contada, la primera.
+  static List<List<_Judged>> _apart(List<_Judged> all) {
+    if (all.length < 2) return [all];
+    final words = [
+      for (final (l, es, _) in all) {for (final w in {...Origins.bag(l.title), if (es != null) ...Origins.bag(es)}) if (!_common(w)) w},
+    ];
+    // Sin traducir y en otro idioma no se puede comparar: se queda donde está.
+    final blind = [for (final (l, es, _) in all) es == null && l.lang != 'es' && l.lang != 'en'];
+    final group = List<int>.generate(all.length, (i) => i);
+    int root(int i) {
+      while (group[i] != i) {
+        i = group[i];
+      }
+      return i;
+    }
+
+    for (var i = 0; i < all.length; i++) {
+      for (var k = 0; k < i; k++) {
+        if (words[i].isEmpty || words[k].isEmpty || words[i].any(words[k].contains)) group[root(i)] = root(k);
+      }
+    }
+    final parts = <int, List<int>>{};
+    for (var i = 0; i < all.length; i++) {
+      if (!blind[i]) (parts[root(i)] ??= []).add(i);
+    }
+    if (parts.length < 2) return [all];
+    final list = parts.values.toList()..sort((a, b) => b.length != a.length ? b.length - a.length : a.first - b.first);
+    for (var i = 0; i < all.length; i++) {
+      if (blind[i]) list.first.add(i);
+    }
+    return [
+      for (final p in list) [for (final i in p..sort()) all[i]],
+    ];
+  }
+
+  static final _seen = <String, bool>{};
+  static final _filler = RegExp(
+    r'^(?:presiden|gobiern|govern|minist|primer|prime$|pais|countr|person|people|informe?$|report|millon|million|mundo|mundial|world|internacional|international|estado|state|unido|unida|united|said|dijo|afirma|asegura|mil$|\d+$|ano$|muestra|video|foto|noticia|news|live$|vivo$)',
+  );
+
+  /// Un país, una ciudad conocida o una muletilla: que dos titulares la
+  /// compartan no dice que vayan de lo mismo.
+  static bool _common(String w) {
+    if (_seen.length > 20000) _seen.clear();
+    return _seen[w] ??= () {
+      if (_filler.hasMatch(w)) return true;
+      final p = StrategicFilter.places(w);
+      return p.states.isNotEmpty || p.organizations.isNotEmpty;
+    }();
+  }
+
+  /// De qué países va un grupo: los que nombra al menos la mitad de quienes
+  /// nombran alguno (y al menos dos).
+  static Set<String> _about(List<Set<String>> titles) {
+    final n = <String, int>{};
+    var named = 0;
+    for (final t in titles) {
+      if (t.isEmpty) continue;
+      named++;
+      for (final s in t) {
+        n[s] = (n[s] ?? 0) + 1;
+      }
+    }
+    return {for (final e in n.entries) if (e.value >= 2 && e.value * 2 >= named) e.key};
+  }
+
+  static bool _foreign(Set<String> states, Set<String> who) =>
+      states.isNotEmpty && who.isNotEmpty && !states.any(who.contains);
+
+  void _tell(String fact, List<_Judged> told) {
+    final lines = [for (final (l, _, _) in told) l];
+    final spanish = {for (final (l, es, _) in told) l.id: ?es};
+    final judged = [for (final (l, _, v) in told) (l, v)];
     final passed = [for (final j in judged) if (j.$2.kept) j];
     // Entra si pasan al menos un tercio de los titulares: uno raro entre
     // diez que hablan de fútbol no convierte el fútbol en estrategia.
@@ -164,6 +269,10 @@ class Collector {
         (id: l.id, title: l.title, summary: l.summary, outlet: l.outlet, url: l.url, lang: l.lang, bloc: l.bloc),
     ], hints: {for (final l in lines) l.id: ?l.hint});
     for (final (l, v) in judged) {
+      if (l.summary.isNotEmpty) {
+        final text = l.lang == 'es' ? l.summary : _book?.of(l.summary)?.es;
+        if (text != null) out.summaries[l.id] = text;
+      }
       final about = {...states, ...orgs};
       final interested = switch (l.hint?.stake) {
         final s? => Origins.interestedStake(s, about),
@@ -183,7 +292,8 @@ class Collector {
             lang: l.lang,
             interested: interested,
           ),
-          headline: l.titleEs ?? (l.lang == 'es' ? l.title : null),
+          headline: spanish[l.id] ?? (l.lang == 'es' ? l.title : null),
+          aside: !v.kept,
           domain: domain,
           also: also,
           states: states,
@@ -236,6 +346,8 @@ class Collector {
     for (final i in b.incidents) {
       final ideas = _eastIdeas[i.dim];
       if (ideas == null || now.difference(i.at) > const Duration(days: 10)) continue;
+      final es = _book?.of(i.title)?.es;
+      if (i.sourceId.startsWith('voice') && !StrategicFilter.judgeBoth(i.title, es).kept) continue;
       final (domain, also) = StrategicFilter.domainOf(ideas);
       final states = {i.country, if (i.blamed != null) 'RU'};
       final interested = Origins.interested(i.source, i.url, {...states, 'NATO'}) || i.claimantBloc == Bloc.russia;
@@ -254,9 +366,10 @@ class Collector {
             title: i.title,
             at: _past(i.at),
             url: i.url,
-            lang: 'en',
+            lang: Scripts.of(i.title) == Script.cyrillic ? 'ru' : 'en',
             interested: interested,
           ),
+          headline: es,
           domain: domain,
           also: also,
           states: states,
@@ -389,7 +502,12 @@ class Collector {
     for (final c in b.cases) {
       if (now.difference(c.data.at) > const Duration(days: 14)) continue;
       final v = StrategicFilter.judge(c.data.title);
-      for (final k in c.data.claims.take(12)) {
+      final claims = c.data.claims.take(12).toList();
+      final own = [for (final k in claims) StrategicFilter.judgeBoth(k.text, _book?.of(k.text)?.es).states];
+      final who = {...c.data.countries, ...v.states};
+      for (final (i, k) in claims.indexed) {
+        // Una afirmación que nombra otros países se coló en el caso.
+        if (_foreign(own[i], who)) continue;
         final interested = Origins.interested(k.claimant, k.url, {...c.data.countries, ...v.states});
         out.pieces.add(
           SignalPiece(
