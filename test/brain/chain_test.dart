@@ -277,6 +277,23 @@ void main() {
       expect(d.happened.single.text, 'Rusia y Ucrania canjean 350 prisioneros');
     });
 
+    test('la IA lee la traducción si la hay; un medio estatal que habla de otro no entra', () {
+      SituationEvidence e(String id, String title, String lang, {String outlet = 'Medio'}) =>
+          SituationEvidence(id: id, title: title, lang: lang, kind: EvidenceKind.press, origin: id, outlet: outlet, at: now);
+      final s = Situation(
+        id: 'sit:flanco-este:1', title: 'Presión sobre el flanco este de Europa', domain: SituationDomain.military, tier: ActionTier.watch, firstAt: now, updatedAt: now, //
+        evidence: [e('a', 'Polsko uzavře hranici s Běloruskem', 'cs'), e('b', 'Merz faces election battles in 2027', 'en', outlet: 'Anadolu Agency')],
+      );
+      final n = BrainRules.notes(s, spanish: (t) => t.startsWith('Polsko') ? 'Polonia cerrará la frontera con Bielorrusia' : null);
+      expect((n.first.title, n.first.lang), ('Polonia cerrará la frontera con Bielorrusia', 'es'));
+      expect([for (final x in n) BrainRules.fits(x, s)], [true, false]);
+      final cuba = Situation(
+        id: 'sit:caribe:1', title: 'Estados Unidos en el Caribe', domain: SituationDomain.military, tier: ActionTier.watch, firstAt: now, updatedAt: now, //
+        evidence: [e('a', 'Cuba rechaza los ataques de Estados Unidos', 'es'), e('b', 'Rusia y Ucrania intercambian prisioneros', 'es')],
+      );
+      expect([for (final x in BrainRules.notes(cuba)) BrainRules.fits(x, cuba)], [true, false]);
+    });
+
     test('sin datos no se dice que haya calma', () {
       final d = BrainRules.digest(SituationBoard(source: 't', at: now, situations: const []), const PersonalProfile(), now);
       expect(d.line, contains('a ciegas'));

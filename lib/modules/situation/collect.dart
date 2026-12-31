@@ -9,7 +9,7 @@ import '../../core/situation.dart';
 import '../../core/situation_signals.dart';
 import '../../core/situations.dart';
 import '../../core/strategic_filter.dart';
-import '../../core/translate.dart' show TranslationBook;
+import '../../core/translate.dart' show Script, Scripts, TranslationBook;
 import '../../core/warning.dart';
 import '../../core/watch.dart' show Bloc, EventType, WatchSourceKind, stableId;
 import '../../core/watch_cases.dart';
@@ -21,6 +21,9 @@ import '../../core/watch_voices.dart';
 /// Lo leído en una vuelta: las piezas y cuántos titulares pasaron el filtro.
 class Collected {
   final pieces = <SignalPiece>[];
+
+  /// Lo que decía cada fuente debajo del titular, en español si lo hay.
+  final summaries = <String, String>{};
   int read = 0;
   int kept = 0;
 
@@ -204,6 +207,10 @@ class Collector {
         (id: l.id, title: l.title, summary: l.summary, outlet: l.outlet, url: l.url, lang: l.lang, bloc: l.bloc),
     ], hints: {for (final l in lines) l.id: ?l.hint});
     for (final (l, v) in judged) {
+      if (l.summary.isNotEmpty) {
+        final text = l.lang == 'es' ? l.summary : _book?.of(l.summary)?.es;
+        if (text != null) out.summaries[l.id] = text;
+      }
       final about = {...states, ...orgs};
       final interested = switch (l.hint?.stake) {
         final s? => Origins.interestedStake(s, about),
@@ -277,6 +284,8 @@ class Collector {
     for (final i in b.incidents) {
       final ideas = _eastIdeas[i.dim];
       if (ideas == null || now.difference(i.at) > const Duration(days: 10)) continue;
+      final es = _book?.of(i.title)?.es;
+      if (i.sourceId.startsWith('voice') && !StrategicFilter.judgeBoth(i.title, es).kept) continue;
       final (domain, also) = StrategicFilter.domainOf(ideas);
       final states = {i.country, if (i.blamed != null) 'RU'};
       final interested = Origins.interested(i.source, i.url, {...states, 'NATO'}) || i.claimantBloc == Bloc.russia;
@@ -295,9 +304,10 @@ class Collector {
             title: i.title,
             at: _past(i.at),
             url: i.url,
-            lang: 'en',
+            lang: Scripts.of(i.title) == Script.cyrillic ? 'ru' : 'en',
             interested: interested,
           ),
+          headline: es,
           domain: domain,
           also: also,
           states: states,

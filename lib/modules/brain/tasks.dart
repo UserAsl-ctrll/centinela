@@ -12,7 +12,10 @@ import 'text.dart';
 /// reglas.
 abstract final class BrainTasks {
   static Future<DayDigest> digest(BrainChain chain, DayDigest plain, List<Situation> list, String home, DateTime now) async {
-    if (list.isEmpty) return plain;
+    /// Lo que ha pasado ahí ya se cuenta con el titular de su fuente.
+    bool told(int i) => i < list.length && list[i].events.any((e) => e.title == plain.happened[i].text);
+    // Con un suceso concreto en cada asunto, la IA no tiene nada que mejorar.
+    if (list.isEmpty || [for (var i = 0; i < plain.happened.length; i++) i].every(told)) return plain;
     final notes = [
       for (final (i, s) in list.indexed)
         '${i + 1}. ${BrainText.dot(BrainText.safe(s.title, max: 200).text)}'
@@ -21,49 +24,36 @@ abstract final class BrainTasks {
             '${s.impact.isEmpty ? '' : ' Efecto: ${s.impact.first}'}',
     ];
     bool ok(String t) => t.isNotEmpty && BrainText.judging(t).isEmpty && BrainText.newNumbers(t, notes).isEmpty && BrainText.spanish(t);
-    final got = await chain.askJson<({String line, Map<int, (String, String)> items})>(
+    final got = await chain.askJson<Map<int, String>>(
       system: BrainPrompts.digestSystem,
       prompt: BrainPrompts.digest(notes, home),
       schema: BrainPrompts.digestSchema,
       maxTokens: 520,
       check: (j) {
-        final line = BrainText.neutral(BrainText.field(j['line'], max: 220));
         if (j['items'] is! List) return null;
-        return (
-          line: line,
-          items: {
-            for (final x in j['items']! as List)
-              if (x is Map && x['n'] is int)
-                x['n'] as int: (BrainText.neutral(BrainText.field(x['text'], max: 220)), BrainText.neutral(BrainText.field(x['effect'], max: 110))),
-          },
-        );
+        return {
+          for (final x in j['items']! as List)
+            if (x is Map && x['n'] is int) x['n'] as int: BrainText.neutral(BrainText.field(x['text'], max: 220)),
+        };
       },
     );
     if (got == null) return plain;
-    // Lo urgente se dice con las palabras de las reglas: que la IA no lo ablande.
-    final urgent = list.first.tier.index >= ActionTier.act.index;
     return DayDigest(
       source: plain.source,
       at: now,
-      // La frase del día la leen todos: solo vale si habla de lo primero de la
-      // lista y no manda a nadie hacer nada (los consejos van aparte, con su porqué).
-      line: urgent || plain.line.contains('ciegas') || !ok(got.line) || !_same(got.line, notes.first) || _orders.hasMatch(NewsDesk.fold(got.line))
-          ? plain.line
-          : BrainText.dot(got.line),
+      // La frase del día la leen todos: la ponen las reglas, corta y sin
+      // rodeos. La de la IA salía larga y vaga.
+      line: plain.line,
       happened: [
         for (final (i, h) in plain.happened.indexed)
           DigestItem(
             // Un suceso concreto se queda como se contó: la IA tiende a
             // cambiarlo por una generalidad. Solo escribe donde no lo hay.
-            text: switch (got.items[i + 1]) {
-              _ when i < list.length && list[i].events.any((e) => e.title == h.text) => h.text,
-              (final t, _) when ok(t) && _same(t, h.text) => BrainText.dot(t),
+            text: switch (got[i + 1]) {
+              final t? when !told(i) && ok(t) && _same(t, h.text) => BrainText.dot(t),
               _ => h.text,
             },
-            effect: switch (got.items[i + 1]) {
-              (_, final e) when e.length >= 5 && list[i].impact.isNotEmpty && ok(e) => e,
-              _ => h.effect,
-            },
+            effect: h.effect,
             situationId: h.situationId,
             at: h.at,
             origins: h.origins,
@@ -73,8 +63,6 @@ abstract final class BrainTasks {
       byAi: true,
     );
   }
-
-  static final _orders = RegExp(r'\b(?:actualice|prepare|evite|mantenga|revise|verifique|asegurese|compruebe|siga|este atent|debe|deben|deberia|actualiza|prepara|evita|revisa)\w*');
 
   /// Habla de lo mismo que la nota (que no haya cambiado de número).
   static bool _same(String a, String b) {

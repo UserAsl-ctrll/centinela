@@ -101,6 +101,15 @@ class SituationEngine {
 
   int get length => _groups.where((g) => g.closedAt == null).length;
 
+  /// Todo lo que se guarda de las abiertas (también lo que la prensa ya no trae).
+  Iterable<SignalPiece> get pieces => [for (final g in _groups) if (g.closedAt == null) ...g.pieces.values];
+
+  /// A qué situación abierta va cada pieza.
+  Map<String, String> get homes => {
+    for (final e in _byPiece.entries)
+      if (e.value.closedAt == null) e.key: e.value.id,
+  };
+
   // ── Juntar ───────────────────────────────────────────────────────────
 
   static Duration _window(SignalPiece p) {

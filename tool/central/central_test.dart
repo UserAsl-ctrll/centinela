@@ -15,6 +15,7 @@ import 'package:centinela/core/central.dart';
 import 'package:centinela/core/key_value_store.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/news.dart';
+import 'package:centinela/core/now.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/translate.dart';
 import 'package:centinela/core/watch.dart';
@@ -159,7 +160,8 @@ void main() {
           if (!await got.exists()) continue;
           final parts = CentralPack.open(await got.readAsBytes(), sha256: x.sha256);
           for (final s in shares) {
-            if (s != osint || memory) await s.centralImport(parts[s.centralKey], x.made, memory: memory);
+            // Lo que pensó la IA no: se daría por hecho y no volvería a pensar.
+            if (s != brain && (s != osint || memory)) await s.centralImport(parts[s.centralKey], x.made, memory: memory);
           }
         }
         watch.store.covered.clear();
@@ -221,7 +223,7 @@ void main() {
         sourcesOk: ok,
         sourcesTotal: health.length,
         headlines: host.blackboard.latest<NewsBoard>()?.headlines ?? 0,
-        byAi: thoughts.hasDay,
+        byAi: thoughts.any,
         line: day?.line ?? '',
       );
       await File('${out.path}/${CentralIndex.fileName}').writeAsString(jsonEncode(index.toJson()), flush: true);
@@ -279,9 +281,14 @@ void main() {
       await threats.evaluate();
       say('IA: ${ai.written} respuestas, ${ai.failed} fallos, ${ai.tokens} fichas a ${(ai.tokens / (ai.seconds < 1 ? 1 : ai.seconds)).toStringAsFixed(1)}/s');
       final a = host.blackboard.recent<SituationAnalysis>().where((x) => x.byAi).length;
-      say('análisis: $a; resumen de la IA: ${host.blackboard.latest<DayDigest>()?.byAi}');
+      say('análisis: $a');
+      // Se apunta ya: al reagrupar, el día se rehace con las reglas.
+      final said = DateTime.now().toUtc();
+      thoughts.merge(brain.centralExport(said, memory: false), {
+        for (final s in host.blackboard.latest<SituationBoard>()?.situations ?? const <Situation>[]) s.id,
+      }, said);
       // Lo que ha llegado a la portada al reagrupar, también en español.
-      if (await tongue.open()) {
+      if (await tongue.open(patience: const Duration(seconds: 15))) {
         final r = await watch.translate!.bulk(tongue.run, budget: const Duration(seconds: 40));
         say('repaso: traducidas ${r.done}');
         if (r.done > 0) situation.evaluate();
@@ -299,6 +306,18 @@ void main() {
     say('HOY: ${host.blackboard.latest<DayDigest>()?.line}');
     for (final s in board?.situations.take(8) ?? const <Situation>[]) {
       say('  [${s.tier.label}] ${s.title} (${s.origins.length} orígenes)');
+    }
+    final news = host.blackboard.latest<NowBoard>();
+    for (final k in NowKind.values) {
+      final l = news?.of(k) ?? const <NowItem>[];
+      say('AHORA ${k.plural}: ${l.length}');
+      for (final i in l.take(5)) {
+        say('  ${i.outlets}/${i.trust.name} ${i.title} · ${i.sources.first.outlet} · ${i.situationId ?? '-'}${i.summary.isEmpty ? '' : ' [+]'}');
+      }
+    }
+    say('PORTADA');
+    for (final i in news?.items.take(10) ?? const <NowItem>[]) {
+      say('  ${i.kind.name} ${i.title}');
     }
     for (final t in host.blackboard.latest<ThreatBoard>()?.threats.take(5) ?? const <Threat>[]) {
       say('  amenaza: ${t.title}');

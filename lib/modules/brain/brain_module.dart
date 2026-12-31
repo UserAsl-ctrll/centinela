@@ -15,6 +15,7 @@ import '../../core/news.dart';
 import '../../core/personal.dart';
 import '../../core/situation.dart';
 import '../../core/strategic_filter.dart';
+import '../../core/translate.dart' show TranslationBook, TranslationVia;
 import 'bus_model.dart';
 import 'chain.dart';
 import 'codec.dart';
@@ -483,7 +484,9 @@ class BrainModule implements SurvivalModule, CentralShare {
         continue;
       }
       final d = _done[s.id];
-      final keep = d != null && d.a.byAi && d.tier == s.tier.index && _ready;
+      // Lo pensado hace poco se queda aunque la IA esté apagada o arrancando
+      // (la ficha dice que ha habido novedades).
+      final keep = d != null && d.a.byAi && d.tier == s.tier.index && (_ready || _ctx.now().difference(d.at) < again);
       if (d != null && (keep || (d.a.byAi && d.tier == s.tier.index && d.sig == sig(s)))) {
         _freshAdvice(s, d);
         continue;
@@ -656,6 +659,13 @@ class BrainModule implements SurvivalModule, CentralShare {
     }
   }
 
+  /// Solo vale lo que ha traducido una IA: el traductor pequeño del móvil se
+  /// equivoca más que la IA leyendo el original.
+  String? _spanish(String text) => switch (_ctx.blackboard.latest<TranslationBook>()?.of(text)) {
+    final e? when e.via == TranslationVia.ai && !e.doubtful => e.es,
+    _ => null,
+  };
+
   Future<void> _analyse(Situation s, {bool urgent = false}) async {
     _working('Comparando versiones: ${_cut(s.title)}');
     final now = _ctx.now();
@@ -663,7 +673,8 @@ class BrainModule implements SurvivalModule, CentralShare {
     final plain = BrainRules.analysis(s, _profile, now, interests: _interest);
     try {
       final chain = _chain(urgent: urgent);
-      final notes = BrainRules.notes(s, board: _ctx.blackboard.latest<NewsBoard>(), pages: _pages).where(BrainRules.belongs).toList();
+      List<SourceNote> read() => BrainRules.notes(s, board: _ctx.blackboard.latest<NewsBoard>(), pages: _pages, spanish: _spanish);
+      final notes = read().where((n) => BrainRules.fits(n, s)).toList();
       // Con wifi: se abren hasta tres páginas de las que solo hay titular.
       if (_wifi) {
         for (final n in BrainChain.pick(notes, 8).where((n) => n.body.length < 120 && n.url != null).take(3)) {
@@ -671,8 +682,8 @@ class BrainModule implements SurvivalModule, CentralShare {
         }
         if (_pages.length > 200) _pages.clear();
       }
-      final all = BrainRules.notes(s, board: _ctx.blackboard.latest<NewsBoard>(), pages: _pages);
-      final mine = all.where(BrainRules.belongs).toList();
+      final all = read();
+      final mine = all.where((n) => BrainRules.fits(n, s)).toList();
       final full = mine.isEmpty ? all : mine;
       // Lo serio, además, se busca fuera.
       var found = const <SourceNote>[];
@@ -696,6 +707,8 @@ class BrainModule implements SurvivalModule, CentralShare {
       }
       _done[s.id] = (a: a, sig: before, at: now, tier: s.tier.index);
       _failedAt.remove(s.id);
+      // Cada uno cuesta minutos: a disco ya, no al acabar la cola.
+      unawaited(_save());
       _ctx.bus.publish(a);
     } catch (e) {
       _failedAt[s.id] = now;

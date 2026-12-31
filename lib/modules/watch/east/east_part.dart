@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../../core/countries.dart';
 import '../../../core/events.dart';
+import '../../../core/strategic_filter.dart';
 import '../../../core/watch.dart';
 import '../../../core/watch_east.dart';
 import '../part.dart';
@@ -215,6 +216,7 @@ class EastPart implements WatchPart, WatchReload {
     _load(s);
     var added = 0;
     if (run.fresh.isNotEmpty) s.put(aliveKey, now, 1);
+    final names = {for (final x in run.board.latest<SourceHealthReport>()?.sources ?? const <IntelSource>[]) x.id: x};
 
     for (final o in run.fresh) {
       if (o.sourceId == GnssCollector.source.id) {
@@ -229,7 +231,10 @@ class EastPart implements WatchPart, WatchReload {
       }
       // Una apuesta sobre lo que podría pasar no es un incidente.
       if (o.tags.contains('market')) continue;
-      final src = _sources[o.sourceId];
+      final src = _sources[o.sourceId] ?? names[o.sourceId];
+      // De quien no vigila el flanco (la voz de un ministerio) solo entra lo
+      // que ya desde el titular va de esto: no una felicitación de Año Nuevo.
+      if (!_sources.containsKey(o.sourceId) && !o.tags.contains('cable') && !StrategicFilter.judgeBoth(o.title, o.titleEs).kept) continue;
       final official = o.tags.contains('official') || src?.kind == WatchSourceKind.official;
       final EastIncident? inc;
       if (o.tags.contains('cable')) {

@@ -96,7 +96,7 @@ class ThoughtLog {
     }
   }
 
-  bool get hasDay => _day != null;
+  bool get any => _done.isNotEmpty || _day != null;
 
   /// [brain] con lo que falte de antes, de las situaciones que siguen abiertas.
   Map<String, Object?> merge(Object? brain, Set<String> open, DateTime now) {

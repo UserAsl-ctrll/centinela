@@ -37,7 +37,11 @@ jobs:
       - name: Lo publicado hasta ahora
         run: |
           mkdir -p /tmp/central/estado /tmp/central/salida
-          git clone -q --depth 1 -b "$RAMA" "https://github.com/${{ github.repository }}" /tmp/central/datos || mkdir -p /tmp/central/datos
+          # La primera vez aún no hay nada: se parte de lo publicado en pruebas.
+          for r in "$RAMA" datos-prueba; do
+            git clone -q --depth 1 -b "$r" "https://github.com/${{ github.repository }}" /tmp/central/datos && break
+          done
+          mkdir -p /tmp/central/datos
       - name: Memoria de la central
         uses: actions/cache/restore@v4
         with:

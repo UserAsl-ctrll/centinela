@@ -4,6 +4,7 @@ import 'package:centinela/app/advice_done.dart';
 import 'package:centinela/app/first_run.dart';
 import 'package:centinela/app/home_page.dart';
 import 'package:centinela/app/screens/day_screen.dart';
+import 'package:centinela/app/screens/now_screen.dart';
 import 'package:centinela/app/screens/situation_screen.dart';
 import 'package:centinela/app/screens/threat_widgets.dart';
 import 'package:centinela/app/screens/threats_screen.dart';
@@ -15,6 +16,7 @@ import 'package:centinela/core/backup.dart';
 import 'package:centinela/core/brain.dart';
 import 'package:centinela/core/events.dart';
 import 'package:centinela/core/module_host.dart';
+import 'package:centinela/core/now.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/today.dart';
 import 'package:flutter/services.dart';
@@ -23,6 +25,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/brain_demo.dart';
+import '../support/now_demo.dart';
 import '../support/situation_demo.dart';
 
 final now = DateTime.utc(2026, 12, 23, 10);
@@ -106,6 +109,30 @@ void main() {
     await tester.tap(find.text('Recuperar copia'));
     await tester.pumpAndSettle();
     expect(find.text('Recuperado: 12 pronósticos y 2 contactos.'), findsOneWidget);
+  });
+
+  testWidgets('la portada abre con las noticias de ahora, se filtran y cada una lleva su estudio', (tester) async {
+    final cables = SituationDemo.cables(now);
+    await open(tester, board: SituationDemo.board(now, situations: [cables]), events: [NowDemo.board(now, situation: cables.id)]);
+    expect(find.text('Ahora mismo'), findsOneWidget);
+    expect(find.text('Qué ha pasado'), findsNothing);
+    expect(find.byType(NowRow), findsNWidgets(TodayScreen.news));
+    expect(find.textContaining('una sola fuente'), findsWidgets);
+
+    await tester.tap(find.byKey(ValueKey('ahora:${NowKind.sabotage.name}')));
+    await tester.pumpAndSettle();
+    expect(find.byType(NowRow), findsNWidgets(3));
+
+    await tester.tap(find.byType(NowRow).first);
+    await tester.pumpAndSettle();
+    expect(find.text('Lo cuentan varias fuentes independientes'), findsOneWidget);
+    expect(find.text('Análisis: ${cables.title}'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Quién lo cuenta (4)'), 300, scrollable: find.byType(Scrollable).last);
+  });
+
+  testWidgets('las noticias, con la letra al doble en un móvil estrecho, no se cortan', (tester) async {
+    await open(tester, board: SituationDemo.board(now, situations: const []), events: [NowDemo.board(now)], size: const Size(320, 700), textScale: 2);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('en un móvil de 360×800 cabe todo lo esencial sin desplazar', (tester) async {
