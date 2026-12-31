@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'dart:isolate';
 
+import '../../core/central.dart';
 import '../../core/countries.dart';
 import '../../core/events.dart';
 import '../../core/geo.dart';
@@ -35,6 +36,7 @@ import 'military.dart';
 import 'press.dart';
 import 'regional.dart';
 import 'risk.dart';
+import 'share.dart';
 import 'slow_world.dart';
 import 'store.dart';
 
@@ -56,7 +58,7 @@ import 'store.dart';
 /// grupo los avisos oficiales de tu zona y lo grave cercano, y lo que llega
 /// de otros ([MeshWorldItem]) entra aquí como un suceso más, marcado con
 /// quién lo trajo: así quien no tiene cobertura también se entera.
-class OsintModule implements SurvivalModule {
+class OsintModule implements SurvivalModule, CentralShare {
   OsintModule({
     JsonFetcher? fetcher,
     WorldStore? store,
@@ -72,11 +74,15 @@ class OsintModule implements SurvivalModule {
     this.worldEvery = Duration.zero,
     this.night,
     this.translator,
+    this.gate,
   }) : _fetcher = fetcher ?? HttpJsonFetcher(),
        _store = store ?? PrefsWorldStore(),
        _history = history ?? FileIntelStore.app(),
        _engineStore = engineStore ?? FileEngineStore(),
        _personalStore = personalStore ?? const PrefsKeyStore('osint.personal.v1');
+
+  /// Lo que se espera antes de la primera vuelta: a que conteste la central.
+  final Future<void> Function()? gate;
 
   /// Mide la luz de noche de una imagen de satélite (sin ella, no se mira).
   final NightProbe? night;
@@ -410,8 +416,92 @@ class OsintModule implements SurvivalModule {
         ),
       );
     ctx.energyMode.addListener(_onEnergyMode);
-    if (autoSchedule) _scheduleIn(Duration.zero);
+    if (!autoSchedule) return;
+    if (gate case final wait?) {
+      unawaited(wait().whenComplete(() {
+        if (!_stopped && _timer == null) _scheduleIn(Duration.zero);
+      }));
+    } else {
+      _scheduleIn(Duration.zero);
+    }
   }
+
+  // ── La central ───────────────────────────────────────────────────────
+
+  /// Hasta cuándo descansa cada fuente porque la central la acaba de leer.
+  final _covered = <String, DateTime>{};
+  bool _rests(String id, DateTime now) => _covered[id]?.isAfter(now) ?? false;
+
+  @override
+  String get centralKey => id;
+
+  @override
+  Object? centralExport(DateTime now, {required bool memory}) => memory
+      ? {'engine': EngineCodec.encode(_book, _links, _discoveredAt, sky: _sky)}
+      : WorldShare(
+          world: {for (final e in _worldCache.entries) e.key: (at: e.value.at, items: e.value.items, baselines: const [])},
+          slow: _early,
+          headlines: _mem.headlines,
+          pulse: _mem.pulse,
+          press: _press,
+          warnPress: _warnPress,
+          views: _views,
+          viewsRun: _viewsRun,
+          trends: _trends,
+          globalTrends: _globalTrends,
+          cycle: _cycle,
+        ).toJson();
+
+  /// Guarda lo de la central y da una vuelta: las cuentas (tu zona, lo que te
+  /// afecta) se hacen aquí, con lo suyo y lo tuyo.
+  @override
+  Future<void> centralImport(Object? json, DateTime made, {required bool memory}) async {
+    final ctx = _ctx;
+    if (ctx == null || json is! Map) return;
+    if (memory) {
+      final d = EngineCodec.decode(json['engine'] as String?);
+      _book.addAll(d.book);
+      _sky.addAll(d.sky);
+      if (d.links.isNotEmpty) {
+        _links = d.links;
+        _discoveredAt = d.at;
+        _knowledge = Knowledge.builtIn.withLearned(_links, _book, home);
+      }
+      return;
+    }
+    final s = WorldShare.fromJson(json);
+    final until = made.add(CentralState.patience);
+    for (final e in s.world.entries) {
+      if (_worldCache[e.key]?.at.isAfter(e.value.at) ?? false) continue;
+      _worldCache[e.key] = (at: e.value.at, items: e.value.items);
+      _covered[e.key] = until;
+    }
+    for (final e in s.slow.entries) {
+      if (_early[e.key]?.at.isAfter(e.value.at) ?? false) continue;
+      _early[e.key] = e.value;
+      _covered[e.key] = until;
+    }
+    if (s.pulse != null || s.headlines.isNotEmpty) {
+      _covered['gdelt'] = until;
+      _centralPress = (headlines: s.headlines, pulse: s.pulse);
+    }
+    _press.addAll(s.press);
+    if (s.warnPress.isNotEmpty) _warnPress = s.warnPress;
+    if (s.views.isNotEmpty) {
+      _views = s.views;
+      _viewsRun = s.viewsRun;
+    }
+    if (s.trends.isNotEmpty) _trends = s.trends;
+    _globalTrends.addAll(s.globalTrends);
+    if (s.cycle.isNotEmpty) _cycle = s.cycle;
+    if (_busy) {
+      _again = true;
+    } else {
+      unawaited(sweep());
+    }
+  }
+
+  ({List<WorldHeadline> headlines, WorldPulse? pulse})? _centralPress;
 
   @override
   Future<void> stop() async {
@@ -533,7 +623,7 @@ class OsintModule implements SurvivalModule {
 
     Future<void> run(String id, Uri uri, List<WorldItem> Function(Object?) parse, {bool retry = false, bool world = false}) async {
       final cached = _worldCache[id];
-      if (world && cached != null && now.difference(cached.at) < worldEvery) {
+      if (world && cached != null && (now.difference(cached.at) < worldEvery || _rests(id, now))) {
         byFeed[id] = cached.items;
         status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: true, count: cached.items.length);
         return;
@@ -638,6 +728,9 @@ class OsintModule implements SurvivalModule {
   /// Titulares y pulso de prensa: dos llamadas separadas (límite de la API).
   /// Si una falla vale la otra; la fuente solo sale caída si fallan las dos.
   Future<(List<WorldHeadline>, WorldPulse?, WorldFeedStatus)> _gdelt() async {
+    if (_centralPress case final c? when _rests('gdelt', _ctx?.now() ?? DateTime.now())) {
+      return (c.headlines, c.pulse, WorldFeedStatus(id: 'gdelt', name: feedNames['gdelt']!, ok: true, count: c.headlines.length));
+    }
     var headlines = _mem.headlines;
     var pulse = _mem.pulse;
     final errors = <String>[];
@@ -943,7 +1036,7 @@ class OsintModule implements SurvivalModule {
   /// Mide en segundo plano la prensa sobre los países con señales cruzadas
   /// (como mucho 5 por vez); entra en la vuelta siguiente.
   void _measurePress(List<WorldHypothesisSet> sets, DateTime now) {
-    if (_pressRunning || _stopped) return;
+    if (_pressRunning || _stopped || _rests('gdelt', now)) return;
     final todo = [
       for (final s in sets)
         if (_press[s.country] == null || now.difference(_press[s.country]!.at) >= pressEvery) s.country,
@@ -1055,7 +1148,7 @@ class OsintModule implements SurvivalModule {
   ) async {
     Future<void> one(String id, Future<({List<WorldItem> items, List<WorldBaseline> baselines})> Function() load) async {
       final cached = _early[id];
-      if (cached != null && now.difference(cached.at) < earlyEvery[id]!) {
+      if (cached != null && (now.difference(cached.at) < earlyEvery[id]! || _rests(id, now))) {
         byFeed[id] = cached.items;
         status[id] = WorldFeedStatus(id: id, name: feedNames[id]!, ok: true, count: cached.items.length);
         return;
@@ -1094,7 +1187,7 @@ class OsintModule implements SurvivalModule {
     }
     final homeStale = cachedHome == null || now.difference(cachedHome.at) >= earlyEvery['home']!;
     final homeRetry = _homeFailedAt == null || now.difference(_homeFailedAt!) >= const Duration(hours: 1);
-    if (homeStale && homeRetry && !_homeRunning && HomeSources.themes.containsKey(home)) {
+    if (homeStale && homeRetry && !_rests('home', now) && !_homeRunning && HomeSources.themes.containsKey(home)) {
       _homeRunning = true;
       unawaited(_loadHome(now).whenComplete(() => _homeRunning = false));
     }

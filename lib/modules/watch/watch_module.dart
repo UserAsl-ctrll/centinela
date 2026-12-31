@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import '../../core/central.dart';
 import '../../core/events.dart';
 import '../../core/key_value_store.dart';
 import '../../core/module.dart';
@@ -27,8 +28,9 @@ class NoWatchKeys implements WatchKeys {
 }
 
 /// El centro de inteligencia: recoge a tres velocidades, guarda, analiza
-/// por partes y propone alertas. Funciona solo, sin servidor.
-class WatchModule implements SurvivalModule {
+/// por partes y propone alertas. Con la central al día, parte de lo que ella
+/// ya leyó; sin ella, lo lee todo él.
+class WatchModule implements SurvivalModule, CentralShare {
   WatchModule({
     required this.parts,
     WatchNet? net,
@@ -43,12 +45,16 @@ class WatchModule implements SurvivalModule {
     this.cycleCap = maxCycle,
     KeyValueStore? marks,
     Translator? translator,
+    this.gate,
   }) : _net = net ?? HttpWatchNet(),
        disk = disk ?? MemoryWatchDisk(),
        marks = marks ?? MemoryStore(),
        translate = translator == null ? null : TranslateStep(translator);
 
   final List<WatchPart> parts;
+
+  /// Lo que se espera antes de la primera vuelta: a que conteste la central.
+  final Future<void> Function()? gate;
   final WatchNet _net;
 
   /// La red, compartiendo lo que ya bajó el sondeo.
@@ -140,6 +146,7 @@ class WatchModule implements SurvivalModule {
           (e) => store.feedback.add((key: e.key, value: e.feedback, at: ctx.now())),
         ),
       );
+    _subs.add(ctx.bus.on<IntelAlert>().where((a) => a.source == id).listen(_remember));
     vigilant = store.part('vigil') == true;
     if (vigilant) ctx.bus.publish(WatchVigilance(source: id, at: ctx.now(), on: true));
     // Las partes que atienden el bus (pantallas, IA).
@@ -151,7 +158,12 @@ class WatchModule implements SurvivalModule {
     _publishHealth();
     if (autoStart) {
       _timer = Timer.periodic(tick, (_) => unawaited(cycle()));
-      unawaited(Future<void>.delayed(const Duration(seconds: 2), cycle));
+      unawaited(
+        Future<void>.delayed(const Duration(seconds: 2), () async {
+          await gate?.call();
+          await cycle();
+        }),
+      );
     }
   }
 
@@ -228,7 +240,9 @@ class WatchModule implements SurvivalModule {
     final due = [
       for (final c in collectors)
         if (c is SelfTimed ? force || c.isDue(store, now, saving: _saving) : (force && (full || !c.heavy)) || !_due(c).isAfter(now))
-          if (c is SelfTimed || !_saving || c.speed == Speed.fast || force) c,
+          if (c is SelfTimed || !_saving || c.speed == Speed.fast || force)
+            // Lo que la central acaba de leer bien no se vuelve a pedir.
+            if (force || !(store.covered[c.id]?.isAfter(now) ?? false)) c,
     ];
     // Primero lo que da noticias; lo lento o pesado, al final.
     final order = {for (final (i, c) in due.indexed) c: i};
@@ -413,6 +427,67 @@ class WatchModule implements SurvivalModule {
       _broken.remove('guardar');
     } catch (e) {
       _trouble('guardar', e);
+    }
+  }
+
+  // ── La central ───────────────────────────────────────────────────────
+
+  static const _recentPart = 'recientes';
+  static const _recentFor = Duration(hours: 30);
+
+  /// Lo que se ha avisado hace poco, para repartirlo.
+  void _remember(IntelAlert a) {
+    final cut = _ctx.now().subtract(_recentFor);
+    store.setPart(_recentPart, [
+      for (final x in (store.part(_recentPart) as List? ?? const []))
+        if (x is Map && x['k'] != a.key && (DateTime.tryParse('${x['at']}')?.isAfter(cut) ?? false)) x,
+      AlertDesk.toJson(a),
+    ]);
+  }
+
+  @override
+  String get centralKey => id;
+
+  @override
+  Object? centralExport(DateTime now, {required bool memory}) => {
+    ...store.toCentral(now, memory: memory),
+    if (!memory) ...{
+      'alertas': store.part(_recentPart) ?? const [],
+      'es': translate?.share(now) ?? const [],
+    },
+  };
+
+  /// Espera a que acabe la vuelta en curso: el almacén no se toca a medias.
+  @override
+  Future<void> centralImport(Object? json, DateTime made, {required bool memory}) async {
+    if (json is! Map) return;
+    for (var i = 0; _running && i < 600; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    if (_running) return;
+    _running = true;
+    final gen = ++_gen;
+    try {
+      final virgin = store.alerted.isEmpty;
+      store.addCentral(json, made);
+      if (memory) return;
+      translate?.adopt(json['es']);
+      for (final p in parts.whereType<WatchReload>()) {
+        p.reload();
+      }
+      await _analyze(const [], full: false, gen: gen);
+      _publishHealth();
+      // Lo que avisó la central pasa por el mostrador de este móvil, que es
+      // quien decide si suena. Recién instalada, lo de ayer no se repite.
+      final now = _ctx.now();
+      final old = virgin ? const Duration(hours: 2) : const Duration(hours: 24);
+      for (final x in (json['alertas'] as List? ?? const [])) {
+        final a = AlertDesk.fromJson(x);
+        if (a != null && now.difference(a.at) < old) desk.propose(a);
+      }
+      await save();
+    } finally {
+      _running = false;
     }
   }
 

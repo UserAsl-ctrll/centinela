@@ -50,6 +50,15 @@ class SeriesBook {
     }
   }
 
+  /// Suma las series de otro (la central, que mide sin parar): donde los dos
+  /// tienen el día, vale el suyo.
+  void addAll(SeriesBook other) {
+    meta.addAll(other.meta);
+    for (final e in other.data.entries) {
+      (data[e.key] ??= {}).addAll(e.value);
+    }
+  }
+
   int? lastDay(String id) {
     final d = data[id];
     return d == null || d.isEmpty ? null : d.keys.reduce(max);

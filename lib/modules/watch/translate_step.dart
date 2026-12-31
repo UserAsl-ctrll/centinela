@@ -99,6 +99,19 @@ class TranslateStep {
     s.setPart('translate', translator.cache.toJson());
   }
 
+  /// Lo traducido hace poco, para repartirlo.
+  List<Object?> share(DateTime now) => [
+    for (final e in translator.cache.entries)
+      if (now.difference(e.at) < const Duration(days: 4)) e.toJson(),
+  ];
+
+  /// Lo traducido por la central. Va en español: a otro idioma, traduce el móvil.
+  void adopt(Object? json) {
+    if (translator.target != Translator.defaultTarget || json is! List || json.isEmpty) return;
+    translator.cache.addAll(json);
+    publishBook();
+  }
+
   /// De la prensa, lo que pasa el filtro o lo que él no puede leer.
   static bool _worth(Observation o) =>
       !o.tags.contains('news') || o.tags.contains('estrategica') || o.tags.contains('traducir');

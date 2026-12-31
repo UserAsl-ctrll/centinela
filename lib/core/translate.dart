@@ -676,6 +676,15 @@ class TranslationCache {
 
   List<Object?> toJson() => [for (final e in _m.values) e.toJson()];
 
+  /// Suma lo traducido por la central, que lo hace un modelo mejor: lo suyo
+  /// sustituye a lo del móvil.
+  void addAll(Object? j) {
+    for (final x in (j is List ? j : const [])) {
+      final e = TranslationEntry.fromJson(x);
+      if (e != null) put(e);
+    }
+  }
+
   void load(Object? j) {
     _m.clear();
     revision++;

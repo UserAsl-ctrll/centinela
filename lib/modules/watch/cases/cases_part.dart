@@ -16,7 +16,7 @@ typedef AssetLoader = Future<String> Function(String path);
 /// quién afirma qué, hipótesis competidoras, matriz ACH, probabilidad ICD
 /// 203 con confianza, abogado del diablo y lo que falta. Además, las
 /// fichas de actor y la calidad de los pronósticos.
-class CasesPart implements WatchPart {
+class CasesPart implements WatchPart, WatchReload {
   CasesPart({
     AssetLoader? load,
     this.extractor = const RuleClaimExtractor(),
@@ -70,7 +70,11 @@ class CasesPart implements WatchPart {
   }
 
   Future<void> _ensureLoaded(WatchRun run) async {
-    if (_loaded) return;
+    if (_loaded) {
+      if (_stale) _restore(run.store.part(id));
+      _stale = false;
+      return;
+    }
     _loaded = true;
     try {
       final j = jsonDecode(await _load(casesAsset));
@@ -105,7 +109,13 @@ class CasesPart implements WatchPart {
       ai.loadGold(await _load(goldAsset));
     } catch (_) {}
     _restore(run.store.part(id));
+    _stale = false;
   }
+
+  /// Lo de la central se suma a lo que ya se tenía.
+  @override
+  void reload() => _stale = true;
+  bool _stale = false;
 
   void _restore(Object? s) {
     if (s is! Map) return;
