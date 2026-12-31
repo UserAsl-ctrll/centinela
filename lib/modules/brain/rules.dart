@@ -59,6 +59,7 @@ abstract final class BrainRules {
       n.kind == EvidenceKind.costly ||
       !StrategicFilter.languages.contains(n.lang) ||
       StrategicFilter.judge(n.title).kept ||
+      StrategicFilter.places(n.title).states.isNotEmpty ||
       Countries.mentionedIn(n.title).isNotEmpty;
 
   /// Que un medio estatal cuente algo de un tercero tampoco entra en el asunto.

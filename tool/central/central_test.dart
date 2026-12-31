@@ -159,7 +159,8 @@ void main() {
           if (!await got.exists()) continue;
           final parts = CentralPack.open(await got.readAsBytes(), sha256: x.sha256);
           for (final s in shares) {
-            if (s != osint || memory) await s.centralImport(parts[s.centralKey], x.made, memory: memory);
+            // Lo que pensó la IA no: se daría por hecho y no volvería a pensar.
+            if (s != brain && (s != osint || memory)) await s.centralImport(parts[s.centralKey], x.made, memory: memory);
           }
         }
         watch.store.covered.clear();
