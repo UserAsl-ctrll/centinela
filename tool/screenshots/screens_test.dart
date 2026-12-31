@@ -43,6 +43,7 @@ import 'package:centinela/core/ai.dart';
 import 'package:centinela/core/atlas.dart';
 import 'package:centinela/core/blackboard.dart';
 import 'package:centinela/core/brain.dart';
+import 'package:centinela/core/central.dart';
 import 'package:centinela/core/depot.dart';
 import 'package:centinela/core/event_bus.dart';
 import 'package:centinela/core/events.dart';
@@ -746,6 +747,29 @@ void main() {
         await row(t, 'Brújula y camino de vuelta');
         await row(t, 'Volver por donde vine');
       },
+    ),
+  );
+  // La central: al día, y caída (el móvil sigue solo).
+  void central(ModuleHost h, {Duration old = const Duration(minutes: 9), String? problem}) => h.bus.publish(
+    CentralState(source: 'central', at: _now, made: _now.subtract(old), checkedAt: _now, sourcesOk: 458, sourcesTotal: 479, headlines: 4917, byAi: true, problem: problem),
+  );
+  void smartCentral(ModuleHost h) {
+    smart(h);
+    central(h);
+  }
+
+  testWidgets('hoy con la central al día', (t) => shot(t, '10g_hoy_central', HomeTab.today, feed: smartCentral));
+  testWidgets('la central', (t) => shot(t, '15i_central', HomeTab.more, feed: smartCentral, before: (t) => row(t, 'Central')));
+  testWidgets(
+    'la central, caída',
+    (t) => shot(
+      t, '15j_central_caida', HomeTab.more, //
+      feed: (h) {
+        smart(h);
+        central(h, old: const Duration(hours: 3), problem: 'La central tarda en contestar.');
+      },
+      dark: true,
+      before: (t) => row(t, 'Central'),
     ),
   );
   testWidgets('más', (t) => shot(t, '15_mas', HomeTab.more, feed: smart));
