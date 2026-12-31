@@ -55,7 +55,8 @@ abstract final class BrainRules {
   /// Un titular de prensa que ni pasa el filtro ni nombra un país se juntó por
   /// una palabra suelta («tregua de Año Nuevo» y «fuegos de Año Nuevo»).
   static bool belongs(SourceNote n) =>
-      n.kind != EvidenceKind.press ||
+      n.kind == EvidenceKind.measurement ||
+      n.kind == EvidenceKind.costly ||
       !StrategicFilter.languages.contains(n.lang) ||
       StrategicFilter.judge(n.title).kept ||
       Countries.mentionedIn(n.title).isNotEmpty;

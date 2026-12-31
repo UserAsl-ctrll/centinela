@@ -173,7 +173,7 @@ class BrainChain {
 
   /// «Reportes», «fuentes», «analistas»: nadie en concreto.
   static final _nobody = RegExp(
-    r'^(?:(?:los|las|unos|varios|some|the) )?(?:reports?|reportes|informes|informaciones|noticias|news|medios|media|prensa|press|fuentes|sources|officials|autoridades|funcionarios|analistas|analysts|expertos|experts|criticos)$',
+    r'^un (?:medio|informe|reporte)\b|^el medio\b|^(?:(?:los|las|unos|varios|some|the) )?(?:reports?|reportes|informes|informaciones|noticias|news|medios|media|prensa|press|fuentes|sources|officials|autoridades|funcionarios|analistas|analysts|expertos|experts|criticos)$',
   );
 
   /// Datos y papeles no «sostienen»: es de quien los publica.

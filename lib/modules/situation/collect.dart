@@ -9,7 +9,7 @@ import '../../core/situation.dart';
 import '../../core/situation_signals.dart';
 import '../../core/situations.dart';
 import '../../core/strategic_filter.dart';
-import '../../core/translate.dart' show TranslationBook;
+import '../../core/translate.dart' show Script, Scripts, TranslationBook;
 import '../../core/warning.dart';
 import '../../core/watch.dart' show Bloc, EventType, WatchSourceKind, stableId;
 import '../../core/watch_cases.dart';
@@ -277,6 +277,8 @@ class Collector {
     for (final i in b.incidents) {
       final ideas = _eastIdeas[i.dim];
       if (ideas == null || now.difference(i.at) > const Duration(days: 10)) continue;
+      final es = _book?.of(i.title)?.es;
+      if (i.sourceId.startsWith('voice') && !StrategicFilter.judgeBoth(i.title, es).kept) continue;
       final (domain, also) = StrategicFilter.domainOf(ideas);
       final states = {i.country, if (i.blamed != null) 'RU'};
       final interested = Origins.interested(i.source, i.url, {...states, 'NATO'}) || i.claimantBloc == Bloc.russia;
@@ -295,9 +297,10 @@ class Collector {
             title: i.title,
             at: _past(i.at),
             url: i.url,
-            lang: 'en',
+            lang: Scripts.of(i.title) == Script.cyrillic ? 'ru' : 'en',
             interested: interested,
           ),
+          headline: es,
           domain: domain,
           also: also,
           states: states,
