@@ -122,7 +122,7 @@ class CentralScreen extends StatelessWidget {
               const BlockTitle('Lo que sabe de ti'),
               SurfaceCard(
                 child: Text(
-                  'Nada. Publica lo mismo para todos y no guarda quién lo lee. Tu ubicación, tu perfil y tus avisos se calculan dentro del móvil. '
+                  'Nada. Publica lo mismo para todos y no guarda quién lo lee; GitHub, donde está, ve la conexión como cualquier web. Tu ubicación, tu perfil y tus avisos se calculan dentro del móvil. '
                   'Si la apagas o falla, el móvil lee las fuentes por su cuenta: tarda más y gasta más batería.',
                   style: Txt.body,
                 ),

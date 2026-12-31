@@ -3,6 +3,16 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
+## Próxima versión: Centinela trabaja sola
+
+- **Una central lee, traduce y analiza las 24 horas.** Es el mismo motor de la app en un servidor: 479 fuentes cada 20 minutos, sin claves ni cuentas y sin que nadie mande nada. El móvil recoge el resultado al abrir y en segundo plano.
+- **Al abrir, las noticias ya están en español** y con el análisis de la IA hecho, sin descargar ningún modelo.
+- **Si la central falla, el móvil sigue solo.** Con más de 50 minutos sin novedades vuelve a leer las fuentes por su cuenta.
+- **Pantalla «Central»** en Más: de cuándo es lo último, cuántas fuentes, mirar ahora y apagarla. Y los dos permisos que Xiaomi exige para avisar con la app cerrada.
+- **Se repara sola.** Las fuentes que cambian de dirección se buscan y se corrigen.
+- **La portada, más clara.** Cuenta sucesos concretos, no generalidades de la IA; una guerra va por delante de un fallo informático; y los titulares de otros países ya no se cuelan en una noticia.
+- **Los casos abiertos** ya no juntan sucesos de sitios distintos.
+
 ## v0.69.0: descargas que no fallan y la IA en la mano (30-12-2026)
 
 - **Las descargas ya no se quedan a medias.** La inteligencia, los vídeos, los manuales y los libros bajan por una sola cola. Si se corta la red, si cierras la app o si se reinicia el móvil, siguen solas por donde iban. Comprueban que todo llega entero, esperan al wifi y avisan si falta sitio. Los mapas también siguen solos.

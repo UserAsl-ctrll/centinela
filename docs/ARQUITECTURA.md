@@ -99,6 +99,8 @@ El motivo es práctico. Unos investigadores esquivaron doce defensas publicadas 
 
 ### Solo móvil o servidor pequeño
 
+> **Hecho (31-12-2026):** ya hay servidor opcional, gratis y sin claves. Ver [CENTRAL.md](CENTRAL.md). Caduca a los 50 minutos y rechaza paquetes dañados o viejos; no lleva firma propia y no despierta el móvil: es el móvil el que pregunta.
+
 Con un servidor opcional, un único punto recoge las fuentes, quita copias y publica un paquete igual para todos. El paquete va **firmado** (un sello digital que delata cualquier cambio) y **caduca**, porque un atacante también puede reenviar la calma de ayer; las guías de seguridad describen precisamente ese ataque ([TUF](https://theupdateframework.io/security/)). Tu hogar, tu lugar y tus dependencias no salen del teléfono.
 
 | | Solo móvil | Servidor opcional + móvil |
