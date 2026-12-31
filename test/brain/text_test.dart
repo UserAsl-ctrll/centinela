@@ -59,6 +59,13 @@ void main() {
     expect(Sides.of('Kyiv'), 'Ucrania');
     expect(Sides.of('Fiscalía alemana'), 'Fiscalía alemana');
     expect(Sides.institution('Tribunal de La Haya'), isTrue);
+    expect(Sides.of('Moskou'), 'Rusia');
+    expect(Sides.of('Miguel Díaz-Canel'), 'Cuba');
+    expect(Sides.of('Egyptian government'), 'Egipto');
+    expect(Sides.known('Egipto'), isTrue);
+    expect(Sides.mentioned('Egipto', 'Egypt warns Ethiopia over the dam'), isTrue);
+    expect(Sides.person('Martin Herem'), isTrue);
+    expect([Sides.person('CISA'), Sides.person('Egipto'), Sides.person('Human Rights Watch')], [false, false, false]);
   });
 
   group('la red', () {

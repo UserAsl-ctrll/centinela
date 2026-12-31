@@ -471,6 +471,8 @@ abstract final class Countries {
   'ZI': 'ZW',
   };
 
+  static final List<Country> all = [for (final k in _data.keys) byCode(k)!];
+
   static Country? byCode(String iso2) {
     final c = iso2.toUpperCase();
     final v = _data[c];
