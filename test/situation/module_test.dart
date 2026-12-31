@@ -96,7 +96,8 @@ void main() {
     await boot();
     bus().publish(
       board([
-        story([('BBC', 'Undersea cable cut between Finland and Germany')], minutes: 60 * 40),
+        story([('BBC', 'Undersea cable cut between Finland and Germany')], minutes: 60 * 100),
+        story([('Infobae', 'Al Jazeera rinde homenaje a un periodista muerto en un ataque con drones en Sudán')]),
         story([('BBC', 'Russia launches missile strikes on Kyiv overnight')]),
         story([('CNN', 'Russia launches missile strikes on Kyiv overnight again')]),
       ]),

@@ -10,6 +10,7 @@ import 'events.dart';
 import 'news.dart';
 import 'situation.dart';
 import 'situation_signals.dart';
+import 'situation_theatres.dart';
 import 'strategic_filter.dart';
 
 enum NowKind {
@@ -124,6 +125,15 @@ class NowBoard extends AppEvent {
 
 abstract final class NowNews {
   static const window = Duration(hours: 36);
+
+  /// Sabotajes y ciberataques hay pocos y tardan en aclararse: cuatro días.
+  static const longWindow = Duration(days: 4);
+
+  /// Homenajes, opinión y explicaciones: hablan de un suceso, no lo son.
+  static final _notNews = RegExp(
+    r'homenaje|\bfuneral|^(?:opinion|editorial|analisis|entrevista|explicado|perfil|podcast|video|fotos|galeria)\b|^(?:por que|que sabemos|lo que sabemos|como (?:se|la|el|los|las|un|una)|quien es)\b',
+  );
+  static final _live = RegExp(r'^\s*(?:en vivo|en directo|directo|live|ultima hora)\s*[-–—:•|]\s*', caseSensitive: false);
   static const max = 120;
 
   /// [homes]: a qué situación va cada pieza. [summaries]: lo que decía cada
@@ -138,7 +148,7 @@ abstract final class NowNews {
     final facts = <String, List<SignalPiece>>{};
     for (final p in pieces) {
       if (p.weak || p.resolved || p.evidence.origin.startsWith('GDELT') || p.evidence.kind == EvidenceKind.measurement) continue;
-      if (now.difference(p.at) > window) continue;
+      if (now.difference(p.at) > longWindow) continue;
       (facts[p.fact ?? p.id] ??= []).add(p);
     }
     final out = <NowItem>[];
@@ -166,7 +176,12 @@ abstract final class NowNews {
     // Unas palabras contadas por uno solo no son un suceso.
     if (origins < 2 && said.evidence.kind.cheap) return null;
     final official = fair.any((p) => p.evidence.kind == EvidenceKind.official);
-    final kind = NowKind.of(own.ideas.isEmpty ? said.ideas : own.ideas, own.kept ? own.domain : said.domain);
+    final title = (es(said) ?? said.evidence.title).replaceFirst(_live, '');
+    if (_notNews.hasMatch(NewsDesk.fold(title))) return null;
+    final about = NowKind.of(own.ideas.isEmpty ? said.ideas : own.ideas, own.kept ? own.domain : said.domain);
+    // Anunciar, amenazar o pensarse un ataque no es un ataque.
+    final kind = own.words && (about == NowKind.attack || about == NowKind.military) ? NowKind.politics : about;
+    if (kind != NowKind.sabotage && kind != NowKind.cyber && now.difference(list.first.at) > window) return null;
     final places = own.states.isEmpty ? said.states : own.states;
     final trust = official ? NowTrust.official : (origins >= 2 ? NowTrust.several : NowTrust.single);
     final hours = now.difference(list.first.at).inMinutes / 60;
@@ -186,7 +201,7 @@ abstract final class NowNews {
     return NowItem(
       id: id,
       kind: kind,
-      title: es(said) ?? said.evidence.title,
+      title: title,
       lang: es(said) == null ? said.evidence.lang : 'es',
       summary: _summary([said, ...from], summaries, es(said) ?? said.evidence.title),
       at: list.first.at,
@@ -194,9 +209,21 @@ abstract final class NowNews {
       origins: origins,
       trust: trust,
       places: places,
-      situationId: list.map((p) => homes[p.id]).nonNulls.firstOrNull,
+      situationId: _home(list, places, homes),
       score: score,
     );
+  }
+
+  /// Su situación, si de verdad va de lo mismo: un análisis de Corea debajo de
+  /// una noticia de Turquía es peor que ninguno.
+  static String? _home(List<SignalPiece> list, Set<String> places, Map<String, String> homes) {
+    bool fits(String id) {
+      final t = Theatres.ofSituation(id);
+      return t == null || t.core.isEmpty || places.any(t.core.contains) || list.first.chokepoints.any(t.chokepoints.contains);
+    }
+
+    return list.map((p) => homes[p.id]).nonNulls.where(fits).firstOrNull ??
+        homes.values.where((id) => Theatres.ofSituation(id)?.core.isNotEmpty ?? false).where(fits).firstOrNull;
   }
 
   static String _summary(List<SignalPiece> from, Map<String, String> summaries, String title) {

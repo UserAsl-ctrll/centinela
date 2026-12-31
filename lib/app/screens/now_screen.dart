@@ -166,7 +166,7 @@ class _NowScreenState extends State<NowScreen> {
                   children: [
                     if (b != null) NowFilter(board: b, value: _kind, onChanged: (k) => setState(() => _kind = k)),
                     const SizedBox(height: 8),
-                    if (list.isEmpty) const BlockNote('Ahora no hay ninguna noticia de esto en las últimas 36 horas.'),
+                    if (list.isEmpty) const BlockNote('Ahora no hay ninguna noticia de esto.'),
                   ],
                 )
               : NowRow(

@@ -184,7 +184,7 @@ class SituationModule implements SurvivalModule, CentralShare {
     final b = engine.build(got.pieces, _context(now, read: got.read, kept: got.kept));
     final shown = {for (final s in [...b.situations, ...b.weak]) s.id};
     final news = NowNews.build(
-      got.pieces,
+      {for (final p in [...engine.pieces, ...got.pieces]) p.id: p}.values,
       now,
       homes: {for (final e in engine.homes.entries) if (shown.contains(e.value)) e.key: e.value},
       summaries: got.summaries,
