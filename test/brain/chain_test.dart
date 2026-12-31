@@ -287,6 +287,11 @@ void main() {
       final n = BrainRules.notes(s, spanish: (t) => t.startsWith('Mezi') ? 'Rige una tregua entre Rusia y Ucrania' : null);
       expect((n.first.title, n.first.lang), ('Rige una tregua entre Rusia y Ucrania', 'es'));
       expect([for (final x in n) BrainRules.fits(x, s)], [true, false]);
+      final cuba = Situation(
+        id: 'sit:caribe:1', title: 'Estados Unidos en el Caribe', domain: SituationDomain.military, tier: ActionTier.watch, firstAt: now, updatedAt: now, //
+        evidence: [e('a', 'Cuba rechaza los ataques de Estados Unidos', 'es'), e('b', 'Rusia y Ucrania intercambian prisioneros', 'es')],
+      );
+      expect([for (final x in BrainRules.notes(cuba)) BrainRules.fits(x, cuba)], [true, false]);
     });
 
     test('sin datos no se dice que haya calma', () {

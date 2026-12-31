@@ -62,8 +62,17 @@ abstract final class BrainRules {
       Countries.mentionedIn(n.title).isNotEmpty;
 
   /// Que un medio estatal cuente algo de un tercero tampoco entra en el asunto.
-  static bool fits(SourceNote n, Situation s) =>
-      belongs(n) && (n.side == null || Theatres.ofSituation(s.id) == null || _onTopic(n, s));
+  /// Ni un titular que solo nombra países que no se la juegan ahí.
+  static bool fits(SourceNote n, Situation s) {
+    if (!belongs(n)) return false;
+    final board = Theatres.ofSituation(s.id);
+    if (board == null) return true;
+    final v = StrategicFilter.judge(n.title);
+    if (board.core.isNotEmpty && v.states.isNotEmpty && !v.states.any(board.core.contains) && !v.chokepoints.any(board.chokepoints.contains)) {
+      return false;
+    }
+    return n.side == null || _onTopic(n, s);
+  }
 
   /// Negarlo también es una versión, aunque no diga más.
   static final _denies = RegExp(r'\bnieg|\bdesmient|\brechaz|\bdenie|\brejects?\b|\bdement|\bontken|опроверг|отрица|спросту');
