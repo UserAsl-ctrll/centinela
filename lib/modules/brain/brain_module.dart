@@ -484,7 +484,9 @@ class BrainModule implements SurvivalModule, CentralShare {
         continue;
       }
       final d = _done[s.id];
-      final keep = d != null && d.a.byAi && d.tier == s.tier.index && _ready;
+      // Lo pensado hace poco se queda aunque la IA esté apagada o arrancando
+      // (la ficha dice que ha habido novedades).
+      final keep = d != null && d.a.byAi && d.tier == s.tier.index && (_ready || _ctx.now().difference(d.at) < again);
       if (d != null && (keep || (d.a.byAi && d.tier == s.tier.index && d.sig == sig(s)))) {
         _freshAdvice(s, d);
         continue;
@@ -705,6 +707,8 @@ class BrainModule implements SurvivalModule, CentralShare {
       }
       _done[s.id] = (a: a, sig: before, at: now, tier: s.tier.index);
       _failedAt.remove(s.id);
+      // Cada uno cuesta minutos: a disco ya, no al acabar la cola.
+      unawaited(_save());
       _ctx.bus.publish(a);
     } catch (e) {
       _failedAt[s.id] = now;

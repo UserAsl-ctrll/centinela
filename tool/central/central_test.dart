@@ -221,7 +221,7 @@ void main() {
         sourcesOk: ok,
         sourcesTotal: health.length,
         headlines: host.blackboard.latest<NewsBoard>()?.headlines ?? 0,
-        byAi: thoughts.hasDay,
+        byAi: thoughts.any,
         line: day?.line ?? '',
       );
       await File('${out.path}/${CentralIndex.fileName}').writeAsString(jsonEncode(index.toJson()), flush: true);
@@ -279,7 +279,7 @@ void main() {
       await threats.evaluate();
       say('IA: ${ai.written} respuestas, ${ai.failed} fallos, ${ai.tokens} fichas a ${(ai.tokens / (ai.seconds < 1 ? 1 : ai.seconds)).toStringAsFixed(1)}/s');
       final a = host.blackboard.recent<SituationAnalysis>().where((x) => x.byAi).length;
-      say('análisis: $a; resumen de la IA: ${host.blackboard.latest<DayDigest>()?.byAi}');
+      say('análisis: $a');
       // Se apunta ya: al reagrupar, el día se rehace con las reglas.
       final said = DateTime.now().toUtc();
       thoughts.merge(brain.centralExport(said, memory: false), {
