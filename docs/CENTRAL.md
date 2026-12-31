@@ -28,7 +28,8 @@ Todo se publica en la rama `datos` como archivos sueltos: `indice.json` (qué ha
 
 ## Límites
 
-- **El horario de GitHub no es exacto.** Puede retrasar una vuelta o saltársela. Por eso el móvil sabe leer solo.
+- **El horario de GitHub no es fiable:** el primer día estuvo una hora sin arrancar. Por eso cada vuelta lanza la siguiente (`relevo.sh`) y el horario queda de respaldo. Para parar la central: *Actions → central → Disable workflow*.
+- Si aun así se corta, el móvil lee solo.
 - GitHub apaga los horarios a los 60 días sin cambios en el repositorio; cada vuelta lo vuelve a encender (`vigilar.sh`). Si falla tres veces seguidas, abre un aviso en el repositorio, que te llega por correo.
 - El servicio es gratis para repositorios públicos y GitHub puede limitar un uso intenso. Si pasa, hay que llevar la central a otro sitio (abajo).
 - El paquete no va firmado aparte: su garantía es la conexión cifrada con GitHub y quién puede escribir en el repositorio.

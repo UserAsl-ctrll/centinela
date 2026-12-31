@@ -4,7 +4,9 @@
 # horario: GitHub lo apaga a los 60 días sin cambios en el repositorio.
 set -uo pipefail
 repo=${GITHUB_REPOSITORY}
-gh api -X PUT "repos/$repo/actions/workflows/central.yml/enable" >/dev/null 2>&1 || true
+# Si la has parado tú, se queda parada.
+state=$(gh api "repos/$repo/actions/workflows/central.yml" --jq .state 2>/dev/null)
+[ "$state" = disabled_manually ] || gh api -X PUT "repos/$repo/actions/workflows/central.yml/enable" >/dev/null 2>&1 || true
 title='La central lleva tres vueltas fallando'
 open=$(gh api "repos/$repo/issues?state=open&per_page=100" --jq ".[]|select(.title==\"$title\")|.number" | head -1)
 if [ "$BIEN" = true ]; then
