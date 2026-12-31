@@ -15,6 +15,19 @@ abstract final class CentralText {
   static String line(CentralState s, DateTime now) =>
       'Actualizado ${SituationText.ago(s.made!, now)}${s.sourcesOk == 0 ? '' : ', con ${s.sourcesOk} fuentes'}.';
 
+  static String title(CentralState s, DateTime now) {
+    if (!s.on) return 'Apagada';
+    if (s.alive(now)) return 'Al día';
+    if (s.busy || (s.made == null && s.problem == null)) return 'Recogiendo';
+    return 'No contesta';
+  }
+
+  static IconData icon(CentralState s, DateTime now) => s.alive(now)
+      ? Icons.cloud_done_outlined
+      : s.on && (s.busy || (s.made == null && s.problem == null))
+      ? Icons.cloud_download_outlined
+      : Icons.cloud_off_outlined;
+
   static String detail(CentralState s, DateTime now) {
     if (!s.on) return 'Apagada: tu móvil lee las fuentes él solo.';
     if (s.busy) return 'Recogiendo lo último…';
@@ -44,7 +57,7 @@ class CentralCard extends StatelessWidget {
       child: SurfaceCard(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
         child: LinkRow(
-          icon: s.alive(now()) ? Icons.cloud_done_outlined : Icons.cloud_off_outlined,
+          icon: CentralText.icon(s, now()),
           title: 'Central',
           detail: CentralText.detail(s, now()),
           onTap: () => CentralScreen.open(context, board: board, bus: bus, now: now),
@@ -82,9 +95,9 @@ class CentralScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(s.alive(now()) ? Icons.cloud_done_outlined : Icons.cloud_off_outlined, color: Ui.ink),
+                        Icon(CentralText.icon(s, now()), color: Ui.ink),
                         const SizedBox(width: 12),
-                        Expanded(child: Text(s.alive(now()) ? 'Al día' : (s.on ? 'Sin novedades' : 'Apagada'), style: Txt.label.copyWith(fontSize: 17))),
+                        Expanded(child: Text(CentralText.title(s, now()), style: Txt.label.copyWith(fontSize: 17))),
                         Switch(
                           value: s.on,
                           onChanged: (v) => bus.publish(CentralSwitch(source: 'ui', at: now(), on: v)),

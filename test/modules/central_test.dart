@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
@@ -87,6 +88,9 @@ class _Reader implements Collector {
   final String id;
   bool fail;
   int calls = 0;
+
+  /// Si está puesto, no contesta hasta que se complete.
+  Completer<void>? slow;
   @override
   Speed get speed => Speed.fast;
   @override
@@ -96,6 +100,7 @@ class _Reader implements Collector {
   @override
   Future<List<Observation>> collect(CollectContext c) async {
     calls++;
+    await slow?.future;
     if (fail) throw const WatchNetError('Error 403');
     c.store.bump('n:$id', c.now);
     return [
@@ -175,7 +180,7 @@ void main() {
       net.publish(now, all: {'a': 1}, memory: {'a': 'larga'});
       final m = await open();
       await m.check();
-      expect(a.got, [('larga', true), (1, false)]);
+      expect(a.got, [(1, false), ('larga', true)], reason: 'primero, lo que se lee');
       await pumpEventQueue();
       expect(said.last.alive(now), isTrue);
       expect(said.last.sourcesOk, 457);
@@ -288,6 +293,27 @@ void main() {
     now = now.add(const Duration(minutes: 61));
     await phone.cycle();
     expect(good.calls, 1);
+    await host.stopAll();
+  });
+
+  test('la central entra a mitad de una vuelta y ahorra lo que queda', () async {
+    final (_, server, _) = await _watch([for (var i = 0; i < 12; i++) _Reader('r$i')]);
+    await server.cycle();
+    final packet = jsonDecode(jsonEncode(server.centralExport(now, memory: false)));
+
+    final readers = [for (var i = 0; i < 12; i++) _Reader('r$i')];
+    final stuck = readers.first.slow = Completer<void>();
+    final (host, phone, _) = await _watch(readers);
+    final round = phone.cycle();
+    await pumpEventQueue();
+    final entered = phone.centralImport(packet, now, memory: false);
+    await pumpEventQueue();
+    expect(readers.last.calls, 0, reason: 'aún va por la primera tanda');
+    stuck.complete();
+    await entered;
+    await round;
+    expect(readers.last.calls, 0, reason: 'la central ya lo había leído');
+    expect(phone.store.observation('r11:1'), isNotNull);
     await host.stopAll();
   });
 
@@ -443,6 +469,20 @@ void main() {
     expect(got['health'], {'h': 1});
     // Tras horas parada no hay novedades que valgan: se da todo.
     expect(log.since(now.add(const Duration(hours: 5))), isNull);
+  });
+
+  test('mientras la IA vuelve a pensar, se manda lo que ya había pensado', () async {
+    final log = await ThoughtLog.load(File('no-existe'));
+    Map<String, Object?> a(String id) => {'id': id, 'at': now.toIso8601String(), 'what': id};
+    log.merge({'done': [a('s1'), a('s2')], 'line': 'Hoy nada.', 'day': [{'t': 'x'}]}, {'s1', 's2'}, now);
+    // Se acaban de leer las noticias: la IA aún no ha dicho nada y s2 se cerró.
+    final got = log.merge({'done': <Object?>[]}, {'s1'}, now.add(const Duration(minutes: 20)));
+    expect([for (final x in got['done']! as List) (x as Map)['id']], ['s1']);
+    expect(got['line'], 'Hoy nada.');
+    // Horas después ya no vale.
+    final late = log.merge({'done': <Object?>[]}, {'s1'}, now.add(const Duration(hours: 15)));
+    expect(late['done'], isEmpty);
+    expect(late.containsKey('day'), isFalse);
   });
 }
 

@@ -185,6 +185,7 @@ void main() {
     say('leído: $asked fuentes, ${watch.store.length - had} nuevas, ${watch.store.length} en total; $ok de ${health.length} fuentes');
 
     final sent = await SentLog.load(File('${state.path}/enviado.json'));
+    final thoughts = await ThoughtLog.load(File('${state.path}/pensado.json'));
 
     Future<CentralIndex> publish(String when) async {
       final made = DateTime.now().toUtc();
@@ -201,6 +202,11 @@ void main() {
       }
 
       final everything = all(memory: false);
+      final open = {
+        for (final s in host.blackboard.latest<SituationBoard>()?.situations ?? const <Situation>[]) s.id,
+      };
+      everything[brain.centralKey] = thoughts.merge(everything[brain.centralKey], open, made);
+      await thoughts.save();
       final since = sent.since(made);
       final fresh = since == null ? null : sent.only(everything, since);
       sent.note(everything, made);
@@ -215,7 +221,7 @@ void main() {
         sourcesOk: ok,
         sourcesTotal: health.length,
         headlines: host.blackboard.latest<NewsBoard>()?.headlines ?? 0,
-        byAi: day?.byAi ?? false,
+        byAi: thoughts.hasDay,
         line: day?.line ?? '',
       );
       await File('${out.path}/${CentralIndex.fileName}').writeAsString(jsonEncode(index.toJson()), flush: true);

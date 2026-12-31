@@ -306,10 +306,14 @@ class BrainChain {
       }
     }
     final sides = bySide.keys.toList()..sort((a, b) => bySide[b]!.length.compareTo(bySide[a]!.length));
+    // Quien no es un Estado ni una institución y solo sale una vez no es una
+    // parte: es alguien citado de pasada. Tampoco lo es el medio que lo publica.
+    bool party(String s) =>
+        Sides.known(s) ||
+        Sides.institution(s) ||
+        (bySide[s]!.length >= 2 && !Sides.person(s) && !bySide[s]!.any((x) => NewsDesk.fold(x.$2.note.outlet).contains(NewsDesk.fold(s))));
     return [
-      // Quien no es un Estado ni una institución y solo sale una vez no es una
-      // parte: es alguien citado de pasada.
-      for (final s in sides.where((s) => Sides.known(s) || Sides.institution(s) || bySide[s]!.length >= 2).take(5))
+      for (final s in sides.where(party).take(5))
         SideVersion(
           side: s,
           says: [
