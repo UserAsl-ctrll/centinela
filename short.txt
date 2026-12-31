@@ -1,0 +1,551 @@
+12-31 22:02:46.756 D/AndroidRuntime( 6393): >>>>>> START com.android.internal.os.RuntimeInit uid 0 <<<<<<
+12-31 22:02:46.759 I/AndroidRuntime( 6393): Using default boot image
+12-31 22:02:46.759 I/AndroidRuntime( 6393): Leaving lock profiling enabled
+12-31 22:02:46.861 D/AndroidRuntime( 6393): Calling main entry com.android.commands.monkey.Monkey
+12-31 22:02:46.862 W/Monkey  ( 6393): args: [-p, com.centinela.app, -c, android.intent.category.LAUNCHER, 1]
+12-31 22:02:46.863 W/Monkey  ( 6393):  arg: "com.centinela.app"
+12-31 22:02:46.863 W/Monkey  ( 6393): data="com.centinela.app"
+12-31 22:02:46.886 I/ActivityTaskManager(  520): START u0 {act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.centinela.app/com.centinela.centinela.MainActivity} with LAUNCH_SINGLE_TOP from uid 0 (BAL_ALLOW_ALLOWLISTED_UID) result code=0
+12-31 22:02:46.893 V/WindowManagerShell(  845): Transition requested: android.os.BinderProxy@33987eb TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.centinela.app/com.centinela.centinela.MainActivity } baseActivity=ComponentInfo{com.centinela.app/com.centinela.centinela.MainActivity} topActivity=ComponentInfo{com.centinela.app/com.centinela.centinela.MainActivity} origActivity=null realActivity=ComponentInfo{com.centinela.app/com.centinela.centinela.MainActivity} numActivities=1 lastActiveTime=173349 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{android.window.IWindowContainerToken$Stub$Proxy@1aaa948} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{aee33e1 com.centinela.centinela.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 topActivityLetterboxWidth=-1 topActivityLetterboxHeight=-
+12-31 22:02:46.926 I/AndroidRuntime( 6393): VM exiting with result code 0.
+12-31 22:02:46.957 I/ActivityManager(  520): Start proc 6408:com.centinela.app/u0a192 for next-top-activity {com.centinela.app/com.centinela.centinela.MainActivity}
+12-31 22:02:46.968 D/CoreBackPreview(  520): Window{d51a53f u0 Splash Screen com.centinela.app}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b45565b, mPriority=0, mIsAnimationCallback=false}
+12-31 22:02:46.986 I/m.centinela.app( 6408): Using CollectorTypeCC GC.
+12-31 22:02:46.991 W/m.centinela.app( 6408): Unexpected CPU variant for x86: x86_64.
+12-31 22:02:46.991 W/m.centinela.app( 6408): Known variants: atom, sandybridge, silvermont, goldmont, goldmont-plus, tremont, kabylake, default
+12-31 22:02:47.121 E/m.centinela.app( 6408): Not starting debugger since process cannot load the jdwp agent.
+12-31 22:02:47.213 V/WindowManager(  520): Sent Transition #10 createdAt=12-31 22:02:46.879 via request=TransitionRequestInfo { type = OPEN, triggerTask = TaskInfo{userId=0 taskId=9 displayId=0 isRunning=true baseIntent=Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] flg=0x10200000 cmp=com.centinela.app/com.centinela.centinela.MainActivity } baseActivity=ComponentInfo{com.centinela.app/com.centinela.centinela.MainActivity} topActivity=ComponentInfo{com.centinela.app/com.centinela.centinela.MainActivity} origActivity=null realActivity=ComponentInfo{com.centinela.app/com.centinela.centinela.MainActivity} numActivities=1 lastActiveTime=173349 supportsMultiWindow=true resizeMode=1 isResizeable=true minWidth=-1 minHeight=-1 defaultMinSize=220 token=WCT{RemoteToken{8d635d3 Task{5fc7d9d #9 type=standard I=com.centinela.app/com.centinela.centinela.MainActivity}}} topActivityType=1 pictureInPictureParams=null shouldDockBigOverlays=false launchIntoPipHostTaskId=-1 lastParentTaskIdBeforePip=-1 displayCutoutSafeInsets=Rect(0, 128 - 0, 0) topActivityInfo=ActivityInfo{bcd6510 com.centinela.centinela.MainActivity} launchCookies=[] positionInParent=Point(0, 0) parentTaskId=-1 isFocused=false isVisible=false isVisibleRequested=false isSleeping=false topActivityInSizeCompat=false topActivityEligibleForLetterboxEducation= false topActivityLetterboxed= false isFromDoubleTap= false topActivityLetterboxVerticalPosition= -1 topActivityLetterboxHorizontalPosition= -1 t
+12-31 22:02:47.213 V/WindowManager(  520):     info={id=10 t=OPEN f=0x0 trk=0 r=[0@Point(0, 0)] c=[{WCT{RemoteToken{8d635d3 Task{5fc7d9d #9 type=standard I=com.centinela.app/com.centinela.centinela.MainActivity}}} m=OPEN f=NONE leash=Surface(name=Task=9)/@0x1d080d sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0},{WCT{RemoteToken{dc28c78 Task{2db048f #1 type=home}}} m=TO_BACK f=SHOW_WALLPAPER leash=Surface(name=Task=1)/@0xc713c3d sb=Rect(0, 0 - 1080, 2400) eb=Rect(0, 0 - 1080, 2400) d=0}]}
+12-31 22:02:47.261 D/nativeloader( 6408): Configuring clns-6 for other apk /data/app/~~EXUvsaFZlaihKku-0J9prA==/com.centinela.app-63Ut8wkbelUBZ94505eQIg==/base.apk. target_sdk_version=36, uses_libraries=, library_path=/data/app/~~EXUvsaFZlaihKku-0J9prA==/com.centinela.app-63Ut8wkbelUBZ94505eQIg==/lib/x86_64:/data/app/~~EXUvsaFZlaihKku-0J9prA==/com.centinela.app-63Ut8wkbelUBZ94505eQIg==/base.apk!/lib/x86_64, permitted_path=/data:/mnt/expand:/data/user/0/com.centinela.app
+12-31 22:02:47.281 V/GraphicsEnvironment( 6408): ANGLE GameManagerService for com.centinela.app: false
+12-31 22:02:47.281 V/GraphicsEnvironment( 6408): com.centinela.app is not listed in per-application setting
+12-31 22:02:47.339 W/m.centinela.app( 6408): type=1400 audit(0.0:45): avc:  denied  { read } for  name="max_map_count" dev="proc" ino=60891 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_max_map_count:s0 tclass=file permissive=0 app=com.centinela.app
+12-31 22:02:47.638 I/flutter ( 6408): [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-31 22:02:47.708 D/CoreBackPreview(  520): Window{d4e28ff u0 com.centinela.app/com.centinela.centinela.MainActivity}: Setting back callback OnBackInvokedCallbackInfo{mCallback=android.window.IOnBackInvokedCallback$Stub$Proxy@b37a591, mPriority=0, mIsAnimationCallback=false}
+12-31 22:02:48.072 I/flutter ( 6408): DIAG ETAPA ""
+12-31 22:02:48.440 D/ConnectivityService(  520): requestNetwork for uid/pid:10192/6408 activeRequest: null callbackRequest: 132 [NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.centinela.app UnderlyingNetworks: Null] ]] callback flags: 0 order: 2147483647
+12-31 22:02:48.450 D/WifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.centinela.app UnderlyingNetworks: Null] ]
+12-31 22:02:48.455 D/UntrustedWifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.centinela.app UnderlyingNetworks: Null] ]
+12-31 22:02:48.456 D/OemPaidWifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.centinela.app UnderlyingNetworks: Null] ]
+12-31 22:02:48.456 D/MultiInternetWifiNetworkFactory(  520): got request NetworkRequest [ REQUEST id=133, [ Capabilities: INTERNET&NOT_RESTRICTED&TRUSTED&NOT_VCN_MANAGED Uid: 10192 RequestorUid: 10192 RequestorPkg: com.centinela.app UnderlyingNetworks: Null] ]
+12-31 22:02:49.015 I/ActivityTaskManager(  520): Displayed com.centinela.app/com.centinela.centinela.MainActivity for user 0: +2s121ms
+12-31 22:02:49.025 I/ActivityTaskManager(  520): Fully drawn com.centinela.app/com.centinela.centinela.MainActivity: +2s121ms
+12-31 22:02:49.061 D/CoreBackPreview(  520): Window{d51a53f u0 Splash Screen com.centinela.app EXITING}: Setting back callback null
+12-31 22:02:49.065 W/InputManager-JNI(  520): Input channel object 'd51a53f Splash Screen com.centinela.app (client)' was disposed without first being removed with the input manager!
+12-31 22:02:49.070 I/ImeTracker(  520): com.centinela.app:b4a46f05: onRequestHide at ORIGIN_SERVER_HIDE_INPUT reason HIDE_UNSPECIFIED_WINDOW
+12-31 22:02:49.071 I/ImeTracker(  520): com.centinela.app:b4a46f05: onCancelled at PHASE_SERVER_SHOULD_HIDE
+12-31 22:02:49.080 I/GoogleInputMethodService( 1584): GoogleInputMethodService.onStartInput():1877 onStartInput(EditorInfo{inputType=0x0(NULL) imeOptions=0x0 privateImeOptions=null actionName=UNSPECIFIED actionLabel=null actionId=0 initialSelStart=-1 initialSelEnd=-1 initialCapsMode=0x0 hintText=null label=null packageName=com.centinela.app fieldId=0 fieldName=null extras=null}, false)
+12-31 22:02:50.038 I/ActivityManager(  520): Background started FGS: Allowed [callingPackage: com.centinela.app; callingUid: 10192; uidState: TOP ; uidBFSL: [BFSL]; intent: Intent { cmp=com.centinela.app/com.centinela.centinela.KeepAliveService }; code:PROC_STATE_TOP; tempAllowListReason:<null>; targetSdkVersion:36; callerTargetSdkVersion:36; startForegroundCount:0; bindFromPackage:null: isBindService:false]
+12-31 22:02:50.121 I/flutter ( 6408): DIAG LATIDO a los 2s
+12-31 22:02:53.495 D/ProfileInstaller( 6408): Installing profile for com.centinela.app
+12-31 22:02:57.721 D/SharedPreferencesImpl( 6408): Time required to fsync /data/user/0/com.centinela.app/shared_prefs/FlutterSharedPreferences.xml: [<1: 1, <2: 11, <4: 0, <8: 4, <16: 1, <32: 4, <64: 3, <128: 3, <256: 0, <512: 1, <1024: 0, <2048: 0, <4096: 0, <8192: 0, <16384: 0, >=16384: 0]
+12-31 22:02:58.853 I/keystore2(  160): system/security/keystore2/src/watchdog.rs:319 - Watchdog thread idle -> terminating. Have a great day.
+12-31 22:03:02.191 I/flutter ( 6408): DIAG FOTO primera-12s
+12-31 22:03:02.191 I/flutter ( 6408): DIAG PRIMERAS-NOTICIAS a los 14s central=null/true/null 0 | noticias=988 es=40/40 | situaciones=12 leido=6062 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=54 | cerebro=off
+12-31 22:03:02.191 I/flutter ( 6408): DIAG bloqueo 2118ms a los 14s
+12-31 22:03:03.073 I/flutter ( 6408): DIAG ESTADO 15s  central=null/true/null 0 | noticias=988 es=40/40 | situaciones=12 leido=6062 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=54 | cerebro=off
+12-31 22:03:11.736 I/flutter ( 6408): DIAG bloqueo 1663ms a los 23s
+12-31 22:03:16.080 I/flutter ( 6408): DIAG bloqueo 1004ms a los 28s
+12-31 22:03:18.073 I/flutter ( 6408): DIAG ESTADO 30s  central=null/true/null 0 | noticias=988 es=40/40 | situaciones=12 leido=6062 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:03:19.720 I/m.centinela.app( 6408): Background concurrent copying GC freed 24381(1145KB) AllocSpace objects, 37(1692KB) LOS objects, 49% free, 5952KB/11MB, paused 18us,16us total 169.442ms
+12-31 22:03:24.857 I/MLKitRemoteConfigSaver( 6408): remote config settings file not yet present: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.RemoteConfig
+12-31 22:03:24.858 I/MLKitInstallationIdSaver( 6408): Installation id file not yet present: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.InstallationId
+12-31 22:03:24.924 I/native  ( 6408): I0000 00:00:1798754604.923943    6786 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_uk/merged_dict_en_uk_25_both.bin
+12-31 22:03:24.933 I/native  ( 6408): I0000 00:00:1798754604.933167    6786 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_uk/merged_dict_en_uk_25_from_uk.bin
+12-31 22:03:24.933 I/native  ( 6408): I0000 00:00:1798754604.933647    6786 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_uk/merged_dict_en_uk_25_update.bin
+12-31 22:03:25.091 W/pool-10-thread-( 6408): type=1400 audit(0.0:48): avc:  denied  { read } for  name="version" dev="proc" ino=4026532032 scontext=u:r:untrusted_app:s0:c192,c256,c512,c768 tcontext=u:object_r:proc_version:s0 tclass=file permissive=0 app=com.centinela.app
+12-31 22:03:25.630 I/native  ( 6408): I1231 22:03:25.630919    6786 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_es/merged_dict_en_es_25_both.bin
+12-31 22:03:25.639 I/native  ( 6408): I1231 22:03:25.639737    6786 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_es/merged_dict_en_es_25_from_en.bin
+12-31 22:03:25.639 I/native  ( 6408): I1231 22:03:25.639960    6786 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_es/merged_dict_en_es_25_update.bin
+12-31 22:03:25.878 I/MLKitInstallationIdSaver( 6408): Creating installation id: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.InstallationId
+12-31 22:03:25.880 D/MLKitInstallationIdSaver( 6408): Succeeded writing installation id: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.InstallationId:
+12-31 22:03:26.324 I/MLKitRemoteConfigSaver( 6408): Creating remote config settings: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.RemoteConfig
+12-31 22:03:26.332 D/MLKitRemoteConfigSaver( 6408): Succeeded writing remote config settings: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.RemoteConfig:
+12-31 22:03:27.200 I/flutter ( 6408): DIAG FOTO primera-hoy
+12-31 22:03:28.319 I/native  ( 6408): I1231 22:03:28.319534    6787 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_es/merged_dict_en_es_25_both.bin
+12-31 22:03:28.344 I/native  ( 6408): I1231 22:03:28.344009    6787 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_es/merged_dict_en_es_25_from_en.bin
+12-31 22:03:28.344 I/native  ( 6408): I1231 22:03:28.344137    6787 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_es/merged_dict_en_es_25_update.bin
+12-31 22:03:28.913 I/m.centinela.app( 6408): NativeAlloc concurrent copying GC freed 31939(1461KB) AllocSpace objects, 67(2000KB) LOS objects, 49% free, 5451KB/10MB, paused 22us,18us total 240.171ms
+12-31 22:03:33.409 I/flutter ( 6408): DIAG bloqueo 2243ms a los 45s
+12-31 22:03:33.411 I/flutter ( 6408): DIAG ESTADO 45s  central=null/true/null 0 | noticias=988 es=40/40 | situaciones=12 leido=6062 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:03:39.415 I/flutter ( 6408): DIAG FOTO primera-central
+12-31 22:03:42.036 I/native  ( 6408): I1231 22:03:42.036208    6787 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_ru/merged_dict_en_ru_25_both.bin
+12-31 22:03:42.050 I/native  ( 6408): I1231 22:03:42.050890    6787 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_ru/merged_dict_en_ru_25_from_ru.bin
+12-31 22:03:42.051 I/native  ( 6408): I1231 22:03:42.051474    6787 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_ru/merged_dict_en_ru_25_update.bin
+12-31 22:03:42.317 I/native  ( 6408): I1231 22:03:42.317706    6787 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_es/merged_dict_en_es_25_both.bin
+12-31 22:03:42.338 I/native  ( 6408): I1231 22:03:42.338720    6787 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_es/merged_dict_en_es_25_from_en.bin
+12-31 22:03:42.339 I/native  ( 6408): I1231 22:03:42.339153    6787 package.cc:81] Load: No checksum: /data/user/0/com.centinela.app/no_backup/com.google.mlkit.translate.models/en_es/merged_dict_en_es_25_update.bin
+12-31 22:03:48.079 I/flutter ( 6408): DIAG ESTADO 60s  central=null/true/null 0 | noticias=988 es=40/40 | situaciones=12 leido=6062 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:03:48.224 I/flutter ( 6408): DIAG CENTRAL a los 60s made=2026-12-31 21:34:21.280310Z
+12-31 22:03:49.847 I/keystore2(  160): system/security/keystore2/src/watchdog.rs:319 - Watchdog thread idle -> terminating. Have a great day.
+12-31 22:03:51.664 I/flutter ( 6408): DIAG FOTO primera-prensa
+12-31 22:03:57.155 W/ProcessStats(  520): Tracking association SourceState{d62c96f com.centinela.app/10192 BTop #13060} whose proc state 2 is better than process ProcessState{72ff766 com.google.android.gms.persistent/10129 pkg=com.google.android.gms} proc state 4 (83 skipped)
+12-31 22:03:57.666 I/flutter ( 6408): DIAG AHORA sabotage 3: El constructor naval británico descarta el sabotaje en la inundación del HMS Glasgow. | Trump minimizó el caso del CEO de Nvidia con un supuesto espía para proteger las ventas de chips, dice un informe. | 11 barcos casi parados sobre cables de datos Helsinki-Tallin (cable de datos) desde hace 8 h
+12-31 22:03:57.667 I/flutter ( 6408): DIAG AHORA attack 68: La ONU condena el ataque con drones que mató al camarógrafo de Al Jazeera en Sudán. | Trump 'decidirá en unos días' sobre los ataques a Irán en medio de la escalada en el estrecho de Ormuz, dicen fuentes al 'Post'. | Guerra contra Ucrania: Kiev acusa a Rusia de violaciones masivas del alto el fuego de Año Nuevo.
+12-31 22:03:57.668 I/flutter ( 6408): DIAG AHORA cyber 4: El sitio web de la tarjeta de identificación de Francia está fuera de línea después de una violación de datos, dice el ministerio. | El gobernador del SBP reitera que los depósitos bancarios siguen siendo seguros a pesar de los ciberataques. | Virginia declara el estado de emergencia por la escalada de los ciberataques de IA.
+12-31 22:03:57.668 I/flutter ( 6408): DIAG AHORA military 16: Bélgica entrega a Italia el papel de defensa aérea del Báltico. | Las Naciones Unidas señalan las violaciones israelíes mientras la FPNUL se prepara para retirarse del Líbano. | Estados Unidos acoge con beneplácito la retirada por parte de Turquía del sistema de armas ruso.
+12-31 22:03:57.668 I/flutter ( 6408): DIAG AHORA supply 1: El petrolero de GNL del Ártico se dirige a África para realizar horas sin precedentes de transferencia de carga antes de la prohibición de la UE.
+12-31 22:03:57.668 I/flutter ( 6408): DIAG AHORA hazard 1: China ha admitido la posibilidad de un cuarto caso de MERS.
+12-31 22:03:57.668 I/flutter ( 6408): DIAG AHORA economy 2: Trump anuncia un arancel del 15 por ciento a las importaciones de cobre. | Trump retira a Sudáfrica y Ruanda del acuerdo comercial con África
+12-31 22:03:57.668 I/flutter ( 6408): DIAG AHORA politics 25: El presidente cubano promete que el país nunca se arrodillará ante Estados Unidos. | Trump firma dos proyectos de ley clave dirigidos a China, mientras Pekín condena la medida. | Trump dice que fue informado por la inteligencia israelí de que los aviones no tripulados cubanos podrían atacar propiedades en Florida, informa NBC.
+12-31 22:03:57.828 I/m.centinela.app( 6408): Background concurrent copying GC freed 53195(2357KB) AllocSpace objects, 117(3212KB) LOS objects, 49% free, 5460KB/10MB, paused 25us,18us total 126.996ms
+12-31 22:04:03.078 I/flutter ( 6408): DIAG ESTADO 75s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6062 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:04:03.907 I/flutter ( 6408): DIAG FOTO primera-ahora
+12-31 22:04:16.047 I/flutter ( 6408): DIAG FOTO primera-noticia0
+12-31 22:04:18.074 I/flutter ( 6408): DIAG ESTADO 90s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6062 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:04:21.314 W/ProcessStats(  520): Tracking association SourceState{d62c96f com.centinela.app/10192 BTop #13097} whose proc state 2 is better than process ProcessState{72ff766 com.google.android.gms.persistent/10129 pkg=com.google.android.gms} proc state 4 (33 skipped)
+12-31 22:04:28.066 I/flutter ( 6408): DIAG FOTO primera-noticia1
+12-31 22:04:31.382 W/ProcessStats(  520): Tracking association SourceState{d62c96f com.centinela.app/10192 BTop #13117} whose proc state 2 is better than process ProcessState{72ff766 com.google.android.gms.persistent/10129 pkg=com.google.android.gms} proc state 4 (82 skipped)
+12-31 22:04:33.073 I/flutter ( 6408): DIAG ESTADO 105s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6062 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:04:40.076 I/flutter ( 6408): DIAG FOTO primera-mas
+12-31 22:04:44.904 I/flutter ( 6408): DIAG bloqueo 826ms a los 116s
+12-31 22:04:48.074 I/flutter ( 6408): DIAG ESTADO 120s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6062 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:04:51.488 W/ProcessStats(  520): Tracking association SourceState{d62c96f com.centinela.app/10192 BTop #13173} whose proc state 2 is better than process ProcessState{72ff766 com.google.android.gms.persistent/10129 pkg=com.google.android.gms} proc state 4 (35 skipped)
+12-31 22:04:52.112 I/flutter ( 6408): DIAG FOTO primera-situacion0
+12-31 22:05:01.505 W/ProcessStats(  520): Tracking association SourceState{d62c96f com.centinela.app/10192 BTop #13184} whose proc state 2 is better than process ProcessState{72ff766 com.google.android.gms.persistent/10129 pkg=com.google.android.gms} proc state 4 (16 skipped)
+12-31 22:05:03.073 I/flutter ( 6408): DIAG ESTADO 135s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6062 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:05:04.596 I/flutter ( 6408): DIAG FOTO primera-situacion1
+12-31 22:05:05.729 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:05.739 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:05.788 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [com.google.android.ext.services, com.google.android.providers.media.module, android]
+12-31 22:05:05.788 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:05.788 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:05.839 I/PackageWatchdog(  520): Syncing health check requests for packages: {com.google.android.ext.services}
+12-31 22:05:05.840 I/PackageWatchdog(  520): Syncing health check requests for packages: {com.google.android.ext.services}
+12-31 22:05:05.854 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:05.855 I/PackageWatchdog(  520): Updated health check state for package com.google.android.ext.services: INACTIVE -> PASSED
+12-31 22:05:05.855 I/PackageWatchdog(  520): Syncing state, reason: updated health check supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:05.876 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:05.891 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:05.892 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:05.897 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:05.903 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:05.903 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:05.903 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:05.903 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:05.932 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:05.936 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:05.936 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:05.936 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:05.936 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:05.936 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:05.936 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:05.958 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:05.961 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:05.994 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:05.994 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:05.994 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:05.994 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:05.994 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.001 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.015 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.019 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.118 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.118 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.118 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.118 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.123 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.135 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.138 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.139 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.139 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.140 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.154 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.160 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.160 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.178 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.178 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.183 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.217 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.217 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.223 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.224 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.229 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.229 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.229 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.233 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.234 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.260 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.278 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.279 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.284 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.285 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.296 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.299 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.300 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.309 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.311 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.316 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.333 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.333 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android, com.google.android.networkstack]
+12-31 22:05:06.333 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.333 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:06.333 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.337 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.343 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.345 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.372 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.372 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [com.google.android.permissioncontroller]
+12-31 22:05:06.372 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.372 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:06.372 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.377 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.382 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.383 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.431 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.431 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.432 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.433 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.433 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.436 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.436 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.447 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.448 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.449 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.449 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.449 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.454 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.455 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.456 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.461 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.461 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.461 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.461 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.461 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.461 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.463 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.464 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.495 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.495 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [com.google.android.apps.nexuslauncher, com.android.settings, com.android.systemui]
+12-31 22:05:06.495 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.495 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:06.495 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.498 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.501 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.501 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.518 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.518 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.518 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.518 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:06.518 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.531 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.531 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.531 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.531 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:06.531 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.536 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.540 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.543 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.545 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.594 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.595 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.598 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.608 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.608 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.610 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.610 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.616 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.617 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.621 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.648 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.649 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.649 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.649 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.649 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.675 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.677 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.678 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.721 I/RescueParty(  520): Starting to observe: [android], updated namespace: lmkd_native
+12-31 22:05:06.722 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.722 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.722 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.723 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.723 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.729 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.731 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.731 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.934 I/init    (    0): processing action (persist.device_config.lmkd_native.thrashing_limit_critical=*) from (/system/etc/init/lmkd.rc:44)
+12-31 22:05:06.936 I/init    (    0): processing action (lmkd.reinit=1) from (/system/etc/init/lmkd.rc:10)
+12-31 22:05:06.938 I/init    (    0): starting service 'exec 24 (/system/bin/lmkd --reinit)'...
+12-31 22:05:06.957 I/init    (    0): ... started service 'exec 24 (/system/bin/lmkd --reinit)' has pid 7416
+12-31 22:05:06.773 I/lowmemorykiller(  134): lmkd data connection established
+12-31 22:05:06.774 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.774 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:06.774 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.774 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:06.774 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.780 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.793 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.796 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:06.803 I/lowmemorykiller(  134): Using psi monitors for memory pressure detection
+12-31 22:05:06.803 I/lowmemorykiller(  134): Properties reinitilized
+12-31 22:05:06.803 I/lowmemorykiller( 7416): lmkd updated properties successfully
+12-31 22:05:06.803 I/lowmemorykiller(  134): lmkd data connection dropped
+12-31 22:05:06.803 I/lowmemorykiller(  134): closing lmkd data connection
+12-31 22:05:07.002 I/init    (    0): Service 'exec 24 (/system/bin/lmkd --reinit)' (pid 7416) exited with status 0 oneshot service took 0.062000 seconds in background
+12-31 22:05:07.005 I/init    (    0): Sending signal 9 to service 'exec 24 (/system/bin/lmkd --reinit)' (pid 7416) process group...
+12-31 22:05:06.825 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:06.825 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android, com.android.settings]
+12-31 22:05:06.825 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:06.825 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:06.825 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:06.828 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.845 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:06.847 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.038 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.039 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [com.google.android.as, com.google.android.as.oss]
+12-31 22:05:07.039 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.040 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:07.040 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.040 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.045 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.048 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.049 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.057 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.057 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android, com.android.systemui]
+12-31 22:05:07.058 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.058 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.059 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.065 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.068 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.068 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.154 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.154 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:07.155 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.156 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.159 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.161 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.162 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.165 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.205 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.206 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.211 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.212 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:07.212 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.212 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.213 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.215 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.215 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.228 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.228 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android, com.android.phone]
+12-31 22:05:07.228 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.228 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:07.228 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.232 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.235 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.236 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.301 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.301 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:07.301 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.301 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:07.301 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.304 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.306 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.308 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.318 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.319 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:07.319 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.319 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:07.319 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.319 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.323 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.324 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.328 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.331 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.332 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.333 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:07.333 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.334 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.334 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.338 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.344 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.345 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [com.google.android.apps.nexuslauncher]
+12-31 22:05:07.345 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.345 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.348 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.355 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.364 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.379 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.379 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.398 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.398 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:07.398 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.398 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:07.398 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.429 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.446 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.447 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.458 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.458 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:07.458 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.458 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:07.458 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.477 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.478 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:07.478 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.478 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:07.478 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.482 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.487 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.515 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.515 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.592 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.593 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.644 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.647 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android, com.google.android.permissioncontroller, com.android.systemui]
+12-31 22:05:07.648 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.651 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.654 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.662 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.663 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.668 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.697 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.697 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android, com.google.android.as, com.android.systemui]
+12-31 22:05:07.697 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.697 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:07.697 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.700 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.703 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.707 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.713 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.713 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:07.713 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.713 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:07.713 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.758 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.767 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.768 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:07.860 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:07.860 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:07.860 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:07.860 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:07.860 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:07.863 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.870 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:07.870 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:08.424 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:08.424 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:08.424 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:08.424 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:08.424 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:08.424 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:08.424 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android, com.android.systemui]
+12-31 22:05:08.424 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:08.424 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:08.424 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:08.430 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.439 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.442 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:08.455 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:08.455 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android, com.google.android.bluetooth]
+12-31 22:05:08.455 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:08.455 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:08.455 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:08.463 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.466 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:08.466 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android, com.google.android.apps.nexuslauncher, com.android.systemui]
+12-31 22:05:08.466 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:08.466 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:08.466 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:08.466 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:08.466 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:08.466 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:08.466 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:08.466 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:08.478 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.481 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:08.481 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:08.481 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:08.481 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:08.482 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.482 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:08.489 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:08.490 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:08.490 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.491 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:08.491 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:08.491 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.491 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:08.493 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.494 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:08.500 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:08.500 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.500 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:08.501 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:08.503 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.504 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:08.511 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:08.514 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:08.514 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.515 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android, com.google.android.networkstack]
+12-31 22:05:08.515 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:08.516 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.516 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.516 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:08.519 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:08.527 I/PackageWatchdog(  520): Syncing state, reason: observing new packages
+12-31 22:05:08.527 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.527 D/PackageWatchdog(  520): rescue-party-observer added the following packages to monitor [android]
+12-31 22:05:08.527 I/PackageWatchdog(  520): Syncing state, reason: updated observers
+12-31 22:05:08.527 I/PackageWatchdog(  520): Not pruning observers, elapsed time: 0ms
+12-31 22:05:08.529 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.530 I/PackageWatchdog(  520): Syncing health check requests for packages: {}
+12-31 22:05:08.531 I/PackageWatchdog(  520): Saving observer state to file
+12-31 22:05:08.533 D/PackageWatchdog(  520): Received supported packages [PackageConfig{com.google.android.networkstack, 86400000}]
+12-31 22:05:11.658 I/m.centinela.app( 6408): Background young concurrent copying GC freed 58869(2567KB) AllocSpace objects, 118(3172KB) LOS objects, 44% free, 6159KB/10MB, paused 6.942ms,8us total 26.745ms
+12-31 22:05:15.545 I/m.centinela.app( 6408): Background concurrent copying GC freed 59788(2651KB) AllocSpace objects, 136(4140KB) LOS objects, 49% free, 5444KB/10MB, paused 17us,15us total 108.420ms
+12-31 22:05:18.931 I/flutter ( 6408): DIAG ESTADO 150s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6062 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:05:18.932 I/flutter ( 6408): DIAG bloqueo 808ms a los 150s
+12-31 22:05:21.829 W/ProcessStats(  520): Tracking association SourceState{d62c96f com.centinela.app/10192 BTop #13458} whose proc state 2 is better than process ProcessState{72ff766 com.google.android.gms.persistent/10129 pkg=com.google.android.gms} proc state 4 (27 skipped)
+12-31 22:05:29.794 I/flutter ( 6408): DIAG bloqueo 714ms a los 161s
+12-31 22:05:33.084 I/flutter ( 6408): DIAG ESTADO 165s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6065 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:05:41.853 W/ProcessStats(  520): Tracking association SourceState{d62c96f com.centinela.app/10192 BTop #13494} whose proc state 2 is better than process ProcessState{72ff766 com.google.android.gms.persistent/10129 pkg=com.google.android.gms} proc state 4 (73 skipped)
+12-31 22:05:48.073 I/flutter ( 6408): DIAG ESTADO 180s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6065 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:06:01.870 W/ProcessStats(  520): Tracking association SourceState{d62c96f com.centinela.app/10192 BTop #13539} whose proc state 2 is better than process ProcessState{72ff766 com.google.android.gms.persistent/10129 pkg=com.google.android.gms} proc state 4 (13 skipped)
+12-31 22:06:03.074 I/flutter ( 6408): DIAG ESTADO 195s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6065 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:06:18.073 I/flutter ( 6408): DIAG ESTADO 210s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6065 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:06:19.935 I/flutter ( 6408): DIAG bloqueo 861ms a los 211s
+12-31 22:06:21.230 I/native  ( 6408): Full translation: It is reported that at least 28 people died and dozens disappeared.
+12-31 22:06:21.230 I/native  ( 6408): Translation (after detokenizer): It is reported that at least 28 people died and dozens disappeared .
+12-31 22:06:21.230 I/native  ( 6408): 	It	is	reported	that	at	least	28	people	died	and	dozens	disappeared	.
+12-31 22:06:21.230 I/native  ( 6408): Translation (before postprocess): It is reported that at least 28 people died and dozens disappeared .
+12-31 22:06:21.233 D/native  ( 6408): I1231 22:06:21.233790    6787 mergeddicttrans.cc:1866] Sentence #2: It is reported that at least 28 people died and dozens disappeared.
+12-31 22:06:21.735 I/native  ( 6408): I1231 22:06:21.735990    6787 mergeddicttrans.cc:1827] Sentence #2: It is reported that at least 28 people died and dozens disappeared.
+12-31 22:06:21.736 I/native  ( 6408): Query (raw): It is reported that at least 28 people died and dozens disappeared.
+12-31 22:06:21.736 I/native  ( 6408): Query (after preprocess): it is reported that at least 28 people died and dozens disappeared .
+12-31 22:06:21.736 I/native  ( 6408): died	0.0156863	0.0117647	0.00784314	0.105882	0.0117647	0.0176471	0.0392157	0.818301	0.0745098	0.0401961	0.00392157	0.00784314
+12-31 22:06:21.930 W/ProcessStats(  520): Tracking association SourceState{d62c96f com.centinela.app/10192 BTop #13566} whose proc state 2 is better than process ProcessState{72ff766 com.google.android.gms.persistent/10129 pkg=com.google.android.gms} proc state 4 (23 skipped)
+12-31 22:06:33.028 W/ProcessStats(  520): Tracking association SourceState{d62c96f com.centinela.app/10192 BTop #13583} whose proc state 2 is better than process ProcessState{72ff766 com.google.android.gms.persistent/10129 pkg=com.google.android.gms} proc state 4 (22 skipped)
+12-31 22:06:33.074 I/flutter ( 6408): DIAG ESTADO 225s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6065 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:06:39.459 I/native  ( 6408): Full translation: The Russian combat drone died twice attacked Nesmyshlyansky district of Kharkov twice, the mayor of the city of Igor Terekhov said.
+12-31 22:06:39.459 I/native  ( 6408): Translation (after detokenizer): The Russian combat drone died twice attacked Nesmyshlyansky district of Kharkov twice , the mayor of the city of Igor Terekhov said .
+12-31 22:06:39.459 I/native  ( 6408): 	The	Russian	combat	drone	died	twice	attacked	Nesmyshlyansky	district	of	Kharkov	twice	,	the	mayor	of	the	city	of	Igor	Terekhov	said	.
+12-31 22:06:39.459 I/native  ( 6408): Translation (before postprocess): The Russian combat drone died twice attacked Nesmyshlyansky district of Kharkov twice , the mayor of the city of Igor Terekhov said .
+12-31 22:06:39.459 I/native  ( 6408): Full translation: As a result, a child who was in the car died.
+12-31 22:06:39.459 I/native  ( 6408): Translation (after detokenizer): As a result , a child who was in the car died .
+12-31 22:06:39.459 I/native  ( 6408): 	As	a	result	,	a	child	who	was	in	the	car	died	.
+12-31 22:06:39.459 I/native  ( 6408): Translation (before postprocess): As a result , a child who was in the car died .
+12-31 22:06:39.461 D/native  ( 6408): I1231 22:06:39.461346    6786 mergeddicttrans.cc:1866] Sentence #1: The Russian combat drone died twice attacked Nesmyshlyansky district of Kharkov twice, the mayor of the city of Igor Terekhov said.
+12-31 22:06:39.461 D/native  ( 6408): I1231 22:06:39.461933    6786 mergeddicttrans.cc:1866] Sentence #3: As a result, a child who was in the car died.
+12-31 22:06:40.045 I/native  ( 6408): I1231 22:06:40.045243    6786 mergeddicttrans.cc:1827] Sentence #1: The Russian combat drone died twice attacked Nesmyshlyansky district of Kharkov twice, the mayor of the city of Igor Terekhov said.
+12-31 22:06:40.045 I/native  ( 6408): Query (raw): The Russian combat drone died twice attacked Nesmyshlyansky district of Kharkov twice, the mayor of the city of Igor Terekhov said.
+12-31 22:06:40.045 I/native  ( 6408): Query (after preprocess): the russian combat drone died twice attacked nesmyshlyansky district of kharkov twice , the mayor of the city of igor terekhov said .
+12-31 22:06:40.045 I/native  ( 6408): died	0.0313726	0.00196078	0.0627451	0.00196078	0.0137255	0.760784	0.254902	0.0352941	0.0379085	0.00392157	0.00392157	0	0	0	0	0.00392157	0	0	0.00784314	0	0	0	0	0	0	0	0	0	0	0
+12-31 22:06:40.045 I/native  ( 6408): I1231 22:06:40.045410    6786 mergeddicttrans.cc:1827] Sentence #3: As a result, a child who was in the car died.
+12-31 22:06:40.045 I/native  ( 6408): Query (raw): As a result, a child who was in the car died.
+12-31 22:06:40.045 I/native  ( 6408): Query (after preprocess): as a result , a child who was in the car died .
+12-31 22:06:40.045 I/native  ( 6408): died	0.00784314	0.00392157	0.0588235	0.313726	0.0235294	0.101961	0.0470588	0.243137	0.0235294	0.0117647	0.852288	0.12549
+12-31 22:06:48.075 I/flutter ( 6408): DIAG ESTADO 240s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6065 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:06:56.824 I/native  ( 6408): Full translation: According to the Ministry of Internal Affairs of the country, at least 23 people died.
+12-31 22:06:56.824 I/native  ( 6408): Translation (after detokenizer): According to the Ministry of Internal Affairs of the country , at least 23 people died .
+12-31 22:06:56.824 I/native  ( 6408): 	According	to	the	Ministry	of	Internal	Affairs	of	the	country	,	at	least	23	people	died	.
+12-31 22:06:56.824 I/native  ( 6408): Translation (before postprocess): According to the Ministry of Internal Affairs of the country , at least 23 people died .
+12-31 22:06:56.827 D/native  ( 6408): I1231 22:06:56.827474    6787 mergeddicttrans.cc:1866] Sentence #1: According to the Ministry of Internal Affairs of the country, at least 23 people died.
+12-31 22:06:57.184 I/native  ( 6408): I1231 22:06:57.184319    6787 mergeddicttrans.cc:1827] Sentence #1: According to the Ministry of Internal Affairs of the country, at least 23 people died.
+12-31 22:06:57.184 I/native  ( 6408): Query (raw): According to the Ministry of Internal Affairs of the country, at least 23 people died.
+12-31 22:06:57.184 I/native  ( 6408): Query (after preprocess): according to the ministry of internal affairs of the country , at least 23 people died .
+12-31 22:06:57.184 I/native  ( 6408): died	0.00392157	0.00784314	0.00294118	0.00392157	0.00130719	0	0.0117647	0	0.0235294	0.321569	0.0196078	0.0254902	0.0392157	0.826144	0.156863
+12-31 22:07:03.073 I/flutter ( 6408): DIAG ESTADO 255s  central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6065 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:07:10.627 I/flutter ( 6408): DIAG FOTO primera-hoy-luego
+12-31 22:07:15.628 I/flutter ( 6408): DIAG ESTADO final 267s central=21:34:21/false/null 460 | noticias=988 es=40/40 | situaciones=12 leido=6065 | analisis=9 | HOY Hoy no tienes que hacer nada; un asunto toca a tu país y lo seguimos. | amenazas=65 | cerebro=off
+12-31 22:07:15.628 I/flutter ( 6408): DIAG FIN-primera
