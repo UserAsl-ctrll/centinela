@@ -60,6 +60,7 @@ void main() {
     expect(Sides.of('Fiscalía alemana'), 'Fiscalía alemana');
     expect(Sides.institution('Tribunal de La Haya'), isTrue);
     expect(Sides.of('Moskou'), 'Rusia');
+    expect(Sides.person('Mezi Ruskem'), isTrue);
     expect(Sides.of('Miguel Díaz-Canel'), 'Cuba');
     expect(Sides.of('Egyptian government'), 'Egipto');
     expect(Sides.known('Egipto'), isTrue);

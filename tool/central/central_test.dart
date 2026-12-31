@@ -280,8 +280,13 @@ void main() {
       say('IA: ${ai.written} respuestas, ${ai.failed} fallos, ${ai.tokens} fichas a ${(ai.tokens / (ai.seconds < 1 ? 1 : ai.seconds)).toStringAsFixed(1)}/s');
       final a = host.blackboard.recent<SituationAnalysis>().where((x) => x.byAi).length;
       say('análisis: $a; resumen de la IA: ${host.blackboard.latest<DayDigest>()?.byAi}');
+      // Se apunta ya: al reagrupar, el día se rehace con las reglas.
+      final said = DateTime.now().toUtc();
+      thoughts.merge(brain.centralExport(said, memory: false), {
+        for (final s in host.blackboard.latest<SituationBoard>()?.situations ?? const <Situation>[]) s.id,
+      }, said);
       // Lo que ha llegado a la portada al reagrupar, también en español.
-      if (await tongue.open()) {
+      if (await tongue.open(patience: const Duration(seconds: 15))) {
         final r = await watch.translate!.bulk(tongue.run, budget: const Duration(seconds: 40));
         say('repaso: traducidas ${r.done}');
         if (r.done > 0) situation.evaluate();

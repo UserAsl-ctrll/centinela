@@ -6,7 +6,7 @@ import '../../core/personal.dart';
 import '../../core/situation.dart';
 import '../../core/situation_theatres.dart';
 import '../../core/strategic_filter.dart';
-import '../../core/translate.dart' show Script, Scripts;
+import '../../core/translate.dart' show Langs, Script, Scripts;
 import 'chain.dart';
 import 'seal.dart';
 import 'sides.dart';
@@ -16,8 +16,14 @@ import 'text.dart';
 /// reglas. Es lo que se enseña hasta que la IA termina, y siempre si no hay.
 abstract final class BrainRules {
   /// Las pruebas de una situación, listas para leer. Con [board] se añade el
-  /// resumen que traía cada titular.
-  static List<SourceNote> notes(Situation s, {NewsBoard? board, Map<String, String> pages = const {}}) {
+  /// resumen que traía cada titular. [spanish]: la traducción de un texto, si
+  /// la hay y es buena; una IA pequeña lee mucho mejor en español que en checo.
+  static List<SourceNote> notes(
+    Situation s, {
+    NewsBoard? board,
+    Map<String, String> pages = const {},
+    String? Function(String text)? spanish,
+  }) {
     final sums = <String, String>{
       for (final st in board?.stories ?? const <NewsStory>[])
         for (final r in st.refs)
@@ -25,20 +31,24 @@ abstract final class BrainRules {
     };
     return [
       for (final e in s.evidence)
-        SourceNote(
-          id: e.id,
-          title: e.title,
-          body: pages[e.id] ?? sums[e.id] ?? sums[e.url] ?? '',
-          kind: e.kind,
-          origin: e.origin,
-          outlet: e.outlet,
-          at: e.at,
-          url: e.url,
-          lang: e.lang,
-          side: Sides.ofCode(Origins.stateOf(e.outlet, e.url)),
-          interested: e.interested,
-          against: e.against,
-        ),
+        if (Langs.canon(e.lang) == 'es' ? null : spanish?.call(e.title) case final es)
+          SourceNote(
+            id: e.id,
+            title: es ?? e.title,
+            body: switch (pages[e.id] ?? sums[e.id] ?? sums[e.url] ?? '') {
+              final b when es != null && b.isNotEmpty => spanish?.call(b) ?? b,
+              final b => b,
+            },
+            kind: e.kind,
+            origin: e.origin,
+            outlet: e.outlet,
+            at: e.at,
+            url: e.url,
+            lang: es == null ? e.lang : 'es',
+            side: Sides.ofCode(Origins.stateOf(e.outlet, e.url)),
+            interested: e.interested,
+            against: e.against,
+          ),
     ];
   }
 
@@ -49,6 +59,10 @@ abstract final class BrainRules {
       !StrategicFilter.languages.contains(n.lang) ||
       StrategicFilter.judge(n.title).kept ||
       Countries.mentionedIn(n.title).isNotEmpty;
+
+  /// Que un medio estatal cuente algo de un tercero tampoco entra en el asunto.
+  static bool fits(SourceNote n, Situation s) =>
+      belongs(n) && (n.side == null || Theatres.ofSituation(s.id) == null || _onTopic(n, s));
 
   /// Negarlo también es una versión, aunque no diga más.
   static final _denies = RegExp(r'\bnieg|\bdesmient|\brechaz|\bdenie|\brejects?\b|\bdement|\bontken|опроверг|отрица|спросту');

@@ -160,16 +160,21 @@ class BrainChain {
   static String _sideOf(String who, SourceNote n) {
     final w = NewsDesk.fold(who).trim();
     // Lo que cuenta un organismo es cosa suya, no un hecho sin dueño.
-    final own = n.side ?? (n.kind == EvidenceKind.official || n.kind == EvidenceKind.measurement ? Sides.of(n.outlet) : '');
+    final own = (n.interested ? n.side : null) ?? (n.kind == EvidenceKind.official || n.kind == EvidenceKind.measurement ? Sides.of(n.outlet) : '');
     final mine = own.isEmpty ? fact : own;
-    if (w.isEmpty || w == 'hecho' || w == 'el medio' || w == 'medio' || w == 'null' || w == NewsDesk.fold(n.outlet)) return mine;
+    if (w.isEmpty || w == 'hecho' || w == 'el medio' || w == 'medio' || w == 'null' || w == NewsDesk.fold(n.outlet) || _nobody.hasMatch(w)) return mine;
     final s = Sides.of(who);
     // «El Ministerio de Defensa» de una nota de Rusia es Rusia.
     if (n.side != null && n.interested && !Sides.known(s)) return mine;
-    if (_things.hasMatch(NewsDesk.fold(s))) return mine;
+    if (_things.hasMatch(NewsDesk.fold(s)) || Sides.person(s)) return mine;
     if (!Sides.mentioned(s, '${n.text} ${n.outlet}')) return mine;
     return n.side == null && Sides.known(s) && s != own && !Sides.spoke(s, n.text) ? mine : s;
   }
+
+  /// «Reportes», «fuentes», «analistas»: nadie en concreto.
+  static final _nobody = RegExp(
+    r'^(?:(?:los|las|unos|varios|some|the) )?(?:reports?|reportes|informes|informaciones|noticias|news|medios|media|prensa|press|fuentes|sources|officials|autoridades|funcionarios|analistas|analysts|expertos|experts|criticos)$',
+  );
 
   /// Datos y papeles no «sostienen»: es de quien los publica.
   static final _things = RegExp(r'\b(?:data|datos|record|recorder|registros?|images?|imagenes|documents?|documentos|study|estudio)\b');

@@ -277,6 +277,18 @@ void main() {
       expect(d.happened.single.text, 'Rusia y Ucrania canjean 350 prisioneros');
     });
 
+    test('la IA lee la traducción si la hay; un medio estatal que habla de otro no entra', () {
+      SituationEvidence e(String id, String title, String lang, {String outlet = 'Medio'}) =>
+          SituationEvidence(id: id, title: title, lang: lang, kind: EvidenceKind.press, origin: id, outlet: outlet, at: now);
+      final s = Situation(
+        id: 'sit:flanco-este:1', title: 'Presión sobre el flanco este de Europa', domain: SituationDomain.military, tier: ActionTier.watch, firstAt: now, updatedAt: now, //
+        evidence: [e('a', 'Mezi Ruskem a Ukrajinou platí příměří', 'cs'), e('b', 'Merz faces election battles in 2027', 'en', outlet: 'Anadolu Agency')],
+      );
+      final n = BrainRules.notes(s, spanish: (t) => t.startsWith('Mezi') ? 'Rige una tregua entre Rusia y Ucrania' : null);
+      expect((n.first.title, n.first.lang), ('Rige una tregua entre Rusia y Ucrania', 'es'));
+      expect([for (final x in n) BrainRules.fits(x, s)], [true, false]);
+    });
+
     test('sin datos no se dice que haya calma', () {
       final d = BrainRules.digest(SituationBoard(source: 't', at: now, situations: const []), const PersonalProfile(), now);
       expect(d.line, contains('a ciegas'));
