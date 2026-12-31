@@ -19,6 +19,8 @@ hasta() { # marca, segundos
   done; echo "==== no llegó $1" >> $L; }
 matar() { adb shell "kill -9 \$(pidof $P)"; echo "==== matada $(date +%T)" >> $L; sleep 3; }
 # 1) Recién instalada, con la central.
+# En frío el emulador tarda en calentar: una pasada previa y se borra todo.
+abrir; sleep 45; adb shell am force-stop $P; adb shell pm clear $P; permisos; sleep 5; : > $L
 abrir; hasta "DIAG FIN-primera" 420
 kill $OJO 2>/dev/null
 G="Watchdog|WATCHDOG|lowmemorykiller|LowMemory|lmkd|died|I/flutter|E/flutter|AndroidRuntime|F/libc|F/DEBUG|centinela|===="
