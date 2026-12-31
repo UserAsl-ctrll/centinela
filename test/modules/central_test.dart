@@ -444,6 +444,20 @@ void main() {
     // Tras horas parada no hay novedades que valgan: se da todo.
     expect(log.since(now.add(const Duration(hours: 5))), isNull);
   });
+
+  test('mientras la IA vuelve a pensar, se manda lo que ya había pensado', () async {
+    final log = await ThoughtLog.load(File('no-existe'));
+    Map<String, Object?> a(String id) => {'id': id, 'at': now.toIso8601String(), 'what': id};
+    log.merge({'done': [a('s1'), a('s2')], 'line': 'Hoy nada.', 'day': [{'t': 'x'}]}, {'s1', 's2'}, now);
+    // Se acaban de leer las noticias: la IA aún no ha dicho nada y s2 se cerró.
+    final got = log.merge({'done': <Object?>[]}, {'s1'}, now.add(const Duration(minutes: 20)));
+    expect([for (final x in got['done']! as List) (x as Map)['id']], ['s1']);
+    expect(got['line'], 'Hoy nada.');
+    // Horas después ya no vale.
+    final late = log.merge({'done': <Object?>[]}, {'s1'}, now.add(const Duration(hours: 15)));
+    expect(late['done'], isEmpty);
+    expect(late.containsKey('day'), isFalse);
+  });
 }
 
 class _Probe implements DeviceProbe {
