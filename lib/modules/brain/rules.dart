@@ -1,4 +1,5 @@
 import '../../core/brain.dart';
+import '../../core/countries.dart';
 import '../../core/news.dart';
 import '../../core/origins.dart';
 import '../../core/personal.dart';
@@ -40,6 +41,14 @@ abstract final class BrainRules {
         ),
     ];
   }
+
+  /// Un titular de prensa que ni pasa el filtro ni nombra un país se juntó por
+  /// una palabra suelta («tregua de Año Nuevo» y «fuegos de Año Nuevo»).
+  static bool belongs(SourceNote n) =>
+      n.kind != EvidenceKind.press ||
+      !StrategicFilter.languages.contains(n.lang) ||
+      StrategicFilter.judge(n.title).kept ||
+      Countries.mentionedIn(n.title).isNotEmpty;
 
   /// Negarlo también es una versión, aunque no diga más.
   static final _denies = RegExp(r'\bnieg|\bdesmient|\brechaz|\bdenie|\brejects?\b|\bdement|\bontken|опроверг|отрица|спросту');
@@ -168,15 +177,26 @@ abstract final class BrainRules {
         if (!s.closed && (now.difference(s.updatedAt).inHours < 24 || s.tier.index >= ActionTier.prepare.index)) s,
     ];
     final rank = {for (final (i, s) in b.situations.indexed) s.id: i};
+    // Actualizar un programa conviene, pero no va por delante de una guerra.
+    int weight(Situation s) => _chore(s) ? ActionTier.watch.index : s.tier.index;
     list.sort((a, c) {
-      final t = c.tier.index.compareTo(a.tier.index);
+      final t = weight(c).compareTo(weight(a));
       if (t != 0) return t;
       // De lo que ha pasado algo concreto se habla antes.
       final e = (a.events.isEmpty ? 1 : 0) - (c.events.isEmpty ? 1 : 0);
-      return e != 0 ? e : rank[a.id]!.compareTo(rank[c.id]!);
+      if (e != 0) return e;
+      final chore = (_chore(a) ? 1 : 0) - (_chore(c) ? 1 : 0);
+      return chore != 0 ? chore : rank[a.id]!.compareTo(rank[c.id]!);
     });
-    return list.take(max).toList();
+    final chore = list.where(_chore).firstOrNull;
+    final out = list.take(max).toList();
+    // Lo que pide algo nunca se cae de la lista: cierra el día.
+    if (chore != null && !out.contains(chore)) out.last = chore;
+    return out;
   }
+
+  /// Pide algo sencillo en casa, pero lo que pasa queda lejos.
+  static bool _chore(Situation s) => s.tier == ActionTier.prepare && s.reach < 2;
 
   static DayDigest digest(SituationBoard b, PersonalProfile p, DateTime now, {CoverageBoard? coverage, String source = 'brain'}) {
     final list = today(b, now);
@@ -190,9 +210,11 @@ abstract final class BrainRules {
       final base = switch (top?.tier) {
         ActionTier.official => 'Hay un aviso oficial: ${_short(top!.title)}.',
         ActionTier.act => 'Hay algo confirmado que pide actuar: ${_short(top!.title)}.',
-        ActionTier.prepare => 'Nada urgente, pero conviene prepararse: ${_short(top!.title)}.',
+        ActionTier.prepare when !_chore(top!) => 'Nada urgente, pero conviene prepararse: ${_short(top.title)}.',
+        ActionTier.prepare => 'Nada urgente. Conviene tener al día móvil y ordenador: ${_short(top!.title)}.',
         _ when list.isEmpty => 'Nada nuevo que te pida hacer algo en lo que se ha podido leer.',
         _ when near > 0 => 'Hoy no tienes que hacer nada; ${near == 1 ? 'un asunto toca' : '$near asuntos tocan'} a tu país y lo seguimos.',
+        _ when list.any(_chore) => 'Nada urgente en tu país. Lo más movido: ${_short(top!.title)}.',
         _ => 'Hoy no tienes que hacer nada. Lo más movido: ${_short(top!.title)}.',
       };
       line = blind == null ? base : '$base $blind.';

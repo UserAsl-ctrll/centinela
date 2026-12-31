@@ -43,6 +43,58 @@ class AlertDesk {
     return forward;
   }
 
+  static Map<String, Object?> toJson(IntelAlert a) => {
+    'k': a.key,
+    'at': a.at.toIso8601String(),
+    'p': a.priority.name,
+    't': a.title,
+    'w': a.what,
+    'y': a.why,
+    'm': a.meaning,
+    'a': a.actions,
+    'd': a.dimension.name,
+    'b': a.basis,
+    'u': ?a.url,
+    'l': a.level,
+    'of': a.official,
+    'n': a.origins,
+    'o': a.originKeys.toList(),
+    'c': ?a.country,
+    'tp': ?a.topic,
+    'r': ?a.reach,
+    'wo': a.wordsOnly,
+  };
+
+  static IntelAlert? fromJson(Object? j) {
+    if (j is! Map || j['k'] is! String || j['t'] is! String) return null;
+    final at = DateTime.tryParse('${j['at']}');
+    final p = IntelPriority.values.asNameMap()['${j['p']}'];
+    if (at == null || p == null) return null;
+    List<String> list(Object? x) => [if (x is List) for (final v in x) '$v'];
+    return IntelAlert(
+      source: 'watch',
+      at: at,
+      key: j['k'] as String,
+      priority: p,
+      title: j['t'] as String,
+      what: '${j['w'] ?? ''}',
+      why: list(j['y']),
+      meaning: '${j['m'] ?? ''}',
+      actions: list(j['a']),
+      dimension: Dimension.values.asNameMap()['${j['d']}'] ?? Dimension.world,
+      basis: list(j['b']),
+      url: j['u'] as String?,
+      level: (j['l'] as num?)?.toInt() ?? 0,
+      official: j['of'] == true,
+      origins: (j['n'] as num?)?.toInt() ?? 1,
+      originKeys: list(j['o']).toSet(),
+      country: j['c'] as String?,
+      topic: j['tp'] as String?,
+      reach: (j['r'] as num?)?.toInt(),
+      wordsOnly: j['wo'] == true,
+    );
+  }
+
   Alert toAlert(IntelAlert a) => Alert(
     source: source,
     at: a.at,

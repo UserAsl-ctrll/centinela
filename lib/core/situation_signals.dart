@@ -18,6 +18,7 @@ class SignalPiece {
     this.lat,
     this.lon,
     this.weak = false,
+    this.aside = false,
     this.authority = false,
     this.urgent = false,
     this.resolved = false,
@@ -44,6 +45,10 @@ class SignalPiece {
 
   /// Señal débil: sola no abre una situación.
   final bool weak;
+
+  /// Su titular, leído solo, no dice de qué va el suceso: cuenta como origen,
+  /// pero no lo encabeza.
+  final bool aside;
 
   /// Aviso de protección civil o de la autoridad competente para tu zona.
   final bool authority;
@@ -74,6 +79,7 @@ class SignalPiece {
     lat: lat,
     lon: lon,
     weak: weak,
+    aside: aside,
     authority: authority,
     urgent: urgent,
     resolved: resolved,
@@ -107,6 +113,7 @@ class SignalPiece {
     'la': ?lat,
     'lo': ?lon,
     if (weak) 'w': 1,
+    if (aside) 'as': 1,
     if (authority) 'au': 1,
     if (urgent) 'ur': 1,
     if (resolved) 'r': 1,
@@ -144,6 +151,7 @@ class SignalPiece {
       lat: (j['la'] as num?)?.toDouble(),
       lon: (j['lo'] as num?)?.toDouble(),
       weak: j['w'] == 1,
+      aside: j['as'] == 1,
       authority: j['au'] == 1,
       urgent: j['ur'] == 1,
       resolved: j['r'] == 1,

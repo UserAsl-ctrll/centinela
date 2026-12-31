@@ -14,14 +14,23 @@ import '../part.dart';
 /// que cuentan en sucesos y los ordena. Una noticia es una prueba, no un
 /// producto: ni avisa ni entra en el resumen del día por su cuenta. Alimenta
 /// al motor de situaciones, que junta orígenes y capas y decide.
-class NewsPart implements WatchPart {
-  NewsPart({this._catalog, Future<String> Function(String asset)? load, this.unmetered, FeedPoller? poller})
+class NewsPart implements WatchPart, WatchReload {
+  NewsPart({this._catalog, Future<String> Function(String asset)? load, this.unmetered, FeedPoller? poller, this.mode})
     : _loadText = load ?? rootBundle.loadString,
       poller = poller ?? FeedPoller();
 
   /// ¿Wifi? Con datos móviles se gasta menos de la mitad.
   final Future<bool> Function()? unmetered;
   final FeedPoller poller;
+
+  /// Fijo en la central; en el móvil, según la batería y la red.
+  final FeedMode? mode;
+
+  @override
+  void reload() {
+    poller.reload();
+    _made = null;
+  }
   final Future<String> Function(String asset) _loadText;
   FeedCatalog? _catalog;
   Future<FeedCatalog>? _loading;
@@ -55,8 +64,8 @@ class NewsPart implements WatchPart {
 
   @override
   late final List<Collector> collectors = [
-    FeedSweep(first: true, poller: poller, load: _load, unmetered: unmetered),
-    FeedSweep(first: false, poller: poller, load: _load, unmetered: unmetered),
+    FeedSweep(first: true, poller: poller, load: _load, unmetered: unmetered, mode: mode),
+    FeedSweep(first: false, poller: poller, load: _load, unmetered: unmetered, mode: mode),
   ];
 
   /// Un titular del almacén como lo lee el motor.

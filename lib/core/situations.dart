@@ -16,6 +16,7 @@ import 'family_plan.dart';
 import 'origins.dart';
 import 'personal.dart';
 import 'rings.dart';
+import 'sanctions.dart';
 import 'situation.dart';
 import 'situation_playbook.dart';
 import 'situation_signals.dart';
@@ -486,7 +487,7 @@ class SituationEngine {
         if (p.authority && p.evidence.kind == EvidenceKind.official) p,
     ];
     if (authority.any((p) => p.urgent)) return ActionTier.official;
-    final global = support.any((p) => p.ideas.contains('vuln'));
+    final global = support.any((p) => p.ideas.contains('vuln') && _common.hasMatch(p.headline ?? p.evidence.title));
     if ((reach < 2 && !global) || actions.isEmpty) return ActionTier.watch;
     if (reach < 2) {
       // Un fallo en un programa que usa todo el mundo: actualizar, sin prisa.
@@ -505,6 +506,15 @@ class SituationEngine {
     if (urgent && two && Situation.corroborated([for (final p in recent) p.evidence])) return ActionTier.act;
     return ActionTier.prepare;
   }
+
+  /// Lo que llevan los móviles y ordenadores de cualquiera. Un fallo en otra
+  /// cosa se sigue, pero no pide nada en casa.
+  static final _common = RegExp(
+    r'windows|microsoft|office|outlook|\bedge\b|android|pixel|samsung|xiaomi|\bios\b|iphone|ipad|macos|\bapple\b|safari|chrome|'
+    r'firefox|google|whatsapp|telegram|signal|instagram|facebook|\bzoom\b|adobe|acrobat|winrar|7-zip|\bvlc\b|router|wi-?fi|bluetooth|'
+    r'fritz|tp-link|asus|netgear|d-link|qualcomm|mediatek|smart ?tv|navegador|browser|m[oó]viles',
+    caseSensitive: false,
+  );
 
   static bool _twoKinds(List<SignalPiece> list) {
     for (final a in list) {
@@ -579,11 +589,13 @@ class SituationEngine {
     return [
       for (final f in list.take(maxEvents))
         () {
+          final clear = [for (final p in f.pieces) if (!p.aside) p];
+          final from = clear.isEmpty ? f.pieces : clear;
           final said =
-              f.pieces.where((p) => p.evidence.lang == 'es').firstOrNull ??
-              f.pieces.where((p) => p.headline != null).firstOrNull ??
-              f.pieces.where((p) => p.evidence.lang == 'en').firstOrNull ??
-              f.pieces.first;
+              from.where((p) => p.evidence.lang == 'es').firstOrNull ??
+              from.where((p) => p.headline != null).firstOrNull ??
+              from.where((p) => p.evidence.lang == 'en').firstOrNull ??
+              from.first;
           final es = said.evidence.lang == 'es' || said.headline != null;
           return SituationEvent(
             title: said.evidence.lang == 'es' ? said.evidence.title : said.headline ?? said.evidence.title,
@@ -725,6 +737,38 @@ class SituationEngine {
               for (final p in (g.pieces.values.toList()..sort((a, b) => b.at.compareTo(a.at))).take(_maxStoredPieces)) p.toJson(),
             ],
           },
+      ],
+    };
+  }
+
+  /// Lo que se puede repartir: sin las pruebas de medios que no toca difundir.
+  Map<String, Object?> toShare() {
+    final j = toJson();
+    return {
+      'v': j['v'],
+      'g': [
+        for (final g in (j['g']! as List).cast<Map<String, Object?>>())
+          if ([for (final p in (g['p']! as List)) if (EuSanctions.mayShare((p as Map)['u'] as String?)) p] case final p when p.isNotEmpty)
+            {...g, 'p': p},
+      ],
+    };
+  }
+
+  /// Lo de [mine] que no está ya en [theirs]: ni el mismo asunto ni las mismas
+  /// pruebas.
+  static Map<String, Object?> without(Map<String, Object?> mine, Map<Object?, Object?> theirs) {
+    Iterable<Map<Object?, Object?>> groups(Object? g) => [if (g is List) for (final x in g) if (x is Map) x];
+    Iterable<Object?> pieces(Map<Object?, Object?> g) => [if (g['p'] is List) for (final p in g['p'] as List) if (p is Map) p['i']];
+    final keys = <Object?>{}, known = <Object?>{};
+    for (final g in groups(theirs['g'])) {
+      keys.add(g['k']);
+      known.addAll(pieces(g));
+    }
+    return {
+      'v': 1,
+      'g': [
+        for (final g in groups(mine['g']))
+          if (!keys.contains(g['k']) && !pieces(g).any(known.contains)) g,
       ],
     };
   }

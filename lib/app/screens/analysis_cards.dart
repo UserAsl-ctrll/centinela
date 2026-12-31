@@ -134,7 +134,7 @@ class AnalysisSection extends StatelessWidget {
         ],
         const SizedBox(height: 10),
         Text(
-          '${a.byAi ? 'Lo ha escrito la inteligencia de tu móvil con las fuentes de abajo. Puede equivocarse.' : 'Hecho con reglas, a partir de las fuentes de abajo.'}'
+          '${a.byAi ? 'Lo ha escrito la IA de ${a.source == 'central' ? 'la central' : 'tu móvil'} con las fuentes de abajo. Puede equivocarse.' : 'Hecho con reglas, a partir de las fuentes de abajo.'}'
           '${old ? ' Ha habido novedades después: se pondrá al día.' : ''}',
           style: Txt.bodySoft,
         ),

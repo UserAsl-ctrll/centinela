@@ -463,6 +463,8 @@ class Depot extends ChangeNotifier {
     final before = j.received;
     try {
       final kind = _kinds[j.kind]!;
+      await _saving; // primero apuntada: si la app se cierra ahora, no se olvida
+      _alive(j);
       await j.part.parent.create(recursive: true);
       j.received = await j.part.exists() ? await j.part.length() : 0;
       await _gate(j);

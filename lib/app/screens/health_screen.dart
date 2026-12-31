@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/ai.dart';
+import '../../core/central.dart';
 import '../../core/channels.dart';
 import '../../core/events.dart';
 import '../../core/module_host.dart';
@@ -14,6 +15,7 @@ import '../battery_row.dart';
 import '../translate/languages_screen.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
+import 'central_card.dart';
 
 /// «Salud de Centinela»: si cada pieza funciona, cuándo fue la última vez y
 /// qué falla, con palabras. Se puede copiar entero para pedir ayuda.
@@ -64,7 +66,14 @@ class HealthScreen extends StatelessWidget {
         if (e.value.lastError case final err?) '${e.key}: $err',
     ];
     final late = sit != null && now.difference(sit.at) > TodayModel.staleAfter;
+    final central = b.latest<CentralState>();
     return [
+      if (central != null)
+        (
+          name: 'Central',
+          text: CentralText.detail(central, now),
+          tone: !central.on ? Tone.neutral : (central.alive(now) ? Tone.green : Tone.amber),
+        ),
       (
         name: 'Situaciones',
         text: sit == null

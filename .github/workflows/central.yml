@@ -1,0 +1,72 @@
+# La central: el motor de la app leyendo, traduciendo y analizando solo, a todas
+# horas. Publica en la rama `datos`, de donde lo recogen los móviles.
+# Cómo funciona y cómo llevarla a otro servidor: docs/CENTRAL.md
+name: central
+on:
+  schedule:
+    # A minutos raros: a las horas en punto GitHub va lleno y retrasa.
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [central-prueba]
+
+# Una vuelta cada vez; si coinciden, la siguiente espera.
+concurrency:
+  group: central-${{ github.ref_name }}
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+env:
+  TZ: Europe/Brussels
+  MODELO: gemma-4-E2B-it-Q4_K_M.gguf
+  TRADUCTOR: Nextcloud-AI/madlad400-3b-mt-ct2-int8_float32
+  RAMA: ${{ github.ref_name == 'master' && 'datos' || 'datos-prueba' }}
+
+jobs:
+  vuelta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { channel: stable, cache: true }
+      - run: flutter pub get
+      - name: Lo publicado hasta ahora
+        run: |
+          mkdir -p /tmp/central/estado /tmp/central/salida
+          git clone -q --depth 1 -b "$RAMA" "https://github.com/${{ github.repository }}" /tmp/central/datos || mkdir -p /tmp/central/datos
+      - name: Memoria de la central
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/central/estado
+          key: central-${{ github.ref_name }}-${{ github.run_id }}
+          restore-keys: central-${{ github.ref_name }}-
+      - name: Modelo de IA (abierto, en la propia máquina)
+        id: ia
+        uses: actions/cache@v4
+        with:
+          path: /tmp/ia
+          key: ia-gemma-4-e2b-q4-v1-madlad-3b
+      - name: Poner la IA en marcha
+        continue-on-error: true
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash tool/central/ia.sh
+      - name: La vuelta
+        env:
+          CENTRAL_PUBLICAR: tool/central/publicar.sh
+          CENTRAL_RAMA: ${{ env.RAMA }}
+          REMOTO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: flutter test --reporter expanded tool/central/central_test.dart
+      - name: Guardar la memoria
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/central/estado
+          key: central-${{ github.ref_name }}-${{ github.run_id }}
+      - name: Avisar si falla, y callar cuando se arregla
+        if: always() && github.ref_name == 'master'
+        env: { GH_TOKEN: '${{ github.token }}', BIEN: "${{ job.status == 'success' }}" }
+        run: bash tool/central/vigilar.sh

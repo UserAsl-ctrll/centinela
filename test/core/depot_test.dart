@@ -164,6 +164,25 @@ void main() {
     expect(File('${dir.path}/cola.json').existsSync(), isTrue);
   });
 
+  test('antes de bajar el primer byte ya está apuntada', () async {
+    final slow = Completer<void>();
+    depot.dispose();
+    depot = Depot(
+      queueFile: () async {
+        await slow.future;
+        return File('${dir.path}/cola.json');
+      },
+      backoff: const [0],
+    )..register('x', const DepotKind());
+    depot.add(job('libre'));
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(server.seen, isEmpty);
+    slow.complete();
+    await until(() => server.seen.isNotEmpty);
+    expect(File('${dir.path}/cola.json').readAsStringSync(), contains('x:libre'));
+    await until(() => depot.jobs.isEmpty);
+  });
+
   test('lo parado por la persona no sigue solo, ni al volver a abrir', () async {
     net = (online: true, free: false);
     depot.add(job('libre', bytes: 100 << 20, hash: false));

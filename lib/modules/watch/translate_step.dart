@@ -99,6 +99,68 @@ class TranslateStep {
     s.setPart('translate', translator.cache.toJson());
   }
 
+  /// Lo traducido hace poco, para repartirlo.
+  List<Object?> share(DateTime now) => [
+    for (final e in translator.cache.entries)
+      if (now.difference(e.at) < const Duration(days: 4)) e.toJson(),
+  ];
+
+  /// Por tandas, con un traductor que sabe hacer muchas a la vez (la central).
+  /// Devuelve cuántas ha hecho y cuántas quedan.
+  Future<({int done, int left})> bulk(
+    Future<List<String>> Function(List<String> texts) run, {
+    required Duration budget,
+    int size = 48,
+  }) async {
+    final sw = Stopwatch()..start();
+    var done = 0;
+    final refused = <String>{};
+    for (;;) {
+      final todo = <({String text, String lang})>[];
+      for (final w in _wanted(_ctx.now(), rest: 3000)) {
+        if (refused.contains(w.text)) continue;
+        final lang = await translator.languageOf(w.text, declared: w.lang, detect: w.detect || w.lang == 'en');
+        if (lang == null || lang == translator.target) {
+          refused.add(w.text);
+        } else {
+          todo.add((text: w.text, lang: lang));
+        }
+      }
+      if (todo.isEmpty || sw.elapsed > budget) {
+        fill(_store());
+        publishBook();
+        return (done: done, left: todo.length);
+      }
+      for (var i = 0; i < todo.length && sw.elapsed <= budget; i += size) {
+        final part = todo.skip(i).take(size).toList();
+        final got = await run([for (final p in part) p.text]);
+        for (final (k, p) in part.indexed) {
+          if (k < got.length && translator.accept(p.text, p.lang, got[k]) != null) {
+            done++;
+          } else {
+            refused.add(p.text);
+          }
+        }
+      }
+      fill(_store());
+    }
+  }
+
+  /// Pone en cada noticia la traducción que ya se tiene.
+  void fill(WatchStore s) {
+    if (translator.target != Translator.defaultTarget) return;
+    for (final o in s.observations().where((o) => o.titleEs == null).toList()) {
+      if (translator.cache.peek(o.title) case final e?) s.replace(o.withSpanish(title: e.es));
+    }
+  }
+
+  /// Lo traducido por la central. Va en español: a otro idioma, traduce el móvil.
+  void adopt(Object? json) {
+    if (translator.target != Translator.defaultTarget || json is! List || json.isEmpty) return;
+    translator.cache.addAll(json);
+    publishBook();
+  }
+
   /// De la prensa, lo que pasa el filtro o lo que él no puede leer.
   static bool _worth(Observation o) =>
       !o.tags.contains('news') || o.tags.contains('estrategica') || o.tags.contains('traducir');
@@ -228,7 +290,7 @@ class TranslateStep {
   }
 
   /// Lo que hace falta traducir, primero lo que se ve.
-  List<_Want> _wanted(DateTime now) {
+  List<_Want> _wanted(DateTime now, {int rest = 400}) {
     final store = _store();
     final b = _ctx.blackboard;
     final cache = translator.cache;
@@ -305,8 +367,8 @@ class TranslateStep {
     // 2) Lo que llegó y no se ha traducido (lo más nuevo antes).
     // De la prensa, solo lo que pasa el filtro: traducir miles de titulares al
     // día gastaría la batería para nada.
-    final rest = recent.where((o) => !o.translated && _worth(o) && Langs.canon(o.lang) != 'es').toList()..sort((a, b) => b.at.compareTo(a.at));
-    for (final o in rest.take(400)) {
+    final others = recent.where((o) => !o.translated && _worth(o) && Langs.canon(o.lang) != 'es').toList()..sort((a, b) => b.at.compareTo(a.at));
+    for (final o in others.take(rest)) {
       add(o.title, lang: o.lang, obs: o.id);
     }
     return out.values.toList();

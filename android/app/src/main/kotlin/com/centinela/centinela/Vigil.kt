@@ -2,10 +2,17 @@ package com.centinela.centinela
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
 import android.content.BroadcastReceiver
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 
@@ -25,6 +32,7 @@ object Vigil {
     private const val PREFS = "vigil"
     private const val KEY_WANTED = "wanted"
     private const val EVERY_MS = 15 * 60 * 1000L
+    private const val JOB_ID = 7001
 
     /** Tope de una vuelta: aunque nadie lo suelte, el procesador queda libre. */
     private const val HOLD_MS = 10 * 60 * 1000L
@@ -80,9 +88,34 @@ object Vigil {
     fun schedule(ctx: Context) {
         ctx.getSystemService(AlarmManager::class.java)
             .setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + EVERY_MS, alarmIntent(ctx))
+        scheduleJob(ctx)
     }
 
-    private fun cancel(ctx: Context) = ctx.getSystemService(AlarmManager::class.java).cancel(alarmIntent(ctx))
+    /**
+     * El segundo despertador. Unos fabricantes anulan las alarmas de una app
+     * cerrada y otros los trabajos: con los dos, basta con que quede uno. Android
+     * lo repite solo, también tras reiniciar, y solo si hay red.
+     */
+    private fun scheduleJob(ctx: Context) {
+        val jobs = ctx.getSystemService(JobScheduler::class.java)
+        if (jobs.getPendingJob(JOB_ID) != null) return
+        try {
+            jobs.schedule(
+                JobInfo.Builder(JOB_ID, ComponentName(ctx, VigilJob::class.java))
+                    .setPeriodic(EVERY_MS)
+                    .setPersisted(true)
+                    .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+                    .build(),
+            )
+        } catch (_: Exception) {
+            // Queda la alarma.
+        }
+    }
+
+    private fun cancel(ctx: Context) {
+        ctx.getSystemService(AlarmManager::class.java).cancel(alarmIntent(ctx))
+        ctx.getSystemService(JobScheduler::class.java).cancel(JOB_ID)
+    }
 
     @Synchronized
     fun hold(ctx: Context) {
@@ -129,4 +162,22 @@ class VigilReceiver : BroadcastReceiver() {
     companion object {
         const val ACTION_CHECK = "com.centinela.centinela.VIGIL_CHECK"
     }
+}
+
+/**
+ * Lo mismo que la alarma, por el otro camino. Mientras dura, Android no duerme el
+ * móvil: se le da medio minuto a Dart para recoger lo de la central.
+ */
+class VigilJob : JobService() {
+    override fun onStartJob(params: JobParameters): Boolean {
+        val app = applicationContext
+        if (!Vigil.wanted(app)) return false
+        Vigil.schedule(app)
+        Vigil.ensure(app)
+        (app as? CentinelaApplication)?.tick()
+        Handler(Looper.getMainLooper()).postDelayed({ jobFinished(params, false) }, 30_000)
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean = false
 }

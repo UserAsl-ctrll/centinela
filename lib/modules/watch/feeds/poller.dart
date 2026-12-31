@@ -63,7 +63,10 @@ enum FeedMode {
   metered(15, 3),
 
   /// Batería baja: solo lo importante, y más despacio.
-  saver(10, 6);
+  saver(10, 6),
+
+  /// La central: no gasta datos de nadie.
+  server(4000, 1);
 
   const FeedMode(this.megabytes, this.slower);
 
@@ -113,6 +116,9 @@ class FeedPoller {
   int get spentToday => _spent;
   FeedMemo? memo(String id) => _memos[id];
 
+  /// La agenda ha cambiado por fuera (llegó la central): se vuelve a leer.
+  void reload() => _from = null;
+
   void _load(WatchStore s) {
     if (identical(_from, s)) return;
     _from = s;
@@ -160,7 +166,7 @@ class FeedPoller {
     if (level != FeedLevel.critical) return t * mode.slower;
     // La primera fila también afloja, pero menos.
     return switch (mode) {
-      FeedMode.normal => t,
+      FeedMode.normal || FeedMode.server => t,
       FeedMode.metered => vigilant ? t : t * 2,
       FeedMode.saver => t * (vigilant ? 2 : 4),
     };
@@ -403,7 +409,10 @@ abstract final class FeedTags {
 /// Una pasada del sondeo como recolector del centro. Hay dos: la primera fila,
 /// que va antes que nada para tener algo que enseñar en segundos, y el resto.
 class FeedSweep implements SelfTimed {
-  FeedSweep({required this.first, required this.poller, required this.load, this.unmetered});
+  FeedSweep({required this.first, required this.poller, required this.load, this.unmetered, this.mode});
+
+  /// Fijo (la central); null: según la batería y la red.
+  final FeedMode? mode;
   @override
   final bool first;
   final FeedPoller poller;
@@ -425,6 +434,7 @@ class FeedSweep implements SelfTimed {
   bool _mine(FeedSource f) => (f.level == FeedLevel.critical) == first;
 
   Future<FeedMode> _mode(bool saving) async {
+    if (mode case final m?) return m;
     if (saving) return FeedMode.saver;
     final u = unmetered;
     if (u == null) return FeedMode.normal;
@@ -434,24 +444,24 @@ class FeedSweep implements SelfTimed {
 
   @override
   bool isDue(WatchStore store, DateTime now, {required bool saving}) =>
-      _all.sources.isEmpty || poller.due(_all, store, now, pick: _mine, mode: saving ? FeedMode.saver : FeedMode.normal).isNotEmpty;
+      _all.sources.isEmpty || poller.due(_all, store, now, pick: _mine, mode: mode ?? (saving ? FeedMode.saver : FeedMode.normal)).isNotEmpty;
 
   @override
   Future<List<Observation>> collect(CollectContext c) async {
     _all = await load();
     // Las que ya no están en el catálogo dejan de contar.
     c.store.health.removeWhere((k, _) => k.startsWith('news:') && !_all.byId.containsKey(k));
-    final mode = await _mode(c.saving);
-    final list = poller.due(_all, c.store, c.now, pick: _mine, mode: mode, force: c.force, vigilant: c.vigilant);
+    final how = await _mode(c.saving);
+    final list = poller.due(_all, c.store, c.now, pick: _mine, mode: how, force: c.force, vigilant: c.vigilant);
     return poller.read(
       _all,
       list,
       c.net,
       c.store,
       c.now,
-      mode: mode,
+      mode: how,
       vigilant: c.vigilant,
-      budget: Duration(seconds: first ? 14 : 45),
+      budget: Duration(seconds: mode == FeedMode.server ? 80 : (first ? 14 : 45)),
     );
   }
 }

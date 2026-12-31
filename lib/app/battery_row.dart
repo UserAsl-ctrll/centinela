@@ -14,6 +14,7 @@ class BatteryRow extends StatefulWidget {
 
 class _BatteryRowState extends State<BatteryRow> with WidgetsBindingObserver {
   bool? _ok;
+  bool _autostart = false;
 
   @override
   void initState() {
@@ -36,7 +37,13 @@ class _BatteryRowState extends State<BatteryRow> with WidgetsBindingObserver {
 
   Future<void> _check() async {
     final v = await BatteryExemption.granted();
-    if (mounted) setState(() => _ok = v);
+    final a = await BatteryExemption.hasAutostart();
+    if (mounted) {
+      setState(() {
+        _ok = v;
+        _autostart = a;
+      });
+    }
   }
 
   Future<void> _ask() async {
@@ -67,6 +74,15 @@ class _BatteryRowState extends State<BatteryRow> with WidgetsBindingObserver {
         if (_ok == false) ...[
           const SizedBox(height: 8),
           OutlinedButton(onPressed: _ask, child: const Text('Quitar el ahorro de batería')),
+        ],
+        if (_autostart) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Tu móvil cierra las apps que no tienen permitido el inicio automático. Activa Centinela en esa lista para que te avise sin abrirla.',
+            style: Txt.bodySoft,
+          ),
+          const SizedBox(height: 8),
+          const OutlinedButton(onPressed: BatteryExemption.openAutostart, child: Text('Permitir el inicio automático')),
         ],
       ],
     );

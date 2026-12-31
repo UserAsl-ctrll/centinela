@@ -3,7 +3,7 @@
 Lo más nuevo arriba. Regla: el número de versión solo cambia al unir a
 `master` (cada unión publica su APK en Releases), nunca en las ramas.
 
-## Próxima versión: descargas que no fallan y la IA en la mano
+## v0.69.0: descargas que no fallan y la IA en la mano (30-12-2026)
 
 - **Las descargas ya no se quedan a medias.** La inteligencia, los vídeos, los manuales y los libros bajan por una sola cola. Si se corta la red, si cierras la app o si se reinicia el móvil, siguen solas por donde iban. Comprueban que todo llega entero, esperan al wifi y avisan si falta sitio. Los mapas también siguen solos.
 - **Arreglada la foto aérea de Valonia.** Su servidor cambió de certificado el 28 de diciembre y lo dejó incompleto: Android cortaba la conexión y el mapa no bajaba. Ahora la app lleva el que falta y, si un servidor belga no contesta, la foto sale del Instituto Geográfico Nacional.

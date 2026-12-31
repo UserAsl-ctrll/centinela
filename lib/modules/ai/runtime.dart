@@ -93,6 +93,6 @@ String modelFault(Object e) {
     TimeoutException() => 'El modelo tardó demasiado.',
     AiUnsupported() => e.reason,
     UnsupportedError() => 'Este móvil no puede ejecutar este modelo.',
-    _ => 'El modelo ha fallado. Prueba otra vez.',
+    _ => 'El modelo falló. Prueba otra vez.',
   };
 }

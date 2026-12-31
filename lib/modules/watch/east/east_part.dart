@@ -19,7 +19,7 @@ import 'ministries.dart';
 /// cables), lee también lo que traen las demás partes (prensa, voces) y lo
 /// que vigila el módulo OSINT (aviones militares), separa el ruido crónico
 /// de un cambio de régimen, y avisa.
-class EastPart implements WatchPart {
+class EastPart implements WatchPart, WatchReload {
   EastPart({List<Collector>? collectors}) : collectors = collectors ?? defaultCollectors();
 
   @override
@@ -141,6 +141,9 @@ class EastPart implements WatchPart {
   Map<String, String> _lastStates = {};
   String? _snapshotAt;
   bool _loaded = false;
+
+  @override
+  void reload() => _loaded = false;
 
   void _load(WatchStore s) {
     if (_loaded) return;

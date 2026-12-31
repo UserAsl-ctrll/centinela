@@ -51,6 +51,17 @@ abstract final class EuSanctions {
     'strategic_culture', 'eadaily', 'rubaltic', 'katehon', 'voiceofeurope',
   };
 
+  /// La agencia estatal rusa TASS: el móvil la puede leer directamente, pero la
+  /// central no la reparte por prudencia, porque no está claro que se pueda.
+  static const _unshared = {'tass.com', 'tass.ru'};
+
+  /// ¿Puede la central repartir un titular con este enlace?
+  static bool mayShare(String? url) {
+    if (isBlockedUrl(url)) return false;
+    final host = Uri.tryParse(url ?? '')?.host.toLowerCase() ?? '';
+    return !_unshared.any((d) => host == d || host.endsWith('.$d'));
+  }
+
   static bool isBlockedTelegram(String channel) {
     final c = channel.toLowerCase().replaceAll('@', '').trim();
     return telegram.contains(c) || domains.any((d) => c == d.split('.').first);

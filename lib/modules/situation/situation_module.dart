@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import '../../core/central.dart';
 import '../../core/channels.dart';
 import '../../core/events.dart';
 import '../../core/family_plan.dart';
@@ -24,7 +25,7 @@ import 'collect.dart';
 /// El corazón de Centinela: escucha a todas las capas y publica unas pocas
 /// situaciones estratégicas ([SituationBoard]). No avisa: de eso se encarga el
 /// mostrador. No usa IA ni red.
-class SituationModule implements SurvivalModule {
+class SituationModule implements SurvivalModule, CentralShare {
   SituationModule({
     KeyValueStore? store,
     this.debounce = const Duration(seconds: 3),
@@ -121,6 +122,27 @@ class SituationModule implements SurvivalModule {
     // Lo guardado, al momento y con su fecha: quien lo lea verá que es viejo.
     final b = engine.build(const [], _context(at, read: _int(j['read']), kept: _int(j['kept'])), restoring: true);
     if (b.situations.isNotEmpty || b.weak.isNotEmpty) _ctx.bus.publish(b);
+  }
+
+  // ── La central ───────────────────────────────────────────────────────
+
+  @override
+  String get centralKey => id;
+
+  @override
+  Object? centralExport(DateTime now, {required bool memory}) => memory ? null : engine.toShare();
+
+  /// Sus situaciones mandan (allí se siguen sin cortes y tienen la IA hecha);
+  /// las que solo ve este móvil se conservan.
+  @override
+  Future<void> centralImport(Object? json, DateTime made, {required bool memory}) async {
+    if (memory || json is! Map || json['g'] is! List || _stopped) return;
+    final next = SituationEngine()..load(json);
+    if (next.length == 0) return;
+    next.load(SituationEngine.without(engine.toJson(), json));
+    engine = next;
+    _published = '';
+    _schedule();
   }
 
   static int _int(Object? v) => v is int ? v : 0;

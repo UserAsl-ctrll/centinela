@@ -9,7 +9,7 @@ abstract final class Sides {
     'Ucrania': ['ucrania', 'ucraniano', 'ucraniana', 'ukraine', 'ukrainian', 'kiev', 'kyiv', 'zelenski', 'zelensky', 'zelenskyy', 'украин', 'україн', 'киев', 'київ'],
     'Estados Unidos': [
       'estados unidos', 'ee. uu.', 'ee.uu.', 'eeuu', 'united states', 'u.s.', 'us', 'usa', 'washington', 'casa blanca', //
-      'white house', 'pentagono', 'pentagon', 'estadounidense', 'estadounidenses',
+      'white house', 'pentagono', 'pentagon', 'estadounidense', 'estadounidenses', 'trump', 'rubio', 'hegseth',
     ],
     'China': ['china', 'chino', 'pekin', 'beijing', 'chinese', 'xinhua'],
     'Unión Europea': ['union europea', 'ue', 'eu', 'european union', 'comision europea', 'european commission', 'bruselas', 'consejo europeo'],

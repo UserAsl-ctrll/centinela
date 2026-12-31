@@ -4,6 +4,7 @@ import 'dart:convert';
 import '../../core/advice.dart';
 import '../../core/base_rates.dart';
 import '../../core/brain.dart';
+import '../../core/central.dart';
 import '../../core/events.dart';
 import '../../core/key_value_store.dart';
 import '../../core/module.dart';
@@ -17,7 +18,7 @@ import '../../core/watch_east.dart';
 /// Busca problemas antes de que pasen y publica el tablero ([ThreatBoard]),
 /// cada uno con lo que conviene hacer. No avisa: de eso se encarga el
 /// mostrador. No usa red ni IA; solo escucha lo que esta propone.
-class ThreatsModule implements SurvivalModule {
+class ThreatsModule implements SurvivalModule, CentralShare {
   ThreatsModule({
     KeyValueStore? store,
     this.readAsset,
@@ -111,6 +112,27 @@ class ThreatsModule implements SurvivalModule {
     early.forEach(_onProposal);
     if (_stopped || !autoStart) return;
     _tick = Timer.periodic(every, (_) => unawaited(evaluate()));
+    _schedule();
+  }
+
+  // ── La central ───────────────────────────────────────────────────────
+
+  @override
+  String get centralKey => id;
+
+  /// Los puntos débiles que ha sacado de los informes. Lo demás se calcula en
+  /// cada móvil, con su país y su perfil.
+  @override
+  Object? centralExport(DateTime now, {required bool memory}) => memory ? null : {'ia': engine.toJson()['ia']};
+
+  @override
+  Future<void> centralImport(Object? json, DateTime made, {required bool memory}) async {
+    if (memory || json is! Map) return;
+    for (var i = 0; !_loaded && i < 40; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    if (!_loaded || _stopped) return;
+    engine.load({'ia': json['ia']});
     _schedule();
   }
 

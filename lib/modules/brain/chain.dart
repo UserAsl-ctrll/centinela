@@ -307,7 +307,9 @@ class BrainChain {
     }
     final sides = bySide.keys.toList()..sort((a, b) => bySide[b]!.length.compareTo(bySide[a]!.length));
     return [
-      for (final s in sides.take(5))
+      // Quien no es un Estado ni una institución y solo sale una vez no es una
+      // parte: es alguien citado de pasada.
+      for (final s in sides.where((s) => Sides.known(s) || Sides.institution(s) || bySide[s]!.length >= 2).take(5))
         SideVersion(
           side: s,
           says: [

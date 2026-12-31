@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/backup.dart';
 import '../../core/blackboard.dart';
 import '../../core/brain.dart';
+import '../../core/central.dart';
 import '../../core/event_bus.dart';
 import '../../core/events.dart';
 import '../../core/module_host.dart';
@@ -16,6 +17,7 @@ import '../translate/translations.dart';
 import '../ui/components.dart';
 import '../ui/tokens.dart';
 import 'brain_card.dart';
+import 'central_card.dart';
 import 'day_screen.dart';
 import 'emergency_card.dart';
 import 'family_message_sheet.dart';
@@ -115,6 +117,8 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
     final brain = _board.latest<BrainState>();
     final brainOn = BrainText.on(brain?.phase);
     final act = m.ask == TodayAsk.act;
+    final central = _board.latest<CentralState>();
+    final served = central?.alive(widget.now()) ?? false;
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
@@ -132,10 +136,12 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
               _urgentButtons(m),
             ] else
               _head(m, g),
-            _status(m, brainOn ? brain : null),
+            _status(m, brainOn ? brain : null, served ? central : null),
             if (m.blind.isNotEmpty) _blind(m),
             // Con algo que hacer ya, nada que distraiga.
-            if (!brainOn && !act) ...[
+            // Con la central al día el análisis ya viene hecho: no hace falta
+            // descargar nada para empezar.
+            if (!brainOn && !act && !served) ...[
               const SizedBox(height: 8),
               BrainCard(board: _board, bus: _bus, now: widget.now),
             ],
@@ -196,13 +202,15 @@ class _TodayScreenState extends State<TodayScreen> with WidgetsBindingObserver {
   );
 
   /// Cuándo se miró y, con la inteligencia activa, qué está haciendo.
-  Widget _status(TodayModel m, BrainState? brain) {
+  Widget _status(TodayModel m, BrainState? brain, CentralState? central) {
     final b = m.board;
     final text = [
       if (b == null)
         m.watching
       else if (m.stale)
         m.watching
+      else if (central != null)
+        CentralText.line(central, m.now)
       else
         'Visto ${SituationText.ago(b.at, m.now)}.',
       if (brain != null) '${BrainText.line(brain).replaceAll(RegExp(r'[.…]+$'), '')}.',

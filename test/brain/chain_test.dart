@@ -249,6 +249,34 @@ void main() {
       expect(d.happened.single.situationId, 's1');
     });
 
+    test('actualizar un programa no va por delante de una guerra', () {
+      Situation s(String id, String title, ActionTier tier) => Situation(
+        id: id, title: title, domain: SituationDomain.military, tier: tier, firstAt: now, updatedAt: now, evidence: const [], //
+        events: [SituationEvent(title: 'Suceso de $id', at: now, evidence: const [])],
+      );
+      final d = BrainRules.digest(
+        SituationBoard(source: 't', at: now, read: 50, situations: [s('fallos', 'Fallos en programas', ActionTier.prepare), for (var i = 0; i < 6; i++) s('g$i', 'Guerra $i', ActionTier.watch)]),
+        const PersonalProfile(),
+        now,
+      );
+      expect(d.line, contains('Guerra 0'));
+      expect(d.happened.first.situationId, 'g0');
+      expect(d.happened.last.situationId, 'fallos', reason: 'lo que pide algo no se cae de la lista');
+    });
+
+    test('un suceso concreto no lo cambia la IA por una generalidad', () async {
+      final s = Situation(
+        id: 'g', title: 'Guerra de Rusia contra Ucrania', domain: SituationDomain.military, tier: ActionTier.watch, firstAt: now, updatedAt: now, evidence: const [], //
+        events: [SituationEvent(title: 'Rusia y Ucrania canjean 350 prisioneros', at: now, evidence: const [])],
+      );
+      final plain = BrainRules.digest(SituationBoard(source: 't', at: now, situations: [s], read: 5), const PersonalProfile(), now);
+      final d = await BrainTasks.digest(
+        BrainChain(FakeModel((_, _) => '{"line":"La guerra en Ucrania sigue","items":[{"n":1,"text":"La guerra en Ucrania afecta a la seguridad europea","effect":""}]}')), //
+        plain, [s], 'Bélgica', now,
+      );
+      expect(d.happened.single.text, 'Rusia y Ucrania canjean 350 prisioneros');
+    });
+
     test('sin datos no se dice que haya calma', () {
       final d = BrainRules.digest(SituationBoard(source: 't', at: now, situations: const []), const PersonalProfile(), now);
       expect(d.line, contains('a ciegas'));
