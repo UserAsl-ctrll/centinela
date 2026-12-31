@@ -53,6 +53,8 @@ class CentralIndex {
     required this.made,
     required this.now,
     required this.memory,
+    this.news,
+    this.since,
     this.sourcesOk = 0,
     this.sourcesTotal = 0,
     this.headlines = 0,
@@ -67,6 +69,15 @@ class CentralIndex {
   /// Lo de ahora, y la memoria larga.
   final CentralFile now;
   final CentralFile memory;
+
+  /// Solo lo que ha cambiado desde [since]: vale para quien ya tenga eso, y pesa
+  /// la quinta parte.
+  final CentralFile? news;
+  final DateTime? since;
+
+  /// Lo que le hace falta a quien tiene lo de [had].
+  CentralFile pick(DateTime? had) =>
+      news != null && since != null && had != null && !had.isBefore(since!) ? news! : now;
   final int sourcesOk;
   final int sourcesTotal;
   final int headlines;
@@ -82,6 +93,8 @@ class CentralIndex {
     'at': made.toIso8601String(),
     'ahora': now.toJson(),
     'memoria': memory.toJson(),
+    'novedades': ?news?.toJson(),
+    'desde': ?since?.toIso8601String(),
     'ok': sourcesOk,
     'de': sourcesTotal,
     'titulares': headlines,
@@ -100,6 +113,8 @@ class CentralIndex {
         made: at,
         now: now,
         memory: memory,
+        news: CentralFile.fromJson(j['novedades']),
+        since: DateTime.tryParse('${j['desde']}'),
         sourcesOk: (j['ok'] as num?)?.toInt() ?? 0,
         sourcesTotal: (j['de'] as num?)?.toInt() ?? 0,
         headlines: (j['titulares'] as num?)?.toInt() ?? 0,

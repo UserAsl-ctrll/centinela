@@ -40,10 +40,11 @@ import 'package:centinela/modules/watch/voices/voices_part.dart';
 import 'package:centinela/modules/watch/watch_module.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'enviado.dart';
 import 'modelo.dart';
 import 'reparar.dart';
 
-final _clock = Stopwatch()..start();
+final _clock = Stopwatch();
 void say(String s) => stdout.writeln('CENTRAL ${_clock.elapsed.inSeconds.toString().padLeft(4)}s  $s');
 
 File _file(Directory d, String k) => File('${d.path}/${k.replaceAll(RegExp('[^a-zA-Z0-9.]'), '_')}');
@@ -99,6 +100,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('una vuelta de la central', () async {
+    _clock.start();
     HttpOverrides.global = null; // las pruebas cortan la red; aquí hace falta
     final state = await Directory(_env('CENTRAL_ESTADO', '/tmp/central/estado')).create(recursive: true);
     final out = await Directory(_env('CENTRAL_SALIDA', '/tmp/central/salida')).create(recursive: true);
@@ -139,6 +141,7 @@ void main() {
     final ai = ServerAi(Uri.parse(_env('CENTRAL_IA', 'http://127.0.0.1:8080')));
     final shares = <CentralShare>[watch, osint, situation, threats, brain];
     final host = ModuleHost(
+      clock: () => DateTime.now().toUtc(),
       modules: [DeskModule(store: kv), situation, ForecastModule(store: kv), threats, watch, osint, ai, brain],
     );
     await host.startAll();
@@ -179,11 +182,13 @@ void main() {
     final ok = health.where((x) => x.alive(now)).length;
     say('leído: ${watch.store.length - had} nuevas, ${watch.store.length} en total; $ok de ${health.length} fuentes');
 
+    final sent = await SentLog.load(File('${state.path}/enviado.json'));
+
     Future<CentralIndex> publish(String when) async {
       final made = DateTime.now().toUtc();
       await watch.save();
-      Future<CentralFile> pack(String name, {required bool memory}) async {
-        final parts = {for (final s in shares) s.centralKey: ?s.centralExport(made, memory: memory)};
+      Map<String, Object?> all({required bool memory}) => {for (final s in shares) s.centralKey: ?s.centralExport(made, memory: memory)};
+      Future<CentralFile> pack(String name, Map<String, Object?> parts) async {
         final bytes = CentralPack.close(parts);
         final sha = CentralPack.hash(bytes);
         final file = CentralFile(name: '$name-${sha.substring(0, 10)}.json.gz', size: bytes.length, sha256: sha, made: made);
@@ -193,11 +198,18 @@ void main() {
         return file;
       }
 
+      final everything = all(memory: false);
+      final since = sent.since(made);
+      final fresh = since == null ? null : sent.only(everything, since);
+      sent.note(everything, made);
+      await sent.save();
       final day = host.blackboard.latest<DayDigest>();
       final index = CentralIndex(
         made: made,
-        now: await pack('ahora', memory: false),
-        memory: await pack('memoria', memory: true),
+        now: await pack('ahora', everything),
+        memory: await pack('memoria', all(memory: true)),
+        news: fresh == null ? null : await pack('novedades', fresh),
+        since: since,
         sourcesOk: ok,
         sourcesTotal: health.length,
         headlines: host.blackboard.latest<NewsBoard>()?.headlines ?? 0,

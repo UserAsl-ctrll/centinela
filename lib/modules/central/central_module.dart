@@ -77,6 +77,7 @@ class CentralModule implements SurvivalModule {
   CentralIndex? _index;
   DateTime? _made;
   DateTime? _memoryMade;
+  CentralFile? _memoryFile;
   DateTime? _checkedAt;
   DateTime? _askedAt;
   String? _problem;
@@ -124,7 +125,12 @@ class CentralModule implements SurvivalModule {
         final bytes = await _disk.read(memory ? 'memoria' : 'ahora');
         if (bytes == null) continue;
         await _give(bytes, file, memory: memory);
-        memory ? _memoryMade = file.made : _made = file.made;
+        if (memory) {
+          _memoryMade = file.made;
+          _memoryFile = file;
+        } else {
+          _made = file.made;
+        }
       }
       _index = index;
       _say();
@@ -155,6 +161,8 @@ class CentralModule implements SurvivalModule {
   Future<void> _check() async {
     if (!_on || _stopped) return;
     _askedAt = _ctx.now();
+    // Que el móvil no se duerma a mitad.
+    _ctx.bus.publish(VigilWork(source: id, at: _ctx.now(), busy: true));
     try {
       final index = CentralIndex.parse(utf8.decode(await _net.get(CentralIndex.fileName, maxBytes: 64 << 10)));
       if (index == null) throw const FormatException('La central ha contestado algo que no se entiende.');
@@ -170,13 +178,16 @@ class CentralModule implements SurvivalModule {
         await _give(b, index.memory, memory: true);
         await _disk.write('memoria', b);
         _memoryMade = index.memory.made;
+        _memoryFile = index.memory;
       }
-      final b = await _net.get(index.now.name, maxBytes: 20 << 20);
-      await _give(b, index.now, memory: false);
+      final file = index.pick(_made);
+      final b = await _net.get(file.name, maxBytes: 20 << 20);
+      await _give(b, file, memory: false);
       await _disk.write('ahora', b);
       _made = index.now.made;
       _index = index;
-      await _disk.write(CentralIndex.fileName, utf8.encode(jsonEncode(index.toJson())));
+      // Lo que se guarda es lo que se bajó: al abrir se lee con su huella.
+      await _disk.write(CentralIndex.fileName, utf8.encode(jsonEncode({...index.toJson(), 'ahora': file.toJson(), 'memoria': ?_memoryFile?.toJson()})));
     } on FormatException catch (e) {
       _problem = e.message;
     } on HttpException catch (e) {
@@ -184,6 +195,7 @@ class CentralModule implements SurvivalModule {
     } catch (e) {
       _problem = '$e';
     } finally {
+      _ctx.bus.publish(VigilWork(source: id, at: _ctx.now(), busy: false));
       _say();
     }
   }

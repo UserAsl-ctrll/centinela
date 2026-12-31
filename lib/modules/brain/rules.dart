@@ -1,4 +1,5 @@
 import '../../core/brain.dart';
+import '../../core/countries.dart';
 import '../../core/news.dart';
 import '../../core/origins.dart';
 import '../../core/personal.dart';
@@ -40,6 +41,14 @@ abstract final class BrainRules {
         ),
     ];
   }
+
+  /// Un titular de prensa que ni pasa el filtro ni nombra un país se juntó por
+  /// una palabra suelta («tregua de Año Nuevo» y «fuegos de Año Nuevo»).
+  static bool belongs(SourceNote n) =>
+      n.kind != EvidenceKind.press ||
+      !StrategicFilter.languages.contains(n.lang) ||
+      StrategicFilter.judge(n.title).kept ||
+      Countries.mentionedIn(n.title).isNotEmpty;
 
   /// Negarlo también es una versión, aunque no diga más.
   static final _denies = RegExp(r'\bnieg|\bdesmient|\brechaz|\bdenie|\brejects?\b|\bdement|\bontken|опроверг|отрица|спросту');

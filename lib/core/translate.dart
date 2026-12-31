@@ -1007,6 +1007,8 @@ class Translator {
       } catch (_) {}
     }
 
+    // Nadie lo ha intentado (sin motor y sin IA todavía): que se pida otra vez.
+    if (out == null && engine == null && !(fallback?.available ?? false)) return null;
     if (out == null || via == null) {
       _skip[text] = now.add(const Duration(hours: 6));
       return null;

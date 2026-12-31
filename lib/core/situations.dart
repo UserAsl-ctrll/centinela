@@ -487,7 +487,7 @@ class SituationEngine {
         if (p.authority && p.evidence.kind == EvidenceKind.official) p,
     ];
     if (authority.any((p) => p.urgent)) return ActionTier.official;
-    final global = support.any((p) => p.ideas.contains('vuln'));
+    final global = support.any((p) => p.ideas.contains('vuln') && _common.hasMatch(p.headline ?? p.evidence.title));
     if ((reach < 2 && !global) || actions.isEmpty) return ActionTier.watch;
     if (reach < 2) {
       // Un fallo en un programa que usa todo el mundo: actualizar, sin prisa.
@@ -506,6 +506,15 @@ class SituationEngine {
     if (urgent && two && Situation.corroborated([for (final p in recent) p.evidence])) return ActionTier.act;
     return ActionTier.prepare;
   }
+
+  /// Lo que llevan los móviles y ordenadores de cualquiera. Un fallo en otra
+  /// cosa se sigue, pero no pide nada en casa.
+  static final _common = RegExp(
+    r'windows|microsoft|office|outlook|\bedge\b|android|pixel|samsung|xiaomi|\bios\b|iphone|ipad|macos|\bapple\b|safari|chrome|'
+    r'firefox|google|whatsapp|telegram|signal|instagram|facebook|\bzoom\b|adobe|acrobat|winrar|7-zip|\bvlc\b|router|wi-?fi|bluetooth|'
+    r'fritz|tp-link|asus|netgear|d-link|qualcomm|mediatek|smart ?tv|navegador|browser|m[oó]viles',
+    caseSensitive: false,
+  );
 
   static bool _twoKinds(List<SignalPiece> list) {
     for (final a in list) {

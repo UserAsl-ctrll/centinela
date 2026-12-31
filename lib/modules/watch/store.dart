@@ -196,6 +196,9 @@ class WatchStore {
       const {'feeds', 'sweep', 'sweep.slices', 'dims', 'east', 'cases', 'routes', 'route-titles', 'gdelt-domains'}.contains(part) ||
       part.startsWith('cbrn:');
 
+  /// Lo normal de cada estación de radiación: pesa y cambia poco.
+  static bool _long(String part) => part.startsWith('cbrn:rad:') && part != 'cbrn:rad:locked';
+
   /// Lo que la central reparte. [memory]: los recuentos largos (lo normal).
   Map<String, Object?> toCentral(DateTime now, {required bool memory}) {
     final kept = {for (final o in _obs.values) if (!EuSanctions.mayShare(o.url)) o.sourceId};
@@ -203,6 +206,10 @@ class WatchStore {
       ? {
           'counts': {
             for (final e in _counts.entries) e.key: {for (final d in e.value.entries) '${d.key}': d.value},
+          },
+          'parts': {
+            for (final e in _parts.entries)
+              if (_long(e.key)) e.key: e.value,
           },
         }
       : {
@@ -212,7 +219,7 @@ class WatchStore {
           ],
           'parts': {
             for (final e in _parts.entries)
-              if (_public(e.key)) e.key: e.value,
+              if (_public(e.key) && !_long(e.key)) e.key: e.value,
           },
           // Los recuentos de hoy y ayer: lo demás va en la memoria.
           'counts': {

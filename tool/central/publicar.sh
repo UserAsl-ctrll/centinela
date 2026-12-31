@@ -10,8 +10,8 @@ branch=${CENTRAL_RAMA:-datos}
 mkdir -p "$work"
 [ -d "$work/.git" ] || git -C "$work" init -q -b "$branch"
 cp "$from"/*.json.gz "$from"/indice.json "$from"/salud.json "$work"/
-for kind in ahora memoria; do
-  ls -t "$work"/$kind-*.json.gz | tail -n +5 | xargs -r rm -f
+for kind in ahora memoria novedades; do
+  ls -t "$work"/$kind-*.json.gz | tail -n +4 | xargs -r rm -f
 done
 cat > "$work/README.md" <<'T'
 # Datos de la central de Centinela

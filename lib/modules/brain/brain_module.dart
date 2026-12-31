@@ -662,7 +662,7 @@ class BrainModule implements SurvivalModule, CentralShare {
     final plain = BrainRules.analysis(s, _profile, now, interests: _interest);
     try {
       final chain = _chain(urgent: urgent);
-      final notes = BrainRules.notes(s, board: _ctx.blackboard.latest<NewsBoard>(), pages: _pages);
+      final notes = BrainRules.notes(s, board: _ctx.blackboard.latest<NewsBoard>(), pages: _pages).where(BrainRules.belongs).toList();
       // Con wifi: se abren hasta tres páginas de las que solo hay titular.
       if (_wifi) {
         for (final n in BrainChain.pick(notes, 8).where((n) => n.body.length < 120 && n.url != null).take(3)) {
@@ -670,7 +670,9 @@ class BrainModule implements SurvivalModule, CentralShare {
         }
         if (_pages.length > 200) _pages.clear();
       }
-      final full = BrainRules.notes(s, board: _ctx.blackboard.latest<NewsBoard>(), pages: _pages);
+      final all = BrainRules.notes(s, board: _ctx.blackboard.latest<NewsBoard>(), pages: _pages);
+      final mine = all.where(BrainRules.belongs).toList();
+      final full = mine.isEmpty ? all : mine;
       // Lo serio, además, se busca fuera.
       var found = const <SourceNote>[];
       if (_wifi && s.tier.index >= ActionTier.prepare.index && _budget.queries < _budget.maxQueries ~/ 2) {

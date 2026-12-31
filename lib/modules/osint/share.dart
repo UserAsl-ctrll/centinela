@@ -160,7 +160,8 @@ class WorldShare {
           : WorldPulse(ratio: _num(p['r']) ?? 1, level: WorldLevel.values[p['l'] as int], bars: [for (final b in _list(p['b'])) _num(b)]),
       press: {
         for (final e in _map(json['press']))
-          if (e.value case [final int at, final num r]) e.key: (at: _time(at)!, ratio: r.toDouble()),
+          if (e.value case [final int at, final num r])
+            e.key: (at: DateTime.fromMillisecondsSinceEpoch(at, isUtc: true), ratio: r.toDouble()),
       },
       warnPress: {
         for (final e in _map(json['warn']))

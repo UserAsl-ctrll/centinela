@@ -472,6 +472,7 @@ class WatchModule implements SurvivalModule, CentralShare {
       store.addCentral(json, made);
       if (memory) return;
       translate?.adopt(json['es']);
+      translate?.fill(store);
       for (final p in parts.whereType<WatchReload>()) {
         p.reload();
       }

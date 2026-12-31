@@ -105,6 +105,14 @@ class TranslateStep {
       if (now.difference(e.at) < const Duration(days: 4)) e.toJson(),
   ];
 
+  /// Pone en cada noticia la traducción que ya se tiene.
+  void fill(WatchStore s) {
+    if (translator.target != Translator.defaultTarget) return;
+    for (final o in s.observations().where((o) => o.titleEs == null).toList()) {
+      if (translator.cache.peek(o.title) case final e?) s.replace(o.withSpanish(title: e.es));
+    }
+  }
+
   /// Lo traducido por la central. Va en español: a otro idioma, traduce el móvil.
   void adopt(Object? json) {
     if (translator.target != Translator.defaultTarget || json is! List || json.isEmpty) return;

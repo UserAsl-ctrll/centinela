@@ -39,6 +39,8 @@ class MainActivity : FlutterActivity() {
                 "requestNearbyWifi" -> requestNearbyWifi(result)
                 "batteryExempt" -> result.success(batteryExempt())
                 "requestBatteryExemption" -> requestBatteryExemption(result)
+                "autostart" -> result.success(autostartScreen() != null)
+                "openAutostart" -> result.success(openAutostart())
                 "sosPermission" -> requestSos(call.arguments as String, result)
                 "sosPickContact" -> pickSosContact(result)
                 else -> result.notImplemented()
@@ -167,6 +169,21 @@ class MainActivity : FlutterActivity() {
         requestPermissions(arrayOf(permission), REQUEST_NEARBY_WIFI)
     }
 
+    /**
+     * La pantalla de «inicio automático» de cada fabricante. Android no la
+     * tiene, pero Xiaomi, Oppo, Vivo o Huawei sí: sin ese permiso cierran la app
+     * al rato y nada la vuelve a abrir. No se puede saber si está dado.
+     */
+    private fun autostartScreen(): Intent? = AUTOSTART
+        .map { (pkg, cls) -> Intent().setClassName(pkg, cls).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) }
+        .firstOrNull { it.resolveActivity(packageManager) != null }
+
+    private fun openAutostart(): Boolean = try {
+        autostartScreen()?.let { startActivity(it) } != null
+    } catch (_: Exception) {
+        false
+    }
+
     /** ¿Android deja a Centinela trabajar en segundo plano sin recortes? */
     private fun batteryExempt(): Boolean {
         val pm = getSystemService(POWER_SERVICE) as PowerManager
@@ -207,6 +224,13 @@ class MainActivity : FlutterActivity() {
 
     companion object {
         const val EXTRA_OPENS = "opens"
+        private val AUTOSTART = listOf(
+            "com.miui.securitycenter" to "com.miui.permcenter.autostart.AutoStartManagementActivity",
+            "com.coloros.safecenter" to "com.coloros.safecenter.permission.startup.StartupAppListActivity",
+            "com.oppo.safe" to "com.oppo.safe.permission.startup.StartupAppListActivity",
+            "com.vivo.permissionmanager" to "com.vivo.permissionmanager.activity.BgStartUpManagerActivity",
+            "com.huawei.systemmanager" to "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity",
+        )
         private const val REQUEST_NOTIFICATIONS = 4711
         private const val REQUEST_NEARBY_WIFI = 4712
         private const val REQUEST_SOS = 4713
