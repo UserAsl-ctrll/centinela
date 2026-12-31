@@ -7,7 +7,7 @@ adb emu geo fix 4.35 50.85
 adb shell settings put global hide_error_dialogs 1; sleep 50
 ( while true; do adb shell dumpsys window 2>/dev/null | grep -q "Application Not Responding" && { adb shell am force-stop com.google.android.apps.nexuslauncher; adb shell input keyevent 111; }; sleep 8; done ) > /dev/null 2>&1 &
 OJO=$!
-adb logcat -c; adb logcat -v time > $L &
+adb logcat -c; : > $L; adb logcat -v time >> $L &
 abrir() { adb shell monkey -p $P -c android.intent.category.LAUNCHER 1 >/dev/null 2>&1; }
 hasta() { # marca, segundos
   local end=$((SECONDS+$2))
