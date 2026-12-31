@@ -74,6 +74,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../test/support/brain_demo.dart';
+import '../../test/support/now_demo.dart';
 import '../../test/support/fake_tiles.dart';
 import '../../test/support/imint_demo.dart';
 import '../../test/support/situation_demo.dart';
@@ -758,7 +759,22 @@ void main() {
     central(h);
   }
 
-  testWidgets('hoy con la central al día', (t) => shot(t, '10g_hoy_central', HomeTab.today, feed: smartCentral));
+  void news(ModuleHost h) {
+    smartCentral(h);
+    h.bus.publish(NowDemo.board(_now, situation: h.blackboard.latest<SituationBoard>()?.situations.firstOrNull?.id));
+  }
+
+  testWidgets('hoy con la central al día', (t) => shot(t, '10g_hoy_central', HomeTab.today, feed: news, height: 1500));
+  testWidgets('hoy con noticias, oscuro', (t) => shot(t, '10h_hoy_oscuro', HomeTab.today, feed: news, dark: true, width: 360, height: 800));
+  testWidgets(
+    'una noticia',
+    (t) => shot(
+      t, '10i_noticia', HomeTab.today, //
+      feed: news,
+      height: 3200,
+      before: (t) => tapText(t, 'Finlandia retiene un petrolero tras cortarse un segundo cable en el Báltico'),
+    ),
+  );
   testWidgets('la central', (t) => shot(t, '15i_central', HomeTab.more, feed: smartCentral, before: (t) => row(t, 'Central')));
   testWidgets(
     'la central, caída',

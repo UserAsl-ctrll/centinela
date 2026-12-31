@@ -21,6 +21,9 @@ import '../../core/watch_voices.dart';
 /// Lo leído en una vuelta: las piezas y cuántos titulares pasaron el filtro.
 class Collected {
   final pieces = <SignalPiece>[];
+
+  /// Lo que decía cada fuente debajo del titular, en español si lo hay.
+  final summaries = <String, String>{};
   int read = 0;
   int kept = 0;
 
@@ -204,6 +207,10 @@ class Collector {
         (id: l.id, title: l.title, summary: l.summary, outlet: l.outlet, url: l.url, lang: l.lang, bloc: l.bloc),
     ], hints: {for (final l in lines) l.id: ?l.hint});
     for (final (l, v) in judged) {
+      if (l.summary.isNotEmpty) {
+        final text = l.lang == 'es' ? l.summary : _book?.of(l.summary)?.es;
+        if (text != null) out.summaries[l.id] = text;
+      }
       final about = {...states, ...orgs};
       final interested = switch (l.hint?.stake) {
         final s? => Origins.interestedStake(s, about),

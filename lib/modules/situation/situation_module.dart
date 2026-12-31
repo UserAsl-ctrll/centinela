@@ -9,6 +9,7 @@ import '../../core/imint.dart';
 import '../../core/key_value_store.dart';
 import '../../core/module.dart';
 import '../../core/news.dart';
+import '../../core/now.dart';
 import '../../core/personal.dart';
 import '../../core/situation.dart';
 import '../../core/situations.dart';
@@ -181,7 +182,15 @@ class SituationModule implements SurvivalModule, CentralShare {
     final gone = Collector.goneFrom(_ctx.blackboard.latest<WorldSnapshot>());
     if (gone != null) engine.retire(gone, now);
     final b = engine.build(got.pieces, _context(now, read: got.read, kept: got.kept));
-    final digest = _digest(b);
+    final shown = {for (final s in [...b.situations, ...b.weak]) s.id};
+    final news = NowNews.build(
+      got.pieces,
+      now,
+      homes: {for (final e in engine.homes.entries) if (shown.contains(e.value)) e.key: e.value},
+      summaries: got.summaries,
+      home: _home,
+    );
+    final digest = '${_digest(b)}|${news.map((i) => '${i.id}${i.title.hashCode}${i.origins}${i.situationId}').join(',')}';
     final quiet = _publishedAt != null && now.difference(_publishedAt!) < every;
     if (digest == _published && quiet) return b;
     _published = digest;
@@ -189,6 +198,8 @@ class SituationModule implements SurvivalModule, CentralShare {
     _ctx.bus
       ..publish(_brief(b))
       ..publish(b);
+    // Sin nada leído todavía no se publica: vacío parecería calma.
+    if (got.read > 0) _ctx.bus.publish(NowBoard(source: id, at: now, items: news, read: got.read));
     if (_savedAt == null || now.difference(_savedAt!) >= _saveEvery) unawaited(_save(now, b));
     return b;
   }

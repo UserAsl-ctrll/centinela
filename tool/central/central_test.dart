@@ -15,6 +15,7 @@ import 'package:centinela/core/central.dart';
 import 'package:centinela/core/key_value_store.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/news.dart';
+import 'package:centinela/core/now.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/translate.dart';
 import 'package:centinela/core/watch.dart';
@@ -305,6 +306,18 @@ void main() {
     say('HOY: ${host.blackboard.latest<DayDigest>()?.line}');
     for (final s in board?.situations.take(8) ?? const <Situation>[]) {
       say('  [${s.tier.label}] ${s.title} (${s.origins.length} orígenes)');
+    }
+    final news = host.blackboard.latest<NowBoard>();
+    for (final k in NowKind.values) {
+      final l = news?.of(k) ?? const <NowItem>[];
+      say('AHORA ${k.plural}: ${l.length}');
+      for (final i in l.take(5)) {
+        say('  ${i.origins}/${i.trust.name} ${i.title} · ${i.sources.first.outlet} · ${i.situationId ?? '-'}${i.summary.isEmpty ? '' : ' [+]'}');
+      }
+    }
+    say('PORTADA');
+    for (final i in news?.items.take(10) ?? const <NowItem>[]) {
+      say('  ${i.kind.name} ${i.title}');
     }
     for (final t in host.blackboard.latest<ThreatBoard>()?.threats.take(5) ?? const <Threat>[]) {
       say('  amenaza: ${t.title}');

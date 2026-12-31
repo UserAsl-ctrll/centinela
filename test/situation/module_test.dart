@@ -7,6 +7,7 @@ import 'package:centinela/core/events.dart';
 import 'package:centinela/core/key_value_store.dart';
 import 'package:centinela/core/module_host.dart';
 import 'package:centinela/core/news.dart';
+import 'package:centinela/core/now.dart';
 import 'package:centinela/core/situation.dart';
 import 'package:centinela/core/situations.dart';
 import 'package:centinela/core/warning.dart';
@@ -66,6 +67,46 @@ void main() {
     final brief = host.blackboard.latest<BriefContribution>()!;
     expect(brief.items.single.text, startsWith('Presión sobre el flanco este'));
     expect(host.blackboard.recent<Alert>(), isEmpty, reason: 'avisar es cosa del mostrador');
+  });
+
+  test('«Ahora mismo»: una fila por suceso, con su clase, sus fuentes y su situación', () async {
+    await boot();
+    bus().publish(
+      board([
+        story([('BBC', 'Undersea cable cut between Finland and Germany'), ('NPR', 'Finland probes damaged undersea cable in Baltic Sea')]),
+        story([('El País', 'Un ciberataque paraliza varios hospitales en Alemania')]),
+        story([('BBC', 'Russia launches missile strikes on Kyiv'), ('CNN', 'Missile strikes hit Kyiv, killing three')]),
+        story([('BBC', 'Late goal wins the football cup')]),
+      ]),
+    );
+    await pumpEventQueue();
+    final b = m.evaluate()!;
+    await pumpEventQueue();
+    final news = host.blackboard.latest<NowBoard>()!;
+    expect({for (final i in news.items) i.kind}, {NowKind.sabotage, NowKind.cyber, NowKind.attack});
+    final cable = news.of(NowKind.sabotage).single;
+    expect((cable.origins, cable.trust), (2, NowTrust.several));
+    expect(b.of(cable.situationId!)?.title, 'Presión sobre el flanco este de Europa');
+    expect(cable.sources, hasLength(2));
+    expect(news.of(NowKind.cyber).single.trust, NowTrust.single);
+    expect(news.of(null), hasLength(3));
+  });
+
+  test('«Ahora mismo»: lo viejo no sale y la misma noticia por dos caminos es una', () async {
+    await boot();
+    bus().publish(
+      board([
+        story([('BBC', 'Undersea cable cut between Finland and Germany')], minutes: 60 * 40),
+        story([('BBC', 'Russia launches missile strikes on Kyiv overnight')]),
+        story([('CNN', 'Russia launches missile strikes on Kyiv overnight again')]),
+      ]),
+    );
+    await pumpEventQueue();
+    m.evaluate();
+    await pumpEventQueue();
+    final news = host.blackboard.latest<NowBoard>()!;
+    expect(news.items, hasLength(1));
+    expect(news.items.single.origins, 2);
   });
 
   test('un titular de otros países colado en una noticia va por su cuenta y no la encabeza', () async {

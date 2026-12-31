@@ -101,6 +101,12 @@ class SituationEngine {
 
   int get length => _groups.where((g) => g.closedAt == null).length;
 
+  /// A qué situación abierta va cada pieza.
+  Map<String, String> get homes => {
+    for (final e in _byPiece.entries)
+      if (e.value.closedAt == null) e.key: e.value.id,
+  };
+
   // ── Juntar ───────────────────────────────────────────────────────────
 
   static Duration _window(SignalPiece p) {
