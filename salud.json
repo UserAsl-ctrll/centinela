@@ -1,0 +1,32 @@
+{
+ "at": "2027-01-02T15:09:46.267196Z",
+ "bien": 455,
+ "total": 479,
+ "arregladas": {},
+ "fallan": {
+  "news:volcano": "Error 403 (2)",
+  "east-mod-ru": "Ninguna vía funciona · Telegram: sin comunicados · GDELT: GDELT aún no ha visto nada de mil.ru (consulta una vez por hora) (3)",
+  "east-shape": "Ninguna vía funciona · GDELT: GDELT: pide esperar (429) (5)",
+  "east-aircom": "Ninguna vía funciona · GDELT: GDELT: pide esperar (429) (5)",
+  "east-marcom": "Ninguna vía funciona · GDELT: GDELT: pide esperar (429) (5)",
+  "east-kpszsu": "Ninguna vía funciona · Telegram: sin comunicados (7)",
+  "east-nato": "Ninguna vía funciona · RSS: Error 404 · GDELT: GDELT: pide esperar (429) (5)",
+  "east-kam-lt": "Ninguna vía funciona · RSS: Error 403 · página de noticias: Error 403 · GDELT: GDELT: pide esperar (429) (5)",
+  "news:gnw-be": "Error 403 (5)",
+  "news:gnw-nl": "Error 403 (3)",
+  "news:gnw-defence": "Error 403 (3)",
+  "news:asnr": "Error 503 (5)",
+  "news:dailynk": "Respuesta rota (Redirect loop detected) (3)",
+  "east-mon-pl": "Ninguna vía funciona · página de noticias: Tiempo agotado · página de noticias: Tiempo agotado (5)",
+  "east-dorsz-pl": "Ninguna vía funciona · GDELT: GDELT: pide esperar (429) (5)",
+  "east-fd-no": "Ninguna vía funciona · página de noticias: Error 403 (5)",
+  "voices:arabnews": "Error 403 (5)",
+  "east-defmin-fi": "Ninguna vía funciona · página de noticias: Error 403 · GDELT: GDELT: pide esperar (429) (5)",
+  "voices:eu-council": "Error 403 (5)",
+  "voices:us-state": "Error 403 (5)",
+  "east-raja-fi": "Ninguna vía funciona · página de noticias: Error 403 · GDELT: GDELT: pide esperar (429) (5)",
+  "east-mod-bg": "Ninguna vía funciona · página de noticias: La página ya no tiene comunicados donde se buscaban: ¿ha cambiado su diseño? · GDELT: GDELT: pide esperar (429) (5)",
+  "voice-msz-pl": "Ninguna vía funciona · página de noticias: Tiempo agotado (5)",
+  "east-isw": "Ninguna vía funciona · RSS: Error 403 · GDELT: GDELT: pide esperar (429) (3)"
+ }
+}
